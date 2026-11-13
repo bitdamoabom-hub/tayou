@@ -8,7 +8,7 @@ crons = ["* * * * *"]
 
 [vars]
 # Link in the KakaoTalk message. Must be a domain registered in the Kakao app (플랫폼 > Web). Change to the Vercel URL after deploying the web app.
-APP_URL = "http://localhost:3000"
+APP_URL = "https://tayou-sigma.vercel.app"
 
 # Secrets (wrangler secret put <NAME>):
 # DATABASE_URL, DATA_GO_KR_SERVICE_KEY, KAKAO_REST_API_KEY, KAKAO_CLIENT_SECRET, TOKEN_ENC_KEY, VAPID_PRIVATE_KEY
