@@ -1,16 +1,26 @@
 import { getSql } from '@/lib/db.ts';
 import { getValidAccessToken, sendMemo, type UserTokens } from '@/lib/kakao.ts';
+import { pushAll, toPayload, type PushSub } from '@/lib/push.ts';
 import { getUserId, kakaoEnv } from '@/lib/session.ts';
 
-// Sends one test KakaoTalk message to the logged-in user (spec 9.1: check notifications actually show up).
+const TEXT = '🚌 테스트 알림이에요\n이 알림이 휴대폰에 떴다면 준비 완료!';
+
+// Sends one test alert through every channel the user has (spec 9.1: check notifications actually show up).
 export async function POST(req: Request) {
   const uid = await getUserId();
   if (!uid) return Response.json({ error: 'login' }, { status: 401 });
   const sql = getSql();
-  const [u] = await sql`select id, access_token_enc, refresh_token_enc, access_expires_at from users where id = ${uid}`;
+  const [u] = await sql`select id, access_token_enc, refresh_token_enc, access_expires_at, kakao_status from users where id = ${uid}`;
   if (!u) return Response.json({ error: 'login' }, { status: 401 });
-  const token = await getValidAccessToken(sql, kakaoEnv(), u as UserTokens);
-  if (!token) return Response.json({ error: 'reauth' }, { status: 401 });
-  const ok = await sendMemo(token, '🚌 테스트 알림이에요. 이 메시지가 휴대폰 알림으로 떴다면 준비 완료!', `${new URL(req.url).origin}/alerts`);
-  return Response.json({ ok }, { status: ok ? 200 : 502 });
+  const origin = new URL(req.url).origin, url = `${origin}/alerts`;
+  const subs = await sql`select endpoint, p256dh, auth from push_subscriptions where user_id = ${uid}` as PushSub[];
+  const [push, kakao] = await Promise.all([
+    pushAll(sql, process.env.VAPID_PRIVATE_KEY!, origin, subs, toPayload(TEXT, url)),
+    (async () => {
+      if (u.kakao_status !== 'ok') return false;
+      const token = await getValidAccessToken(sql, kakaoEnv(), u as UserTokens);
+      return !!token && sendMemo(token, TEXT, url);
+    })(),
+  ]);
+  return Response.json({ push, kakao }, { status: push || kakao ? 200 : 502 });
 }

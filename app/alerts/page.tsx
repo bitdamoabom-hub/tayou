@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { DAYS } from '@/components/AlertForm.tsx';
+import PushButton from '@/components/PushButton.tsx';
 
 type AlertItem = {
   id: number; station_name: string; route_name: string; threshold: number; days: number;
@@ -42,7 +43,10 @@ export default function AlertsPage() {
   async function testMessage() {
     setMsg('보내는 중…');
     const r = await fetch('/api/me/test-message', { method: 'POST' }).catch(() => null);
-    setMsg(r?.ok ? '카카오톡 "나와의 채팅"을 확인해 보세요. 휴대폰 알림이 떴나요?' : '보내지 못했어요. 다시 로그인해 보세요.');
+    const d = await r?.json().catch(() => null);
+    if (!d) return setMsg('보내지 못했어요. 잠시 후 다시 시도해 주세요.');
+    const sent = [d.push && '휴대폰 알림', d.kakao && '카카오톡 나와의 채팅'].filter(Boolean).join(', ');
+    setMsg(sent ? `${sent}(으)로 보냈어요. 도착했나요?` : '보내지 못했어요. 휴대폰 알림을 켜거나 다시 로그인해 보세요.');
   }
 
   async function logout() {
@@ -70,7 +74,7 @@ export default function AlertsPage() {
       )}
       {welcome && (
         <div className="banner">
-          카카오톡에서 <b>나와의 채팅 알림</b>이 꺼져 있으면 알림을 못 받아요. 아래 버튼으로 테스트해 보세요.
+          카카오톡 나와의 채팅은 휴대폰 알림이 안 떠요. 아래 <b>휴대폰 알림 켜기</b>를 누르고 테스트해 보세요.
         </div>
       )}
       {msg && <p className="muted">{msg}</p>}
@@ -96,7 +100,8 @@ export default function AlertsPage() {
       ))}
 
       <div style={{ display: 'grid', gap: 8, marginTop: 16 }}>
-        <button className="btn ghost block" onClick={testMessage}>카카오톡 테스트 알림 보내기</button>
+        <PushButton onMessage={setMsg} />
+        <button className="btn ghost block" onClick={testMessage}>테스트 알림 보내기</button>
         <button className="btn ghost block" onClick={logout}>로그아웃{me.nickname ? ` (${me.nickname})` : ''}</button>
       </div>
     </div>

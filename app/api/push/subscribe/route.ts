@@ -1,0 +1,37 @@
+import { getSql } from '@/lib/db.ts';
+import { getUserId } from '@/lib/session.ts';
+
+const B64U = /^[A-Za-z0-9_-]{16,200}$/;
+const MAX_DEVICES = 5;
+
+function parse(b: any): { endpoint: string; p256dh: string; auth: string } | null {
+  const endpoint = b?.endpoint, p256dh = b?.keys?.p256dh, auth = b?.keys?.auth;
+  if (typeof endpoint !== 'string' || endpoint.length > 1000 || !endpoint.startsWith('https://')) return null;
+  if (typeof p256dh !== 'string' || !B64U.test(p256dh) || typeof auth !== 'string' || !B64U.test(auth)) return null;
+  return { endpoint, p256dh, auth };
+}
+
+// POST PushSubscription.toJSON() → save this device for the logged-in user
+export async function POST(req: Request) {
+  const uid = await getUserId();
+  if (!uid) return Response.json({ error: 'login' }, { status: 401 });
+  const s = parse(await req.json().catch(() => null));
+  if (!s) return Response.json({ error: 'bad request' }, { status: 400 });
+  const sql = getSql();
+  await sql`insert into push_subscriptions (user_id, endpoint, p256dh, auth) values (${uid}, ${s.endpoint}, ${s.p256dh}, ${s.auth})
+    on conflict (endpoint) do update set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth, created_at = now()`;
+  // Keep the newest few devices so one user can't blow the Worker's per-run request budget.
+  await sql`delete from push_subscriptions where user_id = ${uid} and id not in
+    (select id from push_subscriptions where user_id = ${uid} order by created_at desc limit ${MAX_DEVICES})`;
+  return Response.json({ ok: true });
+}
+
+// DELETE { endpoint }
+export async function DELETE(req: Request) {
+  const uid = await getUserId();
+  if (!uid) return Response.json({ error: 'login' }, { status: 401 });
+  const endpoint = (await req.json().catch(() => null))?.endpoint;
+  if (typeof endpoint !== 'string') return Response.json({ error: 'bad request' }, { status: 400 });
+  await getSql()`delete from push_subscriptions where endpoint = ${endpoint} and user_id = ${uid}`;
+  return Response.json({ ok: true });
+}

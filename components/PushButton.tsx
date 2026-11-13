@@ -1,0 +1,63 @@
+'use client';
+import { useEffect, useState } from 'react';
+
+type State = 'loading' | 'unsupported' | 'ios-home' | 'denied' | 'off' | 'on';
+
+const VAPID = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? '';
+const keyBytes = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+
+function detect(): State {
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  const standalone = matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true;
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) return ios && !standalone ? 'ios-home' : 'unsupported';
+  if (Notification.permission === 'denied') return 'denied';
+  return 'off';
+}
+
+/** "휴대폰 알림 켜기": registers the service worker and saves this device's push subscription. */
+export default function PushButton({ onMessage }: { onMessage: (m: string) => void }) {
+  const [state, setState] = useState<State>('loading');
+
+  useEffect(() => {
+    const s = detect();
+    if (s !== 'off') return setState(s);
+    navigator.serviceWorker.getRegistration('/').then(r => r?.pushManager.getSubscription())
+      .then(sub => setState(sub ? 'on' : 'off'), () => setState('off'));
+  }, []);
+
+  async function enable() {
+    try {
+      const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+      if (await Notification.requestPermission() !== 'granted') return setState(detect());
+      await navigator.serviceWorker.ready;
+      const sub = (await reg.pushManager.getSubscription())
+        ?? await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID) });
+      const r = await fetch('/api/push/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sub.toJSON()) });
+      if (!r.ok) throw new Error(String(r.status));
+      setState('on');
+      onMessage('휴대폰 알림을 켰어요. 아래 테스트 버튼으로 확인해 보세요.');
+    } catch (e) {
+      console.error('push subscribe failed', e);
+      onMessage('휴대폰 알림을 켜지 못했어요. 잠시 후 다시 시도해 주세요.');
+    }
+  }
+
+  async function disable() {
+    const sub = await (await navigator.serviceWorker.getRegistration('/'))?.pushManager.getSubscription();
+    if (sub) {
+      await fetch('/api/push/subscribe', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(() => null);
+      await sub.unsubscribe().catch(() => null);
+    }
+    setState('off');
+  }
+
+  if (state === 'loading') return null;
+  if (state === 'ios-home') return (
+    <div className="banner">아이폰은 Safari 아래 <b>공유 버튼 → 홈 화면에 추가</b>로 앱을 설치한 뒤, 설치된 앱에서 휴대폰 알림을 켤 수 있어요. (iOS 16.4 이상)</div>
+  );
+  if (state === 'unsupported') return <div className="banner">이 브라우저는 휴대폰 알림을 지원하지 않아요. 크롬이나 사파리로 열어 주세요.</div>;
+  if (state === 'denied') return <div className="banner">알림이 차단되어 있어요. 브라우저 설정에서 이 사이트의 <b>알림 허용</b>을 켜 주세요.</div>;
+  return state === 'on'
+    ? <button className="btn ghost block" onClick={disable}>🔔 휴대폰 알림 켜짐 (끄기)</button>
+    : <button className="btn block" onClick={enable}>🔔 휴대폰 알림 켜기</button>;
+}

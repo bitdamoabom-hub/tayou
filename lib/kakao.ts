@@ -43,9 +43,12 @@ export async function loginWithCode(sql: Sql, env: KakaoEnv, code: string, redir
   return Number(rows[0].id);
 }
 
+/** true → getValidAccessToken will call Kakao and update the DB (2 extra requests). */
+export const needsRefresh = (u: UserTokens) => new Date(u.access_expires_at).getTime() - Date.now() <= 10 * 60_000;
+
 /** Returns a usable access token, refreshing when it expires within 10 minutes. null → user must log in again. */
 export async function getValidAccessToken(sql: Sql, env: KakaoEnv, u: UserTokens): Promise<string | null> {
-  if (new Date(u.access_expires_at).getTime() - Date.now() > 10 * 60_000) return decrypt(u.access_token_enc, env.TOKEN_ENC_KEY);
+  if (!needsRefresh(u)) return decrypt(u.access_token_enc, env.TOKEN_ENC_KEY);
   const tok = await tokenRequest(env, { grant_type: 'refresh_token', refresh_token: await decrypt(u.refresh_token_enc, env.TOKEN_ENC_KEY) });
   if (!tok) {
     console.error('kakao refresh failed', u.id);

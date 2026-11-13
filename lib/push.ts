@@ -1,0 +1,83 @@
+// Web push: payload encryption (RFC 8291, aes128gcm) + VAPID (RFC 8292). WebCrypto + jose only, so it runs in Next.js and the Worker.
+import { SignJWT, importJWK } from 'jose';
+
+export type PushSub = { endpoint: string; p256dh: string; auth: string };
+export type PushPayload = { title: string; body: string; url: string };
+type Bytes = Uint8Array<ArrayBuffer>;
+type Sql = (s: TemplateStringsArray, ...v: any[]) => Promise<unknown>;
+
+const te = (s: string) => new TextEncoder().encode(s);
+const fromB64u = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const toB64u = (b: Bytes) => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const cat = (...a: Bytes[]): Bytes => {
+  const out = new Uint8Array(a.reduce((n, x) => n + x.length, 0));
+  let i = 0;
+  for (const x of a) { out.set(x, i); i += x.length; }
+  return out;
+};
+const hkdf = async (salt: Bytes, ikm: Bytes, info: Bytes, len: number) =>
+  new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info },
+    await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']), len * 8));
+
+/** One aes128gcm record: salt(16) | rs(4) | idlen(1) | our public key(65) | ciphertext. */
+async function encrypt(sub: PushSub, plaintext: Bytes): Promise<Bytes> {
+  const uaPub = fromB64u(sub.p256dh), auth = fromB64u(sub.auth);
+  if (uaPub.length !== 65 || auth.length !== 16) throw new Error('bad subscription keys');
+  const as = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']) as CryptoKeyPair;
+  const asPub = new Uint8Array(await crypto.subtle.exportKey('raw', as.publicKey) as ArrayBuffer);
+  const uaKey = await crypto.subtle.importKey('raw', uaPub, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const ecdh = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: uaKey }, as.privateKey, 256));
+  const ikm = await hkdf(auth, ecdh, cat(te('WebPush: info\0'), uaPub, asPub), 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(salt, ikm, te('Content-Encoding: aes128gcm\0'), 16);
+  const nonce = await hkdf(salt, ikm, te('Content-Encoding: nonce\0'), 12);
+  const key = await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['encrypt']);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, key, cat(plaintext, new Uint8Array([2]))));
+  const header = new Uint8Array(21);
+  header.set(salt);
+  new DataView(header.buffer).setUint32(16, 4096);
+  header[20] = 65;
+  return cat(header, asPub, ct);
+}
+
+async function vapidAuth(privateJWK: string, endpoint: string, contact: string): Promise<string> {
+  const jwk = JSON.parse(privateJWK);
+  const jwt = await new SignJWT({ sub: contact }).setProtectedHeader({ alg: 'ES256', typ: 'JWT' })
+    .setAudience(new URL(endpoint).origin).setExpirationTime('12h').sign(await importJWK(jwk, 'ES256'));
+  return `vapid t=${jwt}, k=${toB64u(cat(new Uint8Array([4]), fromB64u(jwk.x), fromB64u(jwk.y)))}`;
+}
+
+/** Alert message → notification: first line is the title, the rest the body. */
+export function toPayload(message: string, url: string): PushPayload {
+  const [title, ...rest] = message.split('\n');
+  return { title, body: rest.join('\n'), url };
+}
+
+/** 'gone' = the browser dropped this subscription (404/410): delete it. */
+export async function sendPush(privateJWK: string, sub: PushSub, payload: PushPayload, contact: string): Promise<'ok' | 'gone' | 'fail'> {
+  try {
+    const body = await encrypt(sub, te(JSON.stringify(payload)));
+    const r = await fetch(sub.endpoint, {
+      method: 'POST',
+      // TTL 10 min: a bus alert is useless later. Urgency high so phones deliver it right away.
+      headers: { Authorization: await vapidAuth(privateJWK, sub.endpoint, contact), 'Content-Encoding': 'aes128gcm',
+        'Content-Type': 'application/octet-stream', TTL: '600', Urgency: 'high' },
+      body, signal: AbortSignal.timeout(8000),
+    });
+    if (r.status === 404 || r.status === 410) return 'gone';
+    if (r.ok) return 'ok';
+    console.error('push rejected', r.status, new URL(sub.endpoint).host, (await r.text().catch(() => '')).slice(0, 200));
+    return 'fail';
+  } catch (e) {
+    console.error('push failed', (e as Error).message);
+    return 'fail';
+  }
+}
+
+/** Sends to every device of a user. true if at least one got it. */
+export async function pushAll(sql: Sql, privateJWK: string, contact: string, subs: PushSub[], payload: PushPayload): Promise<boolean> {
+  const res = await Promise.all(subs.map(s => sendPush(privateJWK, s, payload, contact)));
+  const gone = subs.filter((_, i) => res[i] === 'gone').map(s => s.endpoint);
+  if (gone.length) await sql`delete from push_subscriptions where endpoint = any(${gone}::text[])`;
+  return res.includes('ok');
+}
