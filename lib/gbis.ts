@@ -1,0 +1,39 @@
+// 경기도 버스정보(GBIS) API. Runs in Next.js route handlers and the Worker (fetch only, no Node APIs).
+import type { Arrival } from './alert-logic.ts';
+
+const BASE = 'https://apis.data.go.kr/6410000';
+
+// GBIS sends "" for missing values; keep 0 as 0.
+const num = (v: unknown) => (v === '' || v == null ? null : Number(v));
+const str = (v: unknown) => (v === '' || v == null ? null : String(v));
+
+export function parseArrivals(json: unknown): Arrival[] | null {
+  const res = (json as any)?.response;
+  const code = res?.msgHeader?.resultCode;
+  if (code === 4) return []; // 결과 없음: no buses at this stop right now
+  if (code !== 0) return null;
+  const raw = res.msgBody?.busArrivalList ?? [];
+  return (Array.isArray(raw) ? raw : [raw]).map((r: any): Arrival => ({
+    routeId: Number(r.routeId), routeName: String(r.routeName), routeDestName: String(r.routeDestName ?? ''),
+    staOrder: Number(r.staOrder),
+    locationNo1: num(r.locationNo1), predictTimeSec1: num(r.predictTimeSec1), remainSeatCnt1: num(r.remainSeatCnt1), plateNo1: str(r.plateNo1),
+    locationNo2: num(r.locationNo2), predictTimeSec2: num(r.predictTimeSec2), remainSeatCnt2: num(r.remainSeatCnt2), plateNo2: str(r.plateNo2),
+  }));
+}
+
+/** null = the API failed (network, quota, error code); callers retry on the next round. */
+export async function fetchArrivals(stationId: number, serviceKey: string): Promise<Arrival[] | null> {
+  // serviceKey is the already-URL-encoded key: append it raw, never through URLSearchParams.
+  const url = `${BASE}/busarrivalservice/v2/getBusArrivalListv2?serviceKey=${serviceKey}&stationId=${stationId}&format=json`;
+  let text = '';
+  try {
+    const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    text = await r.text();
+    const parsed = parseArrivals(JSON.parse(text));
+    if (!parsed) console.error('gbis arrivals error', r.status, text.slice(0, 200));
+    return parsed;
+  } catch (e) {
+    console.error('gbis arrivals failed', (e as Error).message, text.slice(0, 200));
+    return null;
+  }
+}

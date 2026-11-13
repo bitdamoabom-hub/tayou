@@ -1,0 +1,91 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { kstNow, isDue, decide, nextIntervalMin, planStation, nextCheckAt, type Arrival, type AlertRow } from '../lib/alert-logic.ts';
+
+const alert: AlertRow = {
+  id: 1, routeId: 200000120, routeName: '7770', stationName: '수원역.지하상가13번출구',
+  threshold: 3, days: 31, startTime: '07:30:00', endTime: '08:30:00', active: true, lastNotifiedOn: null,
+};
+const arr = (o: Partial<Arrival>): Arrival => ({
+  routeId: 200000120, routeName: '7770', routeDestName: '사당역', staOrder: 5,
+  locationNo1: null, predictTimeSec1: null, remainSeatCnt1: null, plateNo1: null,
+  locationNo2: null, predictTimeSec2: null, remainSeatCnt2: null, plateNo2: null, ...o,
+});
+
+test('kstNow: UTC 15:30 is next day 00:30 KST, Monday bit', () => {
+  assert.deepEqual(kstNow(new Date('2026-11-15T15:30:00Z')), { date: '2026-11-16', dayBit: 1, time: '00:30:00' });
+});
+
+test('kstNow: Sunday bit is 64', () => {
+  assert.equal(kstNow(new Date('2026-11-15T03:00:00Z')).dayBit, 64);
+});
+
+test('isDue: inside window on weekday', () => {
+  assert.equal(isDue(alert, { date: '2026-11-16', dayBit: 1, time: '07:45:00' }), true);
+});
+
+test('isDue: false when already notified today, outside window, wrong day, inactive', () => {
+  const now = { date: '2026-11-16', dayBit: 1, time: '07:45:00' };
+  assert.equal(isDue({ ...alert, lastNotifiedOn: '2026-11-16' }, now), false);
+  assert.equal(isDue(alert, { ...now, time: '08:30:00' }), false);
+  assert.equal(isDue(alert, { ...now, time: '07:29:59' }), false);
+  assert.equal(isDue(alert, { ...now, dayBit: 64 }), false);
+  assert.equal(isDue({ ...alert, active: false }, now), false);
+});
+
+test('isDue: accepts HH:MM times', () => {
+  assert.equal(isDue({ ...alert, startTime: '07:30', endTime: '08:30' }, { date: 'x', dayBit: 1, time: '07:30:00' }), true);
+});
+
+test('decide: bus that jumped past threshold still notifies (<=)', () => {
+  const r = decide(alert, arr({ locationNo1: 2, predictTimeSec1: 190, remainSeatCnt1: 12 }));
+  assert.equal(r.notify, true);
+  assert.equal(r.notify && r.message, '🚌 7770번이 2정거장 전이에요 (약 3분 후 · 남은좌석 12)\n수원역.지하상가13번출구');
+});
+
+test('decide: far bus does not notify and reports remaining', () => {
+  assert.deepEqual(decide(alert, arr({ locationNo1: 6, predictTimeSec1: 600 })), { notify: false, remaining: 6 });
+});
+
+test('decide: bus about to arrive is skipped, second bus is judged', () => {
+  assert.deepEqual(
+    decide(alert, arr({ locationNo1: 1, predictTimeSec1: 50, locationNo2: 9, predictTimeSec2: 900 })),
+    { notify: false, remaining: 9 },
+  );
+  const r = decide(alert, arr({ locationNo1: 1, predictTimeSec1: 30, locationNo2: 3, predictTimeSec2: 300, remainSeatCnt2: -1 }));
+  assert.equal(r.notify && r.message, '🚌 7770번이 3정거장 전이에요 (약 5분 후)\n수원역.지하상가13번출구');
+});
+
+test('decide: no bus or route missing gives remaining null', () => {
+  assert.deepEqual(decide(alert, arr({})), { notify: false, remaining: null });
+  assert.deepEqual(decide(alert, undefined), { notify: false, remaining: null });
+});
+
+test('nextIntervalMin table', () => {
+  assert.deepEqual([1, 3, 4, 8, 9, 30].map(nextIntervalMin), [1, 1, 2, 2, 4, 4]);
+  assert.equal(nextIntervalMin(null), 5);
+});
+
+test('planStation: one alert sends, the other sets the interval', () => {
+  const far: AlertRow = { ...alert, id: 2, routeId: 999, routeName: '1007', threshold: 5 };
+  const p = planStation([alert, far], [
+    arr({ locationNo1: 3, predictTimeSec1: 240 }),
+    arr({ routeId: 999, routeName: '1007', locationNo1: 12, predictTimeSec1: 1200 }),
+  ]);
+  assert.deepEqual(p.sends.map(s => s.alertId), [1]);
+  assert.equal(p.nextMin, 2); // 12 − 5 = 7 → 2분
+});
+
+test('planStation: API failure retries in 1 minute, all sent → null', () => {
+  assert.deepEqual(planStation([alert], null), { sends: [], nextMin: 1 });
+  assert.equal(planStation([alert], [arr({ locationNo1: 2, predictTimeSec1: 120 })]).nextMin, null);
+});
+
+test('nextCheckAt: "1분 뒤" is picked up by the very next cron tick even when the run took a few seconds', () => {
+  const runStart = Date.parse('2026-11-14T07:30:28+09:00');
+  const nextTick = runStart + 60_000;
+  const at = nextCheckAt(runStart, 1);
+  assert.ok(at <= nextTick - 5_000, 'must be due by the next tick, with slack for cron jitter');
+  assert.ok(at > runStart, 'must not be due in the same run');
+  assert.ok(nextCheckAt(runStart, 2) <= runStart + 2 * 60_000 - 5_000);
+});

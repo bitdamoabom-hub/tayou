@@ -1,0 +1,26 @@
+// Validates the alert form body at the API boundary.
+import { isRegion, type Region } from './arrivals.ts';
+
+export type AlertInput = {
+  region: Region; stationId: number; stationName: string; routeId: number; routeName: string; staOrder: number;
+  threshold: 3 | 5; days: number; startTime: string; endTime: string;
+};
+
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const shortText = (v: unknown, max: number) => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
+const int = (v: unknown) => (typeof v === 'number' || typeof v === 'string') && /^\d{1,12}$/.test(String(v));
+
+export function parseAlertInput(b: any): { ok: true; value: AlertInput } | { ok: false; error: string } {
+  const fail = (error: string) => ({ ok: false as const, error });
+  if (!b || typeof b !== 'object' || !isRegion(b.region)) return fail('잘못된 요청이에요.');
+  if (!int(b.stationId) || !int(b.routeId) || !int(b.staOrder)) return fail('정류장이나 버스 정보가 올바르지 않아요.');
+  if (!shortText(b.stationName, 100) || !shortText(b.routeName, 20)) return fail('정류장이나 버스 이름이 올바르지 않아요.');
+  if (b.threshold !== 3 && b.threshold !== 5) return fail('3정거장 또는 5정거장 중에서 골라 주세요.');
+  if (!Number.isInteger(b.days) || b.days < 1 || b.days > 127) return fail('요일을 하나 이상 골라 주세요.');
+  if (!TIME.test(b.startTime) || !TIME.test(b.endTime)) return fail('시간 형식이 올바르지 않아요.');
+  if (b.startTime >= b.endTime) return fail('시작 시각이 끝 시각보다 빨라야 해요.');
+  return { ok: true, value: {
+    region: b.region, stationId: Number(b.stationId), stationName: b.stationName, routeId: Number(b.routeId), routeName: b.routeName,
+    staOrder: Number(b.staOrder), threshold: b.threshold, days: b.days, startTime: b.startTime, endTime: b.endTime,
+  } };
+}
