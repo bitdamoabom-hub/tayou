@@ -16,26 +16,38 @@ export function matchKey(name: string): string {
   return k === '서울역' ? '서울' : k;
 }
 
+/** 역사마스터 name fixes: GTX-A's 서울역 is listed as "서울"; the 경의중앙선 신촌 is a separate station ~300 m from 2호선 신촌. */
+export function fixMaster(r: MasterRow): MasterRow {
+  const name = r.BLDN_NM === '서울' ? '서울역' : r.BLDN_NM === '신촌' && r.ROUTE === '경의중앙선' ? '신촌(경의중앙선)' : r.BLDN_NM;
+  return name === r.BLDN_NM ? r : { ...r, BLDN_NM: name };
+}
+
 /**
- * aliases: real-time name → 역사마스터 name, for pairs matchKey can't see ("응암순환(상선)" → "응암"); an aliased name only goes there.
+ * aliases: real-time name → 역사마스터 name, for pairs matchKey can't see ("응암순환(상선)" → "응암").
+ * Each real-time name goes to one station: its alias, else the station of the same name, else the shortest same-key name.
  * apiName is every real-time name of the station, joined by API_NAME_SEP: the API splits some stations by line ("올림픽공원" 9호선, "올림픽공원(한국체대)" 5호선).
  */
 export function buildStations(master: MasterRow[], realtimeNames: string[], aliases: Record<string, string>): { rows: SubwayStationRow[]; unmatched: string[] } {
   const groups = new Map<string, MasterRow[]>();
   for (const r of master) (groups.get(r.BLDN_NM) ?? groups.set(r.BLDN_NM, []).get(r.BLDN_NM)!).push(r);
 
+  const byKey = new Map<string, string[]>(); // matchKey → station names
+  for (const g of groups.keys()) (byKey.get(matchKey(g)) ?? byKey.set(matchKey(g), []).get(matchKey(g))!).push(g);
   const rtNames = [...new Set(realtimeNames)];
-  const byKey = new Map<string, string[]>();
-  for (const n of rtNames) if (!(n in aliases)) (byKey.get(matchKey(n)) ?? byKey.set(matchKey(n), []).get(matchKey(n))!).push(n);
-  const used = new Set<string>();
+  const stationOf = new Map<string, string>();
+  for (const n of rtNames) {
+    const cands = byKey.get(matchKey(n)) ?? [];
+    const t = n in aliases ? (groups.has(aliases[n]) ? aliases[n] : undefined)
+      : cands.includes(n) ? n : [...cands].sort((a, b) => a.length - b.length)[0];
+    if (t) stationOf.set(n, t);
+  }
 
   const rows = [...groups].map(([name, rs]) => {
-    const names = [...(byKey.get(matchKey(name)) ?? []), ...rtNames.filter(n => aliases[n] === name)];
-    names.forEach(n => used.add(n));
+    const names = rtNames.filter(n => stationOf.get(n) === name);
     const apiName = names.length ? names.join(API_NAME_SEP) : name;
     const lines = [...new Set(rs.map(r => r.ROUTE))];
     const avg = (f: (r: MasterRow) => string) => rs.reduce((s, r) => s + Number(f(r)), 0) / rs.length;
     return { name, apiName, lines, realtime: lines.some(l => !NO_REALTIME.includes(l)), lat: avg(r => r.LAT), lng: avg(r => r.LOT) };
   });
-  return { rows, unmatched: rtNames.filter(n => !used.has(n)) };
+  return { rows, unmatched: rtNames.filter(n => !stationOf.has(n)) };
 }

@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from 'react';
 import type { Station } from '@/components/StationSheet.tsx';
 import { createFavStore, requestLogin, type LoadState } from './fav-store.ts';
-import { MAX_FAVORITES } from './favorites-input.ts';
+import { MAX_FAVORITES, localMoveDone } from './favorites-input.ts';
 
 export { MAX_FAVORITES };
 const LOCAL_KEY = 'tayou.favorites'; // the old device-only list
@@ -26,7 +26,7 @@ async function moveLocal(state: LoadState) {
   const local = readLocal().slice(0, MAX_FAVORITES);
   if (state !== 'ok' || !local.length) return;
   const r = await fetch('/api/favorites/bus', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stops: local.map(toBody) }) }).catch(() => null);
-  if (!r || (!r.ok && r.status !== 409)) return; // 409 = account already full: nothing more will fit
+  if (!localMoveDone(r?.status ?? null)) return; // offline, logged out or server down: try again next visit
   try { localStorage.removeItem(LOCAL_KEY); } catch { /* private mode */ }
   await store.reload();
 }

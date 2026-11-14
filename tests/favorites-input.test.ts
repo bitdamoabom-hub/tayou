@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseFavPatch, parseBusFavPost, parseSubwayFavPost, fitFavorites, MAX_FAVORITES } from '../lib/favorites-input.ts';
+import { parseFavPatch, parseBusFavPost, parseSubwayFavPost, fitFavorites, localMoveDone, MAX_FAVORITES } from '../lib/favorites-input.ts';
 
 test('MAX_FAVORITES is 8', () => assert.equal(MAX_FAVORITES, 8));
 
@@ -37,4 +37,9 @@ test('fitFavorites: keeps account values for existing keys, caps at 8, reports t
   assert.deepEqual(fitFavorites(['1', '2', '3', '4', '5', '6', '7'], ['x', 'y'], k), { add: ['x'], skipped: ['y'] });
   assert.deepEqual(fitFavorites(['1', '2', '3', '4', '5', '6', '7', '8'], ['x'], k), { add: [], skipped: ['x'] });
   assert.deepEqual(fitFavorites([], ['x', 'x'], k), { add: ['x'], skipped: [] });
+});
+
+test('localMoveDone: clear device favorites unless the move can still succeed later', () => {
+  for (const st of [200, 400, 409]) assert.equal(localMoveDone(st), true, String(st)); // taken, unusable, or no room
+  for (const st of [null, 401, 500, 502]) assert.equal(localMoveDone(st), false, String(st)); // offline, logged out, server down
 });

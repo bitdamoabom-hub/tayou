@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSubwayResponse, secondsLeft, subwayArrivalUrl, fetchSubwayArrivals, mergeLines, LINES, SUBWAY_PER_STOP_SEC, STALE_SEC, type SubwayTrain } from '../lib/subway.ts';
+import { parseSubwayResponse, secondsLeft, subwayArrivalUrl, fetchSubwayArrivals, mergeLines, stationTitle, LINES, SUBWAY_PER_STOP_SEC, STALE_SEC, type SubwayTrain } from '../lib/subway.ts';
 
 // One row of realtimeStationArrival as the API sends it (only the fields we read).
 const row = (over: Record<string, string> = {}) => ({
@@ -92,4 +92,11 @@ test('mergeLines: one station asked under several names', () => {
   assert.equal(mergeLines([null, null]), null);
   assert.deepEqual(mergeLines([[line('1002', '성수')], null, [line('1002', '까치산'), line('1005', '방화')]]),
     [line('1002', '성수', '까치산'), line('1005', '방화')]);
+});
+
+test('stationTitle: 역 goes before the parentheses and is never doubled', () => {
+  assert.equal(stationTitle('강남'), '강남역');
+  assert.equal(stationTitle('올림픽공원(한국체대)'), '올림픽공원역(한국체대)');
+  assert.equal(stationTitle('신촌(경의중앙선)'), '신촌역(경의중앙선)');
+  assert.equal(stationTitle('서울역'), '서울역');
 });

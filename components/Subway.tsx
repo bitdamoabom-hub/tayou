@@ -8,7 +8,7 @@ import { useGeo } from '@/lib/use-geo.ts';
 import { walkMinFromDist } from '@/lib/nearby.ts';
 import { distM, formatDist } from '@/lib/geo.ts';
 import { etaBand, verdict } from '@/lib/eta.ts';
-import { secondsLeft, type SubwayLine, type SubwayStation, type SubwayTrain } from '@/lib/subway.ts';
+import { secondsLeft, stationTitle, type SubwayLine, type SubwayStation, type SubwayTrain } from '@/lib/subway.ts';
 import { pollVisible } from '@/lib/poll.ts';
 import { buzz } from '@/lib/haptics.ts';
 import { loadMe, type Me } from '@/lib/alerts-client.ts';
@@ -135,13 +135,13 @@ export default function Subway() {
           {alias !== null ? (
             <form className="alias-edit" onSubmit={e => { e.preventDefault(); renameSubwayFavorite(sel, alias); setAlias(null); }}>
               <input autoFocus value={alias} onChange={e => setAlias(e.target.value)} maxLength={12} placeholder="예: 회사 앞, 학교"
-                aria-label={`${sel.name}역 별명`} enterKeyHint="done" />
+                aria-label={`${stationTitle(sel.name)} 별명`} enterKeyHint="done" />
               <button className="btn">저장</button>
               <button type="button" className="btn ghost" onClick={() => setAlias(null)}>취소</button>
             </form>
           ) : (
             <div className="section-title">
-              <span className="ellipsis">{fav?.alias ? `${fav.alias} · ` : ''}{sel.name}역</span>
+              <span className="ellipsis">{fav?.alias ? `${fav.alias} · ` : ''}{stationTitle(sel.name)}</span>
               <span>
                 {fav && <button className="title-btn" onClick={() => setAlias(fav.alias ?? '')}>✎ 별명</button>}
                 <button className="title-btn" aria-pressed={!!fav} onClick={() => {
@@ -181,7 +181,7 @@ export default function Subway() {
       )}
 
       {search && <SubwaySearch onClose={() => setSearch(false)} onPick={s => { setPicked(s); setSearch(false); open(`pick:${s.name}`); }} />}
-      {walk && sel && <WalkSheet label={`${sel.name}역`} initial={fav?.walkMin ?? null} onSave={m => setSubwayWalkMin(sel, m)} onClose={() => setWalk(false)} />}
+      {walk && sel && <WalkSheet label={stationTitle(sel.name)} initial={fav?.walkMin ?? null} onSave={m => setSubwayWalkMin(sel, m)} onClose={() => setWalk(false)} />}
     </div>
   );
 }

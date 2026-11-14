@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { matchKey, buildStations, NO_REALTIME, API_NAME_SEP } from '../lib/subway-stations.ts';
+import { matchKey, buildStations, fixMaster, NO_REALTIME, API_NAME_SEP } from '../lib/subway-stations.ts';
 
 test('NO_REALTIME lines', () => {
   assert.deepEqual(NO_REALTIME, ['인천1호선', '인천2호선', '에버라인선', '의정부선', '김포골드라인', '진접선']);
@@ -39,17 +39,27 @@ test('buildStations: realtime false only when every line is a no-realtime line',
   assert.deepEqual(Object.fromEntries(rows.map(r => [r.name, r.realtime])), { 부평: true, 예술회관: false });
 });
 
-test('buildStations: a station keeps every realtime name (|-joined), aliases beat matchKey', () => {
+test('buildStations: each realtime name goes to one station — alias, else the exact name, else the shortest same-key name', () => {
   const m = (n: string, r: string) => ({ BLDN_NM: n, ROUTE: r, LAT: '37.5', LOT: '127' });
   // live API, 2026-11-15: "서울" = 1·4·경의중앙·공항, "서울역" = GTX-A; 올림픽공원 splits 9호선 / 5호선; 신도림지선 = 2호선 branch
   const { rows, unmatched } = buildStations(
-    [m('서울역', '1호선'), m('서울', '수도권 광역급행철도'), m('올림픽공원(한국체대)', '5호선'), m('올림픽공원(한국체대)', '9호선'), m('신도림', '2호선')],
-    ['서울', '서울역', '올림픽공원', '올림픽공원(한국체대)', '신도림', '신도림지선'],
-    { '서울': '서울역', '서울역': '서울', '신도림지선': '신도림' });
+    [m('서울역', '1호선'), m('서울역', '수도권 광역급행철도'), m('신촌', '2호선'), m('신촌(경의중앙선)', '경의중앙선'),
+     m('올림픽공원(한국체대)', '5호선'), m('올림픽공원(한국체대)', '9호선'), m('신도림', '2호선')],
+    ['서울', '서울역', '신촌', '신촌(경의중앙선)', '올림픽공원', '올림픽공원(한국체대)', '신도림', '신도림지선'],
+    { '신도림지선': '신도림' });
   assert.deepEqual(Object.fromEntries(rows.map(r => [r.name, r.apiName])), {
-    '서울역': '서울', '서울': '서울역', '올림픽공원(한국체대)': '올림픽공원|올림픽공원(한국체대)', '신도림': '신도림|신도림지선',
+    '서울역': '서울|서울역', '신촌': '신촌', '신촌(경의중앙선)': '신촌(경의중앙선)',
+    '올림픽공원(한국체대)': '올림픽공원|올림픽공원(한국체대)', '신도림': '신도림|신도림지선',
   });
   assert.deepEqual(unmatched, []);
   // a live name can hold a comma itself
   assert.equal(buildStations([m('남한산성입구(성남법원.검찰청)', '8호선')], ['남한산성입구(성남법원,검찰청)'], {}).rows[0].apiName.split(API_NAME_SEP).length, 1);
+});
+
+test('fixMaster: GTX-A 서울 joins 서울역; the 경의중앙선 신촌 is its own station', () => {
+  const r = (BLDN_NM: string, ROUTE: string) => ({ BLDN_NM, ROUTE, LAT: '37.5', LOT: '127' });
+  assert.equal(fixMaster(r('서울', '수도권 광역급행철도')).BLDN_NM, '서울역');
+  assert.equal(fixMaster(r('신촌', '경의중앙선')).BLDN_NM, '신촌(경의중앙선)');
+  assert.equal(fixMaster(r('신촌', '2호선')).BLDN_NM, '신촌');
+  assert.equal(fixMaster(r('강남', '2호선')).BLDN_NM, '강남');
 });

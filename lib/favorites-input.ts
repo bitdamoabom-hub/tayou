@@ -2,6 +2,9 @@
 
 export const MAX_FAVORITES = 8;
 
+/** Moving device favorites to the account: done (clear them) unless offline, logged out or the server failed — those retry next visit. */
+export const localMoveDone = (status: number | null) => status !== null && status !== 401 && status < 500;
+
 export type FavFields = { alias?: string | null; walkMin?: number | null; pinnedRoute?: number | null };
 export type BusFavIn = { region: 'gg' | 'seoul'; id: string } & FavFields;
 type Result<T> = { ok: true; value: T } | { ok: false; error: string };

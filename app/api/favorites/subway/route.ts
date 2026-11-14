@@ -26,9 +26,10 @@ export async function POST(req: Request) {
   if (!parsed.ok) return Response.json({ error: parsed.error }, { status: 400 });
   const { name } = parsed.value;
   return getSql().begin(async sql => {
+    await sql`select pg_advisory_xact_lock(hashtext(${'fav:' + uid}))`; // one add at a time per user, so 8 max holds
     const [st] = await sql`select 1 from subway_stations where name = ${name}`;
     if (!st) return Response.json({ error: '역을 찾을 수 없어요.' }, { status: 400 });
-    const mine = await sql`select name from subway_favorites where user_id = ${uid} for update`;
+    const mine = await sql`select name from subway_favorites where user_id = ${uid}`;
     const { add, skipped } = fitFavorites(mine.map(m => m.name as string), [name], n => n);
     if (skipped.length) return Response.json({ error: `즐겨찾기는 ${MAX_FAVORITES}개까지예요.` }, { status: 409 });
     if (add.length) await sql`insert into subway_favorites (user_id, name) values (${uid}, ${name}) on conflict do nothing`;

@@ -82,6 +82,12 @@ export function secondsLeft(t: SubwayTrain, now: number): { sec: number | null; 
   return { sec: null, estimated: false, stale };
 }
 
+/** "올림픽공원(한국체대)" → "올림픽공원역(한국체대)"; "서울역" stays. */
+export function stationTitle(name: string): string {
+  const [, base, rest] = name.match(/^([^(]*)(.*)$/)!;
+  return `${base}${base.endsWith('역') ? '' : '역'}${rest}`;
+}
+
 /** One station asked under several real-time names: null only if every call failed; the same line's directions are joined. */
 export function mergeLines(parts: (SubwayLine[] | null)[]): SubwayLine[] | null {
   if (parts.every(p => p === null)) return null;
