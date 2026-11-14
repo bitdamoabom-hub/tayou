@@ -10,6 +10,7 @@ import AlertForm from './AlertForm.tsx';
 import StatusPill from './StatusPill.tsx';
 import OnceSheet from './OnceSheet.tsx';
 import Sheet from './Sheet.tsx';
+import BusView from './BusView.tsx';
 
 const REFRESH_MS = 30_000; // same as the station sheet; only the selected stop is polled (daily API quota)
 const SOON_SEC = 180;
@@ -24,6 +25,7 @@ export default function MyBuses() {
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [form, setForm] = useState<{ arrival: Arrival; kind: 'arrival' | 'last' } | null>(null);
   const [once, setOnce] = useState(false);
+  const [bus, setBus] = useState<Arrival | null>(null); // 버스 위치 보기
   const [flash, setFlash] = useState<string | null>(null);
   const [alias, setAlias] = useState<string | null>(null); // non-null = editing the selected stop's alias
 
@@ -94,7 +96,9 @@ export default function MyBuses() {
             const al = alertFor(a);
             const seats = a.remainSeatCnt1 !== null && a.remainSeatCnt1 >= 0 && a.predictTimeSec1 !== null ? a.remainSeatCnt1 : null;
             return (
-              <div className="bus-card" key={`${a.routeId}-${a.staOrder}`}>
+              <div className="bus-card" key={`${a.routeId}-${a.staOrder}`} role="button" tabIndex={0} aria-label={`${a.routeName}번 버스 위치 보기`}
+                onClick={e => { if (!(e.target as Element).closest('button, a')) setBus(a); }}
+                onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setBus(a); } }}>
                 <div className="top">
                   <div><span className="no">{a.routeName}</span><span className="dir">{a.routeDestName} 방면</span></div>
                   {al ? <span className={`pill${al.active ? ' on' : ''}`}>{al.once_on ? '한 번 알림' : al.active ? '알림 켜짐' : '알림 꺼짐'}</span>
@@ -110,7 +114,8 @@ export default function MyBuses() {
                       {[a.locationNo1 !== null ? `${a.locationNo1}정거장 전` : null, a.predictTimeSec2 !== null ? `다음 ${mins(a.predictTimeSec2)}` : null].filter(Boolean).join(' · ')}
                     </div>
                   </div>
-                  <div style={{ display: 'flex', gap: 6 }}>
+                  <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                    <span className="where">위치 ›</span>
                     {seats !== null && <span className="pill">잔여 {seats}석</span>}
                     {me && <button className="pill tap-pill" onClick={() => setForm({ arrival: a, kind: 'last' })} aria-label={`${a.routeName}번 막차 알림`}>🌙 막차</button>}
                   </div>
@@ -142,6 +147,12 @@ export default function MyBuses() {
       {once && sel && arrivals.list && (
         <OnceSheet station={sel} arrivals={arrivals.list} onClose={() => setOnce(false)}
           onSaved={m => { setOnce(false); setFlash(m); buzz(); reloadAlerts(); }} />
+      )}
+      {bus && sel && (
+        <Sheet label={`${bus.routeName}번 버스 위치`} full onClose={() => setBus(null)}>
+          <BusView target={{ routeId: String(bus.routeId), routeName: bus.routeName, dest: bus.routeDestName, stationId: sel.id, staOrder: bus.staOrder, plate: bus.plateNo1 }}
+            onAlert={me ? () => { setBus(null); setForm({ arrival: bus, kind: 'arrival' }); } : undefined} />
+        </Sheet>
       )}
       {form && sel && (
         <Sheet label="알림 만들기" full onClose={() => setForm(null)}>

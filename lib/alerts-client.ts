@@ -5,7 +5,7 @@ export type Me = { nickname: string | null; email: string | null; pausedUntil: s
 
 export type AlertItem = {
   id: string; region: 'gg' | 'seoul'; station_id: string; station_name: string; route_id: string; route_name: string;
-  threshold: 3 | 5; days: number; start_time: string; end_time: string; active: boolean; last_notified_on: string | null; once_on: string | null;
+  threshold: number; days: number; start_time: string; end_time: string; active: boolean; last_notified_on: string | null; once_on: string | null;
   lead_min: number | null; min_seats: number | null; skip_holidays: boolean; kind: 'arrival' | 'last';
 };
 

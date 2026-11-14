@@ -23,7 +23,7 @@ export default {
   },
 };
 
-type Due = { row: AlertRow; userId: number; region: Region; stationId: string; mobileNo: string | null };
+type Due = { row: AlertRow; userId: number; region: Region; stationId: string; mobileNo: string | null; staOrder: number };
 const keyOf = (region: string, id: string) => `${region}:${id}`;
 
 export async function run(env: Env) {
@@ -40,7 +40,7 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
   const rows = await sql`
     select a.id, a.user_id, a.region, a.station_id::text, a.station_name, a.route_id, a.route_name, a.threshold, a.days,
            a.start_time::text, a.end_time::text, a.active, a.last_notified_on::text, a.once_on::text, s.mobile_no,
-           a.lead_min, a.min_seats, a.skip_holidays, a.kind, a.skip_plate
+           a.lead_min, a.min_seats, a.skip_holidays, a.kind, a.skip_plate, a.sta_order
     from alerts a
     join users u on u.id = a.user_id
     join stations s on s.region = a.region and s.id = a.station_id
@@ -54,7 +54,7 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
       threshold: r.threshold, days: r.days, startTime: r.start_time, endTime: r.end_time, active: r.active,
       lastNotifiedOn: r.last_notified_on, onceOn: r.once_on, leadMin: r.lead_min, minSeats: r.min_seats,
       skipHolidays: r.skip_holidays, kind: r.kind, skipPlate: r.skip_plate } as AlertRow,
-    userId: Number(r.user_id), region: r.region, stationId: r.station_id, mobileNo: r.mobile_no,
+    userId: Number(r.user_id), region: r.region, stationId: r.station_id, mobileNo: r.mobile_no, staOrder: Number(r.sta_order),
   })).filter(x => isDue(x.row, now));
   console.log(`kst=${now.date} ${now.time} day=${now.dayBit} active=${rows.length} due=${due.length}`);
   if (!due.length) return;
@@ -102,7 +102,6 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
   const notified: number[] = [];
   const pollRegions: string[] = [], pollIds: string[] = [], pollAts: string[] = [];
   const doneRegions: string[] = [], doneIds: string[] = [];
-  const url = `${env.APP_URL}/alerts`;
 
   for (const { k, arrivals } of results) {
     const items = byStation.get(k)!;
@@ -118,7 +117,7 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
       if (used + cost + FINAL_WRITES <= SUBREQUESTS) {
         used += cost;
         const again = item.row.kind === 'last' ? undefined : { id: s.alertId, plate: s.plate };
-        ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(s.message, url, again));
+        ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(s.message, busUrl(env.APP_URL, item, s.plate), again));
       }
       console.log('send', s.alertId, ok ? 'ok' : 'FAILED', s.message.split('\n')[0]);
       if (ok) notified.push(s.alertId);
@@ -137,6 +136,13 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
   if (doneIds.length) await sql`
     delete from station_polls
     where (region, station_id) in (select * from unnest(${doneRegions}::text[], ${doneIds}::bigint[]))`;
+}
+
+/** Tapping the alert opens where that bus is now (app/bus/page.tsx). */
+export function busUrl(app: string, d: Due, plate: string | null): string {
+  const q = new URLSearchParams({ route: String(d.row.routeId), name: d.row.routeName, s: d.stationId, o: String(d.staOrder) });
+  if (plate) q.set('p', plate);
+  return `${app}/bus?${q}`;
 }
 
 /** Last departure times for the Gyeonggi routes of due 막차 alerts: today's cache, refreshing a few stale routes per run. */

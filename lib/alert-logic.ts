@@ -10,7 +10,7 @@ export type Arrival = {
 };
 
 export type AlertRow = {
-  id: number; routeId: number; routeName: string; stationName: string; threshold: 3 | 5;
+  id: number; routeId: number; routeName: string; stationName: string; threshold: number;
   days: number; startTime: string; endTime: string; active: boolean; lastNotifiedOn: string | null;
   onceOn?: string | null; // one-off alert: only on this KST date (the Worker turns it off once sent)
   leadMin?: number | null; // "걸어서 N분": judge by minutes to arrival instead of stops
@@ -19,6 +19,9 @@ export type AlertRow = {
   kind?: 'arrival' | 'last'; // 'last' = 막차 알림
   skipPlate?: string | null; // "놓쳤어요, 다음 차도": the bus just missed
 };
+
+/** "N정거장 전" range. Keep in sync with alerts_threshold_check (db/008-threshold.sql). */
+export const MIN_STOPS = 3, MAX_STOPS = 10;
 
 export type KstNow = { date: string; dayBit: number; time: string };
 

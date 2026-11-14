@@ -1,9 +1,8 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import StationSheet, { type Station } from './StationSheet.tsx';
+import { loadKakao } from '@/lib/kakao.ts';
 import { RADIUS_OPTIONS, distM, formatDist, pickRadius, planLoad, sideOf, type LatLng } from '@/lib/geo.ts';
-
-declare global { interface Window { kakao: any } }
 
 const FALLBACK = { lat: 37.2667, lng: 127.0011 }; // 수원역 (spec: used when location is denied)
 const START_LEVEL = 3;                            // street level: stop names and buildings readable
@@ -11,17 +10,6 @@ const RADIUS_KEY = 'tayou.radiusM';
 const LOAD_FAIL = '정류장을 불러오지 못했어요';
 
 type Found = Station & { dist_m?: number };
-
-function loadKakao(key: string): Promise<any> {
-  return new Promise((resolve, reject) => {
-    if (window.kakao?.maps) return window.kakao.maps.load(() => resolve(window.kakao));
-    const s = document.createElement('script');
-    s.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${key}&libraries=clusterer&autoload=false`;
-    s.onload = () => window.kakao.maps.load(() => resolve(window.kakao));
-    s.onerror = reject;
-    document.head.appendChild(s);
-  });
-}
 
 const readRadius = () => { try { return pickRadius(localStorage.getItem(RADIUS_KEY)); } catch { return pickRadius(null); } };
 

@@ -5,6 +5,7 @@ import type { Arrival } from '@/lib/alert-logic.ts';
 // shortcut: per-instance memory cache; several Vercel instances may each call once per 20s. Fine at this scale.
 const cache = new Map<string, { at: number; data: Arrival[] }>();
 const TTL = 20_000;
+const HEDGE_MS = 2500; // a second request when the first is slow (lib/http.ts)
 
 export async function GET(_req: Request, { params }: { params: Promise<{ region: string; id: string }> }) {
   const { region, id } = await params;
@@ -18,7 +19,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ region:
   if ((await countCall(sql, ARRIVAL_API[region])) > SCREEN_LIMIT) {
     return Response.json({ error: 'quota', message: '오늘 조회 한도에 거의 다 왔어요. 알림은 계속 동작해요.' }, { status: 429 });
   }
-  const data = await fetchStationArrivals(region, id, st.mobile_no, process.env.DATA_GO_KR_SERVICE_KEY!);
+  const data = await fetchStationArrivals(region, id, st.mobile_no, process.env.DATA_GO_KR_SERVICE_KEY!, HEDGE_MS);
   if (!data) return Response.json({ error: 'upstream', message: '도착정보를 불러오지 못했어요.' }, { status: 502 });
   cache.set(key, { at: Date.now(), data });
   return Response.json({ arrivals: data });

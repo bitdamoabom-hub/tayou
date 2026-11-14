@@ -1,5 +1,6 @@
 // 서울 버스정보(ws.bus.go.kr) API. fetch only, so the Worker can use it too.
 import type { Arrival } from './alert-logic.ts';
+import { fetchHedged } from './http.ts';
 
 const BASE = 'http://ws.bus.go.kr/api/rest';
 
@@ -29,12 +30,12 @@ export function parseSeoulArrivals(json: unknown): Arrival[] | null {
 }
 
 /** arsId = 5-digit stop number (stored as stations.mobile_no). null = API failed; retry next round. */
-export async function fetchSeoulArrivals(arsId: string, serviceKey: string): Promise<Arrival[] | null> {
+export async function fetchSeoulArrivals(arsId: string, serviceKey: string, hedgeMs?: number): Promise<Arrival[] | null> {
   // serviceKey is already URL-encoded: append raw.
   const url = `${BASE}/stationinfo/getStationByUid?serviceKey=${serviceKey}&arsId=${encodeURIComponent(arsId)}&resultType=json`;
   let text = '';
   try {
-    const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    const r = await fetchHedged(url, { hedgeMs });
     text = await r.text();
     const parsed = parseSeoulArrivals(JSON.parse(text));
     if (!parsed) console.error('seoul arrivals error', r.status, text.slice(0, 200));

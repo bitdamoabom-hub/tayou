@@ -1,5 +1,6 @@
 // 경기도 버스정보(GBIS) API. Runs in Next.js route handlers and the Worker (fetch only, no Node APIs).
 import type { Arrival } from './alert-logic.ts';
+import { fetchHedged } from './http.ts';
 
 const BASE = 'https://apis.data.go.kr/6410000';
 
@@ -42,12 +43,12 @@ export async function fetchRouteLast(routeId: number, serviceKey: string): Promi
 }
 
 /** null = the API failed (network, quota, error code); callers retry on the next round. */
-export async function fetchArrivals(stationId: number, serviceKey: string): Promise<Arrival[] | null> {
+export async function fetchArrivals(stationId: number, serviceKey: string, hedgeMs?: number): Promise<Arrival[] | null> {
   // serviceKey is the already-URL-encoded key: append it raw, never through URLSearchParams.
   const url = `${BASE}/busarrivalservice/v2/getBusArrivalListv2?serviceKey=${serviceKey}&stationId=${stationId}&format=json`;
   let text = '';
   try {
-    const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    const r = await fetchHedged(url, { hedgeMs });
     text = await r.text();
     const parsed = parseArrivals(JSON.parse(text));
     if (!parsed) console.error('gbis arrivals error', r.status, text.slice(0, 200));

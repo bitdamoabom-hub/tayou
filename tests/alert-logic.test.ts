@@ -47,6 +47,13 @@ test('decide: far bus does not notify and reports stops left past the threshold'
   assert.deepEqual(decide(alert, arr({ locationNo1: 6, predictTimeSec1: 600 })), { notify: false, diff: 3 });
 });
 
+test('decide: any threshold 3~10 works (8 stops)', () => {
+  const eight = { ...alert, threshold: 8 };
+  assert.deepEqual(decide(eight, arr({ locationNo1: 12, predictTimeSec1: 1200 })), { notify: false, diff: 4 });
+  const r = decide(eight, arr({ locationNo1: 8, predictTimeSec1: 800 }));
+  assert.equal(r.notify && r.message, '🚌 7770번이 8정거장 전이에요 (약 13분 후)\n수원역.지하상가13번출구');
+});
+
 test('decide: bus about to arrive is skipped, second bus is judged', () => {
   assert.deepEqual(
     decide(alert, arr({ locationNo1: 1, predictTimeSec1: 50, locationNo2: 9, predictTimeSec2: 900 })),

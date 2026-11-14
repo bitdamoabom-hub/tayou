@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import type { Arrival } from '@/lib/alert-logic.ts';
 import AlertForm from './AlertForm.tsx';
+import BusView from './BusView.tsx';
 import Sheet from './Sheet.tsx';
 import { sameStop, toggleFavorite, useFavorites } from '@/lib/favorites.ts';
 import { buzz } from '@/lib/haptics.ts';
@@ -16,6 +17,7 @@ export default function StationSheet({ station, onClose }: { station: Station; o
   const [error, setError] = useState<string | null>(null);
   const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
   const [form, setForm] = useState<Arrival | null>(null);
+  const [bus, setBus] = useState<Arrival | null>(null); // 버스 위치 보기
   const [saved, setSaved] = useState(false);
   const fav = !!useFavorites()?.some(f => sameStop(f, station));
 
@@ -34,9 +36,12 @@ export default function StationSheet({ station, onClose }: { station: Station; o
   }, [station.region, station.id]);
 
   return (
-    <Sheet label={`${station.name} 정류장`} onClose={onClose} full={!!form}>
+    <Sheet label={`${station.name} 정류장`} onClose={onClose} full={!!form || !!bus}>
       {form ? (
-        <AlertForm station={station} arrival={form} onCancel={() => setForm(null)} onSaved={() => { setForm(null); setSaved(true); }} />
+        <AlertForm station={station} arrival={form} onCancel={() => setForm(null)} onSaved={() => { setForm(null); setBus(null); setSaved(true); }} />
+      ) : bus ? (
+        <BusView target={{ routeId: String(bus.routeId), routeName: bus.routeName, dest: bus.routeDestName, stationId: station.id, staOrder: bus.staOrder, plate: bus.plateNo1 }}
+          onBack={() => setBus(null)} onAlert={loggedIn ? () => setForm(bus) : undefined} />
       ) : (
         <>
           <div className="sheet-head">
@@ -57,8 +62,9 @@ export default function StationSheet({ station, onClose }: { station: Station; o
           {arrivals?.length === 0 && <p className="muted">지금 이 정류장에 오는 버스 정보가 없어요.</p>}
           {arrivals && [...arrivals].sort((a, b) => order(a) - order(b)).map(a => (
             <div className="row" key={`${a.routeId}-${a.staOrder}`}>
+              <button className="row-main" onClick={() => setBus(a)} aria-label={`${a.routeName}번 버스 위치 보기`}>
               <div className="route">{a.routeName}</div>
-              <div className="grow">
+              <div className="grow" style={{ minWidth: 0 }}>
                 <div className="eta">
                   {a.predictTimeSec1 === null ? <span className="muted">도착 정보 없음</span> : mins(a.predictTimeSec1)}
                   {a.locationNo1 !== null && <span className="muted"> · {a.locationNo1}번째 전</span>}
@@ -69,6 +75,8 @@ export default function StationSheet({ station, onClose }: { station: Station; o
                   {a.remainSeatCnt1 !== null && a.remainSeatCnt1 >= 0 && a.predictTimeSec1 !== null ? ` · 좌석 ${a.remainSeatCnt1}` : ''}
                 </div>
               </div>
+              <span className="chev" aria-hidden>›</span>
+              </button>
               {loggedIn && <button className="btn ghost tap" onClick={() => setForm(a)} aria-label={`${a.routeName}번 알림 만들기`}>🔔 알림</button>}
             </div>
           ))}

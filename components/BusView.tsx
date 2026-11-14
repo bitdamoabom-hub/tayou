@@ -1,0 +1,221 @@
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import { approaching, findMySeq, stopWindow, type BusPos, type RouteStop } from '@/lib/bus-position.ts';
+import { KAKAO_KEY, loadKakao } from '@/lib/kakao.ts';
+import { buzz } from '@/lib/haptics.ts';
+
+/** Which bus to show: the route, my stop on it, and (optionally) the bus the user tapped. */
+export type BusTarget = { routeId: string; routeName: string; dest?: string | null; stationId: string; staOrder: number | null; plate?: string | null };
+type Coming = BusPos & { left: number };
+
+const ROW = 52; // px per stop in the strip; keep in sync with .bv-stop height
+const POLL_MS = 15_000;
+const IDLE_POLL_MS = 30_000; // nothing coming to my stop: look less often
+const CROWD = ['', '여유', '보통', '혼잡', '매우혼잡'];
+
+async function getJson<T>(url: string): Promise<{ at: number; data: T }> {
+  const r = await fetch(url).catch(() => null);
+  const d = await r?.json().catch(() => null);
+  if (!r?.ok || !d) throw new Error(d?.message ?? '버스 위치를 불러오지 못했어요.');
+  return d;
+}
+// Route stops and shape barely change: once per route per page load (the server caches them for a day too).
+const memo = new Map<string, Promise<unknown>>();
+function once<T>(url: string): Promise<T> {
+  if (!memo.has(url)) memo.set(url, getJson<T>(url).then(d => d.data, e => { memo.delete(url); throw e; }));
+  return memo.get(url) as Promise<T>;
+}
+
+const tail = (plate: string) => plate.slice(-4);
+const badges = (b: BusPos) => [b.seats !== null ? `${b.seats}석` : null, b.crowd ? CROWD[b.crowd] : null, b.low ? '저상' : null].filter(Boolean).join(' · ');
+const hms = (t: number) => new Date(t).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+
+type Props = { target: BusTarget; onBack?: () => void; onAlert?: () => void };
+
+export default function BusView({ target, onBack, onAlert }: Props) {
+  const base = `/api/routes/${target.routeId}`;
+  const [stops, setStops] = useState<RouteStop[] | null>(null);
+  const [buses, setBuses] = useState<BusPos[] | null>(null);
+  const [at, setAt] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [stopsError, setStopsError] = useState<string | null>(null);
+  const [tab, setTab] = useState<'line' | 'map'>('line');
+  const [tick, setTick] = useState(0); // bump = refresh now
+  const idle = useRef(false);
+  const noPoll = useRef(false); // route without position info: don't spend the quota
+
+  useEffect(() => { setStopsError(null); once<RouteStop[]>(`${base}/stops`).then(setStops, e => setStopsError(e.message)); }, [base, tick]);
+
+  // Live positions while the screen is visible; paused in the background, refreshed on return.
+  useEffect(() => {
+    let alive = true, timer: ReturnType<typeof setTimeout> | undefined;
+    const load = async () => {
+      clearTimeout(timer);
+      if (document.visibilityState !== 'visible') return;
+      try {
+        const d = await getJson<BusPos[]>(`${base}/positions`);
+        if (!alive) return;
+        setBuses(d.data); setAt(d.at); setError(null);
+      } catch (e) { if (alive) setError((e as Error).message); }
+      if (alive && !noPoll.current) timer = setTimeout(load, idle.current ? IDLE_POLL_MS : POLL_MS);
+    };
+    load();
+    const onVis = () => { if (document.visibilityState === 'visible') load(); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => { alive = false; clearTimeout(timer); document.removeEventListener('visibilitychange', onVis); };
+  }, [base, tick]);
+
+  const mySeq = stops ? findMySeq(stops, target.stationId, target.staOrder) : null;
+  const coming = buses && mySeq !== null ? approaching(buses, mySeq) : null;
+  idle.current = coming?.length === 0;
+  const chosen = coming?.find(b => b.plate === target.plate) ?? coming?.[0] ?? null;
+  const win = stops && mySeq !== null ? stopWindow(stops, mySeq, chosen?.seq) : [];
+  const first = win[0]?.seq ?? 0;
+  const farther = coming?.filter(b => b.seq < first).length ?? 0;
+  const myName = stops?.find(s => s.seq === mySeq)?.name;
+  const unsupported = !!stops && mySeq === null;
+  noPoll.current = unsupported;
+
+  // Bring the chosen bus (or my stop) into view once the first positions land.
+  const strip = useRef<HTMLDivElement>(null);
+  const scrolled = useRef(false);
+  useEffect(() => {
+    if (scrolled.current || !coming || tab !== 'line') return;
+    const el = strip.current?.querySelector('.bv-bus.chosen') ?? strip.current?.querySelector('.bv-stop.mine');
+    if (!el) return;
+    scrolled.current = true;
+    el.scrollIntoView({ block: 'center' });
+  });
+
+  const summary = !chosen ? null
+    : chosen.left === 0 ? '지금 내 정류장에 있어요'
+    : `${chosen.left}정거장 전${chosen.at ? '' : ' (이동 중)'}`;
+
+  return (
+    <div className="bv">
+      <div className="bv-head">
+        {onBack && <button className="bv-back tap" onClick={onBack} aria-label="정류장으로 돌아가기">‹</button>}
+        <div className="grow">
+          <h2>{target.routeName}번 <span className="muted">{target.dest ? `${target.dest} 방면` : ''}</span></h2>
+          {myName && <div className="muted ellipsis">{myName} 정류장 기준</div>}
+        </div>
+        <button className="refresh" onClick={() => { setTick(t => t + 1); buzz(); }} aria-label="위치 새로고침">
+          {at ? `${hms(at)} 기준` : '불러오는 중'} · ↻
+        </button>
+      </div>
+
+      {summary && <div className="bv-summary"><b>{tail(chosen!.plate)}</b> {summary}{badges(chosen!) ? <span className="muted"> · {badges(chosen!)}</span> : null}</div>}
+      {(stopsError ?? error) && !unsupported && (
+        <p className="error">{stopsError ?? error} <button className="link-btn" onClick={() => setTick(t => t + 1)}>다시 시도</button></p>
+      )}
+      {unsupported && <p className="muted">이 노선은 버스 위치 정보를 지원하지 않아요.</p>}
+      {!unsupported && buses?.length === 0 && <p className="muted">지금 이 노선에 다니는 버스가 없어요. 첫차 전이거나 운행이 끝났어요.</p>}
+      {!unsupported && buses && buses.length > 0 && coming?.length === 0 && <p className="muted">내 정류장으로 오고 있는 버스가 없어요.</p>}
+
+      {!unsupported && <div className="seg bv-tabs" role="tablist">
+        <button role="tab" aria-pressed={tab === 'line'} onClick={() => setTab('line')}>노선도</button>
+        <button role="tab" aria-pressed={tab === 'map'} onClick={() => setTab('map')}>🗺 지도</button>
+      </div>}
+
+      {!stops && !stopsError && <div aria-label="불러오는 중">{[0, 1, 2, 3].map(i => <div key={i} className="skeleton row-skel" />)}</div>}
+
+      {tab === 'line' && win.length > 0 && (
+        <>
+          {farther > 0 && <p className="muted bv-more">↑ {farther}대 더 멀리 오고 있어요</p>}
+          <div className="bv-line" ref={strip} style={{ height: win.length * ROW }}>
+            {win.map(s => (
+              <div key={s.seq} className={`bv-stop${s.seq === mySeq ? ' mine' : ''}`}>
+                <i className="dot" aria-hidden />
+                <span className="nm ellipsis">{s.name}</span>
+                {s.seq === mySeq && <span className="me">내 정류장</span>}
+              </div>
+            ))}
+            {coming?.filter(b => b.seq >= first).map(b => (
+              <div key={b.plate} className={`bv-bus${b === chosen ? ' chosen' : ''}`}
+                style={{ transform: `translateY(${(b.seq - first) * ROW + (b.at ? 0 : (b.frac ?? 0.5) * ROW)}px)` }}
+                aria-label={`${b.plate} ${b.left}정거장 전`}>
+                <i className="mk" aria-hidden>🚌</i>
+                <span className="lb">{tail(b.plate)}{badges(b) ? ` · ${badges(b)}` : ''}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      {tab === 'map' && stops && mySeq !== null && <BusRouteMap base={base} stops={stops} win={win} mySeq={mySeq} coming={coming ?? []} chosen={chosen} />}
+
+      {onAlert && (
+        <div className="sheet-actions">
+          <button className="btn block" onClick={onAlert}>🔔 이 버스 알림 만들기</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Where a bus is on the map: its GPS (Seoul), else on its stop or halfway to the next one (GBIS has no GPS). */
+function busPoint(stops: RouteStop[], b: BusPos) {
+  if (b.gps && b.gps.x > 0) return b.gps;
+  const i = stops.findIndex(s => s.seq === b.seq);
+  if (i < 0) return null;
+  const a = stops[i], n = stops[i + 1];
+  return b.at || !n ? { x: a.x, y: a.y } : { x: (a.x + n.x) / 2, y: (a.y + n.y) / 2 };
+}
+
+function BusRouteMap({ base, stops, win, mySeq, coming, chosen }:
+  { base: string; stops: RouteStop[]; win: RouteStop[]; mySeq: number; coming: Coming[]; chosen: Coming | null }) {
+  const el = useRef<HTMLDivElement>(null);
+  const map = useRef<any>(null);
+  const marks = useRef(new Map<string, any>());
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!KAKAO_KEY) return setError('지도를 쓸 수 없어요.');
+    let alive = true;
+    Promise.all([loadKakao(KAKAO_KEY), once<number[]>(`${base}/line`).catch(() => [])]).then(([kakao, line]) => {
+      if (!alive || !el.current) return;
+      const ll = (x: number, y: number) => new kakao.maps.LatLng(y, x);
+      const m = map.current = new kakao.maps.Map(el.current, { center: ll(win[0].x, win[0].y), level: 5 });
+      const path = [];
+      for (let i = 0; i < line.length; i += 2) path.push(ll(line[i], line[i + 1]));
+      if (path.length) new kakao.maps.Polyline({ map: m, path, strokeWeight: 5, strokeColor: '#3ddcff', strokeOpacity: 0.55 });
+      for (const s of win) {
+        const mine = s.seq === mySeq;
+        new kakao.maps.CustomOverlay({ map: m, position: ll(s.x, s.y), zIndex: mine ? 3 : 1, yAnchor: mine ? 1.3 : 0.5,
+          content: mine ? `<div class="bv-mk-mine">내 정류장</div>` : `<div class="bv-mk-stop"></div>` });
+      }
+      const bounds = new kakao.maps.LatLngBounds();
+      for (const s of win) bounds.extend(ll(s.x, s.y));
+      m.setBounds(bounds, 40, 30, 40, 30);
+      setReady(true);
+    }, () => alive && setError('지도를 불러오지 못했어요.'));
+    return () => { alive = false; };
+    // the map is built once; buses move in the effect below
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!ready) return;
+    const { kakao } = window;
+    const seen = new Set<string>();
+    for (const b of coming) {
+      const p = busPoint(stops, b);
+      if (!p) continue;
+      seen.add(b.plate);
+      const pos = new kakao.maps.LatLng(p.y, p.x);
+      const html = `<div class="bv-mk${b === chosen ? ' chosen' : ''}">🚌 ${tail(b.plate)}</div>`;
+      const old = marks.current.get(b.plate);
+      if (old) { old.setPosition(pos); old.setContent(html); }
+      else marks.current.set(b.plate, new kakao.maps.CustomOverlay({ map: map.current, position: pos, content: html, zIndex: 5 }));
+    }
+    for (const [plate, o] of marks.current) if (!seen.has(plate)) { o.setMap(null); marks.current.delete(plate); }
+  }, [ready, coming, chosen, stops]);
+
+  return (
+    <div className="bv-map" data-sheet-nodrag>
+      <div ref={el} style={{ position: 'absolute', inset: 0 }} />
+      {!ready && !error && <div className="map-loading"><span className="spinner" /></div>}
+      {error && <p className="error" style={{ position: 'absolute', inset: 16 }}>{error}</p>}
+    </div>
+  );
+}

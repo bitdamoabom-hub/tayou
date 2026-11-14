@@ -97,7 +97,10 @@ export default function Sheet({ label, onClose, full = false, children }: Props)
       setExpanded(target === fullH);
     };
 
-    const ts = (e: TouchEvent) => begin(e.touches[0].clientY, !!(e.target as Element).closest('.sheet-handle'));
+    const ts = (e: TouchEvent) => {
+      if ((e.target as Element).closest('[data-sheet-nodrag]')) { mode = 'scroll'; return; } // a map inside: its own gestures
+      begin(e.touches[0].clientY, !!(e.target as Element).closest('.sheet-handle'));
+    };
     const tm = (e: TouchEvent) => move(e.touches[0].clientY, e);
     const pd = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse' || !(e.target as Element).closest('.sheet-handle') || (e.target as Element).closest('button')) return;

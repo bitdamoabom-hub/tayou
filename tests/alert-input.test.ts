@@ -13,7 +13,12 @@ test('parseAlertInput rejects bad values with a Korean message', () => {
   const bad = (o: object) => parseAlertInput({ ...good, ...o });
   assert.equal(bad({ region: 'busan' }).ok, false);
   assert.equal(bad({ region: 'seoul' }).ok, true);
-  assert.equal(bad({ threshold: 4 }).ok, false);
+  assert.equal(bad({ threshold: 2 }).ok, false);
+  assert.equal(bad({ threshold: 7 }).ok, true);
+  assert.equal(bad({ threshold: 10 }).ok, true);
+  assert.equal(bad({ threshold: 11 }).ok, false);
+  assert.equal(bad({ threshold: 4.5 }).ok, false);
+  assert.equal(bad({ threshold: '5' }).ok, false);
   assert.equal(bad({ days: 0 }).ok, false);
   assert.equal(bad({ days: 128 }).ok, false);
   assert.equal(bad({ startTime: '08:30', endTime: '07:30' }).ok, false);
