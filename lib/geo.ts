@@ -3,8 +3,7 @@ export type LatLng = { lat: number; lng: number };
 
 /** Stop radius around the user's location: chips on the map, remembered per device. */
 export const RADIUS_OPTIONS = [1000, 2000, 3000, 5000] as const;
-export const DEFAULT_RADIUS_M = 2000;
-export const MAX_RADIUS_M = 5000;
+export const DEFAULT_RADIUS_M = 1000;
 
 /** Stored/queried radius → one of RADIUS_OPTIONS (anything else → default). */
 export function pickRadius(v: string | null): number {
@@ -32,8 +31,11 @@ export function distM(a: LatLng, b: LatLng): number {
   return Math.hypot(x, b.lat - a.lat) * 111_320;
 }
 
-/** true if the whole view lies within radiusM of center (so the stops loaded around center already cover it). */
-export function viewInside(view: { sw: LatLng; ne: LatLng }, center: LatLng, radiusM: number): boolean {
-  const { sw, ne } = view;
-  return [sw, ne, { lat: sw.lat, lng: ne.lng }, { lat: ne.lat, lng: sw.lng }].every(p => distM(center, p) <= radiusM);
+/** Moving less than this (GPS jitter) keeps the stops already loaded. */
+const SAME_PLACE_M = 100;
+
+/** What the map must query for stops within r of `at`, given what it already holds. min = only the ring beyond it. */
+export function planLoad(loaded: { at: LatLng; r: number } | null, at: LatLng, r: number): { fetch: false } | { fetch: true; min: number | null } {
+  if (!loaded || distM(loaded.at, at) > SAME_PLACE_M) return { fetch: true, min: null };
+  return r <= loaded.r ? { fetch: false } : { fetch: true, min: loaded.r };
 }

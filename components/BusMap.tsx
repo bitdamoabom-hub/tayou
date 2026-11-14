@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import StationSheet, { type Station } from './StationSheet.tsx';
-import { RADIUS_OPTIONS, formatDist, pickRadius, viewInside, type LatLng } from '@/lib/geo.ts';
+import { RADIUS_OPTIONS, distM, formatDist, pickRadius, planLoad, type LatLng } from '@/lib/geo.ts';
 
 declare global { interface Window { kakao: any } }
 
@@ -32,11 +32,13 @@ export default function BusMap() {
   const circle = useRef<any>(null);
   const highlight = useRef<any>(null);
   const inflight = useRef<AbortController | null>(null);
-  // The kakao 'idle' listener is registered once, so it reads these refs instead of React state.
+  // Stops are loaded only around the user's location: a bigger radius fetches just the new ring, a smaller one
+  // filters what's held. Moving the map never queries (keeps Neon usage down).
   const myPos = useRef<LatLng | null>(null);
-  const radiusRef = useRef(2000);
-  const loaded = useRef<{ at: LatLng; r: number } | null>(null); // every stop within r of `at` is on the map
-  const [radius, setRadius] = useState(2000);
+  const radiusRef = useRef(1000);
+  const held = useRef<Station[]>([]);
+  const loaded = useRef<{ at: LatLng; r: number } | null>(null); // `held` has every stop within r of `at`
+  const [radius, setRadius] = useState(1000);
   const [selected, setSelected] = useState<Station | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [q, setQ] = useState('');
@@ -54,31 +56,31 @@ export default function BusMap() {
     });
   }
 
+  function draw() {
+    const { kakao } = window, o = origin(), r = radiusRef.current;
+    cluster.current.clear();
+    cluster.current.addMarkers(held.current.filter(st => distM(o, st) <= r).map(st => {
+      const mk = new kakao.maps.Marker({ position: new kakao.maps.LatLng(st.lat, st.lng), title: st.name });
+      kakao.maps.event.addListener(mk, 'click', () => setSelected(st));
+      return mk;
+    }));
+  }
+
   async function refresh() {
-    const m = map.current;
-    if (!m) return;
-    const b = m.getBounds(), sw = b.getSouthWest(), ne = b.getNorthEast();
-    if (sw.getLng() >= ne.getLng() || sw.getLat() >= ne.getLat()) return; // map has no size yet
+    if (!map.current) return;
     const o = origin(), r = radiusRef.current;
-    const view = { sw: { lat: sw.getLat(), lng: sw.getLng() }, ne: { lat: ne.getLat(), lng: ne.getLng() } };
-    const l = loaded.current;
-    if (l && l.r === r && l.at.lat === o.lat && l.at.lng === o.lng && viewInside(view, o, r)) return; // already on the map
+    const plan = planLoad(loaded.current, o, r);
+    if (!plan.fetch) return draw();
     inflight.current?.abort();
     const ac = (inflight.current = new AbortController());
     try {
-      const res = await fetch(`/api/stations?bbox=${sw.getLng()},${sw.getLat()},${ne.getLng()},${ne.getLat()}&near=${o.lng},${o.lat}&r=${r}`, { signal: ac.signal });
-      const data = await res.json();
-      const { kakao } = window;
-      cluster.current.clear();
-      loaded.current = null;
-      if (data.tooWide) return setToast('지도를 조금 더 확대해 주세요');
-      setToast(null);
-      cluster.current.addMarkers(data.stations.map((s: Station) => {
-        const mk = new kakao.maps.Marker({ position: new kakao.maps.LatLng(s.lat, s.lng), title: s.name });
-        kakao.maps.event.addListener(mk, 'click', () => setSelected(s));
-        return mk;
-      }));
+      const res = await fetch(`/api/stations?near=${o.lng},${o.lat}&r=${r}${plan.min ? `&min=${plan.min}` : ''}`, { signal: ac.signal });
+      if (!res.ok) throw new Error(String(res.status));
+      const { stations } = await res.json();
+      held.current = plan.min ? [...held.current, ...stations] : stations;
       loaded.current = { at: o, r };
+      setToast(null);
+      draw();
     } catch (e) {
       if ((e as Error).name !== 'AbortError') setToast('정류장을 불러오지 못했어요');
     }
@@ -86,7 +88,9 @@ export default function BusMap() {
 
   function locate() {
     const { kakao } = window;
-    navigator.geolocation?.getCurrentPosition(
+    const fallback = () => { setToast('위치 권한이 없어 수원역 근처에서 시작해요'); drawCircle(); refresh(); };
+    if (!navigator.geolocation) return fallback();
+    navigator.geolocation.getCurrentPosition(
       pos => {
         myPos.current = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         const here = new kakao.maps.LatLng(myPos.current.lat, myPos.current.lng);
@@ -98,9 +102,9 @@ export default function BusMap() {
         drawCircle();
         map.current.setLevel(START_LEVEL);
         map.current.setCenter(here);
-        refresh(); // setCenter to the same spot fires no 'idle'
+        refresh();
       },
-      () => setToast('위치 권한이 없어 수원역 근처에서 시작해요'),
+      fallback,
       { enableHighAccuracy: true, timeout: 8000 },
     );
   }
@@ -116,16 +120,13 @@ export default function BusMap() {
   useEffect(() => {
     if (!key) return;
     let cancelled = false;
-    radiusRef.current = readRadius();
+    radiusRef.current = readRadius(); // before the map exists, so the first load already uses it
     setRadius(radiusRef.current);
     loadKakao(key).then(kakao => {
       if (cancelled || !el.current) return;
       map.current = new kakao.maps.Map(el.current, { center: new kakao.maps.LatLng(FALLBACK.lat, FALLBACK.lng), level: START_LEVEL });
       cluster.current = new kakao.maps.MarkerClusterer({ map: map.current, averageCenter: true, minLevel: 7 });
-      kakao.maps.event.addListener(map.current, 'idle', refresh);
-      drawCircle();
-      refresh();
-      locate();
+      locate(); // the first load waits for the location (or its failure), so there's no wasted query around 수원역
     }).catch(() => setToast('지도를 불러오지 못했어요'));
     return () => { cancelled = true; };
   }, [key]);
