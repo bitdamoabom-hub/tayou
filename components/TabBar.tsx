@@ -18,7 +18,7 @@ export default function TabBar() {
   return (
     <nav className="tabbar" aria-label="메뉴">
       {TABS.map(t => (
-        <Link key={t.href} href={t.href} aria-current={path === t.href ? 'page' : undefined}>
+        <Link key={t.href} href={t.href} aria-current={path === t.href || (t.href === '/' && /^\/(buses|subway)(\/|$)/.test(path)) ? 'page' : undefined}>
           {t.ico}
           {t.label}
         </Link>

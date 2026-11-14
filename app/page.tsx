@@ -1,5 +1,5 @@
-import MyBuses from '@/components/MyBuses.tsx';
+import HomePicker from '@/components/HomePicker.tsx';
 
 export default function Home() {
-  return <MyBuses />;
+  return <HomePicker />;
 }

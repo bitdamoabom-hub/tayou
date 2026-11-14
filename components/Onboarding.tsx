@@ -1,14 +1,11 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import type { Station } from './StationSheet.tsx';
-import { addFavorites, useFavorites } from '@/lib/favorites.ts';
-import { distM, formatDist, type LatLng } from '@/lib/geo.ts';
 
 /** First run only. Re-shown from 내 정보 > 사용법 다시 보기 (which clears the key). */
 export const ONBOARDED_KEY = 'tayou.onboarded';
 
-type Step = 'intro' | 'location' | 'push' | 'ios' | 'favorites';
+type Step = 'intro' | 'location' | 'push' | 'ios';
 
 function stepsForDevice(): Step[] {
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
@@ -16,7 +13,7 @@ function stepsForDevice(): Step[] {
   // The home-screen app has its own storage, so it lands here again: only the step that needs it (push works only there).
   if (ios && standalone) return ['push'];
   // iPhone Safari can't do push at all: show how to add it to the home screen instead.
-  return ios ? ['intro', 'location', 'ios', 'favorites'] : ['intro', 'location', 'push', 'favorites'];
+  return ios ? ['intro', 'location', 'ios'] : ['intro', 'location', 'push'];
 }
 
 const seen = () => { try { return localStorage.getItem(ONBOARDED_KEY) === '1'; } catch { return true; } };
@@ -26,8 +23,6 @@ export default function Onboarding() {
   const [steps, setSteps] = useState<Step[] | null>(null);
   const [i, setI] = useState(0);
   const [welcome, setWelcome] = useState(false);
-  const [pos, setPos] = useState<LatLng | null>(null);
-  const hasFavs = !!useFavorites()?.length;
 
   useEffect(() => { if (!seen()) setSteps(stepsForDevice()); }, []);
 
@@ -36,13 +31,8 @@ export default function Onboarding() {
       <div className="welcome-card">
         <div className="big">🎉</div>
         <h3>준비 끝!</h3>
-        {hasFavs ? <>
-          <p>즐겨찾기한 정류장의 버스가 홈에 실시간으로 떠요.<br />버스를 눌러 알림을 만들 수 있어요.</p>
-          <button className="btn block" onClick={() => { setWelcome(false); router.push('/'); }}>홈으로</button>
-        </> : <>
-          <p>지도에서 자주 타는 정류장을 찾아<br /><b>☆ 즐겨찾기</b>로 저장해 보세요.</p>
-          <button className="btn block" onClick={() => { setWelcome(false); router.push('/map'); }}>지도에서 정류장 찾기</button>
-        </>}
+        <p>홈에서 버스나 지하철을 고르면<br />내 주변 도착 정보가 바로 보여요.</p>
+        <button className="btn block" onClick={() => { setWelcome(false); router.push('/'); }}>홈으로</button>
       </div>
     </div>
   );
@@ -58,13 +48,12 @@ export default function Onboarding() {
 
   return (
     <div className="onb" role="dialog" aria-label="tayou 시작하기">
-      {step !== 'intro' && <button className="skip" onClick={finish}>건너뛰기</button>}
+      {step !== 'intro' && step !== 'location' && <button className="skip" onClick={finish}>건너뛰기</button>}
       {steps.length > 1 && <div className="dots" aria-hidden>{steps.map((s, k) => <i key={s} className={k === i ? 'on' : ''} />)}</div>}
       {step === 'intro' && <Intro onNext={next} />}
-      {step === 'location' && <Location onNext={next} onPos={setPos} />}
+      {step === 'location' && <Location onNext={next} />}
       {step === 'push' && <Push onNext={next} />}
       {step === 'ios' && <Ios onNext={next} />}
-      {step === 'favorites' && <Favorites pos={pos} onNext={next} />}
     </div>
   );
 }
@@ -86,24 +75,28 @@ function Intro({ onNext }: { onNext: () => void }) {
   );
 }
 
-function Location({ onNext, onPos }: { onNext: () => void; onPos: (p: LatLng) => void }) {
+const DENIED_MS = 1500;
+
+// Required step (spec §4-1-1): no "later". A denial in the browser prompt still moves on; the app works with search.
+function Location({ onNext }: { onNext: () => void }) {
   const [busy, setBusy] = useState(false);
+  const [denied, setDenied] = useState(false);
   const ask = () => {
     if (!navigator.geolocation) return onNext();
     setBusy(true);
     navigator.geolocation.getCurrentPosition(
-      p => { onPos({ lat: p.coords.latitude, lng: p.coords.longitude }); onNext(); },
       () => onNext(),
+      () => { setBusy(false); setDenied(true); setTimeout(onNext, DENIED_MS); },
       { enableHighAccuracy: true, timeout: 8000 },
     );
   };
   return (
     <>
-      <h2>내 주변 정류장을<br /><em>바로</em> 찾아드릴게요</h2>
-      <p className="desc">위치는 정류장을 찾을 때만 쓰고 저장하지 않아요.</p>
+      <h2>내 주변 정류장과 역을<br /><em>바로</em> 찾아드릴게요</h2>
+      <p className="desc">위치는 가까운 곳을 찾을 때만 쓰고 저장하지 않아요.</p>
       <div className="art"><div className="glow" aria-hidden>📍</div></div>
-      <button className="btn block" onClick={ask} disabled={busy}>{busy ? '위치 확인 중…' : '위치 허용하기'}</button>
-      <div className="later"><button className="link-btn" onClick={onNext}>나중에 할게요</button></div>
+      {denied ? <p className="desc" role="status">언제든 설정에서 켤 수 있어요.</p>
+        : <button className="btn block" onClick={ask} disabled={busy}>{busy ? '위치 확인 중…' : '위치 허용하기'}</button>}
     </>
   );
 }
@@ -146,38 +139,6 @@ function Ios({ onNext }: { onNext: () => void }) {
         </div>
       </div>
       <button className="btn block" onClick={onNext}>알겠어요</button>
-    </>
-  );
-}
-
-function Favorites({ pos, onNext }: { pos: LatLng | null; onNext: () => void }) {
-  const [stops, setStops] = useState<Station[] | null>(null);
-  const [picked, setPicked] = useState<Set<string>>(new Set());
-
-  useEffect(() => {
-    if (!pos) return setStops([]);
-    fetch(`/api/stations?near=${pos.lng},${pos.lat}&r=1000`).then(r => r.json())
-      .then(d => setStops((d.stations ?? []).slice(0, 10)), () => setStops([]));
-  }, [pos]);
-
-  const key = (s: Station) => `${s.region}:${s.id}`;
-  const toggle = (s: Station) => setPicked(p => { const n = new Set(p); n.has(key(s)) ? n.delete(key(s)) : n.add(key(s)); return n; });
-  const save = () => { addFavorites((stops ?? []).filter(s => picked.has(key(s)))); onNext(); };
-
-  return (
-    <>
-      <h2>자주 타는 정류장을<br />골라주세요</h2>
-      <p className="desc">{pos ? '내 위치 1km 안, 가까운 순이에요.' : '위치를 몰라서 목록이 없어요. 나중에 지도에서 ☆를 눌러 추가할 수 있어요.'}</p>
-      <div className="stop-grid">
-        {stops === null && <p className="muted">주변 정류장을 찾는 중…</p>}
-        {stops?.map(s => (
-          <button key={key(s)} aria-pressed={picked.has(key(s))} onClick={() => toggle(s)}>
-            <b>{s.name}</b>
-            <span>{pos ? formatDist(distM(pos, s)) : ''}{s.mobile_no?.trim() ? ` · ${s.mobile_no.trim()}` : ''}</span>
-          </button>
-        ))}
-      </div>
-      <button className="btn block" onClick={save} style={{ marginTop: 14 }}>{picked.size ? `${picked.size}개 담기` : '다음'}</button>
     </>
   );
 }
