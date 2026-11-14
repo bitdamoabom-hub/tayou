@@ -12,6 +12,7 @@ import { secondsLeft, stationTitle, type SubwayLine, type SubwayStation, type Su
 import { pollVisible } from '@/lib/poll.ts';
 import { buzz } from '@/lib/haptics.ts';
 import { loadMe, type Me } from '@/lib/alerts-client.ts';
+import { saveMode } from '@/lib/mode.ts';
 import { VERDICT } from './MyBusHero.tsx';
 import WalkSheet from './WalkSheet.tsx';
 import SubwaySearch from './SubwaySearch.tsx';
@@ -35,7 +36,20 @@ export default function Subway() {
   const [walk, setWalk] = useState(false);
   const [lineId, setLineId] = useState<string | null>(null);
 
-  useEffect(() => { loadMe().then(setMe); }, []);
+  useEffect(() => { loadMe().then(setMe); saveMode('subway'); }, []);
+  // /subway?station=강남 (from the map): open that station; nothing else loads until it's known (saves arrival calls).
+  const [urlName, setUrlName] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    const n = new URLSearchParams(location.search).get('station');
+    setUrlName(n);
+    if (!n) return;
+    fetch(`/api/subway/stations/search?q=${encodeURIComponent(n)}`).then(r => r.json())
+      .then(d => {
+        const s: SubwayStation | undefined = d.stations?.find((x: SubwayStation) => x.name === n);
+        if (s) { setPicked(s); setSelKey(`pick:${s.name}`); } else setUrlName(null);
+      }, () => setUrlName(null));
+  }, []);
+  const waitUrl = urlName === undefined || (!!urlName && !selKey);
   useEffect(() => {
     const p = geo.pos;
     if (!p) return;
@@ -44,7 +58,7 @@ export default function Subway() {
 
   const key = selKey ?? (me && favs?.length ? `fav:${favs[0].name}` : NEAR);
   const nearMode = key === NEAR || key.startsWith('near:');
-  const sel: SubwayStation | null | undefined = (me === undefined || favs === null) && !selKey ? undefined
+  const sel: SubwayStation | null | undefined = waitUrl || ((me === undefined || favs === null) && !selKey) ? undefined
     : key === NEAR ? near?.[0]
     : key.startsWith('near:') ? near?.find(s => `near:${s.name}` === key)
     : key.startsWith('pick:') ? picked
@@ -113,7 +127,7 @@ export default function Subway() {
         <button className="fav" onClick={() => setSearch(true)}><span className="av">🔍</span><span className="name">역 찾기</span></button>
       </div>
 
-      {nearMode && !sel && (
+      {nearMode && !sel && !waitUrl && (
         geo.state === 'prompt' ? <button className="once-cta" onClick={geo.ask}>📍 위치 허용하고 가까운 역 보기</button>
         : geo.state === 'unknown' || (geo.state === 'granted' && near === null) ? <div className="skeleton card-skel" />
         : near?.length === 0 ? <div className="card empty"><p>2km 안에 지하철역이 없어요.</p><button className="btn" onClick={() => setSearch(true)}>역 이름으로 찾기</button></div>

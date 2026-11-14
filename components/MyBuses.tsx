@@ -5,6 +5,7 @@ import type { Arrival } from '@/lib/alert-logic.ts';
 import { useFavorites, useLocalFavoriteCount, sameStop, renameFavorite, favLabel, togglePin, setWalkMin, toggleFavorite, type Favorite } from '@/lib/favorites.ts';
 import { notify } from '@/lib/fav-store.ts';
 import { useGeo } from '@/lib/use-geo.ts';
+import { saveMode } from '@/lib/mode.ts';
 import { walkMinFromDist } from '@/lib/nearby.ts';
 import { distM, formatDist, sideOf } from '@/lib/geo.ts';
 import { pickMyBus, pickStartStop, splitNoInfo } from '@/lib/my-bus.ts';
@@ -70,7 +71,7 @@ export default function MyBuses() {
   const { live, noInfo } = splitNoInfo(arrivals.list ?? []);
 
   const reloadAlerts = () => loadAlerts().then(setAlerts);
-  useEffect(() => { loadMe().then(async u => { setMe(u); if (u) await reloadAlerts(); setReady(true); }); }, []);
+  useEffect(() => { saveMode('bus'); loadMe().then(async u => { setMe(u); if (u) await reloadAlerts(); setReady(true); }); }, []);
 
   const alertFor = (a: Arrival) => sel && alerts.find(x => sameStop({ region: x.region, id: x.station_id }, sel) && x.route_id === String(a.routeId) && x.kind !== 'last');
   const soon = arrivals.list?.some(a => a.predictTimeSec1 !== null && a.predictTimeSec1 < SOON_SEC);
