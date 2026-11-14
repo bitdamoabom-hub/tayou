@@ -11,9 +11,9 @@ export function getSql(url = process.env.DATABASE_URL): Sql {
 // Supabase transaction pooler: no prepared statements. Idle connections close so scripts and lambdas can exit.
 const connect = (url: string) => postgres(url, { prepare: false, idle_timeout: 20, max: 3 });
 
-// Per-API daily limits (dev accounts are 1,000/day each). Counter names: lib/arrivals.ts ARRIVAL_API.
-export const SCREEN_LIMIT = 900; // screens stop here, the rest is kept for alerts
-export const WORKER_LIMIT = 980;
+// Per-API daily limits (production accounts are 10,000/day each since 2026-11-14). Counter names: lib/arrivals.ts ARRIVAL_API.
+export const SCREEN_LIMIT = 9000; // screens stop here, the rest is kept for alerts
+export const WORKER_LIMIT = 9800;
 
 /** Adds n calls to today's (KST) counter and returns the new total. */
 export async function countCall(sql: Sql, api: string, n = 1): Promise<number> {
