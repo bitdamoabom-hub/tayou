@@ -33,18 +33,19 @@ export default function MyBuses() {
   const [alias, setAlias] = useState<string | null>(null); // non-null = editing the selected stop's alias
   const [walk, setWalk] = useState(false);
   const [showNoInfo, setShowNoInfo] = useState(false);
+  const [ready, setReady] = useState(false); // login and alerts known: the start stop won't jump after this
 
   // Alerts being watched right now: they decide which stop opens first (until the user picks one) and which bus is "내 버스".
   const watching = me ? alerts.filter(a => statusOf(a, me.pausedUntil) === 'watching') : [];
   const startKey = favorites ? pickStartStop(favorites, watching) : null;
-  const sel = favorites?.find(f => `${f.region}:${f.id}` === (selKey ?? startKey)) ?? favorites?.[0] ?? null;
+  const sel = !ready && !selKey ? null : favorites?.find(f => `${f.region}:${f.id}` === (selKey ?? startKey)) ?? favorites?.[0] ?? null;
   const arrivals = useArrivals(sel);
   const pick = sel && arrivals.list ? pickMyBus(arrivals.list, sel, watching) : null;
   // The hero's bus stays in the list too: its card keeps the alert status, ★ and 🌙 막차 the hero doesn't repeat.
   const { live, noInfo } = splitNoInfo(arrivals.list ?? []);
 
   const reloadAlerts = () => loadAlerts().then(setAlerts);
-  useEffect(() => { loadMe().then(u => { setMe(u); if (u) reloadAlerts(); }); }, []);
+  useEffect(() => { loadMe().then(async u => { setMe(u); if (u) await reloadAlerts(); setReady(true); }); }, []);
 
   const alertFor = (a: Arrival) => sel && alerts.find(x => sameStop({ region: x.region, id: x.station_id }, sel) && x.route_id === String(a.routeId) && x.kind !== 'last');
   const soon = arrivals.list?.some(a => a.predictTimeSec1 !== null && a.predictTimeSec1 < SOON_SEC);

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { approaching, findMySeq, stopWindow, type BusPos, type RouteStop } from '@/lib/bus-position.ts';
 import { KAKAO_KEY, loadKakao } from '@/lib/kakao.ts';
 import { buzz } from '@/lib/haptics.ts';
+import { pollVisible } from '@/lib/poll.ts';
 
 /** Which bus to show: the route, my stop on it, and (optionally) the bus the user tapped. */
 export type BusTarget = { routeId: string; routeName: string; dest?: string | null; stationId: string; staOrder: number | null; plate?: string | null };
@@ -48,21 +49,15 @@ export default function BusView({ target, onBack, onAlert }: Props) {
 
   // Live positions while the screen is visible; paused in the background, refreshed on return.
   useEffect(() => {
-    let alive = true, timer: ReturnType<typeof setTimeout> | undefined;
-    const load = async () => {
-      clearTimeout(timer);
-      if (document.visibilityState !== 'visible') return;
+    let alive = true;
+    const stop = pollVisible(async () => {
       try {
         const d = await getJson<BusPos[]>(`${base}/positions`);
-        if (!alive) return;
-        setBuses(d.data); setAt(d.at); setError(null);
+        if (alive) { setBuses(d.data); setAt(d.at); setError(null); }
       } catch (e) { if (alive) setError((e as Error).message); }
-      if (alive && !noPoll.current) timer = setTimeout(load, idle.current ? IDLE_POLL_MS : POLL_MS);
-    };
-    load();
-    const onVis = () => { if (document.visibilityState === 'visible') load(); };
-    document.addEventListener('visibilitychange', onVis);
-    return () => { alive = false; clearTimeout(timer); document.removeEventListener('visibilitychange', onVis); };
+      return noPoll.current ? null : idle.current ? IDLE_POLL_MS : POLL_MS;
+    });
+    return () => { alive = false; stop(); };
   }, [base, tick]);
 
   const mySeq = stops ? findMySeq(stops, target.stationId, target.staOrder) : null;

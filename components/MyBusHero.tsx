@@ -4,10 +4,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { favLabel, type Favorite } from '@/lib/favorites.ts';
 import type { MyBusPick } from '@/lib/my-bus.ts';
-import { stripRows } from '@/lib/my-bus.ts';
+import { heroBus, stripRows } from '@/lib/my-bus.ts';
 import { etaBand, keepGo, rangeText, verdict, type Verdict } from '@/lib/eta.ts';
 import { approaching, findMySeq, type BusPos, type RouteStop } from '@/lib/bus-position.ts';
 import { buzz } from '@/lib/haptics.ts';
+import { pollVisible } from '@/lib/poll.ts';
 import { getJson, once } from './BusView.tsx';
 
 const POLL_MS = 15_000;
@@ -40,24 +41,18 @@ export default function MyBusHero({ stop, pick, fetchedAt, onOpen, onAlert, onWa
   useEffect(() => { setStops(null); setBuses(null); setPosFailed(false); }, [base]);
   useEffect(() => {
     if (!near || posFailed) return;
-    let alive = true, timer: ReturnType<typeof setTimeout> | undefined;
+    let alive = true;
     once<RouteStop[]>(`${base}/stops`).then(s => alive && setStops(s), () => alive && setPosFailed(true));
-    const load = async () => {
-      clearTimeout(timer);
-      if (document.visibilityState !== 'visible') return;
-      try { const d = await getJson<BusPos[]>(`${base}/positions`); if (alive) setBuses(d.data); }
-      catch { if (alive) setPosFailed(true); return; }
-      if (alive) timer = setTimeout(load, POLL_MS);
-    };
-    load();
-    const onVisible = () => { if (document.visibilityState === 'visible') load(); };
-    document.addEventListener('visibilitychange', onVisible);
-    return () => { alive = false; clearTimeout(timer); document.removeEventListener('visibilitychange', onVisible); };
+    const stop = pollVisible(async () => {
+      try { const d = await getJson<BusPos[]>(`${base}/positions`); if (alive) setBuses(d.data); return POLL_MS; }
+      catch { if (alive) setPosFailed(true); return null; }
+    });
+    return () => { alive = false; stop(); };
   }, [base, near, posFailed]);
 
   const mySeq = stops?.length ? findMySeq(stops, stop.id, a.staOrder) : null;
   const coming = buses && mySeq !== null ? approaching(buses, mySeq) : [];
-  const bus = coming.find(b => b.plate === a.plateNo1) ?? coming[0] ?? null;
+  const bus = heroBus(coming, a.plateNo1, a.locationNo1);
   const rows = bus && stops && mySeq !== null && !posFailed ? stripRows(stops, bus.seq, mySeq) : null;
 
   // Departure verdict, held at "지금 나가세요" per bus (lib/eta.ts keepGo).
@@ -79,9 +74,9 @@ export default function MyBusHero({ stop, pick, fetchedAt, onOpen, onAlert, onWa
     if (a.locationNo1 === null || a.locationNo1 > 1 || buzzed.current.has(key)) return;
     buzzed.current.add(key);
     buzz(200); setFlash(true);
-    const t = setTimeout(() => setFlash(false), 1300);
-    return () => clearTimeout(t);
   }, [a.locationNo1, key]);
+  // Its own effect: a refetch or a new bus mid-flash must not cancel the timer and leave the class stuck on.
+  useEffect(() => { if (!flash) return; const t = setTimeout(() => setFlash(false), 1300); return () => clearTimeout(t); }, [flash]);
 
   const reason = pick.reason === 'alert' ? `${Number(pick.alert!.start_time.slice(0, 2))}시 알림` : pick.reason === 'pinned' ? '★ 고정' : '가장 빨리 와요';
   const chips = [

@@ -49,3 +49,11 @@ export function stripRows(stops: RouteStop[], busSeq: number, mySeq: number): St
 export function splitNoInfo(arrivals: Arrival[]): { live: Arrival[]; noInfo: Arrival[] } {
   return { live: arrivals.filter(hasInfo), noInfo: arrivals.filter(a => !hasInfo(a)) };
 }
+
+/** The bus the hero follows: the arrival's plate; else (plate formats differ) the one as many stops away as the arrival says; else the nearest. */
+export function heroBus<T extends { plate: string | null; left: number }>(coming: T[], plate: string | null, loc: number | null): T | null {
+  const byPlate = plate ? coming.find(b => b.plate === plate) : undefined;
+  if (byPlate) return byPlate;
+  if (loc === null) return coming[0] ?? null;
+  return coming.reduce<T | null>((best, b) => (!best || Math.abs(b.left - loc) < Math.abs(best.left - loc) ? b : best), null);
+}

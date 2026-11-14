@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pickMyBus, pickStartStop, stripRows, splitNoInfo } from '../lib/my-bus.ts';
+import { pickMyBus, pickStartStop, stripRows, splitNoInfo, heroBus } from '../lib/my-bus.ts';
 import type { Arrival } from '../lib/alert-logic.ts';
 import type { AlertItem } from '../lib/alerts-client.ts';
 import type { RouteStop } from '../lib/bus-position.ts';
@@ -60,4 +60,12 @@ test('splitNoInfo: keeps order and moves routes with no info out', () => {
   const { live, noInfo } = splitNoInfo([B, NONE, A]);
   assert.deepEqual(live.map(a => a.routeId), [2, 1]);
   assert.deepEqual(noInfo.map(a => a.routeId), [3]);
+});
+
+test("heroBus: the arrival's plate, else the bus whose stops-left matches the arrival, else the nearest", () => {
+  const coming = [{ plate: 'A', left: 1 }, { plate: 'B', left: 4 }];
+  assert.equal(heroBus(coming, 'B', 1)?.plate, 'B');
+  assert.equal(heroBus(coming, '서울74사1234', 4)?.plate, 'B');
+  assert.equal(heroBus(coming, null, null)?.plate, 'A');
+  assert.equal(heroBus([], 'A', 1), null);
 });
