@@ -14,6 +14,7 @@ const connect = (url: string) => postgres(url, { prepare: false, idle_timeout: 2
 // Per-API daily limits (production accounts are 10,000/day each since 2026-11-14). Counter names: lib/arrivals.ts ARRIVAL_API.
 export const SCREEN_LIMIT = 9000; // screens stop here, the rest is kept for alerts
 export const WORKER_LIMIT = 9800;
+export const SUBWAY_SCREEN_LIMIT = 900; // real-time subway key: 1,000/day until the 활용사례 is approved, then raise this
 
 /** Adds n calls to today's (KST) counter and returns the new total. */
 export async function countCall(sql: Sql, api: string, n = 1): Promise<number> {

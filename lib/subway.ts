@@ -26,6 +26,8 @@ export type SubwayTrain = {
 };
 export type SubwayDirection = { updn: string; heading: string; trains: SubwayTrain[] };
 export type SubwayLine = { id: string; name: string; color: string; directions: SubwayDirection[] };
+/** A row of /api/subway/stations (dist in metres when searched by location). */
+export type SubwayStation = { name: string; lines: string[]; realtime: boolean; lng: number; lat: number; dist?: number };
 
 type Row = Record<string, string>;
 const STATUS: Record<string, string> = { '0': '진입 중', '1': '도착', '3': '전역 출발', '4': '전역 진입', '5': '전역 도착' };
