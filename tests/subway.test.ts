@@ -34,6 +34,8 @@ test('parseSubwayResponse: groups by line then updnLine, heading from trainLineN
 
 test('parseSubwayResponse: INFO-200 is no trains, other codes and junk are failures', () => {
   assert.deepEqual(parseSubwayResponse({ errorMessage: { status: 200, code: 'INFO-200' } }), []);
+  // live shape at 광명 (shuttle, few trains a day): top-level, status 500
+  assert.deepEqual(parseSubwayResponse({ status: 500, code: 'INFO-200', message: '해당하는 데이터가 없습니다.', total: 0 }), []);
   assert.equal(parseSubwayResponse({ status: 500, code: 'ERROR-337', message: '한도 초과' }), null);
   assert.equal(parseSubwayResponse('oops'), null);
   assert.equal(parseSubwayResponse(null), null);
