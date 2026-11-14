@@ -1,0 +1,206 @@
+'use client';
+// /subway: arrivals at the nearest station (or the first favorite when logged in), by line and direction. Spec §4-3.
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useSubwayFavorites, subwayFavLabel, toggleSubwayFavorite, renameSubwayFavorite, setSubwayWalkMin } from '@/lib/subway-favorites.ts';
+import { notify } from '@/lib/fav-store.ts';
+import { useGeo } from '@/lib/use-geo.ts';
+import { walkMinFromDist } from '@/lib/nearby.ts';
+import { distM, formatDist } from '@/lib/geo.ts';
+import { etaBand, verdict } from '@/lib/eta.ts';
+import { secondsLeft, type SubwayLine, type SubwayStation, type SubwayTrain } from '@/lib/subway.ts';
+import { pollVisible } from '@/lib/poll.ts';
+import { buzz } from '@/lib/haptics.ts';
+import { loadMe, type Me } from '@/lib/alerts-client.ts';
+import { VERDICT } from './MyBusHero.tsx';
+import WalkSheet from './WalkSheet.tsx';
+import SubwaySearch from './SubwaySearch.tsx';
+
+const REFRESH_MS = 30_000; // the server caches 30 s too (1,000 calls a day for now)
+const NEAR = 'near'; // key of the "가까운 역" chip: the closest station
+const NEAR_WALK_M = 2000; // a searched station farther than this gets no walk estimate
+
+const timeText = (s: ReturnType<typeof secondsLeft>, t: SubwayTrain) =>
+  s.stale ? '정보 지연' : s.sec === null ? t.status : s.sec < 60 ? '곧' : `${s.estimated ? '약 ' : ''}${Math.round(s.sec / 60)}분`;
+
+export default function Subway() {
+  const favs = useSubwayFavorites();
+  const [me, setMe] = useState<Me | undefined>(undefined);
+  const geo = useGeo();
+  const [near, setNear] = useState<SubwayStation[] | null>(null);
+  const [selKey, setSelKey] = useState<string | null>(null); // NEAR | near:{name} | fav:{name} | pick:{name}
+  const [picked, setPicked] = useState<SubwayStation | null>(null);
+  const [search, setSearch] = useState(false);
+  const [alias, setAlias] = useState<string | null>(null);
+  const [walk, setWalk] = useState(false);
+  const [lineId, setLineId] = useState<string | null>(null);
+
+  useEffect(() => { loadMe().then(setMe); }, []);
+  useEffect(() => {
+    const p = geo.pos;
+    if (!p) return;
+    fetch(`/api/subway/stations?near=${p.lng},${p.lat}`).then(r => r.json()).then(d => setNear(d.stations ?? []), () => setNear([]));
+  }, [geo.pos]);
+
+  const key = selKey ?? (me && favs?.length ? `fav:${favs[0].name}` : NEAR);
+  const nearMode = key === NEAR || key.startsWith('near:');
+  const sel: SubwayStation | null | undefined = (me === undefined || favs === null) && !selKey ? undefined
+    : key === NEAR ? near?.[0]
+    : key.startsWith('near:') ? near?.find(s => `near:${s.name}` === key)
+    : key.startsWith('pick:') ? picked
+    : favs?.find(f => `fav:${f.name}` === key);
+  const fav = sel ? favs?.find(f => f.name === sel.name) : undefined;
+  const dist = sel ? sel.dist ?? (geo.pos ? distM(geo.pos, sel) : undefined) : undefined;
+  const walkMin = fav?.walkMin ?? (dist !== undefined && dist <= NEAR_WALK_M ? walkMinFromDist(dist, true) : null);
+  const walkGuess = !fav?.walkMin && walkMin !== null;
+
+  const arr = useSubwayArrivals(sel?.name ?? null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 5000); return () => clearInterval(t); }, []);
+  useEffect(() => { setLineId(null); setAlias(null); }, [sel?.name]);
+
+  const open = (k: string) => { setSelKey(k); buzz(); };
+  const line: SubwayLine | undefined = arr.lines?.find(l => l.id === lineId) ?? arr.lines?.[0];
+
+  const direction = (d: SubwayLine['directions'][number]) => {
+    const rows = d.trains.map(t => ({ t, s: secondsLeft(t, now) })).sort((a, b) => Number(a.s.stale) - Number(b.s.stale));
+    // The first train still catchable on foot decides the verdict.
+    const v = walkMin === null ? null : rows.map(({ t, s }) => {
+      const band = s.sec !== null && !s.stale ? etaBand(s.sec, null) : null;
+      return band && { t, v: verdict(band, walkMin * 60, t.stops) };
+    }).find(x => x && x.v.kind !== 'missed');
+    return (
+      <div className="bus-card" key={d.updn + d.heading}>
+        <div className="top"><span className="no">{d.heading} 방면</span><span className="dir">{d.updn}</span></div>
+        {rows.map(({ t, s }) => (
+          <div className="sub-train" key={t.no + t.dest}>
+            <span className={`big${s.sec !== null && s.sec < 180 && !s.stale ? '' : ' later'}`}>{timeText(s, t)}</span>
+            <span className="grow">
+              <b>{t.dest}행</b>
+              {t.kind && t.kind !== '일반' && <span className="pill on">{t.kind}</span>}
+              {t.last && <span className="pill">막차</span>}
+              <span className="sub">{t.status}</span>
+            </span>
+          </div>
+        ))}
+        {v && (
+          <div className={`hero-verdict ${v.v.kind}`}>
+            <b>{VERDICT[v.v.kind](v.v)}</b>{v.t !== rows[0].t && <span className="next"> · 다음 열차 기준</span>}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div className="page">
+      <div className="home-top">
+        <Link href="/" className="link-btn" style={{ marginLeft: -10 }}>‹ 홈</Link>
+        <Link href="/buses" className="title-btn">버스로 전환</Link>
+      </div>
+
+      <div className="favs" role="group" aria-label="역 고르기">
+        <button className="fav" aria-pressed={nearMode} onClick={() => open(NEAR)}>
+          <span className="av">📍{near?.[0]?.dist !== undefined && <span className="badge">{formatDist(near[0].dist)}</span>}</span>
+          <span className="name">가까운 역</span>
+        </button>
+        {favs?.map(f => (
+          <button key={f.name} className="fav" aria-pressed={key === `fav:${f.name}`} onClick={() => open(`fav:${f.name}`)}>
+            <span className="av">{subwayFavLabel(f).slice(0, 1)}</span>
+            <span className="name">{subwayFavLabel(f)}</span>
+          </button>
+        ))}
+        <button className="fav" onClick={() => setSearch(true)}><span className="av">🔍</span><span className="name">역 찾기</span></button>
+      </div>
+
+      {nearMode && !sel && (
+        geo.state === 'prompt' ? <button className="once-cta" onClick={geo.ask}>📍 위치 허용하고 가까운 역 보기</button>
+        : geo.state === 'unknown' || (geo.state === 'granted' && near === null) ? <div className="skeleton card-skel" />
+        : near?.length === 0 ? <div className="card empty"><p>2km 안에 지하철역이 없어요.</p><button className="btn" onClick={() => setSearch(true)}>역 이름으로 찾기</button></div>
+        : <div className="card empty"><p>위치를 쓸 수 없어서 가까운 역을 못 찾았어요.</p><button className="btn" onClick={() => setSearch(true)}>역 이름으로 찾기</button></div>
+      )}
+
+      {nearMode && near && near.length > 1 && (
+        <div className="near-chips" role="group" aria-label="다른 가까운 역">
+          {near.map(s => (
+            <button key={s.name} className="chip" aria-pressed={sel?.name === s.name} onClick={() => open(`near:${s.name}`)}>
+              {s.name}<span className="muted"> · {formatDist(s.dist ?? 0)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {sel && (
+        <>
+          {alias !== null ? (
+            <form className="alias-edit" onSubmit={e => { e.preventDefault(); renameSubwayFavorite(sel, alias); setAlias(null); }}>
+              <input autoFocus value={alias} onChange={e => setAlias(e.target.value)} maxLength={12} placeholder="예: 회사 앞, 학교"
+                aria-label={`${sel.name}역 별명`} enterKeyHint="done" />
+              <button className="btn">저장</button>
+              <button type="button" className="btn ghost" onClick={() => setAlias(null)}>취소</button>
+            </form>
+          ) : (
+            <div className="section-title">
+              <span className="ellipsis">{fav?.alias ? `${fav.alias} · ` : ''}{sel.name}역</span>
+              <span>
+                {fav && <button className="title-btn" onClick={() => setAlias(fav.alias ?? '')}>✎ 별명</button>}
+                <button className="title-btn" aria-pressed={!!fav} onClick={() => { toggleSubwayFavorite(sel); buzz(); }}>{fav ? '★ 저장됨' : '☆ 즐겨찾기'}</button>
+              </span>
+            </div>
+          )}
+          <button className="refresh" style={{ margin: '-6px 0 6px', padding: '0 0 8px' }}
+            onClick={() => (fav ? setWalk(true) : notify('즐겨찾기한 역은 걸음 시간을 직접 정할 수 있어요.'))}>
+            {walkMin !== null ? `🚶 걸어서 ${walkGuess ? '약 ' : ''}${walkMin}분` : '🚶 걸음 시간 정하기'}
+          </button>
+
+          {arr.lines && arr.lines.length > 1 && (
+            <div className="near-chips" role="group" aria-label="노선">
+              {arr.lines.map(l => (
+                <button key={l.id} className="chip" aria-pressed={l === line} onClick={() => setLineId(l.id)}
+                  style={l === line ? { borderColor: l.color, color: l.color } : undefined}>
+                  <i className="line-dot" style={{ background: l.color }} />{l.name}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {arr.error && <p className="error">{arr.error}</p>}
+          {!arr.lines && !arr.error && [0, 1].map(i => <div key={i} className="skeleton card-skel" />)}
+          {arr.realtime === false && <div className="card"><p className="muted" style={{ margin: 0 }}>이 역의 노선은 실시간 정보를 주지 않아요.</p></div>}
+          {arr.lines?.length === 0 && arr.realtime !== false && <div className="card"><p className="muted" style={{ margin: 0 }}>지금 이 역에 오는 열차 정보가 없어요.</p></div>}
+          {line?.directions.map(direction)}
+          {arr.at && (
+            <button className="refresh" onClick={() => { arr.refresh(); buzz(); }}>
+              {arr.at.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })} 기준 · ↻ 새로고침
+            </button>
+          )}
+        </>
+      )}
+
+      {search && <SubwaySearch onClose={() => setSearch(false)} onPick={s => { setPicked(s); setSearch(false); open(`pick:${s.name}`); }} />}
+      {walk && sel && <WalkSheet label={`${sel.name}역`} initial={fav?.walkMin ?? null} onSave={m => setSubwayWalkMin(sel, m)} onClose={() => setWalk(false)} />}
+    </div>
+  );
+}
+
+/** Arrivals at one station, polled while the page is visible. */
+function useSubwayArrivals(name: string | null) {
+  const empty = { lines: null as SubwayLine[] | null, realtime: undefined as boolean | undefined, error: null as string | null, at: null as Date | null };
+  const [state, setState] = useState(empty);
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    setState(empty);
+    if (!name) return;
+    let alive = true;
+    const stop = pollVisible(async () => {
+      const r = await fetch(`/api/subway/arrivals?name=${encodeURIComponent(name)}`).catch(() => null);
+      const d = await r?.json().catch(() => null);
+      if (!alive) return null;
+      if (r?.ok) setState({ lines: d.lines, realtime: d.realtime, error: null, at: new Date() });
+      else setState(s => ({ ...s, error: d?.message ?? '도착정보를 불러오지 못했어요.' }));
+      return r?.status === 429 || r?.status === 404 ? null : REFRESH_MS; // quota spent or unknown station: stop polling
+    });
+    return () => { alive = false; stop(); };
+  }, [name, tick]); // eslint-disable-line react-hooks/exhaustive-deps -- empty is a constant shape
+  return { ...state, refresh: () => setTick(t => t + 1) };
+}

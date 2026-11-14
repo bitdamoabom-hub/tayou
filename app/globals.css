@@ -393,3 +393,16 @@ a.fav { color: var(--sub); }
 .pick-line { display: block; padding: 11px 16px 14px; border-top: 1px solid var(--line); font-size: 14px; font-weight: 700; }
 .pick-ask { display: block; width: 100%; text-align: left; padding: 13px 16px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--accent); font-weight: 700; font-size: 14px; }
 .pick-skel { height: 44px; margin: 0; border-radius: 0; }
+
+/* /subway */
+.sub-train { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.sub-train .big { min-width: 64px; font-size: 26px; }
+.sub-train b { font-size: 15px; margin-right: 6px; }
+.sub-train .pill { margin-right: 4px; }
+.sub-train .sub { display: block; }
+.bus-card .hero-verdict { margin-top: 12px; }
+.line-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+.sub-result { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; border: 0; border-bottom: 1px solid var(--line);
+  background: none; padding: 10px 2px; text-align: left; font-size: 15px; }
+.sub-dots { display: inline-flex; gap: 3px; }
+.sub-dots i { width: 10px; height: 10px; border-radius: 50%; }

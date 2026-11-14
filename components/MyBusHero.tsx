@@ -16,7 +16,7 @@ const STRIP_MAX_STOPS = 15; // farther than this: no position polling (daily quo
 const CROWD = ['', '여유', '보통', '혼잡', '매우혼잡'];
 
 const minText = (sec: number) => (sec < 60 ? '곧 도착' : `${Math.round(sec / 60)}분`);
-const VERDICT: Record<Verdict['kind'], (v: Verdict) => string> = {
+export const VERDICT: Record<Verdict['kind'], (v: Verdict) => string> = {
   relaxed: v => `여유 있어요 · ${Math.floor(v.leaveIn / 60)}분 뒤 나가세요`,
   go: () => '지금 나가세요',
   hurry: () => '빠듯해요 · 서두르면 탈 수 있어요',
