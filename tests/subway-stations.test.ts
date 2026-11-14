@@ -1,0 +1,40 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { matchKey, buildStations, NO_REALTIME } from '../lib/subway-stations.ts';
+
+test('NO_REALTIME lines', () => {
+  assert.deepEqual(NO_REALTIME, ['인천1호선', '인천2호선', '에버라인선', '의정부선', '김포골드라인', '진접선']);
+});
+
+test('matchKey: trailing parentheses, dots, spaces, 서울역', () => {
+  assert.equal(matchKey('천호(풍납토성)'), '천호');
+  assert.equal(matchKey('4.19 민주묘지'), matchKey('4·19민주묘지'));
+  assert.equal(matchKey('서울역'), '서울');
+});
+
+test('buildStations: groups transfer stations, averages coords, lines collected', () => {
+  const { rows } = buildStations([
+    { BLDN_NM: '강남', ROUTE: '2호선', LAT: '37.4980', LOT: '127.0270' },
+    { BLDN_NM: '강남', ROUTE: '신분당선', LAT: '37.4960', LOT: '127.0290' },
+  ], ['강남'], {});
+  assert.equal(rows.length, 1);
+  assert.deepEqual(rows[0].lines, ['2호선', '신분당선']);
+  assert.ok(Math.abs(rows[0].lat - 37.497) < 1e-9 && Math.abs(rows[0].lng - 127.028) < 1e-9);
+});
+
+test('buildStations: apiName from realtime names, aliases, unmatched reported', () => {
+  const m = (n: string, r = '3호선') => ({ BLDN_NM: n, ROUTE: r, LAT: '37.5', LOT: '127' });
+  const { rows, unmatched } = buildStations([m('서울역', '1호선'), m('응암', '6호선'), m('천호(풍납토성)', '5호선')],
+    ['서울', '응암순환(상선)', '천호', '시우'], { '응암순환(상선)': '응암' });
+  const api = Object.fromEntries(rows.map(r => [r.name, r.apiName]));
+  assert.deepEqual(api, { '서울역': '서울', '응암': '응암순환(상선)', '천호(풍납토성)': '천호' });
+  assert.deepEqual(unmatched, ['시우']);
+});
+
+test('buildStations: realtime false only when every line is a no-realtime line', () => {
+  const { rows } = buildStations([
+    { BLDN_NM: '부평', ROUTE: '경인선', LAT: '37.49', LOT: '126.72' }, { BLDN_NM: '부평', ROUTE: '인천1호선', LAT: '37.49', LOT: '126.72' },
+    { BLDN_NM: '예술회관', ROUTE: '인천1호선', LAT: '37.45', LOT: '126.70' },
+  ], [], {});
+  assert.deepEqual(Object.fromEntries(rows.map(r => [r.name, r.realtime])), { 부평: true, 예술회관: false });
+});
