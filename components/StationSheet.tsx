@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import type { Arrival } from '@/lib/alert-logic.ts';
 import AlertForm from './AlertForm.tsx';
+import { sameStop, toggleFavorite, useFavorites } from '@/lib/favorites.ts';
 
 export type Station = { region: 'gg' | 'seoul'; id: string; name: string; mobile_no: string | null; lng: number; lat: number };
 
@@ -15,6 +16,7 @@ export default function StationSheet({ station, onClose }: { station: Station; o
   const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
   const [form, setForm] = useState<Arrival | null>(null);
   const [saved, setSaved] = useState(false);
+  const fav = !!useFavorites()?.some(f => sameStop(f, station));
 
   useEffect(() => {
     let alive = true;
@@ -39,11 +41,16 @@ export default function StationSheet({ station, onClose }: { station: Station; o
           <AlertForm station={station} arrival={form} onCancel={() => setForm(null)} onSaved={() => { setForm(null); setSaved(true); }} />
         ) : (
           <>
-            <h2>{station.name}</h2>
-            <div className="muted">
-              {station.region === 'seoul' ? '서울' : '경기'}{station.mobile_no ? ` · 정류장 번호 ${station.mobile_no.trim()}` : ''}
+            <div className="sheet-head">
+              <div className="grow">
+                <h2>{station.name}</h2>
+                <div className="muted">
+                  {station.region === 'seoul' ? '서울' : '경기'}{station.mobile_no ? ` · 정류장 번호 ${station.mobile_no.trim()}` : ''}
+                </div>
+              </div>
+              <button className="star" aria-pressed={fav} onClick={() => toggleFavorite(station)}>{fav ? '★ 즐겨찾기' : '☆ 즐겨찾기'}</button>
             </div>
-            {saved && <div className="banner" style={{ marginTop: 12 }}>알림을 만들었어요. <a href="/alerts"><b>내 알림</b></a>에서 확인할 수 있어요.</div>}
+            {saved && <div className="banner" style={{ marginTop: 12 }}>알림을 만들었어요. <a href="/alerts"><b>알림</b></a> 탭에서 확인할 수 있어요.</div>}
             {loggedIn === false && (
               <div className="banner" style={{ marginTop: 12 }}>알림을 만들려면 <a href="/api/auth/kakao"><b>카카오로 로그인</b></a>해 주세요.</div>
             )}

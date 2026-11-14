@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { Arrival } from '@/lib/alert-logic.ts';
 import type { Station } from './StationSheet.tsx';
 
-export const DAYS = ['월', '화', '수', '목', '금', '토', '일']; // bit i = 1 << i
+import { DAYS } from '@/lib/alerts-client.ts';
 
 type Props = { station: Station; arrival: Arrival; onCancel: () => void; onSaved: () => void };
 
@@ -60,7 +60,7 @@ export default function AlertForm({ station, arrival, onCancel, onSaved }: Props
         </div>
       </div>
 
-      <p className="muted">시간대 안에서 처음 조건에 맞는 버스 하나만, 하루 한 번 카카오톡으로 알려드려요.</p>
+      <p className="muted">시간대 안에서 처음 조건에 맞는 버스 하나만, 하루 한 번 휴대폰 알림과 카카오톡으로 알려드려요.</p>
       {error && <p className="error">{error}</p>}
       <div className="sheet-actions">
         <button className="btn ghost" onClick={onCancel} style={{ flex: 1 }}>취소</button>

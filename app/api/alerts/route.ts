@@ -8,7 +8,7 @@ export async function GET() {
   const uid = await getUserId();
   if (!uid) return Response.json({ error: 'login' }, { status: 401 });
   const alerts = await getSql()`
-    select id, station_id::text, station_name, route_id::text, route_name, threshold, days,
+    select id, region, station_id::text, station_name, route_id::text, route_name, threshold, days,
            to_char(start_time, 'HH24:MI') as start_time, to_char(end_time, 'HH24:MI') as end_time,
            active, last_notified_on::text
     from alerts where user_id = ${uid} order by start_time, id`;

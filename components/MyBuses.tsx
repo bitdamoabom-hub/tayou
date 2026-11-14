@@ -1,0 +1,149 @@
+'use client';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import type { Arrival } from '@/lib/alert-logic.ts';
+import { useFavorites, sameStop } from '@/lib/favorites.ts';
+import { dayText, loadAlerts, loadMe, statusOf, type AlertItem, type Me } from '@/lib/alerts-client.ts';
+import type { Station } from './StationSheet.tsx';
+import AlertForm from './AlertForm.tsx';
+import StatusPill from './StatusPill.tsx';
+
+const REFRESH_MS = 30_000; // same as the station sheet; only the selected stop is polled (daily API quota)
+const SOON_SEC = 180;
+
+const mins = (sec: number) => (sec < 60 ? '곧 도착' : `${Math.round(sec / 60)}분`);
+const order = (a: Arrival) => a.predictTimeSec1 ?? Infinity;
+
+export default function MyBuses() {
+  const favorites = useFavorites();
+  const [selKey, setSelKey] = useState<string | null>(null);
+  const [me, setMe] = useState<Me | undefined>(undefined);
+  const [alerts, setAlerts] = useState<AlertItem[]>([]);
+  const [form, setForm] = useState<Arrival | null>(null);
+
+  const sel = favorites?.find(f => `${f.region}:${f.id}` === selKey) ?? favorites?.[0] ?? null;
+  const arrivals = useArrivals(sel);
+
+  const reloadAlerts = () => loadAlerts().then(setAlerts);
+  useEffect(() => { loadMe().then(u => { setMe(u); if (u) reloadAlerts(); }); }, []);
+
+  const alertFor = (a: Arrival) => sel && alerts.find(x => sameStop({ region: x.region, id: x.station_id }, sel) && x.route_id === String(a.routeId));
+  const soon = arrivals.list?.some(a => a.predictTimeSec1 !== null && a.predictTimeSec1 < SOON_SEC);
+
+  return (
+    <div className="page">
+      <div className="home-top">
+        <div className="wordmark">ta<em>you</em></div>
+      </div>
+
+      <div className="section-title"><span>즐겨찾는 정류장</span>{!!favorites?.length && <Link href="/map">+ 추가</Link>}</div>
+      {favorites === null ? null : favorites.length === 0 ? (
+        <div className="card empty">
+          <div className="ico">⭐</div>
+          <p>자주 타는 정류장을 추가하면<br />여기서 버스가 실시간으로 보여요.</p>
+          <Link className="btn" href="/map">지도에서 정류장 찾기</Link>
+        </div>
+      ) : (
+        <div className="favs" role="group" aria-label="즐겨찾는 정류장">
+          {favorites.map(f => {
+            const on = !!sel && sameStop(f, sel);
+            return (
+              <button key={`${f.region}:${f.id}`} className="fav" aria-pressed={on} onClick={() => setSelKey(`${f.region}:${f.id}`)}>
+                <span className="av">{f.name.slice(0, 1)}{on && soon && <span className="badge">곧 도착</span>}</span>
+                <span className="name">{f.name}</span>
+                {favorites.some(o => o !== f && o.name === f.name) && <span className="name">{f.mobile_no?.trim()}</span>}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {sel && (
+        <>
+          <div className="section-title"><span>{sel.name}{sel.mobile_no?.trim() ? ` · ${sel.mobile_no.trim()}` : ''}</span></div>
+          {arrivals.error && <p className="error">{arrivals.error}</p>}
+          {!arrivals.list && !arrivals.error && <p className="muted">불러오는 중…</p>}
+          {arrivals.list?.length === 0 && <div className="card"><p className="muted" style={{ margin: 0 }}>지금 이 정류장에 오는 버스 정보가 없어요.</p></div>}
+          {arrivals.list?.map(a => {
+            const al = alertFor(a);
+            const seats = a.remainSeatCnt1 !== null && a.remainSeatCnt1 >= 0 && a.predictTimeSec1 !== null ? a.remainSeatCnt1 : null;
+            return (
+              <div className="bus-card" key={`${a.routeId}-${a.staOrder}`}>
+                <div className="top">
+                  <div><span className="no">{a.routeName}</span><span className="dir">{a.routeDestName} 방면</span></div>
+                  {al ? <span className={`pill${al.active ? ' on' : ''}`}>{al.active ? '알림 켜짐' : '알림 꺼짐'}</span>
+                    : me ? <button className="pill" onClick={() => setForm(a)}>＋ 알림</button>
+                    : me === null ? <a className="pill" href="/api/auth/kakao">＋ 알림</a> : null}
+                </div>
+                <div className="bottom">
+                  <div>
+                    <div className={`big${a.predictTimeSec1 !== null && a.predictTimeSec1 < SOON_SEC ? '' : ' later'}`}>
+                      {a.predictTimeSec1 === null ? '정보 없음' : mins(a.predictTimeSec1)}
+                    </div>
+                    <div className="sub">
+                      {[a.locationNo1 !== null ? `${a.locationNo1}정거장 전` : null, a.predictTimeSec2 !== null ? `다음 ${mins(a.predictTimeSec2)}` : null].filter(Boolean).join(' · ')}
+                    </div>
+                  </div>
+                  {seats !== null && <span className="pill">잔여 {seats}석</span>}
+                </div>
+              </div>
+            );
+          })}
+        </>
+      )}
+
+      <div className="section-title"><span>내 알림</span>{me && alerts.length > 0 && <Link href="/alerts">전체 보기</Link>}</div>
+      {me === null && (
+        <div className="card">
+          <p className="muted" style={{ marginTop: 0 }}>로그인하면 버스가 가까워질 때 알림을 받을 수 있어요.</p>
+          <a className="btn block kakao" href="/api/auth/kakao">카카오로 시작하기</a>
+        </div>
+      )}
+      {me && alerts.length === 0 && <div className="card"><p className="muted" style={{ margin: 0 }}>아직 알림이 없어요. 버스 카드의 <b>＋ 알림</b>으로 만들어 보세요.</p></div>}
+      {me && alerts.slice(0, 3).map(a => (
+        <div className="card" key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div className="grow">
+            <div style={{ fontWeight: 800 }}>{a.route_name} <span className="muted" style={{ fontWeight: 500 }}>· {a.threshold}정거장 전</span></div>
+            <div className="muted">{a.station_name} · {dayText(a.days)} {a.start_time}–{a.end_time}</div>
+          </div>
+          <StatusPill status={statusOf(a)} />
+        </div>
+      ))}
+
+      {form && sel && (
+        <>
+          <div className="sheet-backdrop" onClick={() => setForm(null)} />
+          <section className="sheet" role="dialog" aria-label="알림 만들기">
+            <div className="grip" />
+            <AlertForm station={sel} arrival={form} onCancel={() => setForm(null)} onSaved={() => { setForm(null); reloadAlerts(); }} />
+          </section>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Arrivals at one stop, refreshed while the page is visible. */
+function useArrivals(stop: Station | null) {
+  const [state, setState] = useState<{ list: Arrival[] | null; error: string | null }>({ list: null, error: null });
+  const region = stop?.region, id = stop?.id;
+  useEffect(() => {
+    setState({ list: null, error: null });
+    if (!region || !id) return;
+    let alive = true;
+    const load = async () => {
+      if (document.hidden) return;
+      const r = await fetch(`/api/stations/${region}/${id}/arrivals`).catch(() => null);
+      const d = await r?.json().catch(() => null);
+      if (!alive) return;
+      if (r?.ok) setState({ list: [...d.arrivals].sort((a: Arrival, b: Arrival) => order(a) - order(b)), error: null });
+      else setState(s => ({ list: s.list, error: d?.message ?? '도착정보를 불러오지 못했어요.' }));
+    };
+    load();
+    const t = setInterval(load, REFRESH_MS);
+    const onVisible = () => { if (!document.hidden) load(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { alive = false; clearInterval(t); document.removeEventListener('visibilitychange', onVisible); };
+  }, [region, id]);
+  return state;
+}

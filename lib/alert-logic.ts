@@ -29,6 +29,15 @@ export function isDue(a: AlertRow, now: KstNow): boolean {
     && hms(a.startTime) <= now.time && now.time < hms(a.endTime);
 }
 
+export type AlertStatus = 'off' | 'sent' | 'watching' | 'waiting';
+
+/** What the alert is doing right now, for the UI: off, sent today, inside its window (the Worker is checking), or waiting for it. */
+export function alertStatus(a: AlertRow, now: KstNow): AlertStatus {
+  if (!a.active) return 'off';
+  if (a.lastNotifiedOn === now.date) return 'sent';
+  return isDue(a, now) ? 'watching' : 'waiting';
+}
+
 /** Cron looks every 60s and Seoul/GBIS positions can jump 2 stops between looks: anything reaching the threshold within 2 min is announced now (one stop early beats one stop late). */
 const LOOKAHEAD_SEC = 120;
 

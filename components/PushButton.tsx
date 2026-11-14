@@ -22,7 +22,11 @@ export default function PushButton({ onMessage }: { onMessage: (m: string) => vo
     const s = detect();
     if (s !== 'off') return setState(s);
     navigator.serviceWorker.getRegistration('/').then(r => r?.pushManager.getSubscription())
-      .then(sub => setState(sub ? 'on' : 'off'), () => setState('off'));
+      .then(sub => {
+        // Permission already granted (onboarding asks before login): save this device's subscription without another tap.
+        if (!sub && Notification.permission === 'granted') return enable();
+        setState(sub ? 'on' : 'off');
+      }, () => setState('off'));
   }, []);
 
   async function enable() {

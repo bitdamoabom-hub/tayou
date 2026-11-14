@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { kstNow, isDue, decide, nextIntervalMin, planStation, nextCheckAt, type Arrival, type AlertRow } from '../lib/alert-logic.ts';
+import { kstNow, isDue, alertStatus, decide, nextIntervalMin, planStation, nextCheckAt, type Arrival, type AlertRow } from '../lib/alert-logic.ts';
 
 const alert: AlertRow = {
   id: 1, routeId: 200000120, routeName: '7770', stationName: '수원역.지하상가13번출구',
@@ -107,4 +107,13 @@ test('nextCheckAt: "1분 뒤" is picked up by the very next cron tick even when 
   assert.ok(at <= nextTick - 5_000, 'must be due by the next tick, with slack for cron jitter');
   assert.ok(at > runStart, 'must not be due in the same run');
   assert.ok(nextCheckAt(runStart, 2) <= runStart + 2 * 60_000 - 5_000);
+});
+
+test('alertStatus: off, sent today, watching inside window, waiting otherwise', () => {
+  const mon = (time: string) => ({ date: '2026-11-16', dayBit: 1, time });
+  assert.equal(alertStatus({ ...alert, active: false }, mon('07:45:00')), 'off');
+  assert.equal(alertStatus({ ...alert, lastNotifiedOn: '2026-11-16' }, mon('07:45:00')), 'sent');
+  assert.equal(alertStatus(alert, mon('07:45:00')), 'watching');
+  assert.equal(alertStatus(alert, mon('09:00:00')), 'waiting');
+  assert.equal(alertStatus(alert, { date: '2026-11-15', dayBit: 64, time: '07:45:00' }), 'waiting'); // Sunday, weekday alert
 });

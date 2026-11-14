@@ -1,9 +1,9 @@
 {
-  "name": "버스 알림",
-  "short_name": "버스 알림",
+  "name": "tayou · 버스 알림",
+  "short_name": "tayou",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f4f5f7",
-  "theme_color": "#1f7aec",
+  "background_color": "#0b0c0f",
+  "theme_color": "#0b0c0f",
   "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
 }

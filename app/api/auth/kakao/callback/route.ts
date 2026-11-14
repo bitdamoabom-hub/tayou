@@ -15,5 +15,5 @@ export async function GET(req: Request) {
   const userId = await loginWithCode(getSql(), kakaoEnv(), code, `${url.origin}/api/auth/kakao/callback`);
   if (!userId) return NextResponse.redirect(`${url.origin}/login?error=kakao`);
   await setSession(userId);
-  return NextResponse.redirect(`${url.origin}/alerts?welcome=1`);
+  return NextResponse.redirect(`${url.origin}/me?welcome=1`);
 }

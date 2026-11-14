@@ -1,5 +1,5 @@
-import BusMap from '@/components/BusMap.tsx';
+import MyBuses from '@/components/MyBuses.tsx';
 
 export default function Home() {
-  return <BusMap />;
+  return <MyBuses />;
 }
