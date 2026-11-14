@@ -56,6 +56,25 @@ test('decide: bus about to arrive is skipped, second bus is judged', () => {
   assert.equal(r.notify && r.message, '🚌 7770번이 3정거장 전이에요 (약 5분 후)\n수원역.지하상가13번출구');
 });
 
+// The cron looks once a minute. A bus that will pass the threshold before the next look must be announced now,
+// or it shows up as "2정거장 전" (seen live: 540번 at 찬우물, threshold 3).
+test('decide: fast bus one stop above threshold notifies now', () => {
+  const r = decide(alert, arr({ locationNo1: 4, predictTimeSec1: 200 })); // ~50s per stop → reaches 3 within the next look
+  assert.equal(r.notify && r.message, '🚌 7770번이 곧 3정거장 전이에요 (지금 4정거장 전 · 약 3분 후)\n수원역.지하상가13번출구');
+});
+
+test('decide: very fast bus two stops above threshold notifies now', () => {
+  assert.equal(decide(alert, arr({ locationNo1: 5, predictTimeSec1: 200 })).notify, true); // 40s per stop → 80s to reach 3
+});
+
+test('decide: slow bus one stop above threshold waits for the next look', () => {
+  assert.deepEqual(decide(alert, arr({ locationNo1: 4, predictTimeSec1: 600 })), { notify: false, remaining: 4 }); // 150s per stop
+});
+
+test('decide: no arrival time above threshold waits (cannot predict)', () => {
+  assert.deepEqual(decide(alert, arr({ locationNo1: 4 })), { notify: false, remaining: 4 });
+});
+
 test('decide: no bus or route missing gives remaining null', () => {
   assert.deepEqual(decide(alert, arr({})), { notify: false, remaining: null });
   assert.deepEqual(decide(alert, undefined), { notify: false, remaining: null });

@@ -29,7 +29,10 @@ export function isDue(a: AlertRow, now: KstNow): boolean {
     && hms(a.startTime) <= now.time && now.time < hms(a.endTime);
 }
 
-export type Decision = { notify: true; message: string } | { notify: false; remaining: number | null };
+/** Cron looks every 60s and Seoul/GBIS positions can jump 2 stops between looks: anything reaching the threshold within 2 min is announced now (one stop early beats one stop late). */
+const LOOKAHEAD_SEC = 120;
+
+export type Decision ={ notify: true; message: string } | { notify: false; remaining: number | null };
 
 export function decide(a: AlertRow, arr: Arrival | undefined): Decision {
   if (!arr) return { notify: false, remaining: null };
@@ -40,11 +43,14 @@ export function decide(a: AlertRow, arr: Arrival | undefined): Decision {
   // A bus 1 stop away arriving within a minute is too late to catch; judge the next one.
   const bus = buses.find(b => b.loc !== null && !(b.loc <= 1 && b.sec !== null && b.sec < 60));
   if (!bus || bus.loc === null) return { notify: false, remaining: null };
-  if (bus.loc > a.threshold) return { notify: false, remaining: bus.loc };
-  const parts = [bus.sec !== null ? `약 ${Math.max(1, Math.round(bus.sec / 60))}분 후` : null,
+  const early = bus.loc > a.threshold;
+  // Not there yet: announce now only if, at its current pace, it reaches the threshold before we look again.
+  if (early && (bus.sec === null || (bus.loc - a.threshold) * (bus.sec / bus.loc) > LOOKAHEAD_SEC)) return { notify: false, remaining: bus.loc };
+  const parts = [early ? `지금 ${bus.loc}정거장 전` : null, bus.sec !== null ? `약 ${Math.max(1, Math.round(bus.sec / 60))}분 후` : null,
     bus.seat !== null && bus.seat >= 0 ? `남은좌석 ${bus.seat}` : null].filter(Boolean);
   const detail = parts.length ? ` (${parts.join(' · ')})` : '';
-  return { notify: true, message: `🚌 ${a.routeName}번이 ${bus.loc}정거장 전이에요${detail}\n${a.stationName}` };
+  const where = early ? `곧 ${a.threshold}정거장 전이에요` : `${bus.loc}정거장 전이에요`;
+  return { notify: true, message: `🚌 ${a.routeName}번이 ${where}${detail}\n${a.stationName}` };
 }
 
 /** Minutes until the next check, given (remaining stops − threshold); null = no bus coming. */
