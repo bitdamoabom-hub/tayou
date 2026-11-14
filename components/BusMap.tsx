@@ -1,11 +1,12 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import StationSheet, { type Station } from './StationSheet.tsx';
+import { NEAR_M, viewInside, type LatLng } from '@/lib/geo.ts';
 
 declare global { interface Window { kakao: any } }
 
 const FALLBACK = { lat: 37.2667, lng: 127.0011 }; // 수원역 (spec: used when location is denied)
-const START_LEVEL = 6;                            // roughly a 2km-wide view on a phone
+const START_LEVEL = 3;                            // street level: stop names and buildings readable
 
 function loadKakao(key: string): Promise<any> {
   return new Promise((resolve, reject) => {
@@ -24,6 +25,7 @@ export default function BusMap() {
   const cluster = useRef<any>(null);
   const me = useRef<any>(null);
   const inflight = useRef<AbortController | null>(null);
+  const loadedAt = useRef<LatLng | null>(null); // center of the last load: every stop within NEAR_M of it is on the map
   const [selected, setSelected] = useState<Station | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [q, setQ] = useState('');
@@ -33,14 +35,17 @@ export default function BusMap() {
   async function refresh() {
     const m = map.current;
     if (!m) return;
-    const b = m.getBounds(), sw = b.getSouthWest(), ne = b.getNorthEast();
+    const b = m.getBounds(), sw = b.getSouthWest(), ne = b.getNorthEast(), c = m.getCenter();
+    const view = { sw: { lat: sw.getLat(), lng: sw.getLng() }, ne: { lat: ne.getLat(), lng: ne.getLng() } };
+    if (loadedAt.current && viewInside(view, loadedAt.current, NEAR_M)) return; // already loaded, skip the refetch
     inflight.current?.abort();
     const ac = (inflight.current = new AbortController());
     try {
-      const r = await fetch(`/api/stations?bbox=${sw.getLng()},${sw.getLat()},${ne.getLng()},${ne.getLat()}`, { signal: ac.signal });
+      const r = await fetch(`/api/stations?bbox=${sw.getLng()},${sw.getLat()},${ne.getLng()},${ne.getLat()}&center=${c.getLng()},${c.getLat()}`, { signal: ac.signal });
       const data = await r.json();
       const { kakao } = window;
       cluster.current.clear();
+      loadedAt.current = null;
       if (data.tooWide) return setToast('지도를 조금 더 확대해 주세요');
       setToast(null);
       cluster.current.addMarkers(data.stations.map((s: Station) => {
@@ -48,6 +53,7 @@ export default function BusMap() {
         kakao.maps.event.addListener(mk, 'click', () => setSelected(s));
         return mk;
       }));
+      loadedAt.current = { lat: c.getLat(), lng: c.getLng() };
     } catch (e) {
       if ((e as Error).name !== 'AbortError') setToast('정류장을 불러오지 못했어요');
     }
