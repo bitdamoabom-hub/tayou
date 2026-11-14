@@ -1,0 +1,82 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { parseSubwayResponse, secondsLeft, subwayArrivalUrl, fetchSubwayArrivals, LINES, SUBWAY_PER_STOP_SEC, STALE_SEC, type SubwayTrain } from '../lib/subway.ts';
+
+// One row of realtimeStationArrival as the API sends it (only the fields we read).
+const row = (over: Record<string, string> = {}) => ({
+  subwayId: '1002', updnLine: '내선', trainLineNm: '성수행 - 역삼방면', statnNm: '강남', btrainSttus: '일반', barvlDt: '0',
+  btrainNo: '2201', bstatnNm: '성수', recptnDt: '2026-11-15 08:00:00', arvlMsg2: '[3]번째 전역 (서초)', arvlMsg3: '서초',
+  arvlCd: '99', lstcarAt: '0', ordkey: '01003성수0', ...over,
+});
+const ok = (rows: unknown[]) => ({ errorMessage: { status: 200, code: 'INFO-000' }, realtimeArrivalList: rows });
+
+test('constants: 120 s per stop, stale after 10 min, line names and colors', () => {
+  assert.equal(SUBWAY_PER_STOP_SEC, 120);
+  assert.equal(STALE_SEC, 600);
+  assert.deepEqual(LINES['1002'], { name: '2호선', color: '#00A84D' });
+  assert.deepEqual(LINES['1077'], { name: '신분당', color: '#D4003B' });
+});
+
+test('parseSubwayResponse: groups by line then updnLine, heading from trainLineNm, 2 trains by ordkey', () => {
+  const lines = parseSubwayResponse(ok([
+    row({ ordkey: '01002성수0', btrainNo: 'A' }),
+    row({ ordkey: '01001성수0', btrainNo: 'B' }),
+    row({ ordkey: '01003성수0', btrainNo: 'C' }),
+    row({ subwayId: '1077', updnLine: '하행', trainLineNm: '광교행 - 양재방면' }),
+  ]))!;
+  assert.deepEqual(lines.map(l => l.id), ['1002', '1077']);
+  assert.equal(lines[0].name, '2호선');
+  assert.equal(lines[0].directions[0].heading, '역삼');
+  assert.equal(lines[0].directions[0].updn, '내선');
+  assert.deepEqual(lines[0].directions[0].trains.map(t => t.no), ['B', 'A']);
+  assert.equal(lines[1].directions[0].heading, '양재');
+});
+
+test('parseSubwayResponse: INFO-200 is no trains, other codes and junk are failures', () => {
+  assert.deepEqual(parseSubwayResponse({ errorMessage: { status: 200, code: 'INFO-200' } }), []);
+  assert.equal(parseSubwayResponse({ status: 500, code: 'ERROR-337', message: '한도 초과' }), null);
+  assert.equal(parseSubwayResponse('oops'), null);
+  assert.equal(parseSubwayResponse(null), null);
+});
+
+test('row fields: express, last train, stops from [N], arriving codes, departed dropped', () => {
+  const t = (o: Record<string, string>) => parseSubwayResponse(ok([row(o)]))![0]?.directions[0].trains[0];
+  assert.equal(t({ btrainSttus: '급행' }).kind, '급행');
+  assert.equal(t({ lstcarAt: '1' }).last, true);
+  assert.equal(t({ arvlCd: '99', arvlMsg2: '[5]번째 전역 (선릉)' }).stops, 5);
+  assert.equal(t({ arvlCd: '3' }).stops, 1);
+  assert.equal(t({ arvlCd: '0' }).arriving, true);
+  assert.equal(t({ barvlDt: '240' }).rawSec, 240);
+  assert.equal(t({}).rawSec, null);
+  assert.equal(t({}).dest, '성수');
+  assert.equal(t({ arvlMsg2: '[5]번째 전역 (선릉)' }).status, '[5]번째 전역 (선릉)');
+  assert.equal(t({ arvlMsg2: '11분 20초 후', arvlMsg3: '사당', barvlDt: '680' }).status, '지금 사당'); // time is shown already
+  assert.equal(parseSubwayResponse(ok([row({ arvlCd: '2' })]))!.length, 0);
+});
+
+test('secondsLeft: barvlDt minus time since recptnDt (KST); stops x120 estimated; stale after 10 min', () => {
+  const at = Date.parse('2026-11-15T08:00:00+09:00');
+  const tr = (o: Partial<SubwayTrain>): SubwayTrain => ({ no: '1', dest: '', kind: '일반', last: false, rawSec: null, stops: null, arriving: false, status: '', at, ...o });
+  assert.deepEqual(secondsLeft(tr({ rawSec: 300 }), at + 60_000), { sec: 240, estimated: false, stale: false });
+  assert.deepEqual(secondsLeft(tr({ rawSec: 30 }), at + 60_000), { sec: 0, estimated: false, stale: false });
+  assert.deepEqual(secondsLeft(tr({ stops: 3 }), at), { sec: 360, estimated: true, stale: false });
+  assert.deepEqual(secondsLeft(tr({ arriving: true }), at), { sec: 0, estimated: false, stale: false });
+  assert.deepEqual(secondsLeft(tr({}), at), { sec: null, estimated: false, stale: false });
+  assert.equal(secondsLeft(tr({ rawSec: 300 }), at + 601_000).stale, true);
+});
+
+test('parse: recptnDt "2026-11-15 08:00:00" is read as KST', () => {
+  assert.equal(parseSubwayResponse(ok([row({ recptnDt: '2026-11-15 08:00:00' })]))![0].directions[0].trains[0].at, Date.parse('2026-11-15T08:00:00+09:00'));
+});
+
+test('subwayArrivalUrl: station names with dots, middle dots, parentheses survive', () => {
+  for (const n of ['4·19민주묘지', '천호(풍납토성)', '응암순환(상선)'])
+    assert.ok(subwayArrivalUrl(n, 'K').endsWith('/realtimeStationArrival/0/40/' + encodeURIComponent(n)));
+});
+
+test('fetchSubwayArrivals: parsed lines on success, null on network error or non-JSON', async () => {
+  const res = (body: string) => async () => new Response(body);
+  assert.equal((await fetchSubwayArrivals('강남', 'K', res(JSON.stringify(ok([row()])))))!.length, 1);
+  assert.equal(await fetchSubwayArrivals('강남', 'K', res('<html>')), null);
+  assert.equal(await fetchSubwayArrivals('강남', 'K', async () => { throw new Error('down'); }), null);
+});

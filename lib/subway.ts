@@ -1,0 +1,92 @@
+// Seoul real-time subway arrivals (swopenapi.seoul.go.kr realtimeStationArrival): one station's rows → line → direction
+// → the next 2 trains. Spec: docs/superpowers/specs/2026-11-15-subway-arrivals-design.md §2, §5.
+
+/** No seconds from the API, only stops left: assume this per stop (stations are further apart than bus stops). */
+export const SUBWAY_PER_STOP_SEC = 120;
+/** Rows generated longer ago than this show as "정보 지연". */
+export const STALE_SEC = 600;
+
+export const LINES: Record<string, { name: string; color: string }> = {
+  '1001': { name: '1호선', color: '#0052A4' }, '1002': { name: '2호선', color: '#00A84D' }, '1003': { name: '3호선', color: '#EF7C1C' },
+  '1004': { name: '4호선', color: '#00A5DE' }, '1005': { name: '5호선', color: '#996CAC' }, '1006': { name: '6호선', color: '#CD7C2F' },
+  '1007': { name: '7호선', color: '#747F00' }, '1008': { name: '8호선', color: '#E6186C' }, '1009': { name: '9호선', color: '#BDB092' },
+  '1032': { name: 'GTX-A', color: '#9A6292' }, '1063': { name: '경의중앙', color: '#77C4A3' }, '1065': { name: '공항철도', color: '#0090D2' },
+  '1067': { name: '경춘', color: '#0C8E72' }, '1075': { name: '수인분당', color: '#FABE00' }, '1077': { name: '신분당', color: '#D4003B' },
+  '1081': { name: '경강', color: '#003DA5' }, '1092': { name: '우이신설', color: '#B0CE18' }, '1093': { name: '서해', color: '#81A914' },
+  '1094': { name: '신림', color: '#6789CA' },
+};
+
+export type SubwayTrain = {
+  no: string; dest: string; kind: string; last: boolean;
+  rawSec: number | null; // barvlDt as sent (null when the API gives 0)
+  stops: number | null; // stations away
+  arriving: boolean; // 진입/도착
+  status: string;
+  at: number; // recptnDt, epoch ms
+};
+export type SubwayDirection = { updn: string; heading: string; trains: SubwayTrain[] };
+export type SubwayLine = { id: string; name: string; color: string; directions: SubwayDirection[] };
+
+type Row = Record<string, string>;
+const STATUS: Record<string, string> = { '0': '진입 중', '1': '도착', '3': '전역 출발', '4': '전역 진입', '5': '전역 도착' };
+
+function train(r: Row): SubwayTrain {
+  const code = r.arvlCd;
+  const sec = Number(r.barvlDt);
+  const n = /\[(\d+)\]/.exec(r.arvlMsg2 ?? '');
+  const at = Date.parse(`${(r.recptnDt ?? '').replace(' ', 'T')}+09:00`); // KST, no zone in the string
+  return {
+    no: r.btrainNo ?? '', dest: r.bstatnNm ?? '', kind: r.btrainSttus || '일반', last: r.lstcarAt === '1',
+    rawSec: sec > 0 ? sec : null,
+    stops: code === '0' || code === '1' ? 0 : ['3', '4', '5'].includes(code) ? 1 : n ? Number(n[1]) : null,
+    arriving: code === '0' || code === '1',
+    // 99 sends either "[N]번째 전역 (역)" or "N분 N초 후"; the time is on screen already, so say where it is instead.
+    status: STATUS[code] ?? (n || !r.arvlMsg3 ? r.arvlMsg2 ?? '' : `지금 ${r.arvlMsg3}`),
+    at: Number.isNaN(at) ? Date.now() : at,
+  };
+}
+
+/** INFO-000 → lines, INFO-200 (no data) → [], anything else → null (failure). */
+export function parseSubwayResponse(json: unknown): SubwayLine[] | null {
+  if (!json || typeof json !== 'object') return null;
+  const j = json as { errorMessage?: { code?: string }; code?: string; realtimeArrivalList?: Row[] };
+  const code = j.errorMessage?.code ?? j.code;
+  if (code === 'INFO-200') return [];
+  if (code !== 'INFO-000' || !Array.isArray(j.realtimeArrivalList)) return null;
+
+  const byLine = new Map<string, Map<string, Row[]>>();
+  for (const r of j.realtimeArrivalList) {
+    if (!r || r.arvlCd === '2') continue; // 출발: already gone
+    const dirs = byLine.get(r.subwayId) ?? byLine.set(r.subwayId, new Map()).get(r.subwayId)!;
+    (dirs.get(r.updnLine) ?? dirs.set(r.updnLine, []).get(r.updnLine)!).push(r);
+  }
+  return [...byLine].sort(([a], [b]) => Number(a) - Number(b)).map(([id, dirs]) => ({
+    id, ...(LINES[id] ?? { name: id, color: '#5f6570' }),
+    directions: [...dirs].map(([updn, rows]) => {
+      rows.sort((a, b) => (a.ordkey ?? '').localeCompare(b.ordkey ?? ''));
+      const heading = (rows[0].trainLineNm?.split(' - ')[1] ?? '').replace(/방면$/, '').trim();
+      return { updn, heading, trains: rows.slice(0, 2).map(train) };
+    }),
+  }));
+}
+
+/** Time left now, from the row's own clock (the server cache may be 30 s old). */
+export function secondsLeft(t: SubwayTrain, now: number): { sec: number | null; estimated: boolean; stale: boolean } {
+  const elapsed = Math.max(0, (now - t.at) / 1000);
+  const stale = elapsed > STALE_SEC;
+  if (t.rawSec !== null) return { sec: Math.max(0, Math.round(t.rawSec - elapsed)), estimated: false, stale };
+  if (t.arriving) return { sec: 0, estimated: false, stale };
+  if (t.stops !== null) return { sec: t.stops * SUBWAY_PER_STOP_SEC, estimated: true, stale };
+  return { sec: null, estimated: false, stale };
+}
+
+export const subwayArrivalUrl = (apiName: string, key: string) =>
+  `http://swopenapi.seoul.go.kr/api/subway/${key}/json/realtimeStationArrival/0/40/${encodeURIComponent(apiName)}`;
+
+export async function fetchSubwayArrivals(apiName: string, key: string, f: typeof fetch = fetch): Promise<SubwayLine[] | null> {
+  try {
+    return parseSubwayResponse(JSON.parse(await (await f(subwayArrivalUrl(apiName, key))).text()));
+  } catch {
+    return null;
+  }
+}
