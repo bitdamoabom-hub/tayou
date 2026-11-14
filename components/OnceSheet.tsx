@@ -1,9 +1,10 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { Arrival } from '@/lib/alert-logic.ts';
 import type { Station } from './StationSheet.tsx';
 import WhenField, { DEFAULT_WHEN } from './WhenField.tsx';
 import Sheet from './Sheet.tsx';
+import PushButton from './PushButton.tsx';
 
 const mins = (sec: number | null) => (sec === null ? '정보 없음' : sec < 60 ? '곧 도착' : `${Math.round(sec / 60)}분`);
 
@@ -15,9 +16,6 @@ export default function OnceSheet({ station, arrivals, onClose, onSaved }: Props
   const [when, setWhen] = useState(DEFAULT_WHEN);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [pushOff, setPushOff] = useState(false);
-
-  useEffect(() => { setPushOff('Notification' in window && Notification.permission !== 'granted'); }, []);
 
   async function save() {
     if (!pick) return;
@@ -37,7 +35,7 @@ export default function OnceSheet({ station, arrivals, onClose, onSaved }: Props
     <Sheet label="다음 버스 한 번만 알려줘" full onClose={onClose}>
       <h2>어떤 버스를 기다려요?</h2>
       <div className="muted">{station.name} · 지금부터 1시간 동안 한 번만 알려드려요</div>
-      {pushOff && <div className="banner" style={{ marginTop: 12 }}>휴대폰 알림이 꺼져 있어요. <a href="/me"><b>내 정보</b></a>에서 켜야 잠금화면에 떠요.</div>}
+      <div style={{ display: 'grid', gap: 8, marginTop: 12 }}><PushButton quiet /></div>
 
       <WhenField value={when} onChange={setWhen} seats={!!pick && pick.remainSeatCnt1 !== null && pick.remainSeatCnt1 >= 0} />
 

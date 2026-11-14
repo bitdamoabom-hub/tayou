@@ -4,6 +4,7 @@ import { LAST_MIN, type Arrival } from '@/lib/alert-logic.ts';
 import type { Station } from './StationSheet.tsx';
 import WhenField, { DEFAULT_WHEN } from './WhenField.tsx';
 import { DAYS } from '@/lib/alerts-client.ts';
+import PushButton from './PushButton.tsx';
 
 type Props = { station: Station; arrival: Arrival; kind?: 'arrival' | 'last'; onCancel: () => void; onSaved: () => void };
 
@@ -59,6 +60,7 @@ export default function AlertForm({ station, arrival, kind = 'arrival', onCancel
       </div>
 
       <p className="muted">시간대 안에서 처음 조건에 맞는 버스 하나만, 하루 한 번 휴대폰 알림으로 알려드려요.</p>
+      <div style={{ display: 'grid', gap: 8 }}><PushButton quiet /></div>
       {error && <p className="error">{error}</p>}
       <div className="sheet-actions">
         <button className="btn ghost" onClick={onCancel} style={{ flex: 1 }}>취소</button>

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import StatusPill from '@/components/StatusPill.tsx';
+import PushButton from '@/components/PushButton.tsx';
 import { loadAlerts, loadMe, scheduleText, statusOf, whenText, type AlertItem, type Me } from '@/lib/alerts-client.ts';
 import { kstNow } from '@/lib/alert-logic.ts';
 import { buzz } from '@/lib/haptics.ts';
@@ -84,6 +85,7 @@ export default function AlertsPage() {
   return (
     <div className="page">
       <h1>알림</h1>
+      <div style={{ display: 'grid', gap: 8, marginBottom: 12 }}><PushButton quiet /></div>
       <Vacation until={me.pausedUntil} onChange={pause} />
       {msg && <p className="error">{msg}</p>}
 
