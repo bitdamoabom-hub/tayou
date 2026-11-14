@@ -13,7 +13,7 @@ export async function GET() {
   const alerts = await sql`
     select id, region, station_id::text, station_name, route_id::text, route_name, threshold, days,
            to_char(start_time, 'HH24:MI') as start_time, to_char(end_time, 'HH24:MI') as end_time,
-           active, last_notified_on::text, once_on::text
+           active, last_notified_on::text, once_on::text, lead_min, min_seats, skip_holidays, kind
     from alerts where user_id = ${uid} order by once_on nulls last, start_time, id`;
   return Response.json({ alerts });
 }
@@ -41,9 +41,10 @@ export async function POST(req: Request) {
   const [station] = await sql`select 1 from stations where region = ${a.region} and id = ${a.stationId}`;
   if (!station) return Response.json({ error: '정류장을 찾을 수 없어요.' }, { status: 400 });
   const [row] = await sql`
-    insert into alerts (user_id, region, station_id, station_name, route_id, route_name, sta_order, threshold, days, start_time, end_time, once_on)
+    insert into alerts (user_id, region, station_id, station_name, route_id, route_name, sta_order, threshold, days, start_time, end_time, once_on,
+                        lead_min, min_seats, skip_holidays, kind)
     values (${uid}, ${a.region}, ${a.stationId}, ${a.stationName}, ${a.routeId}, ${a.routeName}, ${a.staOrder}, ${a.threshold}, ${a.days},
-            ${a.startTime}, ${a.endTime}, ${once ? now.date : null}::date)
+            ${a.startTime}, ${a.endTime}, ${once ? now.date : null}::date, ${a.leadMin}, ${a.minSeats}, ${a.skipHolidays}, ${a.kind})
     returning id`;
   return Response.json({ id: row.id, endTime: a.endTime }, { status: 201 });
 }

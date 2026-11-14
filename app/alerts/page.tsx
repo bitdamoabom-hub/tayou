@@ -2,7 +2,8 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import StatusPill from '@/components/StatusPill.tsx';
-import { loadAlerts, loadMe, scheduleText, statusOf, type AlertItem, type Me } from '@/lib/alerts-client.ts';
+import { loadAlerts, loadMe, scheduleText, statusOf, whenText, type AlertItem, type Me } from '@/lib/alerts-client.ts';
+import { kstNow } from '@/lib/alert-logic.ts';
 
 export default function AlertsPage() {
   const [me, setMe] = useState<Me | undefined>(undefined);
@@ -22,6 +23,11 @@ export default function AlertsPage() {
     if (!r?.ok) { setMsg('변경하지 못했어요.'); load(); }
   }
 
+  async function pause(until: string | null) {
+    const r = await fetch('/api/me', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pausedUntil: until }) }).catch(() => null);
+    if (r?.ok) setMe(m => (m ? { ...m, pausedUntil: until } : m)); else setMsg('변경하지 못했어요.');
+  }
+
   async function remove(a: AlertItem) {
     if (!confirm(`${a.route_name}번 알림을 삭제할까요?`)) return;
     const r = await fetch(`/api/alerts/${a.id}`, { method: 'DELETE' }).catch(() => null);
@@ -34,8 +40,8 @@ export default function AlertsPage() {
     <div className="page">
       <h1>알림</h1>
       <div className="card">
-        <p style={{ marginTop: 0, lineHeight: 1.6 }}>버스가 가까워지면 <b>휴대폰 알림</b>과 <b>카카오톡</b>으로 알려드려요. 먼저 로그인해 주세요.</p>
-        <a className="btn block kakao" href="/api/auth/kakao">카카오로 시작하기</a>
+        <p style={{ marginTop: 0, lineHeight: 1.6 }}>버스가 가까워지면 <b>휴대폰 알림</b>으로 알려드려요. 먼저 로그인해 주세요.</p>
+        <a className="btn block google" href="/login">Google로 시작하기</a>
       </div>
     </div>
   );
@@ -43,9 +49,7 @@ export default function AlertsPage() {
   return (
     <div className="page">
       <h1>알림</h1>
-      {me.kakaoStatus === 'reauth' && (
-        <div className="banner">카카오 연결이 끊겼어요. 알림을 받으려면 <a href="/api/auth/kakao"><b>다시 로그인</b></a>해 주세요.</div>
-      )}
+      <Vacation until={me.pausedUntil} onChange={pause} />
       {msg && <p className="error">{msg}</p>}
 
       {alerts.length === 0 && (
@@ -60,9 +64,9 @@ export default function AlertsPage() {
           <div className="row" style={{ padding: 0, border: 0, alignItems: 'flex-start' }}>
             <div className="grow">
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span className="route" style={{ minWidth: 0 }}>{a.route_name}</span><StatusPill status={statusOf(a)} />
+                <span className="route" style={{ minWidth: 0 }}>{a.route_name}</span><StatusPill status={statusOf(a, me.pausedUntil)} />
               </div>
-              <div className="muted" style={{ marginTop: 4 }}>{a.station_name} · {a.threshold}정거장 전</div>
+              <div className="muted" style={{ marginTop: 4 }}>{a.station_name} · {whenText(a)}</div>
               <div className="muted">{scheduleText(a)}</div>
             </div>
             {!a.once_on && <button className="switch" role="switch" aria-checked={a.active} aria-label={`${a.route_name}번 알림 켜기`} onClick={() => toggle(a)} />}
@@ -73,5 +77,28 @@ export default function AlertsPage() {
         </div>
       ))}
     </div>
+  );
+}
+
+/** 휴가 모드: recurring alerts stay quiet through the chosen date (one-off alerts still go out). */
+function Vacation({ until, onChange }: { until: string | null; onChange: (d: string | null) => void }) {
+  const today = kstNow(new Date()).date;
+  const [date, setDate] = useState(today);
+  if (until && until >= today) return (
+    <div className="banner" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+      <span className="grow">🏖️ <b>{Number(until.slice(5, 7))}월 {Number(until.slice(8))}일</b>까지 알림을 쉬어요.</span>
+      <button className="btn ghost" onClick={() => onChange(null)}>다시 켜기</button>
+    </div>
+  );
+  return (
+    <details className="card" style={{ marginBottom: 12 }}>
+      <summary>🏖️ 휴가 모드</summary>
+      <p className="muted">정한 날까지 반복 알림을 모두 쉬어요. 한 번 알림은 그대로 와요.</p>
+      <div className="times">
+        <input type="date" min={today} value={date} onChange={e => setDate(e.target.value)} aria-label="쉬는 마지막 날" />
+        <span>까지</span>
+        <button className="btn" onClick={() => onChange(date)} disabled={!date}>쉬기</button>
+      </div>
+    </details>
   );
 }

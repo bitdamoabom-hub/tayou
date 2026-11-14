@@ -1,17 +1,19 @@
 'use client';
 import { useState } from 'react';
-import type { Arrival } from '@/lib/alert-logic.ts';
+import { LAST_MIN, type Arrival } from '@/lib/alert-logic.ts';
 import type { Station } from './StationSheet.tsx';
-
+import WhenField, { DEFAULT_WHEN } from './WhenField.tsx';
 import { DAYS } from '@/lib/alerts-client.ts';
 
-type Props = { station: Station; arrival: Arrival; onCancel: () => void; onSaved: () => void };
+type Props = { station: Station; arrival: Arrival; kind?: 'arrival' | 'last'; onCancel: () => void; onSaved: () => void };
 
-export default function AlertForm({ station, arrival, onCancel, onSaved }: Props) {
-  const [threshold, setThreshold] = useState<3 | 5>(3);
+export default function AlertForm({ station, arrival, kind = 'arrival', onCancel, onSaved }: Props) {
+  const last = kind === 'last';
+  const [when, setWhen] = useState(DEFAULT_WHEN);
   const [days, setDays] = useState(127); // 매일, 사용자가 요일을 빼거나 추가
-  const [startTime, setStart] = useState('07:30');
-  const [endTime, setEnd] = useState('08:30');
+  const [startTime, setStart] = useState(last ? '21:00' : '07:30');
+  const [endTime, setEnd] = useState(last ? '23:59' : '08:30');
+  const [skipHolidays, setSkipHolidays] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -21,7 +23,7 @@ export default function AlertForm({ station, arrival, onCancel, onSaved }: Props
     const r = await fetch('/api/alerts', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ region: station.region, stationId: station.id, stationName: station.name, routeId: arrival.routeId, routeName: arrival.routeName,
-        staOrder: arrival.staOrder, threshold, days, startTime, endTime }),
+        staOrder: arrival.staOrder, ...when, days, startTime, endTime, skipHolidays, kind }),
     }).catch(() => null);
     setBusy(false);
     if (r?.ok) return onSaved();
@@ -30,17 +32,12 @@ export default function AlertForm({ station, arrival, onCancel, onSaved }: Props
 
   return (
     <div>
-      <h2>{arrival.routeName}번 알림</h2>
+      <h2>{arrival.routeName}번 {last ? '막차 알림' : '알림'}</h2>
       <div className="muted">{station.name} · {arrival.routeDestName} 방면</div>
 
-      <div className="field">
-        <label>언제 알려드릴까요?</label>
-        <div className="seg">
-          {([3, 5] as const).map(n => (
-            <button key={n} aria-pressed={threshold === n} onClick={() => setThreshold(n)}>{n}정거장 전</button>
-          ))}
-        </div>
-      </div>
+      {last
+        ? <p className="muted">막차가 이 정류장에 오기 약 {LAST_MIN}분 전에 한 번 알려드려요.</p>
+        : <WhenField value={when} onChange={setWhen} seats={arrival.remainSeatCnt1 !== null && arrival.remainSeatCnt1 >= 0} />}
 
       <div className="field">
         <label>요일</label>
@@ -49,6 +46,7 @@ export default function AlertForm({ station, arrival, onCancel, onSaved }: Props
             <button key={d} aria-pressed={(days & (1 << i)) !== 0} onClick={() => setDays(days ^ (1 << i))}>{d}</button>
           ))}
         </div>
+        <label className="check"><input type="checkbox" checked={skipHolidays} onChange={e => setSkipHolidays(e.target.checked)} /> 공휴일엔 쉬기</label>
       </div>
 
       <div className="field">
@@ -60,7 +58,7 @@ export default function AlertForm({ station, arrival, onCancel, onSaved }: Props
         </div>
       </div>
 
-      <p className="muted">시간대 안에서 처음 조건에 맞는 버스 하나만, 하루 한 번 휴대폰 알림과 카카오톡으로 알려드려요.</p>
+      <p className="muted">시간대 안에서 처음 조건에 맞는 버스 하나만, 하루 한 번 휴대폰 알림으로 알려드려요.</p>
       {error && <p className="error">{error}</p>}
       <div className="sheet-actions">
         <button className="btn ghost" onClick={onCancel} style={{ flex: 1 }}>취소</button>

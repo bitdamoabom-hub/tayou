@@ -1,4 +1,4 @@
-// Runs one cron round of the Worker locally against the real DB (sends real KakaoTalk messages).
+// Runs one cron round of the Worker locally against the real DB (sends real web pushes).
 // Usage: npm run worker-once
 import { run } from '../worker/src/index.ts';
 

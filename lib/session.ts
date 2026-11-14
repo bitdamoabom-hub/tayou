@@ -1,9 +1,8 @@
 import { cookies } from 'next/headers';
 import { SignJWT, jwtVerify } from 'jose';
-import type { KakaoEnv } from './kakao.ts';
 
 const secret = () => new TextEncoder().encode(process.env.SESSION_SECRET);
-const MAX_AGE = 60 * 60 * 24 * 60; // 60 days, matches Kakao refresh token lifetime
+const MAX_AGE = 60 * 60 * 24 * 60; // 60 days
 
 export async function setSession(userId: number) {
   const jwt = await new SignJWT({ uid: userId }).setProtectedHeader({ alg: 'HS256' }).setExpirationTime(`${MAX_AGE}s`).sign(secret());
@@ -23,9 +22,3 @@ export async function getUserId(): Promise<number | null> {
     return null;
   }
 }
-
-export const kakaoEnv = (): KakaoEnv => ({
-  KAKAO_REST_API_KEY: process.env.KAKAO_REST_API_KEY!,
-  KAKAO_CLIENT_SECRET: process.env.KAKAO_CLIENT_SECRET!,
-  TOKEN_ENC_KEY: process.env.TOKEN_ENC_KEY!,
-});

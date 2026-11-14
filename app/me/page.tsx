@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import PushButton from '@/components/PushButton.tsx';
 import { ONBOARDED_KEY } from '@/components/Onboarding.tsx';
 import { loadMe, type Me } from '@/lib/alerts-client.ts';
+import { firebaseSignOut } from '@/lib/firebase-client.ts';
 
 export default function MePage() {
   const [me, setMe] = useState<Me | undefined>(undefined);
@@ -16,12 +17,12 @@ export default function MePage() {
     const r = await fetch('/api/me/test-message', { method: 'POST' }).catch(() => null);
     const d = await r?.json().catch(() => null);
     if (!d) return setMsg('보내지 못했어요. 잠시 후 다시 시도해 주세요.');
-    const sent = [d.push && '휴대폰 알림', d.kakao && '카카오톡 나와의 채팅'].filter(Boolean).join(', ');
+    const sent = d.push ? '휴대폰 알림' : '';
     setMsg(sent ? `${sent}(으)로 보냈어요. 도착했나요?` : '보내지 못했어요. 휴대폰 알림을 켜거나 다시 로그인해 보세요.');
   }
 
   async function logout() {
-    await fetch('/api/auth/logout', { method: 'POST' });
+    await Promise.all([fetch('/api/auth/logout', { method: 'POST' }), firebaseSignOut()]);
     setMe(null);
   }
 
@@ -37,7 +38,7 @@ export default function MePage() {
         <>
           <div className="profile">
             <div className="av">{(me.nickname ?? '나').slice(0, 1)}</div>
-            <div><b>{me.nickname ?? '사용자'}</b><span className="muted">카카오 로그인 {me.kakaoStatus === 'ok' ? '연결됨' : '다시 로그인 필요'}</span></div>
+            <div><b>{me.nickname ?? '사용자'}</b><span className="muted">{me.email ?? 'Google 로그인'}</span></div>
           </div>
           {welcome && <div className="banner">로그인했어요! 아래 <b>휴대폰 알림 켜기</b>를 누르고 테스트 알림을 보내 보세요.</div>}
           {msg && <p className="muted">{msg}</p>}
@@ -49,7 +50,7 @@ export default function MePage() {
       ) : (
         <div className="card">
           <p className="muted" style={{ marginTop: 0 }}>로그인하면 알림을 만들고 휴대폰으로 받을 수 있어요.</p>
-          <a className="btn block kakao" href="/api/auth/kakao">카카오로 시작하기</a>
+          <a className="btn block google" href="/login">Google로 시작하기</a>
         </div>
       )}
 

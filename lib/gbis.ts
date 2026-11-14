@@ -18,7 +18,22 @@ export function parseArrivals(json: unknown): Arrival[] | null {
     staOrder: Number(r.staOrder),
     locationNo1: num(r.locationNo1), predictTimeSec1: num(r.predictTimeSec1), remainSeatCnt1: num(r.remainSeatCnt1), plateNo1: str(r.plateNo1),
     locationNo2: num(r.locationNo2), predictTimeSec2: num(r.predictTimeSec2), remainSeatCnt2: num(r.remainSeatCnt2), plateNo2: str(r.plateNo2),
+    turnSeq: num(r.turnSeq),
   }));
+}
+
+/** 경기도_버스노선 조회: the route's last departure from each end ('HH:MM'), for 막차 alerts. null = API failed. */
+export async function fetchRouteLast(routeId: number, serviceKey: string): Promise<{ up: string | null; down: string | null } | null> {
+  const url = `${BASE}/busrouteservice/v2/getBusRouteInfoItemv2?serviceKey=${serviceKey}&routeId=${routeId}&format=json`;
+  try {
+    const res = (await (await fetch(url, { signal: AbortSignal.timeout(8000) })).json())?.response;
+    if (res?.msgHeader?.resultCode !== 0) return null;
+    const i = res.msgBody?.busRouteInfoItem;
+    return { up: str(i?.upLastTime), down: str(i?.downLastTime) };
+  } catch (e) {
+    console.error('gbis route failed', routeId, (e as Error).message);
+    return null;
+  }
 }
 
 /** null = the API failed (network, quota, error code); callers retry on the next round. */

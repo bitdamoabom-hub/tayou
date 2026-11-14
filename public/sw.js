@@ -1,16 +1,27 @@
 // Service worker: shows bus alerts sent by web push, opens the app on tap.
+// "놓쳤어요" action (Android/desktop Chrome; iOS web push has no action buttons) makes a one-off alert for the next bus.
 self.addEventListener('push', event => {
   let d = {};
   try { d = event.data ? event.data.json() : {}; } catch { d = { title: event.data?.text() }; }
   event.waitUntil(self.registration.showNotification(d.title || '버스 알림', {
     body: d.body || '', icon: '/icon.svg', badge: '/icon.svg', tag: 'bus-alert', renotify: true,
-    requireInteraction: true, vibrate: [200, 100, 200, 100, 400], data: { url: d.url || '/alerts' },
+    requireInteraction: true, vibrate: [200, 100, 200, 100, 400], data: { url: d.url || '/alerts', again: d.again },
+    actions: d.again ? [{ action: 'again', title: '놓쳤어요, 다음 차도 알려줘' }] : [],
   }));
 });
 
 self.addEventListener('notificationclick', event => {
   event.notification.close();
-  const url = new URL(event.notification.data?.url || '/alerts', self.location.origin).href;
+  const { url: path, again } = event.notification.data || {};
+  if (event.action === 'again' && again) {
+    event.waitUntil(fetch(`/api/alerts/${again.id}/again`, {
+      method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plate: again.plate }),
+    }).then(r => self.registration.showNotification(r.ok ? '다음 차도 알려드릴게요' : '다음 차 알림을 만들지 못했어요',
+      { body: r.ok ? '1시간 안에 오는 다음 버스를 지켜볼게요.' : '앱에서 다시 시도해 주세요.', icon: '/icon.svg', tag: 'bus-alert' }))
+      .catch(() => {}));
+    return;
+  }
+  const url = new URL(path || '/alerts', self.location.origin).href;
   event.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
     const open = list.find(c => c.url.startsWith(self.location.origin));
     return open ? open.navigate(url).then(c => (c || open).focus()) : clients.openWindow(url);

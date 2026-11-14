@@ -3,19 +3,22 @@ import { useSyncExternalStore } from 'react';
 import type { Station } from '@/components/StationSheet.tsx';
 
 const KEY = 'tayou.favorites';
+
+/** alias = the user's own name for the stop ("회사 앞"). */
+export type Favorite = Station & { alias?: string };
 export const MAX_FAVORITES = 8;
 
-let cache: Station[] | null = null;
+let cache: Favorite[] | null = null;
 const listeners = new Set<() => void>();
 
-function read(): Station[] {
+function read(): Favorite[] {
   if (cache) return cache;
   try { cache = JSON.parse(localStorage.getItem(KEY) ?? '[]'); } catch { cache = []; }
   if (!Array.isArray(cache)) cache = [];
   return cache;
 }
 
-function write(list: Station[]) {
+function write(list: Favorite[]) {
   cache = list;
   try { localStorage.setItem(KEY, JSON.stringify(list)); } catch { /* private mode: kept for this visit only */ }
   listeners.forEach(l => l());
@@ -24,10 +27,18 @@ function write(list: Station[]) {
 export const sameStop = (a: Pick<Station, 'region' | 'id'>, b: Pick<Station, 'region' | 'id'>) => a.region === b.region && a.id === b.id;
 
 /** Adds stops not already saved; the oldest drop off past MAX_FAVORITES. */
-export function addFavorites(stops: Station[]) {
+export function addFavorites(stops: Favorite[]) {
   const list = read();
   write([...list, ...stops.filter(s => !list.some(f => sameStop(f, s)))].slice(-MAX_FAVORITES));
 }
+
+/** Empty alias clears it. */
+export function renameFavorite(s: Pick<Station, 'region' | 'id'>, alias: string) {
+  const a = alias.trim().slice(0, 12);
+  write(read().map(f => (sameStop(f, s) ? { ...f, alias: a || undefined } : f)));
+}
+
+export const favLabel = (f: Favorite) => f.alias || f.name;
 
 export function toggleFavorite(s: Station) {
   const list = read();
@@ -43,4 +54,4 @@ function subscribe(l: () => void) {
 }
 
 /** null while server rendering / before hydration. */
-export const useFavorites = (): Station[] | null => useSyncExternalStore(subscribe, read, () => null);
+export const useFavorites = (): Favorite[] | null => useSyncExternalStore(subscribe, read, () => null);

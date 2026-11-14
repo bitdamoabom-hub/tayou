@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { kstNow, isDue, alertStatus, onceWindow, decide, nextIntervalMin, planStation, nextCheckAt, type Arrival, type AlertRow } from '../lib/alert-logic.ts';
+import { kstNow, isDue, alertStatus, onceWindow, decide, markGgLast, nextIntervalMin, planStation, nextCheckAt, type Arrival, type AlertRow } from '../lib/alert-logic.ts';
 
 const alert: AlertRow = {
   id: 1, routeId: 200000120, routeName: '7770', stationName: '수원역.지하상가13번출구',
@@ -43,14 +43,14 @@ test('decide: bus that jumped past threshold still notifies (<=)', () => {
   assert.equal(r.notify && r.message, '🚌 7770번이 2정거장 전이에요 (약 3분 후 · 남은좌석 12)\n수원역.지하상가13번출구');
 });
 
-test('decide: far bus does not notify and reports remaining', () => {
-  assert.deepEqual(decide(alert, arr({ locationNo1: 6, predictTimeSec1: 600 })), { notify: false, remaining: 6 });
+test('decide: far bus does not notify and reports stops left past the threshold', () => {
+  assert.deepEqual(decide(alert, arr({ locationNo1: 6, predictTimeSec1: 600 })), { notify: false, diff: 3 });
 });
 
 test('decide: bus about to arrive is skipped, second bus is judged', () => {
   assert.deepEqual(
     decide(alert, arr({ locationNo1: 1, predictTimeSec1: 50, locationNo2: 9, predictTimeSec2: 900 })),
-    { notify: false, remaining: 9 },
+    { notify: false, diff: 6 },
   );
   const r = decide(alert, arr({ locationNo1: 1, predictTimeSec1: 30, locationNo2: 3, predictTimeSec2: 300, remainSeatCnt2: -1 }));
   assert.equal(r.notify && r.message, '🚌 7770번이 3정거장 전이에요 (약 5분 후)\n수원역.지하상가13번출구');
@@ -68,16 +68,16 @@ test('decide: very fast bus two stops above threshold notifies now', () => {
 });
 
 test('decide: slow bus one stop above threshold waits for the next look', () => {
-  assert.deepEqual(decide(alert, arr({ locationNo1: 4, predictTimeSec1: 600 })), { notify: false, remaining: 4 }); // 150s per stop
+  assert.deepEqual(decide(alert, arr({ locationNo1: 4, predictTimeSec1: 600 })), { notify: false, diff: 1 }); // 150s per stop
 });
 
 test('decide: no arrival time above threshold waits (cannot predict)', () => {
-  assert.deepEqual(decide(alert, arr({ locationNo1: 4 })), { notify: false, remaining: 4 });
+  assert.deepEqual(decide(alert, arr({ locationNo1: 4 })), { notify: false, diff: 1 });
 });
 
-test('decide: no bus or route missing gives remaining null', () => {
-  assert.deepEqual(decide(alert, arr({})), { notify: false, remaining: null });
-  assert.deepEqual(decide(alert, undefined), { notify: false, remaining: null });
+test('decide: no bus or route missing gives diff null', () => {
+  assert.deepEqual(decide(alert, arr({})), { notify: false, diff: null });
+  assert.deepEqual(decide(alert, undefined), { notify: false, diff: null });
 });
 
 test('nextIntervalMin table', () => {
@@ -138,4 +138,59 @@ test('alertStatus: one-off alert is sent, watching, waiting, or ended', () => {
   assert.equal(alertStatus(once, mon('07:00:00')), 'waiting');
   assert.equal(alertStatus(once, mon('09:00:00')), 'ended');
   assert.equal(alertStatus(once, { date: '2026-11-17', dayBit: 2, time: '07:45:00' }), 'ended');
+});
+
+// v2 (spec 2026-11-14-v2-features-design.md)
+test('decide lead: "걸어서 7분" announces a bus 7–9 min away, skips one too close to catch, waits for a far one', () => {
+  const walk = { ...alert, leadMin: 7 };
+  const d = decide(walk, arr({ locationNo1: 5, predictTimeSec1: 500, plateNo1: '경기70바1234' }));
+  assert.equal(d.notify, true);
+  assert.ok(d.notify && d.message.startsWith('🚶 지금 나가세요 · 7770번 약 8분 후 도착'));
+  assert.ok(d.notify && d.plate === '경기70바1234');
+  // first bus 4 min away can't be caught on a 7 min walk; the second (20 min) is 13 min early
+  assert.deepEqual(decide(walk, arr({ locationNo1: 2, predictTimeSec1: 240, locationNo2: 9, predictTimeSec2: 1200 })), { notify: false, diff: 13 });
+  assert.deepEqual(decide(walk, arr({ locationNo1: 2, predictTimeSec1: 240 })), { notify: false, diff: null });
+});
+
+test('decide seats: skips a bus with too few seats, never filters unknown seats', () => {
+  const seats = { ...alert, minSeats: 5 };
+  assert.deepEqual(decide(seats, arr({ locationNo1: 2, predictTimeSec1: 200, remainSeatCnt1: 2, locationNo2: 9, predictTimeSec2: 900, remainSeatCnt2: 30 })),
+    { notify: false, diff: 6 });
+  assert.equal(decide(seats, arr({ locationNo1: 2, predictTimeSec1: 200, remainSeatCnt1: -1 })).notify, true);
+});
+
+test('decide skipPlate: the missed bus is ignored, the next one is judged', () => {
+  const again = { ...alert, skipPlate: 'A' };
+  assert.deepEqual(decide(again, arr({ locationNo1: 1, predictTimeSec1: 90, plateNo1: 'A', locationNo2: 7, predictTimeSec2: 1000, plateNo2: 'B' })),
+    { notify: false, diff: 4 });
+});
+
+test('decide last: announces the flagged last bus about 20 min out, otherwise waits', () => {
+  const last = { ...alert, kind: 'last' as const };
+  const d = decide(last, arr({ locationNo1: 8, predictTimeSec1: 1250, last1: true }));
+  assert.ok(d.notify && d.message.startsWith('🌙 7770번 막차가 약 21분 후 와요'));
+  assert.deepEqual(decide(last, arr({ locationNo1: 15, predictTimeSec1: 1800, last1: true })), { notify: false, diff: 10 });
+  assert.deepEqual(decide(last, arr({ locationNo1: 3, predictTimeSec1: 300 })), { notify: false, diff: null }); // not the last bus
+});
+
+test('markGgLast: after the route\'s last departure, a lone bus is the last one; direction from turnSeq', () => {
+  const dep = new Map([[200000120, { up: '22:30', down: '23:10' }]]);
+  const one = arr({ locationNo1: 9, predictTimeSec1: 1500, staOrder: 5, turnSeq: 40 });
+  assert.equal(markGgLast([one], dep, '22:40:00')[0].last1, true);
+  assert.equal(markGgLast([one], dep, '22:20:00')[0].last1, undefined); // still before the last departure
+  assert.equal(markGgLast([{ ...one, locationNo2: 20 }], dep, '22:40:00')[0].last1, undefined); // two buses: not the last yet
+  assert.equal(markGgLast([{ ...one, staOrder: 50 }], dep, '22:40:00')[0].last1, undefined); // down direction, leaves 23:10
+  assert.equal(markGgLast([one], new Map([[200000120, { up: '00:20', down: null }]]), '22:40:00')[0].last1, undefined); // after midnight
+});
+
+test('holidays: recurring alerts with skipHolidays rest (status rest), one-offs still run; vacation shows rest', () => {
+  const chuseok = { date: '2026-09-25', dayBit: 16, time: '07:45:00' };
+  const rest = { ...alert, skipHolidays: true };
+  assert.equal(isDue(rest, chuseok), false);
+  assert.equal(alertStatus(rest, chuseok), 'rest');
+  assert.equal(isDue({ ...rest, skipHolidays: false }, chuseok), true);
+  assert.equal(isDue({ ...rest, onceOn: '2026-09-25' }, chuseok), true);
+  const monday = { date: '2026-11-16', dayBit: 1, time: '07:00:00' };
+  assert.equal(alertStatus(alert, monday, '2026-11-20'), 'rest');
+  assert.equal(alertStatus(alert, monday, '2026-11-15'), 'waiting');
 });

@@ -1,11 +1,12 @@
 // Shapes of /api/me and /api/alerts as the screens use them.
-import { alertStatus, kstNow, type AlertStatus } from './alert-logic.ts';
+import { alertStatus, kstNow, LAST_MIN, type AlertStatus } from './alert-logic.ts';
 
-export type Me = { nickname: string | null; kakaoStatus: 'ok' | 'reauth' } | null;
+export type Me = { nickname: string | null; email: string | null; pausedUntil: string | null } | null;
 
 export type AlertItem = {
   id: string; region: 'gg' | 'seoul'; station_id: string; station_name: string; route_id: string; route_name: string;
   threshold: 3 | 5; days: number; start_time: string; end_time: string; active: boolean; last_notified_on: string | null; once_on: string | null;
+  lead_min: number | null; min_seats: number | null; skip_holidays: boolean; kind: 'arrival' | 'last';
 };
 
 export const DAYS = ['월', '화', '수', '목', '금', '토', '일']; // bit i = 1 << i
@@ -16,12 +17,16 @@ export const dayText = (bits: number) =>
 /** "평일 07:30–08:30", or "한 번만 · 오늘 08:42까지" for a one-off. */
 export const scheduleText = (a: AlertItem) => (a.once_on ? `한 번만 · 오늘 ${a.end_time}까지` : `${dayText(a.days)} ${a.start_time}–${a.end_time}`);
 
-export const statusOf = (a: AlertItem): AlertStatus => alertStatus({
-  id: Number(a.id), routeId: Number(a.route_id), routeName: a.route_name, stationName: a.station_name, threshold: a.threshold,
-  days: a.days, startTime: a.start_time, endTime: a.end_time, active: a.active, lastNotifiedOn: a.last_notified_on, onceOn: a.once_on,
-}, kstNow(new Date()));
+/** "3정거장 전", "걸어서 7분", "막차 20분 전", plus a seat condition. */
+export const whenText = (a: AlertItem) => (a.kind === 'last' ? `막차 ${LAST_MIN}분 전` : a.lead_min ? `걸어서 ${a.lead_min}분` : `${a.threshold}정거장 전`)
+  + (a.min_seats ? ` · 좌석 ${a.min_seats}석 이상` : '');
 
-export const STATUS_TEXT: Record<AlertStatus, string> = { watching: '감시 중', sent: '오늘 보냄', waiting: '대기', off: '꺼짐', ended: '종료' };
+export const statusOf = (a: AlertItem, pausedUntil: string | null = null): AlertStatus => alertStatus({
+  id: Number(a.id), routeId: Number(a.route_id), routeName: a.route_name, stationName: a.station_name, threshold: a.threshold,
+  days: a.days, startTime: a.start_time, endTime: a.end_time, active: a.active, lastNotifiedOn: a.last_notified_on, onceOn: a.once_on, skipHolidays: a.skip_holidays,
+}, kstNow(new Date()), pausedUntil);
+
+export const STATUS_TEXT: Record<AlertStatus, string> = { watching: '감시 중', sent: '오늘 보냄', waiting: '대기', off: '꺼짐', ended: '종료', rest: '쉬는 날' };
 
 export async function loadMe(): Promise<Me> {
   return (await fetch('/api/me').then(r => r.json()).catch(() => ({ user: null }))).user ?? null;

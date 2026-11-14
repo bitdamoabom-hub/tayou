@@ -2,7 +2,7 @@
 import { SignJWT, importJWK } from 'jose';
 
 export type PushSub = { endpoint: string; p256dh: string; auth: string };
-export type PushPayload = { title: string; body: string; url: string };
+export type PushPayload = { title: string; body: string; url: string; again?: { id: number; plate: string | null } };
 type Bytes = Uint8Array<ArrayBuffer>;
 type Sql = (s: TemplateStringsArray, ...v: any[]) => Promise<unknown>;
 
@@ -47,10 +47,10 @@ async function vapidAuth(privateJWK: string, endpoint: string, contact: string):
   return `vapid t=${jwt}, k=${toB64u(cat(new Uint8Array([4]), fromB64u(jwk.x), fromB64u(jwk.y)))}`;
 }
 
-/** Alert message → notification: first line is the title, the rest the body. */
-export function toPayload(message: string, url: string): PushPayload {
+/** Alert message → notification: first line is the title, the rest the body. again = offer "놓쳤어요, 다음 차도 알려줘". */
+export function toPayload(message: string, url: string, again?: { id: number; plate: string | null }): PushPayload {
   const [title, ...rest] = message.split('\n');
-  return { title, body: rest.join('\n'), url };
+  return { title, body: rest.join('\n'), url, ...(again && { again }) };
 }
 
 /** 'gone' = the browser dropped this subscription (404/410): delete it. */

@@ -5,14 +5,14 @@ import { parseArrivals } from '../lib/gbis.ts';
 // Trimmed from a real getBusArrivalListv2 response (2026-11-14).
 const ok = { response: { msgHeader: { resultCode: 0 }, msgBody: { busArrivalList: [
   { locationNo1: 2, locationNo2: '', plateNo1: '경기70바3951', plateNo2: '', predictTimeSec1: 190, predictTimeSec2: '',
-    remainSeatCnt1: 48, remainSeatCnt2: 0, routeDestName: '세이브존.성남시박물관', routeId: 200000120, routeName: 2007, staOrder: 5 },
+    remainSeatCnt1: 48, remainSeatCnt2: 0, routeDestName: '세이브존.성남시박물관', routeId: 200000120, routeName: 2007, staOrder: 5, turnSeq: 40 },
 ] } } };
 
 test('parseArrivals maps fields, "" → null, routeName → string', () => {
   assert.deepEqual(parseArrivals(ok), [{
     routeId: 200000120, routeName: '2007', routeDestName: '세이브존.성남시박물관', staOrder: 5,
     locationNo1: 2, predictTimeSec1: 190, remainSeatCnt1: 48, plateNo1: '경기70바3951',
-    locationNo2: null, predictTimeSec2: null, remainSeatCnt2: 0, plateNo2: null,
+    locationNo2: null, predictTimeSec2: null, remainSeatCnt2: 0, plateNo2: null, turnSeq: 40,
   }]);
 });
 

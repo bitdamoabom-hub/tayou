@@ -11,6 +11,8 @@ function stops(msg: unknown): number | null {
   return s.includes('곧 도착') ? 1 : null;
 }
 
+const str = (v: unknown) => (v === '' || v == null || v === ' ' ? null : String(v));
+
 export function parseSeoulArrivals(json: unknown): Arrival[] | null {
   const code = (json as any)?.msgHeader?.headerCd;
   if (code === '4') return []; // 결과 없음
@@ -20,8 +22,8 @@ export function parseSeoulArrivals(json: unknown): Arrival[] | null {
     const loc1 = stops(r.arrmsg1), loc2 = stops(r.arrmsg2);
     return {
       routeId: Number(r.busRouteId), routeName: String(r.rtNm), routeDestName: String(r.adirection ?? ''), staOrder: Number(r.staOrd),
-      locationNo1: loc1, predictTimeSec1: loc1 === null ? null : Number(r.traTime1), remainSeatCnt1: null, plateNo1: null,
-      locationNo2: loc2, predictTimeSec2: loc2 === null ? null : Number(r.traTime2), remainSeatCnt2: null, plateNo2: null,
+      locationNo1: loc1, predictTimeSec1: loc1 === null ? null : Number(r.traTime1), remainSeatCnt1: null, plateNo1: str(r.plainNo1), last1: r.isLast1 === '1',
+      locationNo2: loc2, predictTimeSec2: loc2 === null ? null : Number(r.traTime2), remainSeatCnt2: null, plateNo2: str(r.plainNo2), last2: r.isLast2 === '1',
     };
   });
 }

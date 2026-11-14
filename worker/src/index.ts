@@ -1,18 +1,21 @@
-// Cron every minute: check due alerts, send web push + KakaoTalk "나에게 보내기" when a bus is within N stops.
-import { kstNow, isDue, planStation, nextCheckAt, type AlertRow } from '../../lib/alert-logic.ts';
+// Cron every minute: check due alerts, send web push when a bus is within N stops / the walk time, or the last bus is near.
+import { kstNow, isDue, planStation, nextCheckAt, markGgLast, type AlertRow, type Arrival } from '../../lib/alert-logic.ts';
 import { fetchStationArrivals, ARRIVAL_API, REGIONS, type Region } from '../../lib/arrivals.ts';
+import { fetchRouteLast } from '../../lib/gbis.ts';
 import { countCall, getSql, WORKER_LIMIT } from '../../lib/db.ts';
-import { getValidAccessToken, needsRefresh, sendMemo, type KakaoEnv, type UserTokens } from '../../lib/kakao.ts';
 import { pushAll, toPayload, type PushSub } from '../../lib/push.ts';
 
 // HYPERDRIVE on Cloudflare (Workers verify TLS and Supabase's pooler cert is from its own CA); DATABASE_URL in run-worker-once.
-type Env = KakaoEnv & { HYPERDRIVE?: { connectionString: string }; DATABASE_URL?: string; DATA_GO_KR_SERVICE_KEY: string; APP_URL: string; VAPID_PRIVATE_KEY: string };
+type Env = { HYPERDRIVE?: { connectionString: string }; DATABASE_URL?: string; DATA_GO_KR_SERVICE_KEY: string; APP_URL: string; VAPID_PRIVATE_KEY: string };
 
 // Free plan: 50 subrequests per run (counted per DB query and fetch, which over-counts the one DB connection). Going over throws, and the
 // final "notified" write must never be lost (it would re-send), so sends are counted against SUBREQUESTS.
 const SUBREQUESTS = 50;
 const FINAL_WRITES = 3; // notified + station_polls upsert + delete
 const MAX_STATIONS = 20;
+const MAX_ROUTE_FETCHES = 4; // 경기 막차: route last-departure lookups per run (cached for the day in route_last)
+const ROUTE_API = 'gbis_route';
+const ROUTE_LIMIT = 980; // dev account, 1,000/day
 
 export default {
   async scheduled(_event: unknown, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }) {
@@ -20,7 +23,7 @@ export default {
   },
 };
 
-type Due = { row: AlertRow; userId: number; region: Region; stationId: string; mobileNo: string | null; user: UserTokens; kakaoOk: boolean };
+type Due = { row: AlertRow; userId: number; region: Region; stationId: string; mobileNo: string | null };
 const keyOf = (region: string, id: string) => `${region}:${id}`;
 
 export async function run(env: Env) {
@@ -33,24 +36,25 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
   const now = kstNow(new Date(runStart));
   let used = 0; // subrequests so far
   used++;
-  // Token columns come along so sending needs no per-user query. Users with no working channel are skipped.
+  // Only users with a push subscription can be told anything. 휴가 모드 silences recurring alerts, not one-offs.
   const rows = await sql`
     select a.id, a.user_id, a.region, a.station_id::text, a.station_name, a.route_id, a.route_name, a.threshold, a.days,
            a.start_time::text, a.end_time::text, a.active, a.last_notified_on::text, a.once_on::text, s.mobile_no,
-           u.kakao_status, u.access_token_enc, u.refresh_token_enc, u.access_expires_at
+           a.lead_min, a.min_seats, a.skip_holidays, a.kind, a.skip_plate
     from alerts a
     join users u on u.id = a.user_id
     join stations s on s.region = a.region and s.id = a.station_id
     where a.active
-      and (u.kakao_status = 'ok' or exists (select 1 from push_subscriptions p where p.user_id = u.id))
+      and exists (select 1 from push_subscriptions p where p.user_id = u.id)
+      and (u.paused_until is null or u.paused_until < ${now.date}::date or a.once_on is not null)
       and (a.last_notified_on is null or a.last_notified_on < ${now.date}::date)
       and (a.once_on is null or a.once_on = ${now.date}::date)`;
   const due: Due[] = rows.map(r => ({
     row: { id: Number(r.id), routeId: Number(r.route_id), routeName: r.route_name, stationName: r.station_name,
       threshold: r.threshold, days: r.days, startTime: r.start_time, endTime: r.end_time, active: r.active,
-      lastNotifiedOn: r.last_notified_on, onceOn: r.once_on } as AlertRow,
-    userId: Number(r.user_id), region: r.region, stationId: r.station_id, mobileNo: r.mobile_no, kakaoOk: r.kakao_status === 'ok',
-    user: { id: Number(r.user_id), access_token_enc: r.access_token_enc, refresh_token_enc: r.refresh_token_enc, access_expires_at: r.access_expires_at },
+      lastNotifiedOn: r.last_notified_on, onceOn: r.once_on, leadMin: r.lead_min, minSeats: r.min_seats,
+      skipHolidays: r.skip_holidays, kind: r.kind, skipPlate: r.skip_plate } as AlertRow,
+    userId: Number(r.user_id), region: r.region, stationId: r.station_id, mobileNo: r.mobile_no,
   })).filter(x => isDue(x.row, now));
   console.log(`kst=${now.date} ${now.time} day=${now.dayBit} active=${rows.length} due=${due.length}`);
   if (!due.length) return;
@@ -79,19 +83,22 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
   }
   if (!ready.length) return;
 
+  const lastDep = await ggLastDepartures(env, sql, ready.flatMap(k => byStation.get(k)!).filter(i => i.region === 'gg' && i.row.kind === 'last'),
+    now.date, n => { used += n; });
+
   const userIds = [...new Set(ready.flatMap(k => byStation.get(k)!.map(i => i.userId)))];
   used += ready.length + 1;
   const [results, subRows] = await Promise.all([
     Promise.all(ready.map(async k => {
       const f = byStation.get(k)![0];
-      return { k, arrivals: await fetchStationArrivals(f.region, f.stationId, f.mobileNo, env.DATA_GO_KR_SERVICE_KEY) };
+      const arrivals = await fetchStationArrivals(f.region, f.stationId, f.mobileNo, env.DATA_GO_KR_SERVICE_KEY);
+      return { k, arrivals: arrivals && f.region === 'gg' ? markGgLast(arrivals, lastDep, now.time) : arrivals };
     })),
     sql`select user_id, endpoint, p256dh, auth from push_subscriptions where user_id = any(${userIds}::bigint[])`,
   ]);
   const subsOf = new Map<number, PushSub[]>();
   for (const r of subRows) subsOf.set(Number(r.user_id), [...(subsOf.get(Number(r.user_id)) ?? []), r as PushSub]);
 
-  const tokens = new Map<number, string | null>(); // Kakao access token per user, once per run
   const notified: number[] = [];
   const pollRegions: string[] = [], pollIds: string[] = [], pollAts: string[] = [];
   const doneRegions: string[] = [], doneIds: string[] = [];
@@ -100,34 +107,18 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
   for (const { k, arrivals } of results) {
     const items = byStation.get(k)!;
     if (!arrivals) console.error('arrival API failed', k);
-    const plan = planStation(items.map(i => i.row), arrivals);
+    const plan = planStation(items.map(i => i.row), arrivals as Arrival[] | null);
     console.log(k, `arrivals=${arrivals?.length ?? 'fail'}`, `sends=${plan.sends.length}`, `next=${plan.nextMin}`);
     let nextMin = plan.nextMin;
     for (const s of plan.sends) {
       const item = items.find(i => i.row.id === s.alertId)!;
       const subs = subsOf.get(item.userId) ?? [];
-      const kakao = item.kakaoOk && tokens.get(item.userId) !== null;
-      // push: one per device + a possible delete of dead ones; kakao: send + refresh (fetch + update) when due
-      const cost = (subs.length ? subs.length + 1 : 0) + (kakao ? 1 + (!tokens.has(item.userId) && needsRefresh(item.user) ? 2 : 0) : 0);
+      const cost = subs.length + 1; // one per device + a possible delete of dead ones
       let ok = false;
       if (used + cost + FINAL_WRITES <= SUBREQUESTS) {
         used += cost;
-        const [pushed, talked] = await Promise.all([
-          subs.length ? pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(s.message, url)) : false,
-          kakao ? (async () => {
-            try { // one user's broken token must not stop everyone else's alerts
-              if (!tokens.has(item.userId)) tokens.set(item.userId, await getValidAccessToken(sql, env, item.user));
-              const token = tokens.get(item.userId);
-              return !!token && await sendMemo(token, s.message, url);
-            } catch (e) {
-              tokens.set(item.userId, null);
-              console.error('kakao send failed', item.userId, (e as Error).message);
-              return false;
-            }
-          })() : false,
-        ]);
-        ok = pushed || talked;
-        console.log('send', s.alertId, `push=${subs.length ? pushed : '-'}`, `kakao=${kakao ? talked : '-'}`);
+        const again = item.row.kind === 'last' ? undefined : { id: s.alertId, plate: s.plate };
+        ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(s.message, url, again));
       }
       console.log('send', s.alertId, ok ? 'ok' : 'FAILED', s.message.split('\n')[0]);
       if (ok) notified.push(s.alertId);
@@ -146,4 +137,26 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
   if (doneIds.length) await sql`
     delete from station_polls
     where (region, station_id) in (select * from unnest(${doneRegions}::text[], ${doneIds}::bigint[]))`;
+}
+
+/** Last departure times for the Gyeonggi routes of due 막차 alerts: today's cache, refreshing a few stale routes per run. */
+async function ggLastDepartures(env: Env, sql: ReturnType<typeof getSql>, items: Due[], today: string, spend: (n: number) => void) {
+  const out = new Map<number, { up: string | null; down: string | null }>();
+  const routes = [...new Set(items.map(i => i.row.routeId))];
+  if (!routes.length) return out;
+  spend(1);
+  const cached = await sql`select route_id, up_last, down_last, fetched_on::text from route_last where route_id = any(${routes}::bigint[])`;
+  for (const c of cached) out.set(Number(c.route_id), { up: c.up_last, down: c.down_last });
+  const stale = routes.filter(r => !cached.some(c => Number(c.route_id) === r && c.fetched_on === today)).slice(0, MAX_ROUTE_FETCHES);
+  if (!stale.length) return out;
+  spend(1 + stale.length + 1);
+  if (await countCall(sql, ROUTE_API, stale.length) > ROUTE_LIMIT) return out;
+  const fresh = (await Promise.all(stale.map(async id => ({ id, t: await fetchRouteLast(id, env.DATA_GO_KR_SERVICE_KEY) })))).filter(f => f.t);
+  for (const f of fresh) out.set(f.id, f.t!);
+  if (fresh.length) await sql`
+    insert into route_last (route_id, up_last, down_last, fetched_on)
+    select * from unnest(${fresh.map(f => f.id)}::bigint[], ${fresh.map(f => f.t!.up)}::text[], ${fresh.map(f => f.t!.down)}::text[],
+                         ${fresh.map(() => today)}::date[])
+    on conflict (route_id) do update set up_last = excluded.up_last, down_last = excluded.down_last, fetched_on = excluded.fetched_on`;
+  return out;
 }

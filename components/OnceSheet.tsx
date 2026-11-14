@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import type { Arrival } from '@/lib/alert-logic.ts';
 import type { Station } from './StationSheet.tsx';
+import WhenField, { DEFAULT_WHEN } from './WhenField.tsx';
 
 const mins = (sec: number | null) => (sec === null ? '정보 없음' : sec < 60 ? '곧 도착' : `${Math.round(sec / 60)}분`);
 
@@ -10,7 +11,7 @@ type Props = { station: Station; arrivals: Arrival[]; onClose: () => void; onSav
 /** "다음 버스 한 번만 알려줘": pick a bus at this stop; the server makes a one-off alert for the next hour. */
 export default function OnceSheet({ station, arrivals, onClose, onSaved }: Props) {
   const [pick, setPick] = useState<Arrival | null>(arrivals[0] ?? null);
-  const [threshold, setThreshold] = useState<3 | 5>(3);
+  const [when, setWhen] = useState(DEFAULT_WHEN);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pushOff, setPushOff] = useState(false);
@@ -23,11 +24,11 @@ export default function OnceSheet({ station, arrivals, onClose, onSaved }: Props
     const r = await fetch('/api/alerts', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ once: true, region: station.region, stationId: station.id, stationName: station.name,
-        routeId: pick.routeId, routeName: pick.routeName, staOrder: pick.staOrder, threshold }),
+        routeId: pick.routeId, routeName: pick.routeName, staOrder: pick.staOrder, ...when }),
     }).catch(() => null);
     const d = await r?.json().catch(() => null);
     setBusy(false);
-    if (r?.ok) return onSaved(`${pick.routeName}번이 ${threshold}정거장 전에 오면 알려드릴게요 (${d.endTime}까지)`);
+    if (r?.ok) return onSaved(when.leadMin ? `${pick.routeName}번, 나갈 시간이 되면 알려드릴게요 (${d.endTime}까지)` : `${pick.routeName}번이 ${when.threshold}정거장 전에 오면 알려드릴게요 (${d.endTime}까지)`);
     setError(d?.error ?? '만들지 못했어요. 잠시 후 다시 시도해 주세요.');
   }
 
@@ -40,12 +41,7 @@ export default function OnceSheet({ station, arrivals, onClose, onSaved }: Props
         <div className="muted">{station.name} · 지금부터 1시간 동안 한 번만 알려드려요</div>
         {pushOff && <div className="banner" style={{ marginTop: 12 }}>휴대폰 알림이 꺼져 있어요. <a href="/me"><b>내 정보</b></a>에서 켜야 잠금화면에 떠요.</div>}
 
-        <div className="field">
-          <label>언제 알려드릴까요?</label>
-          <div className="seg">
-            {([3, 5] as const).map(n => <button key={n} aria-pressed={threshold === n} onClick={() => setThreshold(n)}>{n}정거장 전</button>)}
-          </div>
-        </div>
+        <WhenField value={when} onChange={setWhen} seats={!!pick && pick.remainSeatCnt1 !== null && pick.remainSeatCnt1 >= 0} />
 
         <div className="field" role="radiogroup" aria-label="버스">
           {arrivals.length === 0 && <p className="muted">지금 이 정류장에 오는 버스 정보가 없어요.</p>}
