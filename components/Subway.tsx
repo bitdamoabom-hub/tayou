@@ -144,7 +144,10 @@ export default function Subway() {
               <span className="ellipsis">{fav?.alias ? `${fav.alias} · ` : ''}{sel.name}역</span>
               <span>
                 {fav && <button className="title-btn" onClick={() => setAlias(fav.alias ?? '')}>✎ 별명</button>}
-                <button className="title-btn" aria-pressed={!!fav} onClick={() => { toggleSubwayFavorite(sel); buzz(); }}>{fav ? '★ 저장됨' : '☆ 즐겨찾기'}</button>
+                <button className="title-btn" aria-pressed={!!fav} onClick={() => {
+                  if (fav && key.startsWith('fav:')) { setPicked(sel); setSelKey(`pick:${sel.name}`); } // unsaving keeps the station on screen
+                  toggleSubwayFavorite(sel); buzz();
+                }}>{fav ? '★ 저장됨' : '☆ 즐겨찾기'}</button>
               </span>
             </div>
           )}
