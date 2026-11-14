@@ -3,11 +3,13 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { Arrival } from '@/lib/alert-logic.ts';
 import { useFavorites, sameStop, renameFavorite, favLabel } from '@/lib/favorites.ts';
+import { buzz } from '@/lib/haptics.ts';
 import { loadAlerts, loadMe, scheduleText, statusOf, whenText, type AlertItem, type Me } from '@/lib/alerts-client.ts';
 import type { Station } from './StationSheet.tsx';
 import AlertForm from './AlertForm.tsx';
 import StatusPill from './StatusPill.tsx';
 import OnceSheet from './OnceSheet.tsx';
+import Sheet from './Sheet.tsx';
 
 const REFRESH_MS = 30_000; // same as the station sheet; only the selected stop is polled (daily API quota)
 const SOON_SEC = 180;
@@ -23,6 +25,7 @@ export default function MyBuses() {
   const [form, setForm] = useState<{ arrival: Arrival; kind: 'arrival' | 'last' } | null>(null);
   const [once, setOnce] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
+  const [alias, setAlias] = useState<string | null>(null); // non-null = editing the selected stop's alias
 
   const sel = favorites?.find(f => `${f.region}:${f.id}` === selKey) ?? favorites?.[0] ?? null;
   const arrivals = useArrivals(sel);
@@ -39,7 +42,7 @@ export default function MyBuses() {
         <div className="wordmark">ta<em>you</em></div>
       </div>
 
-      <div className="section-title"><span>즐겨찾는 정류장</span>{!!favorites?.length && <Link href="/map">+ 추가</Link>}</div>
+      <div className="section-title"><span>즐겨찾는 정류장</span>{!!favorites?.length && <Link className="title-btn" href="/map">+ 추가</Link>}</div>
       {favorites === null ? null : favorites.length === 0 ? (
         <div className="card empty">
           <div className="ico">⭐</div>
@@ -63,15 +66,29 @@ export default function MyBuses() {
 
       {sel && (
         <>
-          <div className="section-title">
-            <span>{sel.alias ? `${sel.alias} · ` : ''}{sel.name}{sel.mobile_no?.trim() ? ` · ${sel.mobile_no.trim()}` : ''}</span>
-            <button className="link-btn" onClick={() => { const v = prompt('이 정류장을 뭐라고 부를까요? (예: 집 앞, 회사 앞)', sel.alias ?? ''); if (v !== null) renameFavorite(sel, v); }}>✎ 별명</button>
-          </div>
+          {alias !== null ? (
+            <form className="alias-edit" onSubmit={e => { e.preventDefault(); renameFavorite(sel, alias); setAlias(null); }}>
+              <input autoFocus value={alias} onChange={e => setAlias(e.target.value)} maxLength={12} placeholder="예: 집 앞, 회사 앞"
+                aria-label={`${sel.name} 별명`} enterKeyHint="done" />
+              <button className="btn">저장</button>
+              <button type="button" className="btn ghost" onClick={() => setAlias(null)}>취소</button>
+            </form>
+          ) : (
+            <div className="section-title">
+              <span className="ellipsis">{sel.alias ? `${sel.alias} · ` : ''}{sel.name}{sel.mobile_no?.trim() ? ` · ${sel.mobile_no.trim()}` : ''}</span>
+              <button className="title-btn" onClick={() => setAlias(sel.alias ?? '')}>✎ 별명</button>
+            </div>
+          )}
           {flash && <div className="flash" role="status">✓ {flash}</div>}
           {me ? <button className="once-cta" onClick={() => setOnce(true)} disabled={!arrivals.list?.length}>🔔 다음 버스 한 번만 알려줘</button>
             : me === null ? <a className="once-cta" href="/login">🔔 다음 버스 한 번만 알려줘</a> : null}
           {arrivals.error && <p className="error">{arrivals.error}</p>}
-          {!arrivals.list && !arrivals.error && <p className="muted">불러오는 중…</p>}
+          {!arrivals.list && !arrivals.error && [0, 1].map(i => <div key={i} className="skeleton card-skel" />)}
+          {arrivals.at && (
+            <button className="refresh" onClick={() => { arrivals.refresh(); buzz(); }}>
+              {arrivals.at.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })} 기준 · ↻ 새로고침
+            </button>
+          )}
           {arrivals.list?.length === 0 && <div className="card"><p className="muted" style={{ margin: 0 }}>지금 이 정류장에 오는 버스 정보가 없어요.</p></div>}
           {arrivals.list?.map(a => {
             const al = alertFor(a);
@@ -81,8 +98,8 @@ export default function MyBuses() {
                 <div className="top">
                   <div><span className="no">{a.routeName}</span><span className="dir">{a.routeDestName} 방면</span></div>
                   {al ? <span className={`pill${al.active ? ' on' : ''}`}>{al.once_on ? '한 번 알림' : al.active ? '알림 켜짐' : '알림 꺼짐'}</span>
-                    : me ? <button className="pill" onClick={() => setForm({ arrival: a, kind: 'arrival' })}>＋ 알림</button>
-                    : me === null ? <a className="pill" href="/login">＋ 알림</a> : null}
+                    : me ? <button className="pill tap-pill" onClick={() => setForm({ arrival: a, kind: 'arrival' })}>＋ 알림</button>
+                    : me === null ? <a className="pill tap-pill" href="/login">＋ 알림</a> : null}
                 </div>
                 <div className="bottom">
                   <div>
@@ -95,7 +112,7 @@ export default function MyBuses() {
                   </div>
                   <div style={{ display: 'flex', gap: 6 }}>
                     {seats !== null && <span className="pill">잔여 {seats}석</span>}
-                    {me && <button className="pill" onClick={() => setForm({ arrival: a, kind: 'last' })} aria-label={`${a.routeName}번 막차 알림`}>🌙 막차</button>}
+                    {me && <button className="pill tap-pill" onClick={() => setForm({ arrival: a, kind: 'last' })} aria-label={`${a.routeName}번 막차 알림`}>🌙 막차</button>}
                   </div>
                 </div>
               </div>
@@ -124,16 +141,13 @@ export default function MyBuses() {
 
       {once && sel && arrivals.list && (
         <OnceSheet station={sel} arrivals={arrivals.list} onClose={() => setOnce(false)}
-          onSaved={m => { setOnce(false); setFlash(m); reloadAlerts(); }} />
+          onSaved={m => { setOnce(false); setFlash(m); buzz(); reloadAlerts(); }} />
       )}
       {form && sel && (
-        <>
-          <div className="sheet-backdrop" onClick={() => setForm(null)} />
-          <section className="sheet" role="dialog" aria-label="알림 만들기">
-            <div className="grip" />
-            <AlertForm station={sel} arrival={form.arrival} kind={form.kind} onCancel={() => setForm(null)} onSaved={() => { setForm(null); reloadAlerts(); }} />
-          </section>
-        </>
+        <Sheet label="알림 만들기" full onClose={() => setForm(null)}>
+          <AlertForm station={sel} arrival={form.arrival} kind={form.kind} onCancel={() => setForm(null)}
+            onSaved={() => { setForm(null); setFlash(`${form.arrival.routeName}번 알림을 만들었어요`); buzz(); reloadAlerts(); }} />
+        </Sheet>
       )}
     </div>
   );
@@ -141,10 +155,11 @@ export default function MyBuses() {
 
 /** Arrivals at one stop, refreshed while the page is visible. */
 function useArrivals(stop: Station | null) {
-  const [state, setState] = useState<{ list: Arrival[] | null; error: string | null }>({ list: null, error: null });
+  const [state, setState] = useState<{ list: Arrival[] | null; error: string | null; at: Date | null }>({ list: null, error: null, at: null });
+  const [tick, setTick] = useState(0); // bump = refresh now
   const region = stop?.region, id = stop?.id;
+  useEffect(() => setState({ list: null, error: null, at: null }), [region, id]); // a different stop starts from the skeleton
   useEffect(() => {
-    setState({ list: null, error: null });
     if (!region || !id) return;
     let alive = true;
     const load = async () => {
@@ -152,14 +167,14 @@ function useArrivals(stop: Station | null) {
       const r = await fetch(`/api/stations/${region}/${id}/arrivals`).catch(() => null);
       const d = await r?.json().catch(() => null);
       if (!alive) return;
-      if (r?.ok) setState({ list: [...d.arrivals].sort((a: Arrival, b: Arrival) => order(a) - order(b)), error: null });
-      else setState(s => ({ list: s.list, error: d?.message ?? '도착정보를 불러오지 못했어요.' }));
+      if (r?.ok) setState({ list: [...d.arrivals].sort((a: Arrival, b: Arrival) => order(a) - order(b)), error: null, at: new Date() });
+      else setState(s => ({ ...s, error: d?.message ?? '도착정보를 불러오지 못했어요.' }));
     };
     load();
     const t = setInterval(load, REFRESH_MS);
     const onVisible = () => { if (!document.hidden) load(); };
     document.addEventListener('visibilitychange', onVisible);
     return () => { alive = false; clearInterval(t); document.removeEventListener('visibilitychange', onVisible); };
-  }, [region, id]);
-  return state;
+  }, [region, id, tick]);
+  return { ...state, refresh: () => setTick(t => t + 1) };
 }

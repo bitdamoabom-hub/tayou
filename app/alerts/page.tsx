@@ -1,14 +1,20 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import StatusPill from '@/components/StatusPill.tsx';
 import { loadAlerts, loadMe, scheduleText, statusOf, whenText, type AlertItem, type Me } from '@/lib/alerts-client.ts';
 import { kstNow } from '@/lib/alert-logic.ts';
+import { buzz } from '@/lib/haptics.ts';
+
+const UNDO_MS = 5000;
 
 export default function AlertsPage() {
   const [me, setMe] = useState<Me | undefined>(undefined);
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
+  // Deleting waits UNDO_MS so it can be undone; leaving the page sends it right away.
+  const [undo, setUndo] = useState<{ a: AlertItem; at: number } | null>(null);
+  const pending = useRef<{ a: AlertItem; timer: ReturnType<typeof setTimeout> } | null>(null);
 
   async function load() {
     const u = await loadMe();
@@ -28,11 +34,40 @@ export default function AlertsPage() {
     if (r?.ok) setMe(m => (m ? { ...m, pausedUntil: until } : m)); else setMsg('변경하지 못했어요.');
   }
 
-  async function remove(a: AlertItem) {
-    if (!confirm(`${a.route_name}번 알림을 삭제할까요?`)) return;
-    const r = await fetch(`/api/alerts/${a.id}`, { method: 'DELETE' }).catch(() => null);
-    if (r?.ok) setAlerts(list => list.filter(x => x.id !== a.id)); else setMsg('삭제하지 못했어요.');
+  function commit() {
+    const p = pending.current;
+    if (!p) return;
+    clearTimeout(p.timer);
+    pending.current = null;
+    setUndo(null);
+    fetch(`/api/alerts/${p.a.id}`, { method: 'DELETE', keepalive: true })
+      .then(r => { if (!r.ok) throw new Error(); })
+      .catch(() => { setMsg('삭제하지 못했어요.'); load(); });
   }
+
+  function remove(a: AlertItem) {
+    commit(); // an earlier delete goes through now
+    const at = alerts.findIndex(x => x.id === a.id);
+    setAlerts(list => list.filter(x => x.id !== a.id));
+    pending.current = { a, timer: setTimeout(commit, UNDO_MS) };
+    setUndo({ a, at });
+    buzz();
+  }
+
+  function restore() {
+    const p = pending.current;
+    if (!p || !undo) return;
+    clearTimeout(p.timer);
+    pending.current = null;
+    setAlerts(list => [...list.slice(0, undo.at), undo.a, ...list.slice(undo.at)]);
+    setUndo(null);
+  }
+
+  useEffect(() => {
+    addEventListener('pagehide', commit);
+    return () => { removeEventListener('pagehide', commit); commit(); };
+    // commit only reads refs
+  }, []);
 
   if (me === undefined) return <div className="page"><h1>알림</h1><p className="muted">불러오는 중…</p></div>;
 
@@ -76,6 +111,12 @@ export default function AlertsPage() {
           </div>
         </div>
       ))}
+      {undo && (
+        <div className="snackbar" role="status">
+          <span className="grow">{undo.a.route_name}번 알림을 삭제했어요</span>
+          <button onClick={restore}>되돌리기</button>
+        </div>
+      )}
     </div>
   );
 }

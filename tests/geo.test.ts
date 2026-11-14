@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { distM, parseLngLat, formatDist, pickRadius, planLoad, RADIUS_OPTIONS, DEFAULT_RADIUS_M } from '../lib/geo.ts';
+import { distM, parseLngLat, formatDist, pickRadius, planLoad, RADIUS_OPTIONS, DEFAULT_RADIUS_M, sideOf } from '../lib/geo.ts';
 
 const 수원역 = { lat: 37.2667, lng: 127.0011 };
 
@@ -43,4 +43,14 @@ test('planLoad: same place, bigger radius fetches only the new ring', () => {
 
 test('planLoad: moved away (>100m) starts over', () => {
   assert.deepEqual(planLoad({ at: 수원역, r: 5000 }, { lat: 37.2767, lng: 127.0011 }, 1000), { fetch: true, min: null });
+});
+
+test('sideOf: where a stop sits among stops with the same name', () => {
+  const a = { lat: 37.2670, lng: 127.0011 }, b = { lat: 37.2664, lng: 127.0012 };
+  assert.equal(sideOf(a, [a, b]), '북쪽');
+  assert.equal(sideOf(b, [a, b]), '남쪽');
+  const e = { lat: 37.2667, lng: 127.0020 }, w = { lat: 37.2667, lng: 127.0000 };
+  assert.equal(sideOf(e, [e, w]), '동쪽');
+  assert.equal(sideOf(w, [e, w]), '서쪽');
+  assert.equal(sideOf(a, [a]), null); // unique name: nothing to tell apart
 });

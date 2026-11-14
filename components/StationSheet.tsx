@@ -2,12 +2,13 @@
 import { useEffect, useState } from 'react';
 import type { Arrival } from '@/lib/alert-logic.ts';
 import AlertForm from './AlertForm.tsx';
+import Sheet from './Sheet.tsx';
 import { sameStop, toggleFavorite, useFavorites } from '@/lib/favorites.ts';
+import { buzz } from '@/lib/haptics.ts';
 
 export type Station = { region: 'gg' | 'seoul'; id: string; name: string; mobile_no: string | null; lng: number; lat: number };
 
-const eta = (sec: number | null, loc: number | null) =>
-  sec === null ? '도착 정보 없음' : `${sec < 60 ? '곧 도착' : `${Math.round(sec / 60)}분`}${loc !== null ? ` · ${loc}번째 전` : ''}`;
+const mins = (sec: number) => (sec < 60 ? '곧 도착' : `${Math.round(sec / 60)}분`);
 const order = (a: Arrival) => a.predictTimeSec1 ?? Infinity;
 
 export default function StationSheet({ station, onClose }: { station: Station; onClose: () => void }) {
@@ -33,47 +34,46 @@ export default function StationSheet({ station, onClose }: { station: Station; o
   }, [station.region, station.id]);
 
   return (
-    <>
-      <div className="sheet-backdrop" onClick={onClose} />
-      <section className="sheet" role="dialog" aria-label={`${station.name} 정류장`}>
-        <div className="grip" />
-        {form ? (
-          <AlertForm station={station} arrival={form} onCancel={() => setForm(null)} onSaved={() => { setForm(null); setSaved(true); }} />
-        ) : (
-          <>
-            <div className="sheet-head">
-              <div className="grow">
-                <h2>{station.name}</h2>
-                <div className="muted">
-                  {station.region === 'seoul' ? '서울' : '경기'}{station.mobile_no ? ` · 정류장 번호 ${station.mobile_no.trim()}` : ''}
-                </div>
+    <Sheet label={`${station.name} 정류장`} onClose={onClose} full={!!form}>
+      {form ? (
+        <AlertForm station={station} arrival={form} onCancel={() => setForm(null)} onSaved={() => { setForm(null); setSaved(true); }} />
+      ) : (
+        <>
+          <div className="sheet-head">
+            <div className="grow">
+              <h2>{station.name}</h2>
+              <div className="muted">
+                {station.region === 'seoul' ? '서울' : '경기'}{station.mobile_no ? ` · 정류장 번호 ${station.mobile_no.trim()}` : ''}
               </div>
-              <button className="star" aria-pressed={fav} onClick={() => toggleFavorite(station)}>{fav ? '★ 즐겨찾기' : '☆ 즐겨찾기'}</button>
             </div>
-            {saved && <div className="banner" style={{ marginTop: 12 }}>알림을 만들었어요. <a href="/alerts"><b>알림</b></a> 탭에서 확인할 수 있어요.</div>}
-            {loggedIn === false && (
-              <div className="banner" style={{ marginTop: 12 }}>알림을 만들려면 <a href="/login"><b>로그인</b></a>해 주세요.</div>
-            )}
-            {error && <p className="error">{error}</p>}
-            {!arrivals && !error && <p className="muted">불러오는 중…</p>}
-            {arrivals?.length === 0 && <p className="muted">지금 이 정류장에 오는 버스 정보가 없어요.</p>}
-            {arrivals && [...arrivals].sort((a, b) => order(a) - order(b)).map(a => (
-              <div className="row" key={`${a.routeId}-${a.staOrder}`}>
-                <div className="route">{a.routeName}</div>
-                <div className="grow">
-                  <div className="eta">{eta(a.predictTimeSec1, a.locationNo1)}</div>
-                  <div className="muted">
-                    {a.routeDestName} 방면
-                    {a.remainSeatCnt1 !== null && a.remainSeatCnt1 >= 0 && a.predictTimeSec1 !== null ? ` · 남은좌석 ${a.remainSeatCnt1}` : ''}
-                    {a.predictTimeSec2 !== null ? ` · 다음 ${eta(a.predictTimeSec2, a.locationNo2)}` : ''}
-                  </div>
+            <button className="star" aria-pressed={fav} onClick={() => { toggleFavorite(station); buzz(); }}>{fav ? '★ 저장됨' : '☆ 즐겨찾기'}</button>
+          </div>
+          {saved && <div className="banner" style={{ marginTop: 12 }}>알림을 만들었어요. <a href="/alerts"><b>알림</b></a> 탭에서 확인할 수 있어요.</div>}
+          {loggedIn === false && (
+            <div className="banner" style={{ marginTop: 12 }}>알림을 만들려면 <a href="/login"><b>로그인</b></a>해 주세요.</div>
+          )}
+          {error && <p className="error">{error}</p>}
+          {!arrivals && !error && <div aria-label="불러오는 중">{[0, 1, 2].map(i => <div key={i} className="skeleton row-skel" />)}</div>}
+          {arrivals?.length === 0 && <p className="muted">지금 이 정류장에 오는 버스 정보가 없어요.</p>}
+          {arrivals && [...arrivals].sort((a, b) => order(a) - order(b)).map(a => (
+            <div className="row" key={`${a.routeId}-${a.staOrder}`}>
+              <div className="route">{a.routeName}</div>
+              <div className="grow">
+                <div className="eta">
+                  {a.predictTimeSec1 === null ? <span className="muted">도착 정보 없음</span> : mins(a.predictTimeSec1)}
+                  {a.locationNo1 !== null && <span className="muted"> · {a.locationNo1}번째 전</span>}
                 </div>
-                {loggedIn && <button className="btn ghost" onClick={() => setForm(a)}>알림</button>}
+                <div className="muted ellipsis">
+                  {a.routeDestName} 방면
+                  {a.predictTimeSec2 !== null ? ` · 다음 ${mins(a.predictTimeSec2)}` : ''}
+                  {a.remainSeatCnt1 !== null && a.remainSeatCnt1 >= 0 && a.predictTimeSec1 !== null ? ` · 좌석 ${a.remainSeatCnt1}` : ''}
+                </div>
               </div>
-            ))}
-          </>
-        )}
-      </section>
-    </>
+              {loggedIn && <button className="btn ghost tap" onClick={() => setForm(a)} aria-label={`${a.routeName}번 알림 만들기`}>🔔 알림</button>}
+            </div>
+          ))}
+        </>
+      )}
+    </Sheet>
   );
 }

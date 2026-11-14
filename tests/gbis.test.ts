@@ -30,3 +30,15 @@ test('parseArrivals: other error codes and garbage → null', () => {
   assert.equal(parseArrivals('<html>error</html>'), null);
   assert.equal(parseArrivals(null), null);
 });
+
+test('parseArrivals: standing buses (일반형·마을) report 0 seats → unknown, so seat filters never block them', () => {
+  const json = { response: { msgHeader: { resultCode: 0 }, msgBody: { busArrivalList: [
+    { routeId: 1, routeName: 35, routeTypeCd: 13, staOrder: 3, remainSeatCnt1: 0, remainSeatCnt2: 0 },
+    { routeId: 2, routeName: '27-6', routeTypeCd: 30, staOrder: 3, remainSeatCnt1: -1, remainSeatCnt2: '' },
+    { routeId: 3, routeName: 7770, routeTypeCd: 11, staOrder: 3, remainSeatCnt1: 0, remainSeatCnt2: 12 },
+  ] } } };
+  const [city, village, seat] = parseArrivals(json)!;
+  assert.deepEqual([city.remainSeatCnt1, city.remainSeatCnt2], [null, null]);
+  assert.deepEqual([village.remainSeatCnt1, village.remainSeatCnt2], [null, null]);
+  assert.deepEqual([seat.remainSeatCnt1, seat.remainSeatCnt2], [0, 12]); // 좌석버스 0 = really full
+});

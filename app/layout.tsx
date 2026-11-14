@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   description: '버스가 3정거장 전에 오면 먼저 알려드려요',
   manifest: '/manifest.webmanifest',
   appleWebApp: { capable: true, title: 'tayou', statusBarStyle: 'black' },
-  icons: { icon: '/icon.svg', apple: '/icon.svg' },
+  icons: { icon: '/icon.svg', apple: '/apple-touch-icon.png' }, // iOS ignores SVG touch icons
 };
 
 export const viewport: Viewport = {

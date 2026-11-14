@@ -1,13 +1,14 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import StationSheet, { type Station } from './StationSheet.tsx';
-import { RADIUS_OPTIONS, distM, formatDist, pickRadius, planLoad, type LatLng } from '@/lib/geo.ts';
+import { RADIUS_OPTIONS, distM, formatDist, pickRadius, planLoad, sideOf, type LatLng } from '@/lib/geo.ts';
 
 declare global { interface Window { kakao: any } }
 
 const FALLBACK = { lat: 37.2667, lng: 127.0011 }; // 수원역 (spec: used when location is denied)
 const START_LEVEL = 3;                            // street level: stop names and buildings readable
 const RADIUS_KEY = 'tayou.radiusM';
+const LOAD_FAIL = '정류장을 불러오지 못했어요';
 
 type Found = Station & { dist_m?: number };
 
@@ -43,6 +44,8 @@ export default function BusMap() {
   const [toast, setToast] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [results, setResults] = useState<Found[] | null>(null); // null = not searched yet
+  const [searching, setSearching] = useState(false);
+  const [mapReady, setMapReady] = useState(false);
   const key = process.env.NEXT_PUBLIC_KAKAO_JS_KEY;
 
   const origin = () => myPos.current ?? FALLBACK;
@@ -79,16 +82,16 @@ export default function BusMap() {
       const { stations } = await res.json();
       held.current = plan.min ? [...held.current, ...stations] : stations;
       loaded.current = { at: o, r };
-      setToast(null);
+      setToast(t => (t === LOAD_FAIL ? null : t)); // keep other notices (e.g. no location permission)
       draw();
     } catch (e) {
-      if ((e as Error).name !== 'AbortError') setToast('정류장을 불러오지 못했어요');
+      if ((e as Error).name !== 'AbortError') setToast(LOAD_FAIL);
     }
   }
 
   function locate() {
     const { kakao } = window;
-    const fallback = () => { setToast('위치 권한이 없어 수원역 근처에서 시작해요'); drawCircle(); refresh(); };
+    const fallback = () => { setToast('위치를 알 수 없어 수원역 주변을 보여드려요. 위치 권한을 켜고 ◎를 눌러 주세요'); drawCircle(); refresh(); };
     if (!navigator.geolocation) return fallback();
     navigator.geolocation.getCurrentPosition(
       pos => {
@@ -126,18 +129,27 @@ export default function BusMap() {
       if (cancelled || !el.current) return;
       map.current = new kakao.maps.Map(el.current, { center: new kakao.maps.LatLng(FALLBACK.lat, FALLBACK.lng), level: START_LEVEL });
       cluster.current = new kakao.maps.MarkerClusterer({ map: map.current, averageCenter: true, minLevel: 7 });
+      kakao.maps.event.addListener(map.current, 'tilesloaded', () => setMapReady(true));
       locate(); // the first load waits for the location (or its failure), so there's no wasted query around 수원역
-    }).catch(() => setToast('지도를 불러오지 못했어요'));
+    }).catch(() => { setMapReady(true); setToast('지도를 불러오지 못했어요'); });
     return () => { cancelled = true; };
   }, [key]);
 
+  useEffect(() => { // notices fade on their own; a load failure stays until the next successful load
+    if (!toast || toast === LOAD_FAIL) return;
+    const t = setTimeout(() => setToast(null), 6000);
+    return () => clearTimeout(t);
+  }, [toast]);
+
   useEffect(() => {
     const text = q.trim();
-    if (text.length < 2) return setResults(null);
+    if (text.length < 2) { setSearching(false); return setResults(null); }
+    setSearching(true);
     const t = setTimeout(async () => {
       const c = myPos.current ?? (map.current ? { lat: map.current.getCenter().getLat(), lng: map.current.getCenter().getLng() } : FALLBACK);
       const r = await fetch(`/api/stations/search?q=${encodeURIComponent(text)}&near=${c.lng},${c.lat}`).then(r => r.json()).catch(() => null);
       setResults(r?.stations ?? []);
+      setSearching(false);
     }, 300);
     return () => clearTimeout(t);
   }, [q]);
@@ -167,26 +179,33 @@ export default function BusMap() {
   return (
     <>
       <div ref={el} className="map" />
+      {!mapReady && <div className="map-loading" role="status"><span className="spinner" />지도를 불러오는 중…</div>}
       <div className="searchbar">
         <div className="search-input">
           <input value={q} onChange={e => setQ(e.target.value)} placeholder="정류장 이름 또는 번호 검색" aria-label="정류장 검색"
             enterKeyHint="search" onKeyDown={e => { if (e.key === 'Enter' && results?.length) pick(results[0]); }} />
-          {q && <button className="clear" onClick={() => setQ('')} aria-label="검색어 지우기">×</button>}
+          {searching && <span className="spinner in-input" aria-label="찾는 중" />}
+          {q && !searching && <button className="clear" onClick={() => setQ('')} aria-label="검색어 지우기">×</button>}
         </div>
         {results && (
           <div className="results">
             {results.length === 0 && <p className="muted" style={{ padding: '12px 14px', margin: 0 }}>검색 결과가 없어요</p>}
-            {results.map(s => (
-              <button key={`${s.region}-${s.id}`} onClick={() => pick(s)}>
-                <div>{s.name}</div>
-                <div className="muted">
-                  {[s.region === 'seoul' ? '서울' : '경기', s.mobile_no?.trim(), s.dist_m != null ? formatDist(s.dist_m) : null].filter(Boolean).join(' · ')}
-                </div>
-              </button>
-            ))}
+            {results.map(s => {
+              const side = sideOf(s, results.filter(o => o.name === s.name)); // same-name stops: which one is which
+              return (
+                <button key={`${s.region}-${s.id}`} onClick={() => pick(s)}>
+                  <div>{s.name}</div>
+                  <div className="muted">
+                    {[side && `${side} 정류장`, s.region === 'seoul' ? '서울' : '경기', s.mobile_no?.trim(), s.dist_m != null ? formatDist(s.dist_m) : null]
+                      .filter(Boolean).join(' · ')}
+                  </div>
+                </button>
+              );
+            })}
           </div>
         )}
-        {!results && (
+        {searching && !results && <div className="results"><p className="muted" style={{ padding: '12px 14px', margin: 0 }}>찾는 중…</p></div>}
+        {!results && !searching && (
           <div className="radius-chips" role="group" aria-label="내 위치에서 정류장 표시 반경">
             {RADIUS_OPTIONS.map(r => (
               <button key={r} aria-pressed={radius === r} onClick={() => changeRadius(r)}>{r / 1000}km</button>

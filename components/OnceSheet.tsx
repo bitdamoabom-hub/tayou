@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { Arrival } from '@/lib/alert-logic.ts';
 import type { Station } from './StationSheet.tsx';
 import WhenField, { DEFAULT_WHEN } from './WhenField.tsx';
+import Sheet from './Sheet.tsx';
 
 const mins = (sec: number | null) => (sec === null ? '정보 없음' : sec < 60 ? '곧 도착' : `${Math.round(sec / 60)}분`);
 
@@ -33,33 +34,29 @@ export default function OnceSheet({ station, arrivals, onClose, onSaved }: Props
   }
 
   return (
-    <>
-      <div className="sheet-backdrop" onClick={onClose} />
-      <section className="sheet" role="dialog" aria-label="다음 버스 한 번만 알려줘">
-        <div className="grip" />
-        <h2>어떤 버스를 기다려요?</h2>
-        <div className="muted">{station.name} · 지금부터 1시간 동안 한 번만 알려드려요</div>
-        {pushOff && <div className="banner" style={{ marginTop: 12 }}>휴대폰 알림이 꺼져 있어요. <a href="/me"><b>내 정보</b></a>에서 켜야 잠금화면에 떠요.</div>}
+    <Sheet label="다음 버스 한 번만 알려줘" full onClose={onClose}>
+      <h2>어떤 버스를 기다려요?</h2>
+      <div className="muted">{station.name} · 지금부터 1시간 동안 한 번만 알려드려요</div>
+      {pushOff && <div className="banner" style={{ marginTop: 12 }}>휴대폰 알림이 꺼져 있어요. <a href="/me"><b>내 정보</b></a>에서 켜야 잠금화면에 떠요.</div>}
 
-        <WhenField value={when} onChange={setWhen} seats={!!pick && pick.remainSeatCnt1 !== null && pick.remainSeatCnt1 >= 0} />
+      <WhenField value={when} onChange={setWhen} seats={!!pick && pick.remainSeatCnt1 !== null && pick.remainSeatCnt1 >= 0} />
 
-        <div className="field" role="radiogroup" aria-label="버스">
-          {arrivals.length === 0 && <p className="muted">지금 이 정류장에 오는 버스 정보가 없어요.</p>}
-          {arrivals.map(a => (
-            <button key={`${a.routeId}-${a.staOrder}`} role="radio" aria-checked={pick === a} className="once-row" onClick={() => setPick(a)}>
-              <span className="route">{a.routeName}</span>
-              <span className="grow muted">{a.routeDestName} 방면</span>
-              <span className="eta">{mins(a.predictTimeSec1)}</span>
-            </button>
-          ))}
-        </div>
+      <div className="field" role="radiogroup" aria-label="버스">
+        {arrivals.length === 0 && <p className="muted">지금 이 정류장에 오는 버스 정보가 없어요.</p>}
+        {arrivals.map(a => (
+          <button key={`${a.routeId}-${a.staOrder}`} role="radio" aria-checked={pick === a} className="once-row" onClick={() => setPick(a)}>
+            <span className="route">{a.routeName}</span>
+            <span className="grow muted">{a.routeDestName} 방면</span>
+            <span className="eta">{mins(a.predictTimeSec1)}</span>
+          </button>
+        ))}
+      </div>
 
-        {error && <p className="error">{error}</p>}
-        <div className="sheet-actions">
-          <button className="btn ghost" onClick={onClose} style={{ flex: 1 }}>취소</button>
-          <button className="btn" onClick={save} disabled={busy || !pick} style={{ flex: 2 }}>{busy ? '만드는 중…' : '🔔 알려줘'}</button>
-        </div>
-      </section>
-    </>
+      {error && <p className="error">{error}</p>}
+      <div className="sheet-actions">
+        <button className="btn ghost" onClick={onClose} style={{ flex: 1 }}>취소</button>
+        <button className="btn" onClick={save} disabled={busy || !pick} style={{ flex: 2 }}>{busy ? '만드는 중…' : '🔔 알려줘'}</button>
+      </div>
+    </Sheet>
   );
 }

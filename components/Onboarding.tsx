@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Station } from './StationSheet.tsx';
-import { addFavorites } from '@/lib/favorites.ts';
+import { addFavorites, useFavorites } from '@/lib/favorites.ts';
 import { distM, formatDist, type LatLng } from '@/lib/geo.ts';
 
 /** First run only. Re-shown from 내 정보 > 사용법 다시 보기 (which clears the key). */
@@ -27,6 +27,7 @@ export default function Onboarding() {
   const [i, setI] = useState(0);
   const [welcome, setWelcome] = useState(false);
   const [pos, setPos] = useState<LatLng | null>(null);
+  const hasFavs = !!useFavorites()?.length;
 
   useEffect(() => { if (!seen()) setSteps(stepsForDevice()); }, []);
 
@@ -35,8 +36,13 @@ export default function Onboarding() {
       <div className="welcome-card">
         <div className="big">🎉</div>
         <h3>준비 끝!</h3>
-        <p>즐겨찾기한 정류장의 버스가 홈에 실시간으로 떠요.<br />버스를 눌러 알림을 만들 수 있어요.</p>
-        <button className="btn block" onClick={() => { setWelcome(false); router.push('/'); }}>홈으로</button>
+        {hasFavs ? <>
+          <p>즐겨찾기한 정류장의 버스가 홈에 실시간으로 떠요.<br />버스를 눌러 알림을 만들 수 있어요.</p>
+          <button className="btn block" onClick={() => { setWelcome(false); router.push('/'); }}>홈으로</button>
+        </> : <>
+          <p>지도에서 자주 타는 정류장을 찾아<br /><b>☆ 즐겨찾기</b>로 저장해 보세요.</p>
+          <button className="btn block" onClick={() => { setWelcome(false); router.push('/map'); }}>지도에서 정류장 찾기</button>
+        </>}
       </div>
     </div>
   );
