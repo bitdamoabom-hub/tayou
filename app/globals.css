@@ -371,3 +371,6 @@ details.card summary { cursor: pointer; font-weight: 700; }
   .ll-dot { animation: none; border-color: var(--accent); background: var(--accent); }
   .ll-check { animation: none; }
 }
+
+/* login sheet / notice toast (components/LoginNudge.tsx) */
+.nudge-toast { position: fixed; top: auto; bottom: calc(var(--tab-h) + 16px + env(safe-area-inset-bottom)); z-index: 60; }

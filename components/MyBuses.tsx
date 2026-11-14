@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { Arrival } from '@/lib/alert-logic.ts';
-import { useFavorites, sameStop, renameFavorite, favLabel, togglePin } from '@/lib/favorites.ts';
+import { useFavorites, sameStop, renameFavorite, favLabel, togglePin, setWalkMin } from '@/lib/favorites.ts';
 import { pickMyBus, pickStartStop, splitNoInfo } from '@/lib/my-bus.ts';
 import { buzz } from '@/lib/haptics.ts';
 import { loadAlerts, loadMe, scheduleText, statusOf, whenText, type AlertItem, type Me } from '@/lib/alerts-client.ts';
@@ -180,7 +180,7 @@ export default function MyBuses() {
             onAlert={me ? () => { setBus(null); setForm({ arrival: bus, kind: 'arrival' }); } : undefined} />
         </Sheet>
       )}
-      {walk && sel && <WalkSheet stop={sel} initial={sel.walkMin ?? null} onClose={() => setWalk(false)} />}
+      {walk && sel && <WalkSheet label={favLabel(sel)} initial={sel.walkMin ?? null} onSave={m => setWalkMin(sel, m)} onClose={() => setWalk(false)} />}
       {form && sel && (
         <Sheet label="알림 만들기" full onClose={() => setForm(null)}>
           <AlertForm station={sel} arrival={form.arrival} kind={form.kind} onCancel={() => setForm(null)}

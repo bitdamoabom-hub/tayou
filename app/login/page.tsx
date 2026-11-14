@@ -4,8 +4,10 @@
 import { useEffect, useState } from 'react';
 import { finishGoogleLogin, startGoogleLogin } from '@/lib/firebase-client.ts';
 import LoginLoader from '@/components/LoginLoader.tsx';
+import { safeNext } from '@/lib/next-path.ts';
 
 const DONE_MS = 600; // let the ✓ land before leaving
+const NEXT_KEY = 'tayou.next';
 
 export default function LoginPage() {
   const [state, setState] = useState<'checking' | 'idle' | 'busy' | 'exchanging' | 'done' | 'error'>('checking');
@@ -13,7 +15,10 @@ export default function LoginPage() {
   useEffect(() => {
     finishGoogleLogin().then(async token => {
       if (!token) {
-        if (new URLSearchParams(location.search).has('go')) {
+        const q = new URLSearchParams(location.search);
+        if (q.has('go')) {
+          // ?next= survives the trip to Google here: the URL's query is cleared below.
+          try { const n = q.get('next'); if (n) sessionStorage.setItem(NEXT_KEY, n); else sessionStorage.removeItem(NEXT_KEY); } catch { /* private mode */ }
           history.replaceState(null, '', '/login'); // Back from Google lands on the button, not another redirect
           return go();
         }
@@ -23,7 +28,9 @@ export default function LoginPage() {
       const r = await fetch('/api/auth/firebase', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) });
       if (!r.ok) return setState('error');
       setState('done');
-      setTimeout(() => location.replace('/me?welcome=1'), DONE_MS);
+      let next: string | null = null;
+      try { next = sessionStorage.getItem(NEXT_KEY); sessionStorage.removeItem(NEXT_KEY); } catch { /* private mode */ }
+      setTimeout(() => location.replace(safeNext(next)), DONE_MS);
     }).catch(e => { console.error('google login', e); setState('error'); });
   }, []);
 

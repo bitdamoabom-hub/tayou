@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import TabBar from '@/components/TabBar.tsx';
 import Splash from '@/components/Splash.tsx';
 import Onboarding from '@/components/Onboarding.tsx';
+import LoginNudge from '@/components/LoginNudge.tsx';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -25,6 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main className="screen">{children}</main>
         <TabBar />
         <Onboarding />
+        <LoginNudge />
         <Splash />
       </body>
     </html>
