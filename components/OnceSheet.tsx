@@ -3,6 +3,8 @@ import { useState } from 'react';
 import type { Arrival } from '@/lib/alert-logic.ts';
 import type { Station } from './StationSheet.tsx';
 import WhenField, { DEFAULT_WHEN } from './WhenField.tsx';
+import { stopsPace } from '@/lib/eta.ts';
+import { sameStop, useFavorites } from '@/lib/favorites.ts';
 import Sheet from './Sheet.tsx';
 import PushButton from './PushButton.tsx';
 
@@ -16,6 +18,7 @@ export default function OnceSheet({ station, arrivals, onClose, onSaved }: Props
   const [when, setWhen] = useState(DEFAULT_WHEN);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const walkMin = useFavorites()?.find(f => sameStop(f, station))?.walkMin ?? null;
 
   async function save() {
     if (!pick) return;
@@ -37,7 +40,8 @@ export default function OnceSheet({ station, arrivals, onClose, onSaved }: Props
       <div className="muted">{station.name} · 지금부터 1시간 동안 한 번만 알려드려요</div>
       <div style={{ display: 'grid', gap: 8, marginTop: 12 }}><PushButton quiet /></div>
 
-      <WhenField value={when} onChange={setWhen} seats={!!pick && pick.remainSeatCnt1 !== null && pick.remainSeatCnt1 >= 0} />
+      <WhenField value={when} onChange={setWhen} seats={!!pick && pick.remainSeatCnt1 !== null && pick.remainSeatCnt1 >= 0}
+        pace={stopsPace(pick?.predictTimeSec1 ?? null, pick?.locationNo1 ?? null)} walkMin={walkMin} />
 
       <div className="field" role="radiogroup" aria-label="버스">
         {arrivals.length === 0 && <p className="muted">지금 이 정류장에 오는 버스 정보가 없어요.</p>}

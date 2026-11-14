@@ -344,3 +344,6 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .noinfo-toggle { display: block; width: 100%; background: transparent; border: 1px dashed var(--line); border-radius: var(--radius);
   color: var(--sub); padding: 12px; font-size: 13px; font-weight: 700; margin-bottom: 10px; }
 @media (prefers-reduced-motion: reduce) { .hero.flash-once { animation: none; } }
+.when-hint { color: var(--sub); font-size: 13px; line-height: 1.55; margin: 8px 2px 0; }
+.when-hint .rec { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px; color: var(--text); }
+.when-hint .rec b { color: var(--accent); }

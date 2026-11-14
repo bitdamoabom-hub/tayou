@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { LAST_MIN, type Arrival } from '@/lib/alert-logic.ts';
 import type { Station } from './StationSheet.tsx';
 import WhenField, { DEFAULT_WHEN } from './WhenField.tsx';
+import { stopsPace } from '@/lib/eta.ts';
+import { sameStop, useFavorites } from '@/lib/favorites.ts';
 import { DAYS } from '@/lib/alerts-client.ts';
 import PushButton from './PushButton.tsx';
 
@@ -11,6 +13,7 @@ type Props = { station: Station; arrival: Arrival; kind?: 'arrival' | 'last'; on
 export default function AlertForm({ station, arrival, kind = 'arrival', onCancel, onSaved }: Props) {
   const last = kind === 'last';
   const [when, setWhen] = useState(DEFAULT_WHEN);
+  const walkMin = useFavorites()?.find(f => sameStop(f, station))?.walkMin ?? null;
   const [days, setDays] = useState(127); // 매일, 사용자가 요일을 빼거나 추가
   const [startTime, setStart] = useState(last ? '21:00' : '07:30');
   const [endTime, setEnd] = useState(last ? '23:59' : '08:30');
@@ -38,7 +41,8 @@ export default function AlertForm({ station, arrival, kind = 'arrival', onCancel
 
       {last
         ? <p className="muted">막차가 이 정류장에 오기 약 {LAST_MIN}분 전에 한 번 알려드려요.</p>
-        : <WhenField value={when} onChange={setWhen} seats={arrival.remainSeatCnt1 !== null && arrival.remainSeatCnt1 >= 0} />}
+        : <WhenField value={when} onChange={setWhen} seats={arrival.remainSeatCnt1 !== null && arrival.remainSeatCnt1 >= 0}
+          pace={stopsPace(arrival.predictTimeSec1, arrival.locationNo1)} walkMin={walkMin} />}
 
       <div className="field">
         <label>요일</label>
