@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { kstNow, isDue, alertStatus, decide, nextIntervalMin, planStation, nextCheckAt, type Arrival, type AlertRow } from '../lib/alert-logic.ts';
+import { kstNow, isDue, alertStatus, onceWindow, decide, nextIntervalMin, planStation, nextCheckAt, type Arrival, type AlertRow } from '../lib/alert-logic.ts';
 
 const alert: AlertRow = {
   id: 1, routeId: 200000120, routeName: '7770', stationName: '수원역.지하상가13번출구',
@@ -116,4 +116,26 @@ test('alertStatus: off, sent today, watching inside window, waiting otherwise', 
   assert.equal(alertStatus(alert, mon('07:45:00')), 'watching');
   assert.equal(alertStatus(alert, mon('09:00:00')), 'waiting');
   assert.equal(alertStatus(alert, { date: '2026-11-15', dayBit: 64, time: '07:45:00' }), 'waiting'); // Sunday, weekday alert
+});
+
+test('isDue: a one-off alert only runs on its own date', () => {
+  const once = { ...alert, days: 1, onceOn: '2026-11-16' };
+  assert.equal(isDue(once, { date: '2026-11-16', dayBit: 1, time: '07:45:00' }), true);
+  assert.equal(isDue(once, { date: '2026-11-23', dayBit: 1, time: '07:45:00' }), false); // next Monday
+});
+
+test('onceWindow: now for 60 minutes today, cut at 23:59, none at 23:59', () => {
+  assert.deepEqual(onceWindow({ date: '2026-11-16', dayBit: 1, time: '07:42:31' }), { days: 1, startTime: '07:42', endTime: '08:42' });
+  assert.deepEqual(onceWindow({ date: '2026-11-16', dayBit: 1, time: '23:30:00' }), { days: 1, startTime: '23:30', endTime: '23:59' });
+  assert.equal(onceWindow({ date: '2026-11-16', dayBit: 1, time: '23:59:10' }), null);
+});
+
+test('alertStatus: one-off alert is sent, watching, waiting, or ended', () => {
+  const once = { ...alert, onceOn: '2026-11-16' };
+  const mon = (time: string) => ({ date: '2026-11-16', dayBit: 1, time });
+  assert.equal(alertStatus({ ...once, active: false, lastNotifiedOn: '2026-11-16' }, mon('07:50:00')), 'sent');
+  assert.equal(alertStatus(once, mon('07:45:00')), 'watching');
+  assert.equal(alertStatus(once, mon('07:00:00')), 'waiting');
+  assert.equal(alertStatus(once, mon('09:00:00')), 'ended');
+  assert.equal(alertStatus(once, { date: '2026-11-17', dayBit: 2, time: '07:45:00' }), 'ended');
 });

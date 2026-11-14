@@ -9,6 +9,7 @@ export type Arrival = {
 export type AlertRow = {
   id: number; routeId: number; routeName: string; stationName: string; threshold: 3 | 5;
   days: number; startTime: string; endTime: string; active: boolean; lastNotifiedOn: string | null;
+  onceOn?: string | null; // one-off alert: only on this KST date (the Worker turns it off once sent)
 };
 
 export type KstNow = { date: string; dayBit: number; time: string };
@@ -26,13 +27,28 @@ export function isDue(a: AlertRow, now: KstNow): boolean {
   return a.active
     && (a.days & now.dayBit) !== 0
     && a.lastNotifiedOn !== now.date
+    && (!a.onceOn || a.onceOn === now.date)
     && hms(a.startTime) <= now.time && now.time < hms(a.endTime);
 }
 
-export type AlertStatus = 'off' | 'sent' | 'watching' | 'waiting';
+/** "다음 버스 한 번만": today, from now for ONCE_MIN minutes (cut at 23:59). null right before midnight. */
+export const ONCE_MIN = 60;
+export function onceWindow(now: KstNow): { days: number; startTime: string; endTime: string } | null {
+  const [h, m] = now.time.split(':').map(Number);
+  const end = Math.min(h * 60 + m + ONCE_MIN, 23 * 60 + 59);
+  const hm = (t: number) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+  return h * 60 + m < end ? { days: now.dayBit, startTime: hm(h * 60 + m), endTime: hm(end) } : null;
+}
+
+export type AlertStatus = 'off' | 'sent' | 'watching' | 'waiting' | 'ended';
 
 /** What the alert is doing right now, for the UI: off, sent today, inside its window (the Worker is checking), or waiting for it. */
 export function alertStatus(a: AlertRow, now: KstNow): AlertStatus {
+  if (a.onceOn) { // one-off: sent (and turned off), checking, about to start, or over unsent
+    if (a.lastNotifiedOn === a.onceOn) return 'sent';
+    if (isDue(a, now)) return 'watching';
+    return a.active && a.onceOn === now.date && now.time < hms(a.startTime) ? 'waiting' : 'ended';
+  }
   if (!a.active) return 'off';
   if (a.lastNotifiedOn === now.date) return 'sent';
   return isDue(a, now) ? 'watching' : 'waiting';

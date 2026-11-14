@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import StatusPill from '@/components/StatusPill.tsx';
-import { dayText, loadAlerts, loadMe, statusOf, type AlertItem, type Me } from '@/lib/alerts-client.ts';
+import { loadAlerts, loadMe, scheduleText, statusOf, type AlertItem, type Me } from '@/lib/alerts-client.ts';
 
 export default function AlertsPage() {
   const [me, setMe] = useState<Me | undefined>(undefined);
@@ -63,9 +63,9 @@ export default function AlertsPage() {
                 <span className="route" style={{ minWidth: 0 }}>{a.route_name}</span><StatusPill status={statusOf(a)} />
               </div>
               <div className="muted" style={{ marginTop: 4 }}>{a.station_name} · {a.threshold}정거장 전</div>
-              <div className="muted">{dayText(a.days)} {a.start_time}–{a.end_time}</div>
+              <div className="muted">{scheduleText(a)}</div>
             </div>
-            <button className="switch" role="switch" aria-checked={a.active} aria-label={`${a.route_name}번 알림 켜기`} onClick={() => toggle(a)} />
+            {!a.once_on && <button className="switch" role="switch" aria-checked={a.active} aria-label={`${a.route_name}번 알림 켜기`} onClick={() => toggle(a)} />}
           </div>
           <div style={{ textAlign: 'right', marginTop: 10 }}>
             <button className="btn danger" onClick={() => remove(a)}>삭제</button>

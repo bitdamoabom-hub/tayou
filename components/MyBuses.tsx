@@ -3,10 +3,11 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { Arrival } from '@/lib/alert-logic.ts';
 import { useFavorites, sameStop } from '@/lib/favorites.ts';
-import { dayText, loadAlerts, loadMe, statusOf, type AlertItem, type Me } from '@/lib/alerts-client.ts';
+import { loadAlerts, loadMe, scheduleText, statusOf, type AlertItem, type Me } from '@/lib/alerts-client.ts';
 import type { Station } from './StationSheet.tsx';
 import AlertForm from './AlertForm.tsx';
 import StatusPill from './StatusPill.tsx';
+import OnceSheet from './OnceSheet.tsx';
 
 const REFRESH_MS = 30_000; // same as the station sheet; only the selected stop is polled (daily API quota)
 const SOON_SEC = 180;
@@ -20,6 +21,8 @@ export default function MyBuses() {
   const [me, setMe] = useState<Me | undefined>(undefined);
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [form, setForm] = useState<Arrival | null>(null);
+  const [once, setOnce] = useState(false);
+  const [flash, setFlash] = useState<string | null>(null);
 
   const sel = favorites?.find(f => `${f.region}:${f.id}` === selKey) ?? favorites?.[0] ?? null;
   const arrivals = useArrivals(sel);
@@ -61,6 +64,9 @@ export default function MyBuses() {
       {sel && (
         <>
           <div className="section-title"><span>{sel.name}{sel.mobile_no?.trim() ? ` · ${sel.mobile_no.trim()}` : ''}</span></div>
+          {flash && <div className="flash" role="status">✓ {flash}</div>}
+          {me ? <button className="once-cta" onClick={() => setOnce(true)} disabled={!arrivals.list?.length}>🔔 다음 버스 한 번만 알려줘</button>
+            : me === null ? <a className="once-cta" href="/api/auth/kakao">🔔 다음 버스 한 번만 알려줘</a> : null}
           {arrivals.error && <p className="error">{arrivals.error}</p>}
           {!arrivals.list && !arrivals.error && <p className="muted">불러오는 중…</p>}
           {arrivals.list?.length === 0 && <div className="card"><p className="muted" style={{ margin: 0 }}>지금 이 정류장에 오는 버스 정보가 없어요.</p></div>}
@@ -71,7 +77,7 @@ export default function MyBuses() {
               <div className="bus-card" key={`${a.routeId}-${a.staOrder}`}>
                 <div className="top">
                   <div><span className="no">{a.routeName}</span><span className="dir">{a.routeDestName} 방면</span></div>
-                  {al ? <span className={`pill${al.active ? ' on' : ''}`}>{al.active ? '알림 켜짐' : '알림 꺼짐'}</span>
+                  {al ? <span className={`pill${al.active ? ' on' : ''}`}>{al.once_on ? '한 번 알림' : al.active ? '알림 켜짐' : '알림 꺼짐'}</span>
                     : me ? <button className="pill" onClick={() => setForm(a)}>＋ 알림</button>
                     : me === null ? <a className="pill" href="/api/auth/kakao">＋ 알림</a> : null}
                 </div>
@@ -104,12 +110,16 @@ export default function MyBuses() {
         <div className="card" key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <div className="grow">
             <div style={{ fontWeight: 800 }}>{a.route_name} <span className="muted" style={{ fontWeight: 500 }}>· {a.threshold}정거장 전</span></div>
-            <div className="muted">{a.station_name} · {dayText(a.days)} {a.start_time}–{a.end_time}</div>
+            <div className="muted">{a.station_name} · {scheduleText(a)}</div>
           </div>
           <StatusPill status={statusOf(a)} />
         </div>
       ))}
 
+      {once && sel && arrivals.list && (
+        <OnceSheet station={sel} arrivals={arrivals.list} onClose={() => setOnce(false)}
+          onSaved={m => { setOnce(false); setFlash(m); reloadAlerts(); }} />
+      )}
       {form && sel && (
         <>
           <div className="sheet-backdrop" onClick={() => setForm(null)} />

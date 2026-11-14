@@ -36,18 +36,19 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
   // Token columns come along so sending needs no per-user query. Users with no working channel are skipped.
   const rows = await sql`
     select a.id, a.user_id, a.region, a.station_id::text, a.station_name, a.route_id, a.route_name, a.threshold, a.days,
-           a.start_time::text, a.end_time::text, a.active, a.last_notified_on::text, s.mobile_no,
+           a.start_time::text, a.end_time::text, a.active, a.last_notified_on::text, a.once_on::text, s.mobile_no,
            u.kakao_status, u.access_token_enc, u.refresh_token_enc, u.access_expires_at
     from alerts a
     join users u on u.id = a.user_id
     join stations s on s.region = a.region and s.id = a.station_id
     where a.active
       and (u.kakao_status = 'ok' or exists (select 1 from push_subscriptions p where p.user_id = u.id))
-      and (a.last_notified_on is null or a.last_notified_on < ${now.date}::date)`;
+      and (a.last_notified_on is null or a.last_notified_on < ${now.date}::date)
+      and (a.once_on is null or a.once_on = ${now.date}::date)`;
   const due: Due[] = rows.map(r => ({
     row: { id: Number(r.id), routeId: Number(r.route_id), routeName: r.route_name, stationName: r.station_name,
       threshold: r.threshold, days: r.days, startTime: r.start_time, endTime: r.end_time, active: r.active,
-      lastNotifiedOn: r.last_notified_on } as AlertRow,
+      lastNotifiedOn: r.last_notified_on, onceOn: r.once_on } as AlertRow,
     userId: Number(r.user_id), region: r.region, stationId: r.station_id, mobileNo: r.mobile_no, kakaoOk: r.kakao_status === 'ok',
     user: { id: Number(r.user_id), access_token_enc: r.access_token_enc, refresh_token_enc: r.refresh_token_enc, access_expires_at: r.access_expires_at },
   })).filter(x => isDue(x.row, now));
@@ -137,7 +138,7 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
     else { pollRegions.push(region); pollIds.push(stationId); pollAts.push(new Date(nextCheckAt(runStart, nextMin)).toISOString()); }
   }
 
-  if (notified.length) await sql`update alerts set last_notified_on = ${now.date}::date where id = any(${notified}::bigint[])`;
+  if (notified.length) await sql`update alerts set last_notified_on = ${now.date}::date, active = active and once_on is null where id = any(${notified}::bigint[])`;
   if (pollIds.length) await sql`
     insert into station_polls (region, station_id, next_check_at)
     select * from unnest(${pollRegions}::text[], ${pollIds}::bigint[], ${pollAts}::timestamptz[])
