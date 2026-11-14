@@ -66,7 +66,7 @@ export function parseSubwayResponse(json: unknown): SubwayLine[] | null {
     id, ...(LINES[id] ?? { name: id, color: '#5f6570' }),
     directions: [...dirs].map(([updn, rows]) => {
       rows.sort((a, b) => (a.ordkey ?? '').localeCompare(b.ordkey ?? ''));
-      const heading = (rows[0].trainLineNm?.split(' - ')[1] ?? '').replace(/방면$/, '').trim();
+      const heading = (rows[0].trainLineNm?.split(' - ')[1] ?? '').replace(/\s*방면.*$/, '').trim();
       return { updn, heading, trains: rows.slice(0, 2).map(train) };
     }),
   }));

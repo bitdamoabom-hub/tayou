@@ -30,6 +30,9 @@ test('parseSubwayResponse: groups by line then updnLine, heading from trainLineN
   assert.equal(lines[0].directions[0].updn, '내선');
   assert.deepEqual(lines[0].directions[0].trains.map(t => t.no), ['B', 'A']);
   assert.equal(lines[1].directions[0].heading, '양재');
+  // live 9호선 at 올림픽공원: the express marker trails 방면 (the train's own badge says 급행)
+  const nine = parseSubwayResponse(ok([row({ subwayId: '1009', updnLine: '상행', trainLineNm: '중앙보훈병원행 - 한성백제방면 (급행)' })]))!;
+  assert.equal(nine[0].directions[0].heading, '한성백제');
 });
 
 test('parseSubwayResponse: INFO-200 is no trains, other codes and junk are failures', () => {
