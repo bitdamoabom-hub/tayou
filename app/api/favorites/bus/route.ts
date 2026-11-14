@@ -1,0 +1,44 @@
+import { getSql } from '@/lib/db.ts';
+import { getUserId } from '@/lib/session.ts';
+import { fitFavorites, parseBusFavPost, MAX_FAVORITES } from '@/lib/favorites-input.ts';
+
+const login = () => Response.json({ error: 'login' }, { status: 401 });
+
+// GET: my favorite stops in the shape lib/favorites.ts uses (Station + alias/walkMin/pinned).
+export async function GET() {
+  const uid = await getUserId();
+  if (!uid) return login();
+  const rows = await getSql()`
+    select s.region, s.id::text, s.name, s.mobile_no, st_x(s.geom::geometry) as lng, st_y(s.geom::geometry) as lat,
+           f.alias, f.walk_min, f.pinned_route::text
+    from bus_favorites f join stations s on s.region = f.region and s.id = f.station_id
+    where f.user_id = ${uid} order by f.created_at, f.station_id`;
+  const favorites = rows.map(r => ({
+    region: r.region, id: r.id, name: r.name, mobile_no: r.mobile_no, lng: r.lng, lat: r.lat,
+    ...(r.alias ? { alias: r.alias } : {}), ...(r.walk_min ? { walkMin: r.walk_min } : {}), ...(r.pinned_route ? { pinned: Number(r.pinned_route) } : {}),
+  }));
+  return Response.json({ favorites });
+}
+
+// POST { stops: [{ region, id, alias?, walkMin?, pinnedRoute? }] }: also used to move this device's old favorites in.
+export async function POST(req: Request) {
+  const uid = await getUserId();
+  if (!uid) return login();
+  const parsed = parseBusFavPost(await req.json().catch(() => null));
+  if (!parsed.ok) return Response.json({ error: parsed.error }, { status: 400 });
+  const key = (s: { region: string; id: string }) => `${s.region}:${s.id}`;
+  return getSql().begin(async sql => {
+    const keys = [...new Set(parsed.value.map(key))];
+    const [{ n }] = await sql`select count(*)::int as n from stations where region || ':' || id::text = any(${keys}::text[])`;
+    if (n !== keys.length) return Response.json({ error: '정류장을 찾을 수 없어요.' }, { status: 400 });
+    const mine = await sql`select region, station_id::text as id from bus_favorites where user_id = ${uid} for update`;
+    const { add, skipped } = fitFavorites(mine.map(m => key(m as any)), parsed.value, key);
+    if (!add.length && skipped.length) return Response.json({ error: `즐겨찾기는 ${MAX_FAVORITES}개까지예요.` }, { status: 409 });
+    for (const s of add) {
+      await sql`insert into bus_favorites (user_id, region, station_id, alias, walk_min, pinned_route)
+        values (${uid}, ${s.region}, ${s.id}, ${s.alias ?? null}, ${s.walkMin ?? null}, ${s.pinnedRoute ?? null})
+        on conflict do nothing`;
+    }
+    return Response.json({ added: add.length, skipped: skipped.map(s => ({ region: s.region, id: s.id })) });
+  });
+}
