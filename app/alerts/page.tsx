@@ -77,7 +77,7 @@ export default function AlertsPage() {
       <h1>알림</h1>
       <div className="card">
         <p style={{ marginTop: 0, lineHeight: 1.6 }}>버스가 가까워지면 <b>휴대폰 알림</b>으로 알려드려요. 먼저 로그인해 주세요.</p>
-        <a className="btn block google" href="/login">Google로 시작하기</a>
+        <a className="btn block google" href="/login?go=1">Google로 시작하기</a>
       </div>
     </div>
   );

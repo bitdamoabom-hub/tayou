@@ -83,7 +83,7 @@ export default function MyBuses() {
           )}
           {flash && <div className="flash" role="status">✓ {flash}</div>}
           {me ? <button className="once-cta" onClick={() => setOnce(true)} disabled={!arrivals.list?.length}>🔔 다음 버스 한 번만 알려줘</button>
-            : me === null ? <a className="once-cta" href="/login">🔔 다음 버스 한 번만 알려줘</a> : null}
+            : me === null ? <a className="once-cta" href="/login?go=1">🔔 다음 버스 한 번만 알려줘</a> : null}
           {arrivals.error && <p className="error">{arrivals.error}</p>}
           {!arrivals.list && !arrivals.error && [0, 1].map(i => <div key={i} className="skeleton card-skel" />)}
           {arrivals.at && (
@@ -103,7 +103,7 @@ export default function MyBuses() {
                   <div><span className="no">{a.routeName}</span><span className="dir">{a.routeDestName} 방면</span></div>
                   {al ? <span className={`pill${al.active ? ' on' : ''}`}>{al.once_on ? '한 번 알림' : al.active ? '알림 켜짐' : '알림 꺼짐'}</span>
                     : me ? <button className="pill tap-pill" onClick={() => setForm({ arrival: a, kind: 'arrival' })}>＋ 알림</button>
-                    : me === null ? <a className="pill tap-pill" href="/login">＋ 알림</a> : null}
+                    : me === null ? <a className="pill tap-pill" href="/login?go=1">＋ 알림</a> : null}
                 </div>
                 <div className="bottom">
                   <div>
@@ -130,7 +130,7 @@ export default function MyBuses() {
       {me === null && (
         <div className="card">
           <p className="muted" style={{ marginTop: 0 }}>로그인하면 버스가 가까워질 때 알림을 받을 수 있어요.</p>
-          <a className="btn block google" href="/login">Google로 시작하기</a>
+          <a className="btn block google" href="/login?go=1">Google로 시작하기</a>
         </div>
       )}
       {me && alerts.length === 0 && <div className="card"><p className="muted" style={{ margin: 0 }}>아직 알림이 없어요. 버스 카드의 <b>＋ 알림</b>으로 만들어 보세요.</p></div>}

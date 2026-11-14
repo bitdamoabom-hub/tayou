@@ -1,5 +1,6 @@
 'use client';
 // Google sign-in. Firebase redirects back here; the ID token is exchanged for our own session cookie (/api/auth/firebase).
+// ?go=1 (the app's "Google로 시작하기" buttons) goes straight to Google instead of showing this page's button.
 import { useEffect, useState } from 'react';
 import { finishGoogleLogin, startGoogleLogin } from '@/lib/firebase-client.ts';
 
@@ -8,7 +9,13 @@ export default function LoginPage() {
 
   useEffect(() => {
     finishGoogleLogin().then(async token => {
-      if (!token) return setState('idle');
+      if (!token) {
+        if (new URLSearchParams(location.search).has('go')) {
+          history.replaceState(null, '', '/login'); // Back from Google lands on the button, not another redirect
+          return go();
+        }
+        return setState('idle');
+      }
       const r = await fetch('/api/auth/firebase', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) });
       if (r.ok) location.replace('/me?welcome=1'); else setState('error');
     }).catch(e => { console.error('google login', e); setState('error'); });

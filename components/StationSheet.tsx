@@ -55,7 +55,7 @@ export default function StationSheet({ station, onClose }: { station: Station; o
           </div>
           {saved && <div className="banner" style={{ marginTop: 12 }}>알림을 만들었어요. <a href="/alerts"><b>알림</b></a> 탭에서 확인할 수 있어요.</div>}
           {loggedIn === false && (
-            <div className="banner" style={{ marginTop: 12 }}>알림을 만들려면 <a href="/login"><b>로그인</b></a>해 주세요.</div>
+            <div className="banner" style={{ marginTop: 12 }}>알림을 만들려면 <a href="/login?go=1"><b>로그인</b></a>해 주세요.</div>
           )}
           {error && <p className="error">{error}</p>}
           {!arrivals && !error && <div aria-label="불러오는 중">{[0, 1, 2].map(i => <div key={i} className="skeleton row-skel" />)}</div>}

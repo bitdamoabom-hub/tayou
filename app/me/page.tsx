@@ -50,7 +50,7 @@ export default function MePage() {
       ) : (
         <div className="card">
           <p className="muted" style={{ marginTop: 0 }}>로그인하면 알림을 만들고 휴대폰으로 받을 수 있어요.</p>
-          <a className="btn block google" href="/login">Google로 시작하기</a>
+          <a className="btn block google" href="/login?go=1">Google로 시작하기</a>
         </div>
       )}
 
