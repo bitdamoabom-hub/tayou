@@ -1,4 +1,4 @@
--- Run once in the Neon SQL editor (or psql). Safe to re-run. Then run 002-regions.sql once.
+-- Run once (Supabase SQL editor or psql). Safe to re-run. Then 002-regions.sql, 003-push.sql, 004-supabase.sql.
 create extension if not exists postgis;
 
 create table if not exists users (

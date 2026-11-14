@@ -1,14 +1,14 @@
 // Cron every minute: check due alerts, send web push + KakaoTalk "나에게 보내기" when a bus is within N stops.
-import { neon } from '@neondatabase/serverless';
 import { kstNow, isDue, planStation, nextCheckAt, type AlertRow } from '../../lib/alert-logic.ts';
 import { fetchStationArrivals, ARRIVAL_API, REGIONS, type Region } from '../../lib/arrivals.ts';
-import { countCall, WORKER_LIMIT } from '../../lib/db.ts';
+import { countCall, getSql, WORKER_LIMIT } from '../../lib/db.ts';
 import { getValidAccessToken, needsRefresh, sendMemo, type KakaoEnv, type UserTokens } from '../../lib/kakao.ts';
 import { pushAll, toPayload, type PushSub } from '../../lib/push.ts';
 
-type Env = KakaoEnv & { DATABASE_URL: string; DATA_GO_KR_SERVICE_KEY: string; APP_URL: string; VAPID_PRIVATE_KEY: string };
+// HYPERDRIVE on Cloudflare (Workers verify TLS and Supabase's pooler cert is from its own CA); DATABASE_URL in run-worker-once.
+type Env = KakaoEnv & { HYPERDRIVE?: { connectionString: string }; DATABASE_URL?: string; DATA_GO_KR_SERVICE_KEY: string; APP_URL: string; VAPID_PRIVATE_KEY: string };
 
-// Free plan: 50 subrequests per run (every Neon query and fetch is one). Going over throws, and the
+// Free plan: 50 subrequests per run (counted per DB query and fetch, which over-counts the one DB connection). Going over throws, and the
 // final "notified" write must never be lost (it would re-send), so sends are counted against SUBREQUESTS.
 const SUBREQUESTS = 50;
 const FINAL_WRITES = 3; // notified + station_polls upsert + delete
@@ -24,7 +24,11 @@ type Due = { row: AlertRow; userId: number; region: Region; stationId: string; m
 const keyOf = (region: string, id: string) => `${region}:${id}`;
 
 export async function run(env: Env) {
-  const sql = neon(env.DATABASE_URL);
+  const sql = getSql(env.HYPERDRIVE?.connectionString ?? env.DATABASE_URL);
+  try { await round(env, sql); } finally { await sql.end(); }
+}
+
+async function round(env: Env, sql: ReturnType<typeof getSql>) {
   const runStart = Date.now();
   const now = kstNow(new Date(runStart));
   let used = 0; // subrequests so far

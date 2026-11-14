@@ -1,13 +1,15 @@
-import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
+import postgres, { type Sql } from 'postgres';
 
-type Sql = NeonQueryFunction<false, false>;
 let cached: Sql | undefined;
 
-/** Lazy so `next build` works without DATABASE_URL. The Worker passes its own URL. */
+/** Lazy so `next build` works without DATABASE_URL. The Worker passes its own URL (Hyperdrive). */
 export function getSql(url = process.env.DATABASE_URL): Sql {
-  if (url !== process.env.DATABASE_URL) return neon(url!);
-  return (cached ??= neon(url!));
+  if (url !== process.env.DATABASE_URL) return connect(url!);
+  return (cached ??= connect(url!));
 }
+
+// Supabase transaction pooler: no prepared statements. Idle connections close so scripts and lambdas can exit.
+const connect = (url: string) => postgres(url, { prepare: false, idle_timeout: 20, max: 3 });
 
 // Per-API daily limits (dev accounts are 1,000/day each). Counter names: lib/arrivals.ts ARRIVAL_API.
 export const SCREEN_LIMIT = 900; // screens stop here, the rest is kept for alerts
