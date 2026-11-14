@@ -1,0 +1,51 @@
+// Home's "내 버스": which bus at a stop the user most likely needs now, which stop to open on, and the mini strip's rows.
+// Pure. Spec: docs/superpowers/specs/2026-11-15-home-my-bus-design.md §1–2, §8.
+import type { Arrival } from './alert-logic.ts';
+import type { AlertItem } from './alerts-client.ts';
+import type { RouteStop } from './bus-position.ts';
+
+export type MyBusPick = { arrival: Arrival; reason: 'alert' | 'pinned' | 'soonest'; alert?: AlertItem };
+
+export const hasInfo = (a: Arrival) => a.locationNo1 !== null || a.predictTimeSec1 !== null;
+
+const at = (a: AlertItem, s: { region: string; id: string }) => a.kind !== 'last' && a.region === s.region && a.station_id === s.id;
+const soonest = (list: Arrival[]) => {
+  const timed = list.filter(a => a.predictTimeSec1 !== null);
+  const pool = timed.length ? timed : list.filter(a => a.locationNo1 !== null);
+  const key = (a: Arrival) => (timed.length ? a.predictTimeSec1! : a.locationNo1!);
+  return pool.reduce<Arrival | null>((best, a) => (!best || key(a) < key(best) ? a : best), null);
+};
+
+/** watching = the user's alerts already filtered to status 'watching'. Order: alert now → ★ pinned → soonest. */
+export function pickMyBus(arrivals: Arrival[], stop: { region: string; id: string; pinned?: number }, watching: AlertItem[]): MyBusPick | null {
+  const live = arrivals.filter(hasInfo);
+  const alerted = watching.filter(a => at(a, stop));
+  const byAlert = soonest(live.filter(r => alerted.some(a => a.route_id === String(r.routeId))));
+  if (byAlert) return { arrival: byAlert, reason: 'alert', alert: alerted.find(a => a.route_id === String(byAlert.routeId)) };
+  const pinned = live.find(r => r.routeId === stop.pinned);
+  if (pinned) return { arrival: pinned, reason: 'pinned' };
+  const first = soonest(live);
+  return first && { arrival: first, reason: 'soonest' };
+}
+
+/** "region:id" of the first favorite with an alert being watched right now; null = keep the default. */
+export function pickStartStop(favorites: { region: string; id: string }[], watching: AlertItem[]): string | null {
+  const f = favorites.find(s => watching.some(a => at(a, s)));
+  return f ? `${f.region}:${f.id}` : null;
+}
+
+export type StripRow = { kind: 'stop'; stop: RouteStop; mine: boolean } | { kind: 'gap'; count: number };
+
+/** Bus stop → my stop, at most 6 rows: all of them when ≤ 5 apart, else the bus's stop, "… N", and my last 3. */
+export function stripRows(stops: RouteStop[], busSeq: number, mySeq: number): StripRow[] {
+  const row = (seq: number): StripRow[] => {
+    const s = stops.find(x => x.seq === seq);
+    return s ? [{ kind: 'stop', stop: s, mine: seq === mySeq }] : [];
+  };
+  if (mySeq - busSeq <= 5) return Array.from({ length: mySeq - busSeq + 1 }, (_, i) => row(busSeq + i)).flat();
+  return [...row(busSeq), { kind: 'gap', count: mySeq - busSeq - 3 }, ...row(mySeq - 2), ...row(mySeq - 1), ...row(mySeq)];
+}
+
+export function splitNoInfo(arrivals: Arrival[]): { live: Arrival[]; noInfo: Arrival[] } {
+  return { live: arrivals.filter(hasInfo), noInfo: arrivals.filter(a => !hasInfo(a)) };
+}

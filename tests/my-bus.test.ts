@@ -1,0 +1,63 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { pickMyBus, pickStartStop, stripRows, splitNoInfo } from '../lib/my-bus.ts';
+import type { Arrival } from '../lib/alert-logic.ts';
+import type { AlertItem } from '../lib/alerts-client.ts';
+import type { RouteStop } from '../lib/bus-position.ts';
+
+const arr = (routeId: number, sec: number | null, loc: number | null): Arrival => ({
+  routeId, routeName: String(routeId), routeDestName: '종점', staOrder: 5,
+  locationNo1: loc, predictTimeSec1: sec, remainSeatCnt1: null, plateNo1: null,
+  locationNo2: null, predictTimeSec2: null, remainSeatCnt2: null, plateNo2: null,
+});
+const alert = (routeId: number, o: Partial<AlertItem> = {}): AlertItem => ({
+  id: String(routeId), region: 'seoul', station_id: '122000212', station_name: '집 앞', route_id: String(routeId), route_name: String(routeId),
+  threshold: 3, days: 31, start_time: '08:00:00', end_time: '09:00:00', active: true, last_notified_on: null, once_on: null,
+  lead_min: null, min_seats: null, skip_holidays: false, kind: 'arrival', ...o,
+});
+const stop = { region: 'seoul', id: '122000212' };
+const A = arr(1, 120, 2), B = arr(2, 600, 6), NONE = arr(3, null, null);
+
+test('pickMyBus: a watching alert for this stop wins over a sooner bus', () => {
+  const p = pickMyBus([A, B], stop, [alert(2)]);
+  assert.equal(p?.arrival.routeId, 2);
+  assert.equal(p?.reason, 'alert');
+  assert.equal(p?.alert?.id, '2');
+});
+
+test('pickMyBus: alerts on another stop and 막차 alerts are ignored', () => {
+  assert.equal(pickMyBus([A, B], stop, [alert(2, { station_id: '999' })])?.reason, 'soonest');
+  assert.equal(pickMyBus([A, B], stop, [alert(2, { kind: 'last' })])?.reason, 'soonest');
+});
+
+test('pickMyBus: the pinned route beats the soonest, unless it has no info', () => {
+  assert.deepEqual([pickMyBus([A, B], { ...stop, pinned: 2 }, [])?.arrival.routeId, pickMyBus([A, B], { ...stop, pinned: 2 }, [])?.reason], [2, 'pinned']);
+  assert.equal(pickMyBus([A, NONE], { ...stop, pinned: 3 }, [])?.arrival.routeId, 1);
+});
+
+test('pickMyBus: soonest by seconds, then by stops; nothing with info → null', () => {
+  assert.equal(pickMyBus([B, A], stop, [])?.arrival.routeId, 1);
+  assert.equal(pickMyBus([arr(4, null, 7), arr(5, null, 3)], stop, [])?.arrival.routeId, 5);
+  assert.equal(pickMyBus([NONE], stop, []), null);
+});
+
+test('pickStartStop: the favorite with a watching alert', () => {
+  const favs = [{ region: 'gg', id: '1' }, { region: 'seoul', id: '122000212' }];
+  assert.equal(pickStartStop(favs, [alert(2)]), 'seoul:122000212');
+  assert.equal(pickStartStop(favs, []), null);
+});
+
+test('stripRows: every stop when close, a gap row when far', () => {
+  const stops: RouteStop[] = Array.from({ length: 12 }, (_, i) => ({ seq: i + 1, id: String(i + 1), name: `s${i + 1}`, x: 0, y: 0 }));
+  const near = stripRows(stops, 7, 10);
+  assert.equal(near.length, 4);
+  assert.deepEqual(near.at(-1), { kind: 'stop', stop: stops[9], mine: true });
+  const far = stripRows(stops, 1, 10);
+  assert.deepEqual(far.map(r => (r.kind === 'gap' ? `gap${r.count}` : r.stop.name)), ['s1', 'gap6', 's8', 's9', 's10']);
+});
+
+test('splitNoInfo: keeps order and moves routes with no info out', () => {
+  const { live, noInfo } = splitNoInfo([B, NONE, A]);
+  assert.deepEqual(live.map(a => a.routeId), [2, 1]);
+  assert.deepEqual(noInfo.map(a => a.routeId), [3]);
+});
