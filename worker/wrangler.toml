@@ -9,7 +9,7 @@ crons = ["* * * * *"]
 
 [vars]
 # Link in the KakaoTalk message. Must be a domain registered in the Kakao app (플랫폼 > Web). Change to the Vercel URL after deploying the web app.
-APP_URL = "https://tayou-sigma.vercel.app"
+APP_URL = "https://tayou.co.kr"
 
 # Supabase direct connection, pooled by Hyperdrive (Workers can't verify Supabase's own-CA TLS cert themselves).
 [[hyperdrive]]
