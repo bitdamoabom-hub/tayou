@@ -82,6 +82,17 @@ export function secondsLeft(t: SubwayTrain, now: number): { sec: number | null; 
   return { sec: null, estimated: false, stale };
 }
 
+/** One station asked under several real-time names: null only if every call failed; the same line's directions are joined. */
+export function mergeLines(parts: (SubwayLine[] | null)[]): SubwayLine[] | null {
+  if (parts.every(p => p === null)) return null;
+  const out: SubwayLine[] = [];
+  for (const l of parts.flatMap(p => p ?? [])) {
+    const same = out.find(o => o.id === l.id);
+    if (same) same.directions = [...same.directions, ...l.directions]; else out.push({ ...l });
+  }
+  return out;
+}
+
 export const subwayArrivalUrl = (apiName: string, key: string) =>
   `http://swopenapi.seoul.go.kr/api/subway/${key}/json/realtimeStationArrival/0/40/${encodeURIComponent(apiName)}`;
 

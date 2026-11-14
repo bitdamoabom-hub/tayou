@@ -7,7 +7,10 @@ const KEY = process.env.SEOUL_SUBWAY_ARRIVAL_KEY!;
 const sql = getSql();
 
 // Real-time name → 역사마스터 name, where matchKey can't pair them.
-const ALIASES: Record<string, string> = { '응암순환(상선)': '응암' };
+// Live API 2026-11-15: "서울" carries 1·4·경의중앙·공항 (master "서울역"), "서울역" carries GTX-A (master "서울").
+const ALIASES: Record<string, string> = {
+  '응암순환(상선)': '응암', '서울': '서울역', '서울역': '서울', '세종왕릉': '세종대왕릉', '신도림지선': '신도림', '신촌(경의중앙선)': '신촌',
+};
 // Stations the real-time API has but 역사마스터 doesn't (yet). Coordinates from Kakao keyword search (category SW8), 2026-11-15.
 const EXTRA: SubwayStationRow[] = [
   { name: '시우', apiName: '시우', lines: ['서해선'], realtime: true, lat: 37.313164, lng: 126.795742 },

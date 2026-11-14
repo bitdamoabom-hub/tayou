@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSubwayResponse, secondsLeft, subwayArrivalUrl, fetchSubwayArrivals, LINES, SUBWAY_PER_STOP_SEC, STALE_SEC, type SubwayTrain } from '../lib/subway.ts';
+import { parseSubwayResponse, secondsLeft, subwayArrivalUrl, fetchSubwayArrivals, mergeLines, LINES, SUBWAY_PER_STOP_SEC, STALE_SEC, type SubwayTrain } from '../lib/subway.ts';
 
 // One row of realtimeStationArrival as the API sends it (only the fields we read).
 const row = (over: Record<string, string> = {}) => ({
@@ -81,4 +81,12 @@ test('fetchSubwayArrivals: parsed lines on success, null on network error or non
   assert.equal((await fetchSubwayArrivals('강남', 'K', res(JSON.stringify(ok([row()])))))!.length, 1);
   assert.equal(await fetchSubwayArrivals('강남', 'K', res('<html>')), null);
   assert.equal(await fetchSubwayArrivals('강남', 'K', async () => { throw new Error('down'); }), null);
+});
+
+test('mergeLines: one station asked under several names', () => {
+  const dir = (heading: string) => ({ updn: '상행', heading, trains: [] });
+  const line = (id: string, ...h: string[]) => ({ id, name: id, color: '#000', directions: h.map(dir) });
+  assert.equal(mergeLines([null, null]), null);
+  assert.deepEqual(mergeLines([[line('1002', '성수')], null, [line('1002', '까치산'), line('1005', '방화')]]),
+    [line('1002', '성수', '까치산'), line('1005', '방화')]);
 });
