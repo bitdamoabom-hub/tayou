@@ -347,3 +347,27 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .when-hint { color: var(--sub); font-size: 13px; line-height: 1.55; margin: 8px 2px 0; }
 .when-hint .rec { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px; color: var(--text); }
 .when-hint .rec b { color: var(--accent); }
+
+/* Login wait screen (components/LoginLoader.tsx) */
+.login-loader { min-height: calc(100dvh - var(--tab-h)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; }
+.login-loader .logo { width: 72px; height: 72px; }
+.login-loader .wordmark { font-size: 28px; }
+.login-loader p { color: var(--sub); font-size: 14px; margin: 6px 0 0; }
+.ll-track { position: relative; width: 200px; height: 34px; margin-top: 14px; }
+.ll-track::before { content: ''; position: absolute; left: 6px; right: 6px; top: 22px; height: 2px; background: var(--line); }
+.ll-dot { position: absolute; top: 17px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--faint); background: var(--bg); box-sizing: border-box;
+  animation: ll-dot 1.8s linear infinite; }
+.ll-dot:nth-child(1) { left: 0; animation-delay: -1.5s; }
+.ll-dot:nth-child(2) { left: calc(50% - 6px); animation-delay: -0.9s; }
+.ll-dot:nth-child(3) { right: 0; animation-delay: -0.3s; }
+.ll-bus { position: absolute; top: -2px; left: 0; font-size: 20px; animation: ll-bus 1.8s linear infinite; }
+@keyframes ll-bus { from { transform: translateX(-10px); } to { transform: translateX(190px); } }
+@keyframes ll-dot { 0%, 30% { border-color: var(--faint); background: var(--bg); } 45%, 85% { border-color: var(--accent); background: var(--accent); } 100% { border-color: var(--faint); background: var(--bg); } }
+.ll-check { width: 52px; height: 52px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: flex; align-items: center; justify-content: center;
+  font-size: 28px; font-weight: 900; margin-top: 10px; animation: ll-pop .35s ease-out; }
+@keyframes ll-pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .ll-bus { animation: none; left: calc(50% - 10px); }
+  .ll-dot { animation: none; border-color: var(--accent); background: var(--accent); }
+  .ll-check { animation: none; }
+}
