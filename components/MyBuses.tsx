@@ -2,21 +2,29 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { Arrival } from '@/lib/alert-logic.ts';
-import { useFavorites, sameStop, renameFavorite, favLabel, togglePin, setWalkMin } from '@/lib/favorites.ts';
+import { useFavorites, useLocalFavoriteCount, sameStop, renameFavorite, favLabel, togglePin, setWalkMin, toggleFavorite, type Favorite } from '@/lib/favorites.ts';
+import { notify } from '@/lib/fav-store.ts';
+import { useGeo } from '@/lib/use-geo.ts';
+import { walkMinFromDist } from '@/lib/nearby.ts';
+import { distM, formatDist, sideOf } from '@/lib/geo.ts';
 import { pickMyBus, pickStartStop, splitNoInfo } from '@/lib/my-bus.ts';
 import { buzz } from '@/lib/haptics.ts';
-import { loadAlerts, loadMe, scheduleText, statusOf, whenText, type AlertItem, type Me } from '@/lib/alerts-client.ts';
+import { loadAlerts, loadMe, statusOf, type AlertItem, type Me } from '@/lib/alerts-client.ts';
 import MyBusHero from './MyBusHero.tsx';
 import WalkSheet from './WalkSheet.tsx';
 import type { Station } from './StationSheet.tsx';
 import AlertForm from './AlertForm.tsx';
-import StatusPill from './StatusPill.tsx';
+import MyAlerts from './MyAlerts.tsx';
 import OnceSheet from './OnceSheet.tsx';
 import Sheet from './Sheet.tsx';
 import BusView from './BusView.tsx';
 
 const REFRESH_MS = 30_000; // same as the station sheet; only the selected stop is polled (daily API quota)
 const SOON_SEC = 180;
+const NEAR_COUNT = 5;
+const NEAR = 'near'; // selKey of the "가까운 정류장" chip: the closest stop
+
+type NearStop = Station & { dist: number };
 
 const mins = (sec: number) => (sec < 60 ? '곧 도착' : `${Math.round(sec / 60)}분`);
 const order = (a: Arrival) => a.predictTimeSec1 ?? Infinity;
@@ -34,11 +42,28 @@ export default function MyBuses() {
   const [walk, setWalk] = useState(false);
   const [showNoInfo, setShowNoInfo] = useState(false);
   const [ready, setReady] = useState(false); // login and alerts known: the start stop won't jump after this
+  const geo = useGeo();
+  const [near, setNear] = useState<NearStop[] | null>(null);
+  const localCount = useLocalFavoriteCount();
+
+  useEffect(() => {
+    const p = geo.pos;
+    if (!p) return;
+    fetch(`/api/stations?near=${p.lng},${p.lat}&r=1000`).then(r => r.json())
+      .then(d => setNear((d.stations ?? []).slice(0, NEAR_COUNT).map((s: Station) => ({ ...s, dist: distM(p, s) }))), () => setNear([]));
+  }, [geo.pos]);
 
   // Alerts being watched right now: they decide which stop opens first (until the user picks one) and which bus is "내 버스".
   const watching = me ? alerts.filter(a => statusOf(a, me.pausedUntil) === 'watching') : [];
-  const startKey = favorites ? pickStartStop(favorites, watching) : null;
-  const sel = !ready && !selKey ? null : favorites?.find(f => `${f.region}:${f.id}` === (selKey ?? startKey)) ?? favorites?.[0] ?? null;
+  const startKey = me && favorites?.length ? pickStartStop(favorites, watching) ?? `${favorites[0].region}:${favorites[0].id}` : NEAR;
+  const key = selKey ?? startKey;
+  const nearSel = key === NEAR ? near?.[0] : near?.find(s => `near:${s.region}:${s.id}` === key);
+  // A nearby stop walks by distance; a favorite keeps its own walk time and ★.
+  const sel: Favorite | null = (!ready || favorites === null) && !selKey ? null
+    : nearSel ? { ...nearSel, walkMin: walkMinFromDist(nearSel.dist, false) }
+    : favorites?.find(f => `${f.region}:${f.id}` === key) ?? null;
+  const isFav = !!sel && !!favorites?.some(f => sameStop(f, sel));
+  const nearMode = key === NEAR || key.startsWith('near:');
   const arrivals = useArrivals(sel);
   const pick = sel && arrivals.list ? pickMyBus(arrivals.list, sel, watching) : null;
   // The hero's bus stays in the list too: its card keeps the alert status, ★ and 🌙 막차 the hero doesn't repeat.
@@ -75,7 +100,7 @@ export default function MyBuses() {
           <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
             <span className="where">위치 ›</span>
             {seats !== null && <span className="pill">잔여 {seats}석</span>}
-            {sel && <button className="pill tap-pill pin" aria-pressed={sel.pinned === a.routeId} onClick={() => togglePin(sel, a.routeId)}
+            {sel && isFav && <button className="pill tap-pill pin" aria-pressed={sel.pinned === a.routeId} onClick={() => togglePin(sel, a.routeId)}
               aria-label={`${a.routeName}번 내 버스로 고정`}>★</button>}
             {me && <button className="pill tap-pill" onClick={() => setForm({ arrival: a, kind: 'last' })} aria-label={`${a.routeName}번 막차 알림`}>🌙 막차</button>}
           </div>
@@ -87,25 +112,49 @@ export default function MyBuses() {
   return (
     <div className="page">
       <div className="home-top">
-        <div className="wordmark">ta<em>you</em></div>
+        <Link href="/" className="link-btn" style={{ marginLeft: -10 }}>‹ 홈</Link>
+        <Link href="/subway" className="title-btn">지하철로 전환</Link>
       </div>
 
-      <div className="section-title"><span>즐겨찾는 정류장</span>{!!favorites?.length && <Link className="title-btn" href="/map">+ 추가</Link>}</div>
-      {favorites === null ? null : favorites.length === 0 ? (
-        <div className="card empty">
-          <div className="ico">⭐</div>
-          <p>자주 타는 정류장을 추가하면<br />여기서 버스가 실시간으로 보여요.</p>
-          <Link className="btn" href="/map">지도에서 정류장 찾기</Link>
+      {me === null && localCount > 0 && (
+        <div className="card nudge-band">
+          <p>로그인하면 저장해 둔 정류장 {localCount}곳을 계속 쓸 수 있어요.</p>
+          <a className="btn block google" href="/login?go=1&next=/buses">Google로 시작하기</a>
         </div>
-      ) : (
-        <div className="favs" role="group" aria-label="즐겨찾는 정류장">
-          {favorites.map(f => {
-            const on = !!sel && sameStop(f, sel);
+      )}
+
+      <div className="favs" role="group" aria-label="정류장 고르기">
+        <button className="fav" aria-pressed={nearMode} onClick={() => { setSelKey(NEAR); setShowNoInfo(false); }}>
+          <span className="av">📍{near?.[0] && <span className="badge">{formatDist(near[0].dist)}</span>}</span>
+          <span className="name">가까운 정류장</span>
+        </button>
+        {favorites?.map(f => {
+          const on = !nearMode && !!sel && sameStop(f, sel);
+          return (
+            <button key={`${f.region}:${f.id}`} className="fav" aria-pressed={on} onClick={() => { setSelKey(`${f.region}:${f.id}`); setShowNoInfo(false); }}>
+              <span className="av">{favLabel(f).slice(0, 1)}{on && soon && <span className="badge">곧 도착</span>}</span>
+              <span className="name">{favLabel(f)}</span>
+              {!f.alias && favorites.some(o => o !== f && o.name === f.name) && <span className="name">{f.mobile_no?.trim()}</span>}
+            </button>
+          );
+        })}
+        <Link className="fav" href="/map"><span className="av">🔍</span><span className="name">정류장 찾기</span></Link>
+      </div>
+
+      {nearMode && !nearSel && (
+        geo.state === 'prompt' ? <button className="once-cta" onClick={geo.ask}>📍 위치 허용하고 가까운 정류장 보기</button>
+        : geo.state === 'unknown' || (geo.state === 'granted' && near === null) ? <div className="skeleton card-skel" />
+        : <div className="card empty"><p>위치를 쓸 수 없어서 가까운 정류장을 못 찾았어요.</p><Link className="btn" href="/map">지도에서 정류장 찾기</Link></div>
+      )}
+
+      {nearMode && near && near.length > 1 && (
+        <div className="near-chips" role="group" aria-label="다른 가까운 정류장">
+          {near.map(s => {
+            const k = `near:${s.region}:${s.id}`;
+            const same = near.filter(o => o.name === s.name);
             return (
-              <button key={`${f.region}:${f.id}`} className="fav" aria-pressed={on} onClick={() => { setSelKey(`${f.region}:${f.id}`); setShowNoInfo(false); }}>
-                <span className="av">{favLabel(f).slice(0, 1)}{on && soon && <span className="badge">곧 도착</span>}</span>
-                <span className="name">{favLabel(f)}</span>
-                {!f.alias && favorites.some(o => o !== f && o.name === f.name) && <span className="name">{f.mobile_no?.trim()}</span>}
+              <button key={k} className="chip" aria-pressed={!!nearSel && sameStop(nearSel, s)} onClick={() => setSelKey(k)}>
+                {s.name}<span className="muted"> {sideOf(s, same) ?? s.mobile_no?.trim() ?? ''} · {formatDist(s.dist)}</span>
               </button>
             );
           })}
@@ -124,12 +173,13 @@ export default function MyBuses() {
           ) : (
             <div className="section-title">
               <span className="ellipsis">{sel.alias ? `${sel.alias} · ` : ''}{sel.name}{sel.mobile_no?.trim() ? ` · ${sel.mobile_no.trim()}` : ''}</span>
-              <button className="title-btn" onClick={() => setAlias(sel.alias ?? '')}>✎ 별명</button>
+              {isFav && !nearMode ? <button className="title-btn" onClick={() => setAlias(sel.alias ?? '')}>✎ 별명</button>
+                : <button className="title-btn" aria-pressed={isFav} onClick={() => { toggleFavorite(sel); buzz(); }}>{isFav ? '★ 저장됨' : '☆ 즐겨찾기'}</button>}
             </div>
           )}
           {flash && <div className="flash" role="status">✓ {flash}</div>}
           {pick && arrivals.at && (
-            <MyBusHero stop={sel} pick={pick} fetchedAt={arrivals.at} onOpen={() => setBus(pick.arrival)} onWalk={() => setWalk(true)}
+            <MyBusHero stop={sel} pick={pick} fetchedAt={arrivals.at} onOpen={() => setBus(pick.arrival)} onWalk={() => (isFav && !nearMode ? setWalk(true) : notify('즐겨찾기한 정류장은 걸음 시간을 직접 정할 수 있어요.'))}
               onAlert={me ? () => setForm({ arrival: pick.arrival, kind: 'arrival' }) : undefined} />
           )}
           {me ? <button className="once-cta" onClick={() => setOnce(true)} disabled={!arrivals.list?.length}>🔔 다음 버스 한 번만 알려줘</button>
@@ -152,23 +202,7 @@ export default function MyBuses() {
         </>
       )}
 
-      <div className="section-title"><span>내 알림</span>{me && alerts.length > 0 && <Link href="/alerts">전체 보기</Link>}</div>
-      {me === null && (
-        <div className="card">
-          <p className="muted" style={{ marginTop: 0 }}>로그인하면 버스가 가까워질 때 알림을 받을 수 있어요.</p>
-          <a className="btn block google" href="/login?go=1">Google로 시작하기</a>
-        </div>
-      )}
-      {me && alerts.length === 0 && <div className="card"><p className="muted" style={{ margin: 0 }}>아직 알림이 없어요. 버스 카드의 <b>＋ 알림</b>으로 만들어 보세요.</p></div>}
-      {me && alerts.slice(0, 3).map(a => (
-        <div className="card" key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div className="grow">
-            <div style={{ fontWeight: 800 }}>{a.route_name} <span className="muted" style={{ fontWeight: 500 }}>· {whenText(a)}</span></div>
-            <div className="muted">{a.station_name} · {scheduleText(a)}</div>
-          </div>
-          <StatusPill status={statusOf(a, me.pausedUntil)} />
-        </div>
-      ))}
+      <MyAlerts me={me} alerts={alerts} />
 
       {once && sel && arrivals.list && (
         <OnceSheet station={sel} arrivals={arrivals.list} onClose={() => setOnce(false)}

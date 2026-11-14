@@ -9,7 +9,7 @@ export default async function BusPage({ searchParams }: { searchParams: Promise<
   const valid = !!route && /^\d{6,12}$/.test(route) && !!s && /^\d{6,12}$/.test(s);
   return (
     <div className="page">
-      <Link href="/" className="link-btn" style={{ display: 'inline-block', marginLeft: -10 }}>‹ 홈</Link>
+      <Link href="/buses" className="link-btn" style={{ display: 'inline-block', marginLeft: -10 }}>‹ 버스</Link>
       {valid ? (
         <BusView target={{ routeId: route!, routeName: (one('name') ?? '').slice(0, 20), stationId: s!, staOrder: Number(one('o')) || null, plate: one('p') }} />
       ) : <p className="muted">버스 정보를 찾을 수 없어요.</p>}
