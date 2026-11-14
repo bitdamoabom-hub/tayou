@@ -2,9 +2,12 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { Arrival } from '@/lib/alert-logic.ts';
-import { useFavorites, sameStop, renameFavorite, favLabel } from '@/lib/favorites.ts';
+import { useFavorites, sameStop, renameFavorite, favLabel, togglePin } from '@/lib/favorites.ts';
+import { pickMyBus, pickStartStop, splitNoInfo } from '@/lib/my-bus.ts';
 import { buzz } from '@/lib/haptics.ts';
 import { loadAlerts, loadMe, scheduleText, statusOf, whenText, type AlertItem, type Me } from '@/lib/alerts-client.ts';
+import MyBusHero from './MyBusHero.tsx';
+import WalkSheet from './WalkSheet.tsx';
 import type { Station } from './StationSheet.tsx';
 import AlertForm from './AlertForm.tsx';
 import StatusPill from './StatusPill.tsx';
@@ -28,15 +31,57 @@ export default function MyBuses() {
   const [bus, setBus] = useState<Arrival | null>(null); // 버스 위치 보기
   const [flash, setFlash] = useState<string | null>(null);
   const [alias, setAlias] = useState<string | null>(null); // non-null = editing the selected stop's alias
+  const [walk, setWalk] = useState(false);
+  const [showNoInfo, setShowNoInfo] = useState(false);
 
-  const sel = favorites?.find(f => `${f.region}:${f.id}` === selKey) ?? favorites?.[0] ?? null;
+  // Alerts being watched right now: they decide which stop opens first (until the user picks one) and which bus is "내 버스".
+  const watching = me ? alerts.filter(a => statusOf(a, me.pausedUntil) === 'watching') : [];
+  const startKey = favorites ? pickStartStop(favorites, watching) : null;
+  const sel = favorites?.find(f => `${f.region}:${f.id}` === (selKey ?? startKey)) ?? favorites?.[0] ?? null;
   const arrivals = useArrivals(sel);
+  const pick = sel && arrivals.list ? pickMyBus(arrivals.list, sel, watching) : null;
+  // The hero's bus stays in the list too: its card keeps the alert status, ★ and 🌙 막차 the hero doesn't repeat.
+  const { live, noInfo } = splitNoInfo(arrivals.list ?? []);
 
   const reloadAlerts = () => loadAlerts().then(setAlerts);
   useEffect(() => { loadMe().then(u => { setMe(u); if (u) reloadAlerts(); }); }, []);
 
   const alertFor = (a: Arrival) => sel && alerts.find(x => sameStop({ region: x.region, id: x.station_id }, sel) && x.route_id === String(a.routeId) && x.kind !== 'last');
   const soon = arrivals.list?.some(a => a.predictTimeSec1 !== null && a.predictTimeSec1 < SOON_SEC);
+
+  const card = (a: Arrival) => {
+    const al = alertFor(a);
+    const seats = a.remainSeatCnt1 !== null && a.remainSeatCnt1 >= 0 && a.predictTimeSec1 !== null ? a.remainSeatCnt1 : null;
+    return (
+      <div className="bus-card" key={`${a.routeId}-${a.staOrder}`} role="button" tabIndex={0} aria-label={`${a.routeName}번 버스 위치 보기`}
+        onClick={e => { if (!(e.target as Element).closest('button, a')) setBus(a); }}
+        onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setBus(a); } }}>
+        <div className="top">
+          <div><span className="no">{a.routeName}</span><span className="dir">{a.routeDestName} 방면</span></div>
+          {al ? <span className={`pill${al.active ? ' on' : ''}`}>{al.once_on ? '한 번 알림' : al.active ? '알림 켜짐' : '알림 꺼짐'}</span>
+            : me ? <button className="pill tap-pill" onClick={() => setForm({ arrival: a, kind: 'arrival' })}>＋ 알림</button>
+            : me === null ? <a className="pill tap-pill" href="/login?go=1">＋ 알림</a> : null}
+        </div>
+        <div className="bottom">
+          <div>
+            <div className={`big${a.predictTimeSec1 !== null && a.predictTimeSec1 < SOON_SEC ? '' : ' later'}`}>
+              {a.predictTimeSec1 === null ? '정보 없음' : mins(a.predictTimeSec1)}
+            </div>
+            <div className="sub">
+              {[a.locationNo1 !== null ? `${a.locationNo1}정거장 전` : null, a.predictTimeSec2 !== null ? `다음 ${mins(a.predictTimeSec2)}` : null].filter(Boolean).join(' · ')}
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+            <span className="where">위치 ›</span>
+            {seats !== null && <span className="pill">잔여 {seats}석</span>}
+            {sel && <button className="pill tap-pill pin" aria-pressed={sel.pinned === a.routeId} onClick={() => togglePin(sel, a.routeId)}
+              aria-label={`${a.routeName}번 내 버스로 고정`}>★</button>}
+            {me && <button className="pill tap-pill" onClick={() => setForm({ arrival: a, kind: 'last' })} aria-label={`${a.routeName}번 막차 알림`}>🌙 막차</button>}
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div className="page">
@@ -56,7 +101,7 @@ export default function MyBuses() {
           {favorites.map(f => {
             const on = !!sel && sameStop(f, sel);
             return (
-              <button key={`${f.region}:${f.id}`} className="fav" aria-pressed={on} onClick={() => setSelKey(`${f.region}:${f.id}`)}>
+              <button key={`${f.region}:${f.id}`} className="fav" aria-pressed={on} onClick={() => { setSelKey(`${f.region}:${f.id}`); setShowNoInfo(false); }}>
                 <span className="av">{favLabel(f).slice(0, 1)}{on && soon && <span className="badge">곧 도착</span>}</span>
                 <span className="name">{favLabel(f)}</span>
                 {!f.alias && favorites.some(o => o !== f && o.name === f.name) && <span className="name">{f.mobile_no?.trim()}</span>}
@@ -82,6 +127,10 @@ export default function MyBuses() {
             </div>
           )}
           {flash && <div className="flash" role="status">✓ {flash}</div>}
+          {pick && arrivals.at && (
+            <MyBusHero stop={sel} pick={pick} fetchedAt={arrivals.at} onOpen={() => setBus(pick.arrival)} onWalk={() => setWalk(true)}
+              onAlert={me ? () => setForm({ arrival: pick.arrival, kind: 'arrival' }) : undefined} />
+          )}
           {me ? <button className="once-cta" onClick={() => setOnce(true)} disabled={!arrivals.list?.length}>🔔 다음 버스 한 번만 알려줘</button>
             : me === null ? <a className="once-cta" href="/login?go=1">🔔 다음 버스 한 번만 알려줘</a> : null}
           {arrivals.error && <p className="error">{arrivals.error}</p>}
@@ -92,37 +141,13 @@ export default function MyBuses() {
             </button>
           )}
           {arrivals.list?.length === 0 && <div className="card"><p className="muted" style={{ margin: 0 }}>지금 이 정류장에 오는 버스 정보가 없어요.</p></div>}
-          {arrivals.list?.map(a => {
-            const al = alertFor(a);
-            const seats = a.remainSeatCnt1 !== null && a.remainSeatCnt1 >= 0 && a.predictTimeSec1 !== null ? a.remainSeatCnt1 : null;
-            return (
-              <div className="bus-card" key={`${a.routeId}-${a.staOrder}`} role="button" tabIndex={0} aria-label={`${a.routeName}번 버스 위치 보기`}
-                onClick={e => { if (!(e.target as Element).closest('button, a')) setBus(a); }}
-                onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setBus(a); } }}>
-                <div className="top">
-                  <div><span className="no">{a.routeName}</span><span className="dir">{a.routeDestName} 방면</span></div>
-                  {al ? <span className={`pill${al.active ? ' on' : ''}`}>{al.once_on ? '한 번 알림' : al.active ? '알림 켜짐' : '알림 꺼짐'}</span>
-                    : me ? <button className="pill tap-pill" onClick={() => setForm({ arrival: a, kind: 'arrival' })}>＋ 알림</button>
-                    : me === null ? <a className="pill tap-pill" href="/login?go=1">＋ 알림</a> : null}
-                </div>
-                <div className="bottom">
-                  <div>
-                    <div className={`big${a.predictTimeSec1 !== null && a.predictTimeSec1 < SOON_SEC ? '' : ' later'}`}>
-                      {a.predictTimeSec1 === null ? '정보 없음' : mins(a.predictTimeSec1)}
-                    </div>
-                    <div className="sub">
-                      {[a.locationNo1 !== null ? `${a.locationNo1}정거장 전` : null, a.predictTimeSec2 !== null ? `다음 ${mins(a.predictTimeSec2)}` : null].filter(Boolean).join(' · ')}
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                    <span className="where">위치 ›</span>
-                    {seats !== null && <span className="pill">잔여 {seats}석</span>}
-                    {me && <button className="pill tap-pill" onClick={() => setForm({ arrival: a, kind: 'last' })} aria-label={`${a.routeName}번 막차 알림`}>🌙 막차</button>}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+          {live.map(card)}
+          {!!noInfo.length && (
+            <button className="noinfo-toggle" aria-expanded={showNoInfo} onClick={() => setShowNoInfo(!showNoInfo)}>
+              운행 정보 없는 버스 {noInfo.length}개 {showNoInfo ? '⌃' : '⌄'}
+            </button>
+          )}
+          {showNoInfo && noInfo.map(card)}
         </>
       )}
 
@@ -154,6 +179,7 @@ export default function MyBuses() {
             onAlert={me ? () => { setBus(null); setForm({ arrival: bus, kind: 'arrival' }); } : undefined} />
         </Sheet>
       )}
+      {walk && sel && <WalkSheet stop={sel} initial={sel.walkMin ?? null} onClose={() => setWalk(false)} />}
       {form && sel && (
         <Sheet label="알림 만들기" full onClose={() => setForm(null)}>
           <AlertForm station={sel} arrival={form.arrival} kind={form.kind} onCancel={() => setForm(null)}

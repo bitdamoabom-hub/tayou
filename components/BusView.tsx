@@ -13,7 +13,7 @@ const POLL_MS = 15_000;
 const IDLE_POLL_MS = 30_000; // nothing coming to my stop: look less often
 const CROWD = ['', '여유', '보통', '혼잡', '매우혼잡'];
 
-async function getJson<T>(url: string): Promise<{ at: number; data: T }> {
+export async function getJson<T>(url: string): Promise<{ at: number; data: T }> {
   const r = await fetch(url).catch(() => null);
   const d = await r?.json().catch(() => null);
   if (!r?.ok || !d) throw new Error(d?.message ?? '버스 위치를 불러오지 못했어요.');
@@ -21,7 +21,7 @@ async function getJson<T>(url: string): Promise<{ at: number; data: T }> {
 }
 // Route stops and shape barely change: once per route per page load (the server caches them for a day too).
 const memo = new Map<string, Promise<unknown>>();
-function once<T>(url: string): Promise<T> {
+export function once<T>(url: string): Promise<T> {
   if (!memo.has(url)) memo.set(url, getJson<T>(url).then(d => d.data, e => { memo.delete(url); throw e; }));
   return memo.get(url) as Promise<T>;
 }
