@@ -124,7 +124,7 @@ export async function run(env: Env) {
         ok = pushed || talked;
         console.log('send', s.alertId, `push=${subs.length ? pushed : '-'}`, `kakao=${kakao ? talked : '-'}`);
       }
-      console.log('send', s.alertId, ok ? 'ok' : 'FAILED');
+      console.log('send', s.alertId, ok ? 'ok' : 'FAILED', s.message.split('\n')[0]);
       if (ok) notified.push(s.alertId);
       else nextMin = 1; // not sent (send failed or over this run's budget): try again next minute
     }
