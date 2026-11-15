@@ -8,7 +8,7 @@ import { useGeo } from '@/lib/use-geo.ts';
 import { walkMinFromDist } from '@/lib/nearby.ts';
 import { distM, formatDist } from '@/lib/geo.ts';
 import { etaBand, verdict } from '@/lib/eta.ts';
-import { secondsLeft, stationTitle, type SubwayDirection, type SubwayLine, type SubwayStation, type SubwayTrain } from '@/lib/subway.ts';
+import { secondsLeft, stationTitle, trackPos, TRACK_STOPS, type SubwayDirection, type SubwayLine, type SubwayStation, type SubwayTrain } from '@/lib/subway.ts';
 import type { LastTrain } from '@/lib/subway-last.ts';
 import { pollVisible } from '@/lib/poll.ts';
 import { buzz } from '@/lib/haptics.ts';
@@ -121,6 +121,7 @@ export default function Subway() {
           )}
           </span>
         </div>
+        <Track color={line!.color} trains={rows.map(r => r.t)} now={now} />
         {rows.map(({ t, s }) => (
           <div className="sub-train" key={t.no + t.dest}>
             <span className={`big${s.sec !== null && s.sec < 180 && !s.stale ? '' : ' later'}`}>{timeText(s, t)}</span>
@@ -282,6 +283,35 @@ function useLastTrains(name: string | null, line: SubwayLine | undefined) {
     return () => { alive = false; };
   }, [name, line?.id, dirs]); // eslint-disable-line react-hooks/exhaustive-deps -- refetch only when the station, line or its directions change
   return lasts;
+}
+
+/** The track: TRACK_STOPS stations then mine (right), each train a line-color chip easing toward it. Labels are the station
+ *  the train is at; one too close to the previous label is left out. */
+function Track({ color, trains, now }: { color: string; trains: SubwayTrain[]; now: number }) {
+  const left = (pos: number) => `${(1 - pos / TRACK_STOPS) * 100}%`;
+  const placed = trains.map(t => ({ t, pos: trackPos(t, now) })).filter((x): x is { t: SubwayTrain; pos: number } => x.pos !== null)
+    .sort((a, b) => a.pos - b.pos);
+  let lastLabel = -9;
+  return (
+    <div className={`track${placed.length ? '' : ' dim'}`} aria-hidden="true">
+      {Array.from({ length: TRACK_STOPS + 1 }, (_, i) => (
+        <i key={i} className={`stn${i === 0 ? ' here' : ''}${i === 0 && placed[0]?.pos === 0 ? ' on' : ''}`} style={{ left: left(i) }} />
+      ))}
+      <span className="here-lbl">이 역</span>
+      {placed.map(({ t, pos }) => {
+        const far = t.stops !== null && t.stops > TRACK_STOPS;
+        const text = far ? `‹ ${t.stops}정거장` : pos >= 0.5 && t.now ? short(t.now) : '';
+        const show = !!text && pos - lastLabel >= 1.2;
+        if (show) lastLabel = pos;
+        return (
+          <span key={t.no + t.dest} className={`tr${t.stops === null ? ' est' : ''}${pos >= TRACK_STOPS - 0.5 ? ' edge' : ''}`} style={{ left: left(pos) }}>
+            <i style={{ background: color }} />
+            {show && <small>{text}</small>}
+          </span>
+        );
+      })}
+    </div>
+  );
 }
 
 type FastRow = Omit<FastExit, 'stn'>;

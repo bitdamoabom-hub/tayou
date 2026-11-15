@@ -23,6 +23,7 @@ export type SubwayTrain = {
   stops: number | null; // stations away
   arriving: boolean; // 진입/도착
   status: string;
+  now: string; // station the train is at (arvlMsg3), '' when not sent
   at: number; // recptnDt, epoch ms
 };
 export type SubwayDirection = { updn: string; heading: string; trains: SubwayTrain[] };
@@ -45,6 +46,7 @@ function train(r: Row): SubwayTrain {
     arriving: code === '0' || code === '1',
     // 99 sends either "[N]번째 전역 (역)" or "N분 N초 후"; the time is on screen already, so say where it is instead.
     status: STATUS[code] ?? (n || !r.arvlMsg3 ? r.arvlMsg2 ?? '' : `지금 ${r.arvlMsg3}`),
+    now: r.arvlMsg3 ?? '',
     at: Number.isNaN(at) ? Date.now() : at,
   };
 }
@@ -109,4 +111,18 @@ export async function fetchSubwayArrivals(apiName: string, key: string, f: typeo
   } catch {
     return null;
   }
+}
+
+/** Stations drawn on a card's track before my station. */
+export const TRACK_STOPS = 5;
+
+/** Where a train sits on the track: 0 = my station, TRACK_STOPS = left end. Between polls it eases forward by its own countdown,
+ *  but never past one stop short of what the API last said. null = nothing to draw (stale, or no count and no time). */
+export function trackPos(t: SubwayTrain, now: number): number | null {
+  const s = secondsLeft(t, now);
+  if (s.stale) return null;
+  if (t.arriving) return 0;
+  const est = s.sec === null ? null : s.sec / SUBWAY_PER_STOP_SEC;
+  const pos = t.stops === null ? est : est === null ? t.stops : Math.min(t.stops, Math.max(t.stops - 1, est));
+  return pos === null ? null : Math.min(pos, TRACK_STOPS);
 }

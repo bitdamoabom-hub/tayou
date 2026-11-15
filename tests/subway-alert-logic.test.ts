@@ -38,7 +38,7 @@ import { decideSubwayArrival } from '../lib/subway-alert-logic.ts';
 import type { SubwayLine, SubwayTrain } from '../lib/subway.ts';
 
 const NOW = Date.parse('2026-11-16T08:00:00+09:00');
-const tr = (o: Partial<SubwayTrain>): SubwayTrain => ({ no: '1', dest: '성수', kind: '일반', last: false, rawSec: null, stops: null, arriving: false, status: '', at: NOW, ...o });
+const tr = (o: Partial<SubwayTrain>): SubwayTrain => ({ no: '1', dest: '성수', kind: '일반', last: false, rawSec: null, stops: null, arriving: false, status: '', now: '', at: NOW, ...o });
 // 강남 2호선 내선: one arriving now, one 2 stops (240 s) away, one 5 stops (600 s) away.
 const lines = (updn = '내선'): SubwayLine[] => [{ id: '1002', name: '2호선', color: '#00A84D', directions: [{ updn, heading: '교대', trains: [
   tr({ no: 'a', arriving: true, stops: 0 }), tr({ no: 'b', rawSec: 240, stops: 2 }), tr({ no: 'c', rawSec: 600, stops: 5 }),

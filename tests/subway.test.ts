@@ -61,7 +61,7 @@ test('row fields: express, last train, stops from [N], arriving codes, departed 
 
 test('secondsLeft: barvlDt minus time since recptnDt (KST); stops x120 estimated; stale after 10 min', () => {
   const at = Date.parse('2026-11-15T08:00:00+09:00');
-  const tr = (o: Partial<SubwayTrain>): SubwayTrain => ({ no: '1', dest: '', kind: '일반', last: false, rawSec: null, stops: null, arriving: false, status: '', at, ...o });
+  const tr = (o: Partial<SubwayTrain>): SubwayTrain => ({ no: '1', dest: '', kind: '일반', last: false, rawSec: null, stops: null, arriving: false, status: '', now: '', at, ...o });
   assert.deepEqual(secondsLeft(tr({ rawSec: 300 }), at + 60_000), { sec: 240, estimated: false, stale: false });
   assert.deepEqual(secondsLeft(tr({ rawSec: 30 }), at + 60_000), { sec: 0, estimated: false, stale: false });
   assert.deepEqual(secondsLeft(tr({ stops: 3 }), at), { sec: 360, estimated: true, stale: false });
@@ -99,4 +99,26 @@ test('stationTitle: 역 goes before the parentheses and is never doubled', () =>
   assert.equal(stationTitle('올림픽공원(한국체대)'), '올림픽공원역(한국체대)');
   assert.equal(stationTitle('신촌(경의중앙선)'), '신촌역(경의중앙선)');
   assert.equal(stationTitle('서울역'), '서울역');
+});
+
+import { trackPos, TRACK_STOPS } from '../lib/subway.ts';
+
+test('train(): now = the station the train is at (arvlMsg3), empty when missing', () => {
+  const t = (over: Record<string, string>) => parseSubwayResponse(ok([row(over)]))![0].directions[0].trains[0];
+  assert.equal(t({}).now, '서초');
+  assert.equal(t({ arvlMsg3: '' }).now, '');
+});
+
+test('trackPos: 0 at my station, eases between stops by time, never ahead of the stop count, capped at the left end', () => {
+  const at = Date.parse('2026-11-15T08:00:00+09:00');
+  const tr = (o: Partial<SubwayTrain>): SubwayTrain => ({ no: '1', dest: '', kind: '일반', last: false, rawSec: null, stops: null, arriving: false, status: '', now: '', at, ...o });
+  assert.equal(trackPos(tr({ arriving: true, stops: 0 }), at), 0);
+  assert.equal(trackPos(tr({ stops: 2, rawSec: 240 }), at), 2);
+  assert.equal(trackPos(tr({ stops: 2, rawSec: 240 }), at + 60_000), 1.5);
+  assert.equal(trackPos(tr({ stops: 2, rawSec: 240 }), at + 200_000), 1); // stops − 1 at most
+  assert.equal(trackPos(tr({ stops: 2, rawSec: 600 }), at), 2); // a slow estimate doesn't pull it back
+  assert.equal(trackPos(tr({ stops: 9 }), at), TRACK_STOPS);
+  assert.equal(trackPos(tr({ rawSec: 300 }), at), 2.5); // time only
+  assert.equal(trackPos(tr({ stops: 2, rawSec: 240 }), at + (STALE_SEC + 1) * 1000), null);
+  assert.equal(trackPos(tr({}), at), null);
 });
