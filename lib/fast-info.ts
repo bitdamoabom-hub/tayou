@@ -72,9 +72,15 @@ export function fastForCards(cards: { heading: string; dests: string[] }[], exit
   const exitCard = (r: ExitRow) => cards.findIndex(c => matchKey(c.heading) === matchKey(r.toward));
   const endCard = (r: TransferRow) => (r.toward ? cards.findIndex(c => matchKey(c.heading) === matchKey(r.toward!))
     : r.end ? cards.findIndex(c => c.dests.some(d => matchKey(d) === matchKey(r.end))) : -1);
+  // The file leaves 종착역 blank either for "same doors both ways" (only blank rows) or for the one direction it didn't name
+  // (beside named rows): both mean "the cards no named row went to".
+  // shortcut: a named row whose direction has no train right now leaves its card open to the blank rows too; fix with station order if it shows up.
+  const blank = (r: TransferRow) => !r.toward && !r.end;
+  const named = cards.map((_, i) => transfers.filter(r => endCard(r) === i));
+  const open = named.map(ts => !ts.length);
   return {
-    cards: cards.map((_, i) => ({ exits: exits.filter(r => exitCard(r) === i), transfers: transfers.filter(r => endCard(r) === i) })),
-    rest: { exits: exits.filter(r => exitCard(r) < 0), transfers: transfers.filter(r => endCard(r) < 0) },
+    cards: cards.map((_, i) => ({ exits: exits.filter(r => exitCard(r) === i), transfers: open[i] ? transfers.filter(blank) : named[i] })),
+    rest: { exits: exits.filter(r => exitCard(r) < 0), transfers: transfers.filter(r => endCard(r) < 0 && !(blank(r) && open.some(Boolean))) },
   };
 }
 

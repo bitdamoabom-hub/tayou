@@ -72,9 +72,9 @@ test('fastForCards: exits go to the card of their direction, transfers to the ca
   const cards = [{ heading: '역삼', dests: ['성수', '성수'] }, { heading: '교대', dests: ['성수(외선)'] }];
   const r = fastForCards(cards, [ex('역삼', 3), ex('교대', 7), ex('선릉', 9), ex('역삼(2호선)', 4)], [tr('성수', 4), tr('신도림', 5), tr('', 6)]);
   assert.deepEqual(r.cards.map(c => c.exits.map(e => e.car)), [[3, 4], [7]]);
-  assert.deepEqual(r.cards.map(c => c.transfers.map(t => t.car)), [[4], []]); // 성수 matches card 1 first, not again in card 2
+  assert.deepEqual(r.cards.map(c => c.transfers.map(t => t.car)), [[4], [6]]); // 성수 matches card 1 first; no-end row → the card left without any
   assert.deepEqual(r.rest.exits.map(e => e.car), [9]);
-  assert.deepEqual(r.rest.transfers.map(t => t.car), [5, 6]);
+  assert.deepEqual(r.rest.transfers.map(t => t.car), [5]);
 });
 
 test('fastForCards: no cards → everything is rest', () => {
@@ -101,4 +101,16 @@ test('fastForCards: a transfer with toward goes to that direction\'s card, whate
   const tr = (end: string, toward: string | undefined, car: number) => ({ line: '2호선', end, toward, toLine: '신분당', toNext: '양재', car, door: 1 });
   const r = fastForCards(cards, [], [tr('선릉', '역삼', 5), tr('교대(법원.검찰청)', '교대(법원.검찰청)', 6), tr('성수', undefined, 7)]);
   assert.deepEqual(r.cards.map(c => c.transfers.map(t => t.car)), [[5, 7], [6]]);
+});
+
+test('fastForCards: transfers with no end go to every card that got no directional transfer (서울역 1호선 / 4호선)', () => {
+  const tr = (end: string, car: number) => ({ line: '1호선', end, toLine: '4호선', toNext: '회현', car, door: 2 });
+  const cards = [{ heading: '시청', dests: ['의정부'] }, { heading: '남영', dests: ['신창(순천향대)'] }];
+  // only no-end rows: same doors either way → both cards
+  assert.deepEqual(fastForCards(cards, [], [tr('', 1), tr('', 10)]).cards.map(c => c.transfers.map(t => t.car)), [[1, 10], [1, 10]]);
+  // mixed: the no-end rows are the other direction
+  const four = [{ heading: '회현', dests: ['불암산(당고개)'] }, { heading: '숙대입구', dests: ['오이도'] }];
+  const r = fastForCards(four, [], [tr('불암산(당고개)', 1), tr('', 10)]);
+  assert.deepEqual(r.cards.map(c => c.transfers.map(t => t.car)), [[1], [10]]);
+  assert.deepEqual(r.rest.transfers, []);
 });

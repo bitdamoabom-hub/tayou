@@ -140,7 +140,7 @@ export default function Subway() {
             <b>{VERDICT[v.v.kind](v.v)}</b>{v.t !== rows[0].t && <span className="next"> · 다음 열차 기준</span>}
           </div>
         )}
-        {fastSplit && sel && <FastLines set={fastSplit.cards[i]} station={sel.name} />}
+        {fastSplit && sel && <FastLines set={fastSplit.cards[i]} station={sel.name} hint={i === fastSplit.cards.findIndex(c => c.exits.length || c.transfers.length)} />}
       </div>
     );
   };
@@ -320,7 +320,6 @@ function Track({ color, trains, now }: { color: string; trains: SubwayTrain[]; n
 type FastRow = Omit<FastExit, 'stn'>;
 type TransferRow = Omit<FastTransfer, 'stn'>;
 type Fast = { exits: FastRow[]; transfers: TransferRow[] };
-const FAC_ICON: Record<FastExit['facility'], string> = { 엘리베이터: '🛗', 에스컬레이터: '↗', 계단: '🚶' };
 const NO_FAST: Fast = { exits: [], transfers: [] };
 const short = (stn: string) => stn.replace(/\(.*\)$/, '');
 
@@ -381,40 +380,47 @@ const TOWARD = ' toward';
 const groupOf = (r: TransferRow) => (r.toward ? TOWARD : r.end);
 const endTitle = (e: string, station: string) => (!e ? '방향 표기 없는 열차' : matchKey(e) === matchKey(station) ? '이 역이 종착인 열차' : `${short(e)}행 열차`);
 
-/** Bottom of a direction card: "🚪 내릴 때 🛗 3-2 ↗ 7-1" (car-door nearest each lift / escalator / stairs when getting off here)
- *  and "🔁 갈아탈 때 신분당 신사 방면 4-1" (nearest the transfer passage), split by 종착역 only when the card has several. */
-function FastLines({ set, station }: { set: FastSet; station: string }) {
+/** "엘리베이터 5-1 · 에스컬레이터 9-2, 9-3 · 계단 1-1, 10-4": car-door nearest each way out when getting off here, then the
+ *  doors nearest the transfer passage, lines sharing the same doors on one row. Split by 종착역 only when the card has several. */
+function FastLines({ set, station, hint, bare }: { set: FastSet; station: string; hint?: boolean; bare?: boolean }) {
   if (!set.exits.length && !set.transfers.length) return null;
   const ends = uniq(set.transfers.map(groupOf)); // line 2 rows (toward) are one group: their 종착역명 isn't a terminus
+  const first = set.exits[0] ?? set.transfers[0];
   return (
     <div className="fast-in">
-      {set.exits.length > 0 && (
-        <div className="fast-row">
-          <span className="fast-k">🚪 내릴 때</span>
-          <span className="fast-v">
-            {FACILITIES.map(f => {
-              const doors = uniq(set.exits.filter(r => r.facility === f).map(doorOf));
-              return doors.length ? <span key={f} title={f} aria-label={`${f} ${doors.join(', ')}`}>{FAC_ICON[f]} <b>{doors.join(', ')}</b></span> : null;
-            })}
-          </span>
-        </div>
-      )}
+      {!bare && <div className="fast-h">여기서 내리면 가까운 문</div>}
+      {FACILITIES.map(f => {
+        const doors = uniq(set.exits.filter(r => r.facility === f).map(doorOf));
+        return doors.length ? (
+          <div className="fast-row" key={f}>
+            <span className="fast-k">{f}</span>
+            <span className="fast-v"><b>{doors.join(', ')}</b></span>
+          </div>
+        ) : null;
+      })}
       {ends.map(e => {
         const here = set.transfers.filter(r => groupOf(r) === e);
+        const keys = uniq(here.map(r => `${r.toLine}|${r.toNext}`));
+        const doorsOf = (k: string) => uniq(here.filter(r => `${r.toLine}|${r.toNext}` === k).map(doorOf)).join(', ');
         return (
-          <div className="fast-row" key={`t${e}`}>
-            <span className="fast-k">🔁 갈아탈 때</span>
-            <span className="fast-v">
-              {uniq(here.map(r => `${r.toLine}|${r.toNext}`)).map(k => {
-                const [to, next] = k.split('|');
-                const doors = uniq(here.filter(r => r.toLine === to && r.toNext === next).map(doorOf));
-                return <span key={k}>{to}{next ? ` ${short(next)} 방면` : ''} <b>{doors.join(', ')}</b></span>;
+          <div className={`fast-row${set.exits.length ? ' fast-sep' : ''}`} key={`t${e}`}>
+            <span className="fast-k">갈아타기</span>
+            <span className="fast-v fast-tr">
+              {uniq(keys.map(doorsOf)).map(d => {
+                const ks = keys.filter(k => doorsOf(k) === d);
+                // a line whose every 방면 uses these doors is named once, else "4호선 회현 방면"
+                const names = uniq(ks.map(k => {
+                  const [to, next] = k.split('|');
+                  return keys.filter(x => x.startsWith(`${to}|`)).every(x => ks.includes(x)) || !next ? to : `${to} ${short(next)} 방면`;
+                }));
+                return <span key={d}><b>{d}</b> {names.join(' · ')}</span>;
               })}
               {ends.length > 1 && e !== TOWARD && <span className="muted">{endTitle(e, station)}일 때</span>}
             </span>
           </div>
         );
       })}
+      {hint && first && <div className="fast-hint">{doorOf(first)} = {first.car}번째 칸 {first.door}번 문</div>}
     </div>
   );
 }
@@ -424,11 +430,11 @@ function FastRest({ set, station }: { set: FastSet; station: string }) {
   if (!set.exits.length && !set.transfers.length) return null;
   return (
     <div className="card fast-rest">
-      <div className="fast-rest-h">🚪 다른 방면 · 이 역에서 내릴 때</div>
+      <div className="fast-rest-h">다른 방면 · 여기서 내리면 가까운 문</div>
       {uniq(set.exits.map(r => r.toward)).map(t => (
         <div className="fast-dir" key={t}>
           <b>{t} 방면 열차</b>
-          <FastLines set={{ exits: set.exits.filter(r => r.toward === t), transfers: [] }} station={station} />
+          <FastLines set={{ exits: set.exits.filter(r => r.toward === t), transfers: [] }} station={station} bare />
         </div>
       ))}
       {uniq(set.transfers.map(r => r.toward ?? ` ${r.end}`)).map(k => {
@@ -436,7 +442,7 @@ function FastRest({ set, station }: { set: FastSet; station: string }) {
         return (
           <div className="fast-dir" key={`t${k}`}>
             <b>{rows[0].toward ? `${short(rows[0].toward)} 방면 열차` : endTitle(rows[0].end, station)}</b>
-            <FastLines set={{ exits: [], transfers: rows }} station={station} />
+            <FastLines set={{ exits: [], transfers: rows }} station={station} bare />
           </div>
         );
       })}

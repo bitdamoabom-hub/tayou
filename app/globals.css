@@ -286,6 +286,10 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .fast-in { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); display: grid; gap: 6px; font-size: 14px; }
 .fast-row { display: flex; gap: 10px; align-items: baseline; }
 .fast-k { flex: none; width: 82px; color: var(--sub); font-size: 13px; }
+.fast-h { font-weight: 700; font-size: 14px; }
+.fast-sep { margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--line); }
+.fast-tr { flex-direction: column; gap: 2px; }
+.fast-hint { color: var(--sub); font-size: 12px; }
 .fast-v { display: flex; flex-wrap: wrap; gap: 2px 12px; color: var(--sub); }
 .fast-v b { color: var(--text); }
 .fast-rest-h { font-weight: 700; }
