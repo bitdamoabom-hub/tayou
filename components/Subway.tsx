@@ -20,7 +20,7 @@ import SubwaySearch from './SubwaySearch.tsx';
 import SubwayAlertSheet from './SubwayAlertSheet.tsx';
 import { clockText } from '@/lib/subway-tt.ts';
 import { matchKey } from '@/lib/subway-stations.ts';
-import type { FastExit } from '@/lib/fast-info.ts';
+import type { FastExit, FastTransfer } from '@/lib/fast-info.ts';
 
 const REFRESH_MS = 30_000; // the server caches 30 s too (1,000 calls a day for now)
 const NEAR = 'near'; // key of the "가까운 역" chip: the closest station
@@ -221,7 +221,7 @@ export default function Subway() {
           {arr.realtime === false && <div className="card"><p className="muted" style={{ margin: 0 }}>이 역의 노선은 실시간 정보를 주지 않아요.</p></div>}
           {arr.lines?.length === 0 && arr.realtime !== false && <div className="card"><p className="muted" style={{ margin: 0 }}>지금 이 역에 오는 열차 정보가 없어요.</p></div>}
           {line?.directions.map(direction)}
-          {line && <FastExits rows={fast.filter(f => f.line === line.name)} headings={line.directions.map(d => d.heading)} />}
+          {line && sel && <FastExits station={sel.name} line={line} rows={fast.exits.filter(f => f.line === line.name)} transfers={fast.transfers.filter(f => f.line === line.name)} />}
           {arr.at && (
             <button className="refresh" onClick={() => { arr.refresh(); buzz(); }}>
               {arr.at.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })} 기준 · ↻ 새로고침
@@ -285,30 +285,38 @@ function useLastTrains(name: string | null, line: SubwayLine | undefined) {
 }
 
 type FastRow = Omit<FastExit, 'stn'>;
+type TransferRow = Omit<FastTransfer, 'stn'>;
+type Fast = { exits: FastRow[]; transfers: TransferRow[] };
 const FAC_ICON: Record<FastExit['facility'], string> = { 엘리베이터: '🛗', 에스컬레이터: '↗', 계단: '🚶' };
+const NO_FAST: Fast = { exits: [], transfers: [] };
+const short = (stn: string) => stn.replace(/\(.*\)$/, '');
 
-/** 빠른 하차 rows of a station (none until imported, or for lines outside 1–8). */
-function useFastExits(name: string | null): FastRow[] {
-  const [rows, setRows] = useState<FastRow[]>([]);
+/** 빠른 하차 and 빠른 환승 rows of a station (none until imported). */
+function useFastExits(name: string | null): Fast {
+  const [fast, setFast] = useState<Fast>(NO_FAST);
   useEffect(() => {
-    setRows([]);
+    setFast(NO_FAST);
     if (!name) return;
     let alive = true;
     fetch(`/api/subway/fast?name=${encodeURIComponent(name)}`).then(r => (r.ok ? r.json() : null)).catch(() => null)
-      .then(j => { if (alive && j) setRows(j.exits ?? []); });
+      .then(j => { if (alive && j) setFast({ exits: j.exits ?? [], transfers: j.transfers ?? [] }); });
     return () => { alive = false; };
   }, [name]);
-  return rows;
+  return fast;
 }
 
-/** "🚪 빠른 하차": per direction, the car-door nearest each lift / escalator / stairs when getting off here. Ordered like the cards above. */
-function FastExits({ rows, headings }: { rows: FastRow[]; headings: string[] }) {
-  if (!rows.length) return null;
-  const order = (t: string) => { const i = headings.findIndex(h => matchKey(h) === matchKey(t)); return i < 0 ? 99 : i; };
+/** "🚪 빠른 하차·환승": per direction, the car-door nearest each lift / escalator / stairs, then per 종착역 the car-door nearest each
+ *  transfer passage. Ordered like the cards above (a 종착역 goes with the card whose trains run there). */
+function FastExits({ station, line, rows, transfers }: { station: string; line: SubwayLine; rows: FastRow[]; transfers: TransferRow[] }) {
+  if (!rows.length && !transfers.length) return null;
+  const order = (t: string) => { const i = line.directions.findIndex(d => matchKey(d.heading) === matchKey(t)); return i < 0 ? 99 : i; };
   const towards = [...new Set(rows.map(r => r.toward))].sort((a, b) => order(a) - order(b));
+  const endOrder = (e: string) => { const i = line.directions.findIndex(d => d.trains.some(t => matchKey(t.dest) === matchKey(e))); return i < 0 ? 99 : i; };
+  const ends = [...new Set(transfers.map(r => r.end))].sort((a, b) => endOrder(a) - endOrder(b));
+  const endTitle = (e: string) => (!e ? '방향 표기 없는 열차' : matchKey(e) === matchKey(station) ? '이 역이 종착인 열차' : `${short(e)}행 열차`);
   return (
     <details className="card fast">
-      <summary>🚪 빠른 하차 · 이 역에서 내릴 때</summary>
+      <summary>🚪 빠른 하차{transfers.length ? '·환승' : ''} · 이 역에서 내릴 때</summary>
       {towards.map(t => (
         <div className="fast-dir" key={t}>
           <b>{t} 방면 열차</b>
@@ -320,6 +328,22 @@ function FastExits({ rows, headings }: { rows: FastRow[]; headings: string[] }) 
           </div>
         </div>
       ))}
+      {ends.map(e => {
+        const here = transfers.filter(r => r.end === e);
+        const targets = [...new Set(here.map(r => `${r.toLine}|${r.toNext}`))];
+        return (
+          <div className="fast-dir" key={`t${e}`}>
+            <b>{endTitle(e)}</b> <span className="muted">에서 갈아탈 때</span>
+            <div className="fast-facs">
+              {targets.map(k => {
+                const [to, next] = k.split('|');
+                const doors = [...new Set(here.filter(r => r.toLine === to && r.toNext === next).map(r => `${r.car}-${r.door}`))];
+                return <span key={k}>🔁 {to}{next ? ` ${short(next)} 방면` : ''} <b>{doors.join(', ')}</b></span>;
+              })}
+            </div>
+          </div>
+        );
+      })}
     </details>
   );
 }
