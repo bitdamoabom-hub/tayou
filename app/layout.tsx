@@ -3,6 +3,7 @@ import TabBar from '@/components/TabBar.tsx';
 import Splash from '@/components/Splash.tsx';
 import Onboarding from '@/components/Onboarding.tsx';
 import LoginNudge from '@/components/LoginNudge.tsx';
+import { themeScript } from '@/lib/theme.ts';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -14,12 +15,13 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  width: 'device-width', initialScale: 1, maximumScale: 1, viewportFit: 'cover', themeColor: '#0b0c0f', colorScheme: 'dark',
+  width: 'device-width', initialScale: 1, maximumScale: 1, viewportFit: 'cover', colorScheme: 'light dark', // theme-color comes from themeScript
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ko">
+    <html lang="ko" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
       <body>
         <link rel="stylesheet" precedence="default"
           href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />

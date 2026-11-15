@@ -4,13 +4,17 @@ import PushButton from '@/components/PushButton.tsx';
 import { ONBOARDED_KEY } from '@/components/Onboarding.tsx';
 import { loadMe, type Me } from '@/lib/alerts-client.ts';
 import { firebaseSignOut } from '@/lib/firebase-client.ts';
+import { applyTheme, readTheme, type Theme } from '@/lib/theme.ts';
+
+const THEMES: [Theme, string][] = [['system', '휴대폰 설정'], ['light', '라이트'], ['dark', '다크']];
 
 export default function MePage() {
   const [me, setMe] = useState<Me | undefined>(undefined);
   const [msg, setMsg] = useState<string | null>(null);
   const [welcome, setWelcome] = useState(false);
+  const [theme, setTheme] = useState<Theme>('system');
 
-  useEffect(() => { setWelcome(new URLSearchParams(location.search).has('welcome')); loadMe().then(setMe); }, []);
+  useEffect(() => { setWelcome(new URLSearchParams(location.search).has('welcome')); setTheme(readTheme()); loadMe().then(setMe); }, []);
 
   async function testMessage() {
     setMsg('보내는 중…');
@@ -53,6 +57,15 @@ export default function MePage() {
           <a className="btn block google" href="/login?go=1">Google로 시작하기</a>
         </div>
       )}
+
+      <div className="field">
+        <label id="theme-label">화면 테마</label>
+        <div className="seg" role="group" aria-labelledby="theme-label">
+          {THEMES.map(([t, label]) => (
+            <button key={t} aria-pressed={theme === t} onClick={() => { applyTheme(t); setTheme(t); }}>{label}</button>
+          ))}
+        </div>
+      </div>
 
       <div className="menu">
         <button onClick={replayOnboarding}>사용법 다시 보기<span className="chev">›</span></button>
