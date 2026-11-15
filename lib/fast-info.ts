@@ -35,7 +35,8 @@ export function matchStation(stn: string, line: string, stations: { name: string
   return (cands.find(s => s.lines.some(l => base(l) === base(line))) ?? cands.find(s => s.name === stn) ?? [...cands].sort((a, b) => a.name.length - b.name.length)[0])?.name ?? null;
 }
 
-export type FastTransfer = { stn: string; line: string; end: string; toLine: string; toNext: string; car: number; door: number };
+// end = 종착역명; on loop line 2 it is a station in the travel direction, so the API adds toward = the next station that way.
+export type FastTransfer = { stn: string; line: string; end: string; toward?: string; toLine: string; toNext: string; car: number; door: number };
 
 /** shortcut: no quoted fields (the 2025 file has none); use a real CSV parser if a field ever holds a comma. */
 export const parseCsv = (text: string) => text.replace(/^﻿/, '').split(/\r?\n/).filter(Boolean).map(l => l.split(','));
@@ -59,4 +60,28 @@ export function transfersFromCsv(rows: string[][]): FastTransfer[] {
     if (!seen.has(k)) { seen.add(k); out.push(row); }
   }
   return out;
+}
+
+type ExitRow = Omit<FastExit, 'stn'>;
+type TransferRow = Omit<FastTransfer, 'stn'>;
+export type FastSet = { exits: ExitRow[]; transfers: TransferRow[] };
+
+/** Puts each row in the direction card it belongs to: an exit by its direction (= the card's heading), a transfer by the
+ *  종착역 of the card's trains (first card wins). Rows no card takes (no train that way right now, unnamed ends) go to rest. */
+export function fastForCards(cards: { heading: string; dests: string[] }[], exits: ExitRow[], transfers: TransferRow[]): { cards: FastSet[]; rest: FastSet } {
+  const exitCard = (r: ExitRow) => cards.findIndex(c => matchKey(c.heading) === matchKey(r.toward));
+  const endCard = (r: TransferRow) => (r.toward ? cards.findIndex(c => matchKey(c.heading) === matchKey(r.toward!))
+    : r.end ? cards.findIndex(c => c.dests.some(d => matchKey(d) === matchKey(r.end))) : -1);
+  return {
+    cards: cards.map((_, i) => ({ exits: exits.filter(r => exitCard(r) === i), transfers: transfers.filter(r => endCard(r) === i) })),
+    rest: { exits: exits.filter(r => exitCard(r) < 0), transfers: transfers.filter(r => endCard(r) < 0) },
+  };
+}
+
+/** Loop line 2: the station next to `here` on the shorter way round towards `end` (loop = stations in code order). */
+export function loopToward(here: string, end: string, loop: string[]): string | null {
+  const i = loop.findIndex(s => matchKey(s) === matchKey(here)), j = loop.findIndex(s => matchKey(s) === matchKey(end));
+  if (i < 0 || j < 0 || i === j) return null;
+  const n = loop.length, fwd = (j - i + n) % n;
+  return loop[(i + (fwd <= n - fwd ? 1 : n - 1)) % n];
 }

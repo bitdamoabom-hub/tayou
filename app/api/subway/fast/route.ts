@@ -1,14 +1,19 @@
 import { getSql } from '@/lib/db.ts';
+import { loopToward } from '@/lib/fast-info.ts';
 
 // GET /api/subway/fast?name=강남 — 빠른 하차 and 빠른 환승 rows for that station (static data, changes only on re-import).
 export async function GET(req: Request) {
   const name = new URL(req.url).searchParams.get('name')?.trim();
   if (!name || name.length > 30) return Response.json({ error: 'name' }, { status: 400 });
   const sql = getSql();
-  const [exits, transfers] = await Promise.all([
+  const [exits, transfers, loop] = await Promise.all([
     sql`select line, toward, facility, car, door from fast_exits where name = ${name} order by line, toward, facility, car, door`,
     sql`select line, end_stn as "end", to_line as "toLine", to_next as "toNext", car, door from fast_transfers
         where name = ${name} order by line, end_stn, to_line, to_next, car, door`,
+    // Line 2's loop in code order (0201 시청 … 0243 충정로; branches are outside): its 종착역명 is a station along the way.
+    sql`select name from subway_lines where line = '02호선' and station_cd between '0201' and '0243' order by station_cd`,
   ]);
+  const names = loop.map(r => r.name as string);
+  for (const t of transfers) if (t.line === '2호선') t.toward = loopToward(name, t.end, names) ?? undefined;
   return Response.json({ exits, transfers }, { headers: { 'Cache-Control': 'public, max-age=3600, s-maxage=86400' } });
 }

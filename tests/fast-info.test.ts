@@ -63,3 +63,42 @@ test('matchStation: master line names like 신분당선(연장) and 경의중앙
   assert.equal(matchStation('신촌', '경의중앙', st), '신촌(경의중앙선)');
   assert.equal(matchStation('양재(서초구청)', '신분당', st), '양재');
 });
+
+import { fastForCards } from '../lib/fast-info.ts';
+
+test('fastForCards: exits go to the card of their direction, transfers to the card whose trains end there, the rest apart', () => {
+  const ex = (toward: string, car: number) => ({ line: '2호선', toward, facility: '엘리베이터' as const, car, door: 1 });
+  const tr = (end: string, car: number) => ({ line: '2호선', end, toLine: '신분당', toNext: '신사', car, door: 2 });
+  const cards = [{ heading: '역삼', dests: ['성수', '성수'] }, { heading: '교대', dests: ['성수(외선)'] }];
+  const r = fastForCards(cards, [ex('역삼', 3), ex('교대', 7), ex('선릉', 9), ex('역삼(2호선)', 4)], [tr('성수', 4), tr('신도림', 5), tr('', 6)]);
+  assert.deepEqual(r.cards.map(c => c.exits.map(e => e.car)), [[3, 4], [7]]);
+  assert.deepEqual(r.cards.map(c => c.transfers.map(t => t.car)), [[4], []]); // 성수 matches card 1 first, not again in card 2
+  assert.deepEqual(r.rest.exits.map(e => e.car), [9]);
+  assert.deepEqual(r.rest.transfers.map(t => t.car), [5, 6]);
+});
+
+test('fastForCards: no cards → everything is rest', () => {
+  const r = fastForCards([], [{ line: '2호선', toward: '역삼', facility: '계단', car: 1, door: 1 }], []);
+  assert.deepEqual(r.cards, []);
+  assert.equal(r.rest.exits.length, 1);
+});
+
+import { loopToward } from '../lib/fast-info.ts';
+
+test('loopToward: the next station on the shorter way round the loop towards end', () => {
+  const loop = ['시청', '을지로입구', '선릉', '역삼', '강남', '교대(법원.검찰청)', '서초', '방배', '사당', '낙성대', '대림(구로구청)', '충정로(경기대입구)'];
+  assert.equal(loopToward('강남', '선릉', loop), '역삼');
+  assert.equal(loopToward('강남', '교대(법원.검찰청)', loop), '교대(법원.검찰청)');
+  assert.equal(loopToward('사당', '대림(구로구청)', loop), '낙성대');
+  assert.equal(loopToward('시청', '충정로(경기대입구)', loop), '충정로(경기대입구)'); // wraps
+  assert.equal(loopToward('충정로', '을지로입구', loop), '시청');
+  assert.equal(loopToward('강남', '까치산', loop), null); // branch: not on the loop
+  assert.equal(loopToward('강남', '강남', loop), null);
+});
+
+test('fastForCards: a transfer with toward goes to that direction\'s card, whatever the trains\' ends', () => {
+  const cards = [{ heading: '역삼', dests: ['성수'] }, { heading: '교대', dests: ['성수'] }];
+  const tr = (end: string, toward: string | undefined, car: number) => ({ line: '2호선', end, toward, toLine: '신분당', toNext: '양재', car, door: 1 });
+  const r = fastForCards(cards, [], [tr('선릉', '역삼', 5), tr('교대(법원.검찰청)', '교대(법원.검찰청)', 6), tr('성수', undefined, 7)]);
+  assert.deepEqual(r.cards.map(c => c.transfers.map(t => t.car)), [[5, 7], [6]]);
+});

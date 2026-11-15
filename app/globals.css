@@ -283,10 +283,15 @@ button.pill, a.pill { border: 0; cursor: pointer; }
 .check { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; color: var(--sub); }
 .check input { width: 18px; height: 18px; accent-color: var(--accent); }
 details.card summary { cursor: pointer; font-weight: 700; }
+.fast-in { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); display: grid; gap: 6px; font-size: 14px; }
+.fast-row { display: flex; gap: 10px; align-items: baseline; }
+.fast-k { flex: none; width: 82px; color: var(--sub); font-size: 13px; }
+.fast-v { display: flex; flex-wrap: wrap; gap: 2px 12px; color: var(--sub); }
+.fast-v b { color: var(--text); }
+.fast-rest-h { font-weight: 700; }
 .fast-dir { padding: 10px 0 2px; }
 .fast-dir + .fast-dir { border-top: 1px solid var(--line); margin-top: 8px; }
-.fast-facs { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; color: var(--sub); }
-.fast-facs b { color: var(--text); }
+.fast-dir .fast-in { margin-top: 4px; padding-top: 0; border-top: 0; }
 
 /* undo snackbar, above the tab bar */
 .snackbar { position: fixed; left: 12px; right: 12px; bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 12px); z-index: 35;
