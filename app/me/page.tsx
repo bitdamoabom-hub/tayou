@@ -21,6 +21,14 @@ export default function MePage() {
     setMe(null);
   }
 
+  async function toggleNotice() {
+    if (!me) return;
+    const on = me.subwayNotice === false;
+    setMe({ ...me, subwayNotice: on });
+    const r = await fetch('/api/me', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subwayNotice: on }) }).catch(() => null);
+    if (!r?.ok) { setMe(m => (m ? { ...m, subwayNotice: !on } : m)); setMsg('바꾸지 못했어요. 잠시 후 다시 시도해 주세요.'); }
+  }
+
   function replayOnboarding() {
     try { localStorage.removeItem(ONBOARDED_KEY); } catch { /* nothing stored */ }
     location.href = '/';
@@ -39,6 +47,13 @@ export default function MePage() {
           {msg && <p className="muted">{msg}</p>}
           <div style={{ display: 'grid', gap: 8, marginBottom: 12 }}>
             <PushButton onMessage={setMsg} />
+          </div>
+          <div className="field">
+            <label id="notice-label">지하철 운행 알림</label>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+              <span className="muted">즐겨찾기·알림한 노선에 지연이나 무정차가 생기면 알려 드려요 (1~8호선)</span>
+              <button className="switch" role="switch" aria-checked={me.subwayNotice !== false} aria-labelledby="notice-label" onClick={toggleNotice} />
+            </div>
           </div>
         </>
       ) : (

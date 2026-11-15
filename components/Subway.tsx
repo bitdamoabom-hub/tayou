@@ -87,6 +87,7 @@ export default function Subway() {
   const line: SubwayLine | undefined = arr.lines?.find(l => l.id === lineId) ?? arr.lines?.[0];
   const lasts = useLastTrains(sel?.name ?? null, line);
   const fast = useFastExits(sel?.name ?? null);
+  const notices = useNotices(sel?.name ?? null, arr.at?.getTime());
 
   const onLast = (d: SubwayDirection) => {
     const l = lasts[d.updn];
@@ -217,6 +218,7 @@ export default function Subway() {
             </div>
           )}
 
+          <NoticeBanners notices={notices} line={line?.name} />
           {arr.error && <p className="error">{arr.error}</p>}
           {!arr.lines && !arr.error && [0, 1].map(i => <div key={i} className="skeleton card-skel" />)}
           {arr.realtime === false && <div className="card"><p className="muted" style={{ margin: 0 }}>이 역의 노선은 실시간 정보를 주지 않아요.</p></div>}
@@ -320,6 +322,44 @@ type Fast = { exits: FastRow[]; transfers: TransferRow[] };
 const FAC_ICON: Record<FastExit['facility'], string> = { 엘리베이터: '🛗', 에스컬레이터: '↗', 계단: '🚶' };
 const NO_FAST: Fast = { exits: [], transfers: [] };
 const short = (stn: string) => stn.replace(/\(.*\)$/, '');
+
+type StationNotice = { id: string; lines: string[]; updn: string; title: string; body: string; startsAt: number; here: boolean };
+
+/** 지연·무정차 notices on the station's lines; re-read with each arrivals refresh (the API is cached 60 s). */
+function useNotices(name: string | null, tick: number | undefined): StationNotice[] {
+  const [list, setList] = useState<StationNotice[]>([]);
+  useEffect(() => { setList([]); }, [name]);
+  useEffect(() => {
+    if (!name) return;
+    let alive = true;
+    fetch(`/api/subway/notices?name=${encodeURIComponent(name)}`).then(r => (r.ok ? r.json() : null)).catch(() => null)
+      .then(j => { if (alive && j) setList(j.notices ?? []); });
+    return () => { alive = false; };
+  }, [name, tick]);
+  return list;
+}
+
+const kstClock = (ms: number) => new Date(ms + 9 * 3600_000).toISOString().slice(11, 16);
+
+/** "⚠️ 2호선 신도림역 열차 지연 안내 · 08:12부터", tap for the full text. This station skipped → red, first. The selected line's go first. */
+function NoticeBanners({ notices, line }: { notices: StationNotice[]; line?: string }) {
+  if (!notices.length) return null;
+  const mine = (n: StationNotice) => Number(!!line && n.lines.includes(line));
+  const sorted = [...notices].sort((a, b) => Number(b.here) - Number(a.here) || mine(b) - mine(a));
+  return (
+    <>
+      {sorted.map(n => (
+        <details key={n.id} className={`notice${n.here ? ' here' : ''}`}>
+          <summary>
+            <span>{n.here ? '⛔ 이 역 무정차 · ' : '⚠️ '}{n.title}</span>
+            <span className="muted"> · {kstClock(n.startsAt)}부터{n.updn ? ` · ${n.updn}` : ''}</span>
+          </summary>
+          {n.body && <p>{n.body}</p>}
+        </details>
+      ))}
+    </>
+  );
+}
 
 /** 빠른 하차 and 빠른 환승 rows of a station (none until imported). */
 function useFastExits(name: string | null): Fast {

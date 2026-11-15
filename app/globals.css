@@ -359,6 +359,13 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .hero-verdict.go b { color: var(--accent); }
 .hero-verdict.hurry, .hero-verdict.if-late { background: color-mix(in srgb, var(--warn) 14%, transparent); }
 .hero-verdict.hurry b, .hero-verdict.if-late b { color: var(--warn); }
+.notice { margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; font-size: 14px;
+  background: color-mix(in srgb, var(--warn) 12%, transparent); border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent); }
+.notice summary { cursor: pointer; list-style: none; font-weight: 700; }
+.notice summary::-webkit-details-marker { display: none; }
+.notice summary .muted { font-weight: 400; }
+.notice p { margin: 8px 0 0; color: var(--text-2); line-height: 1.5; }
+.notice.here { background: color-mix(in srgb, var(--danger) 14%, transparent); border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
 .hero-verdict.missed { background: color-mix(in srgb, var(--danger) 14%, transparent); }
 .hero-verdict.missed b { color: var(--danger); }
 .hero-verdict.unset { color: var(--sub); }

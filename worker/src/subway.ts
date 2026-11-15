@@ -8,10 +8,11 @@ import { getLastTrain, type LastTrain } from '../../lib/subway-last.ts';
 import { API_NAME_SEP } from '../../lib/subway-stations.ts';
 import { inoutOf, serviceDay, weekTag } from '../../lib/subway-tt.ts';
 import { fetchSubwayArrivals, LINES, mergeLines } from '../../lib/subway.ts';
+import { noticeRound, type NoticeEnv } from './notice.ts';
 
 export const SUBWAY_CRON = '*/1 * * * *';
 
-export type SubwayEnv = {
+export type SubwayEnv = NoticeEnv & {
   HYPERDRIVE?: { connectionString: string }; DATABASE_URL?: string; APP_URL: string; VAPID_PRIVATE_KEY: string;
   SEOUL_SUBWAY_ARRIVAL_KEY?: string; SUBWAY_ALERTS?: string;
 };
@@ -29,11 +30,16 @@ const groupOf = (a: SubwayAlertRow) => `${a.name}|${a.lineId}|${a.updn}`;
 
 export async function runSubway(env: SubwayEnv) {
   const sql = getSql(env.HYPERDRIVE?.connectionString ?? env.DATABASE_URL);
-  try { await subwayRound(env, sql); } finally { await sql.end(); }
+  try {
+    const runStart = Date.now();
+    const used = await subwayRound(env, sql, runStart);
+    // After personal alerts, on the budget they left; a failure here must not look like a failed subway run.
+    await noticeRound(env, sql, runStart, used).catch(e => console.error('notice round failed', (e as Error).message));
+  } finally { await sql.end(); }
 }
 
-export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>) {
-  const runStart = Date.now();
+/** Returns the subrequests spent, counting its final writes as spent. */
+export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>, runStart = Date.now()): Promise<number> {
   const day = serviceDay(new Date(runStart)), nowTime = kstNow(new Date(runStart)).time;
   const b: Budget = { used: 1 };
   // Only users with a push subscription; 휴가 모드 silences all subway alerts (none are one-offs).
@@ -91,6 +97,7 @@ export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>
     select * from unnest(${later.map(([n]) => n)}::text[], ${later.map(([, m]) => new Date(nextCheckAt(runStart, m)).toISOString())}::timestamptz[])
     on conflict (name) do update set next_check_at = excluded.next_check_at`;
   if (done.length) await sql`delete from subway_polls where name = any(${done}::text[])`;
+  return b.used + FINAL_WRITES;
 }
 
 /** Today's last trains for every due group in one query; only missing or stale ones go to the timetable API (≤ 4 per run). */
