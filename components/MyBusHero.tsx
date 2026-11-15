@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { favLabel, type Favorite } from '@/lib/favorites.ts';
 import type { MyBusPick } from '@/lib/my-bus.ts';
+import type { Arrival } from '@/lib/alert-logic.ts';
 import { heroBus, stripRows } from '@/lib/my-bus.ts';
 import { etaBand, keepGo, rangeText, verdict, type Verdict } from '@/lib/eta.ts';
 import { approaching, findMySeq, type BusPos, type RouteStop } from '@/lib/bus-position.ts';
@@ -15,7 +16,7 @@ const POLL_MS = 15_000;
 const STRIP_MAX_STOPS = 15; // farther than this: no position polling (daily quota), dots only
 const CROWD = ['', '여유', '보통', '혼잡', '매우혼잡'];
 
-const minText = (sec: number) => (sec < 60 ? '곧 도착' : `${Math.round(sec / 60)}분`);
+export const minText = (sec: number) => (sec < 60 ? '곧 도착' : `${Math.round(sec / 60)}분`);
 export const VERDICT: Record<Verdict['kind'], (v: Verdict) => string> = {
   relaxed: v => `여유 있어요 · ${Math.floor(v.leaveIn / 60)}분 뒤 나가세요`,
   go: () => '지금 나가세요',
@@ -24,13 +25,28 @@ export const VERDICT: Record<Verdict['kind'], (v: Verdict) => string> = {
   missed: () => '이번 건 어려워요',
 };
 
+/** Live band + departure verdict for the arrival's first bus (and the next one when this one's missed), ticking every second.
+ *  The verdict is held at "지금 나가세요" per bus (lib/eta.ts keepGo). Shared by this hero and the home "지금" card. */
+export function useDeparture(a: Arrival, walkMin: number | null, fetchedAt: Date) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+  const elapsed = Math.max(0, (now - fetchedAt.getTime()) / 1000);
+  const band = etaBand(a.predictTimeSec1, a.locationNo1, elapsed);
+  const key = `${a.routeId}:${a.plateNo1 ?? ''}`;
+  const go = useRef<{ key: string; leaveIn: number } | null>(null);
+  if (go.current && go.current.key !== key) go.current = null;
+  const v = band && walkMin ? keepGo(go.current?.leaveIn ?? null, verdict(band, walkMin * 60, a.locationNo1)) : null;
+  if (v?.kind === 'go' && !go.current) go.current = { key, leaveIn: v.leaveIn };
+  if (v && v.kind !== 'go' && v.kind !== 'relaxed') go.current = null;
+  const band2 = etaBand(a.predictTimeSec2, a.locationNo2, elapsed);
+  const v2 = v?.kind === 'missed' && band2 && walkMin ? verdict(band2, walkMin * 60, a.locationNo2) : null;
+  return { band, v, band2, v2, key };
+}
+
 type Props = { stop: Favorite; pick: MyBusPick; fetchedAt: Date; onOpen: () => void; onAlert?: () => void; onWalk: () => void };
 
 export default function MyBusHero({ stop, pick, fetchedAt, onOpen, onAlert, onWalk }: Props) {
   const a = pick.arrival;
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
-  const elapsed = Math.max(0, (now - fetchedAt.getTime()) / 1000);
 
   // Strip data: stops once per route, positions every 15s while visible; any failure (429 quota, 502) → dots only.
   const [stops, setStops] = useState<RouteStop[] | null>(null);
@@ -55,17 +71,8 @@ export default function MyBusHero({ stop, pick, fetchedAt, onOpen, onAlert, onWa
   const bus = heroBus(coming, a.plateNo1, a.locationNo1);
   const rows = bus && stops && mySeq !== null && !posFailed ? stripRows(stops, bus.seq, mySeq) : null;
 
-  // Departure verdict, held at "지금 나가세요" per bus (lib/eta.ts keepGo).
-  const band = etaBand(a.predictTimeSec1, a.locationNo1, elapsed);
   const walkMin = stop.walkMin ?? pick.alert?.lead_min ?? null;
-  const key = `${a.routeId}:${a.plateNo1 ?? ''}`;
-  const go = useRef<{ key: string; leaveIn: number } | null>(null);
-  if (go.current && go.current.key !== key) go.current = null;
-  let v = band && walkMin ? keepGo(go.current?.leaveIn ?? null, verdict(band, walkMin * 60, a.locationNo1)) : null;
-  if (v?.kind === 'go' && !go.current) go.current = { key, leaveIn: v.leaveIn };
-  if (v && v.kind !== 'go' && v.kind !== 'relaxed') go.current = null;
-  const band2 = etaBand(a.predictTimeSec2, a.locationNo2, elapsed);
-  const v2 = v?.kind === 'missed' && band2 && walkMin ? verdict(band2, walkMin * 60, a.locationNo2) : null;
+  const { band, v, band2, v2, key } = useDeparture(a, walkMin, fetchedAt);
 
   // One buzz + flash when it's a stop away, once per bus (the screen must be open: no background work on the web).
   const [flash, setFlash] = useState(false);

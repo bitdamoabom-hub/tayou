@@ -7,6 +7,7 @@
   --text-2: #c9ccd2; --dot: #3a3e47; --warn: #ffbe50; --snack: #2a2e36;
   --shadow-rgb: 0 0 0; --shadow-k: 1; /* shadows: rgb(var(--shadow-rgb) / calc(alpha * k)), lighter on light */
   --tab-h: 62px; --radius: 18px;
+  --now-bg: #171a20; --now-edge: rgba(61, 220, 255, .26); /* home "지금" ink card */
   color-scheme: dark;
 }
 /* Light: same tokens. Kept in two blocks because a media query can't share a selector list with an attribute match. */
@@ -16,6 +17,7 @@
   --danger: #d93636; --ok: #0086a6;
   --text-2: #3a3f47; --dot: #c4c8cf; --warn: #b26b00; --snack: #ffffff;
   --shadow-rgb: 20 22 26; --shadow-k: .3;
+  --now-bg: #101216; --now-edge: #101216;
   color-scheme: light;
 }
 @media (prefers-color-scheme: light) {
@@ -25,6 +27,7 @@
     --danger: #d93636; --ok: #0086a6;
     --text-2: #3a3f47; --dot: #c4c8cf; --warn: #b26b00; --snack: #ffffff;
     --shadow-rgb: 20 22 26; --shadow-k: .3;
+  --now-bg: #101216; --now-edge: #101216;
     color-scheme: light;
   }
 }
@@ -428,7 +431,8 @@ a.fav { color: var(--sub); }
 
 /* home picker (components/HomePicker.tsx) */
 .pick-title { font-size: 22px; margin: 14px 2px 14px; }
-.pick-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 12px; overflow: hidden; }
+.pick-card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; margin-bottom: 12px; overflow: hidden;
+  box-shadow: 0 1px 2px rgb(var(--shadow-rgb) / calc(.12 * var(--shadow-k))); }
 .pick-main { display: flex; align-items: center; gap: 12px; padding: 16px; }
 .pick-main b { display: block; font-size: 18px; }
 .pick-main .muted { display: block; font-size: 13px; margin-top: 2px; }
@@ -471,3 +475,65 @@ a.fav { color: var(--sub); }
   text-align: left; border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; background: var(--card); box-shadow: 0 8px 24px rgb(var(--shadow-rgb) / calc(.4 * var(--shadow-k))); }
 .map-card b { font-size: 16px; }
 .map-card .go { color: var(--accent); font-size: 13px; font-weight: 700; }
+
+/* home "지금" (components/HomeNow.tsx): the app's one ink card — dark in both themes, one accent per state */
+.now { --c: #3ddcff; --t: #f3f5f8; --t2: rgba(243, 245, 248, .62); --t3: rgba(243, 245, 248, .42); --hair: rgba(255, 255, 255, .09);
+  display: block; position: relative; overflow: hidden; color: var(--t); background: var(--now-bg); border: 1px solid var(--now-edge);
+  border-radius: 24px; padding: 18px 18px 16px; margin: 0 0 14px;
+  box-shadow: 0 18px 40px -22px rgb(var(--shadow-rgb) / calc(1.6 * var(--shadow-k))), 0 2px 6px -2px rgb(var(--shadow-rgb) / calc(.5 * var(--shadow-k))); }
+.now::before { content: ''; position: absolute; inset: 0 24px auto; height: 1px; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .22), transparent); }
+.now:active { transform: scale(.99); }
+.now.alarm { --c: #ff7a7a; border-color: rgba(255, 122, 122, .4); }
+.now.night { --c: #ffc069; }
+.now-kicker { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--t2); letter-spacing: .01em; }
+.now-place { margin-left: auto; color: var(--t3); font-weight: 500; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.now-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 22%, transparent); }
+.now-dot.accent { --c: #3ddcff; }
+.now-dot.warn { --c: #ffc069; }
+.now-dot.danger { --c: #ff7a7a; }
+.now-main { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-top: 16px; }
+.now-what { display: flex; flex-direction: column; min-width: 0; }
+.now-route { font-size: 30px; font-weight: 800; letter-spacing: -0.045em; line-height: 1; }
+.now-sub { font-size: 12.5px; color: var(--t2); margin-top: 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.now-eta { display: flex; flex-direction: column; align-items: flex-end; text-align: right; flex: none; }
+.now-num { display: flex; align-items: baseline; gap: 2px; color: var(--c); font-variant-numeric: tabular-nums; }
+.now-num b { font-size: 50px; font-weight: 800; letter-spacing: -0.06em; line-height: .86; }
+.now-num span { font-size: 17px; font-weight: 700; }
+.now-num .now-soon, .now-num .now-clock { font-size: 32px; letter-spacing: -0.04em; line-height: 1; }
+.now-trackrow { display: flex; align-items: center; gap: 14px; margin-top: 18px; }
+.now-track { flex: 1; position: relative; display: flex; justify-content: space-between; align-items: center; height: 14px; }
+.now-track::before { content: ''; position: absolute; left: 6px; right: 6px; top: 50%; height: 1.5px; transform: translateY(-50%); background: var(--hair); }
+.now-bus, .now-stop, .now-more { position: relative; z-index: 1; }
+.now-bus { width: 12px; height: 12px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 20%, transparent); }
+.now-stop { width: 5px; height: 5px; border-radius: 50%; background: var(--t3); }
+.now-stop.mine { width: 12px; height: 12px; background: var(--now-bg); border: 2px solid var(--c); }
+.now-more { font-size: 11px; letter-spacing: 1px; color: var(--t3); background: var(--now-bg); padding: 0 2px; }
+.now-left { font-size: 12.5px; font-weight: 700; color: var(--t2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.now-title { font-size: 20px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.35; margin-top: 14px; }
+.now-verdict { --c: rgba(243, 245, 248, .4); display: flex; align-items: center; gap: 10px; margin-top: 16px; padding-top: 14px;
+  border-top: 1px solid var(--hair); font-size: 14px; line-height: 1.45; color: var(--t2); }
+.now-verdict b { color: var(--t); font-weight: 700; }
+.now-verdict.go, .now-verdict.relaxed { --c: #3ddcff; }
+.now-verdict.go b { color: var(--c); }
+.now-verdict.hurry, .now-verdict.if-late, .now-verdict.warn { --c: #ffc069; }
+.now-verdict.missed, .now-verdict.danger { --c: #ff7a7a; }
+.now-foot { font-size: 12px; color: var(--t3); margin-top: 8px; padding-left: 17px; }
+@media (prefers-reduced-motion: reduce) { .now:active { transform: none; } }
+
+/* logged-out home: what tayou does (components/HomeIntro.tsx) */
+.intro { margin-top: 28px; }
+.intro-h { font-size: 17px; font-weight: 800; letter-spacing: -0.035em; margin: 0 2px 12px; }
+.intro-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.intro-cell { background: var(--card); border-radius: 20px; padding: 16px 14px 14px; display: flex; flex-direction: column; gap: 4px;
+  box-shadow: 0 1px 2px rgb(var(--shadow-rgb) / calc(.18 * var(--shadow-k))), 0 10px 24px -18px rgb(var(--shadow-rgb) / calc(.8 * var(--shadow-k))); }
+.intro-cell b { font-size: 14px; font-weight: 700; letter-spacing: -0.02em; }
+.intro-cell > span { font-size: 12px; color: var(--sub); line-height: 1.45; }
+.intro-pic { height: 30px; display: flex; align-items: center; margin-bottom: 10px; }
+.intro .now-dot, .intro .now-bus, .intro .now-stop.mine { --c: var(--accent); }
+.intro .now-track { --hair: var(--line); --t3: var(--dot); --now-bg: var(--card); max-width: 96px; flex: none; width: 96px; }
+.intro-chip { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700; padding: 6px 11px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); }
+.intro-clock { font-size: 26px; font-weight: 800; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; color: var(--warn); }
+.intro-door { font-size: 13px; font-weight: 800; letter-spacing: .02em; padding: 4px 10px; border-radius: 8px; border: 1.5px solid var(--text); font-variant-numeric: tabular-nums; }
+.intro-cta { margin-top: 16px; }
+.intro-note { text-align: center; font-size: 12px; color: var(--faint); margin: 10px 0 0; }
