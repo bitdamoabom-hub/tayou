@@ -16,7 +16,6 @@ import { loadMe, loadSubwayAlerts, type Me, type SubwayAlertItem } from '@/lib/a
 import { saveMode } from '@/lib/mode.ts';
 import { VERDICT } from './MyBusHero.tsx';
 import WalkSheet from './WalkSheet.tsx';
-import SubwaySearch from './SubwaySearch.tsx';
 import SubwayAlertSheet from './SubwayAlertSheet.tsx';
 import { clockText } from '@/lib/subway-tt.ts';
 import { matchKey } from '@/lib/subway-stations.ts';
@@ -39,7 +38,6 @@ export default function Subway() {
   const [near, setNear] = useState<SubwayStation[] | null>(null);
   const [selKey, setSelKey] = useState<string | null>(null); // NEAR | near:{name} | fav:{name} | pick:{name}
   const [picked, setPicked] = useState<SubwayStation | null>(null);
-  const [search, setSearch] = useState(false);
   const [alias, setAlias] = useState<string | null>(null);
   const [walk, setWalk] = useState(false);
   const [lineId, setLineId] = useState<string | null>(null);
@@ -162,14 +160,14 @@ export default function Subway() {
             <span className="name">{subwayFavLabel(f)}</span>
           </button>
         ))}
-        <button className="fav" onClick={() => setSearch(true)}><span className="av">🔍</span><span className="name">역 찾기</span></button>
+        <Link className="fav" href="/map"><span className="av">🔍</span><span className="name">역 찾기</span></Link>
       </div>
 
       {nearMode && !sel && !waitUrl && (
         geo.state === 'prompt' ? <button className="once-cta" onClick={geo.ask}>📍 위치 허용하고 가까운 역 보기</button>
         : geo.state === 'unknown' || (geo.state === 'granted' && near === null) ? <div className="skeleton card-skel" />
-        : near?.length === 0 ? <div className="card empty"><p>2km 안에 지하철역이 없어요.</p><button className="btn" onClick={() => setSearch(true)}>역 이름으로 찾기</button></div>
-        : <div className="card empty"><p>위치를 쓸 수 없어서 가까운 역을 못 찾았어요.</p><button className="btn" onClick={() => setSearch(true)}>역 이름으로 찾기</button></div>
+        : near?.length === 0 ? <div className="card empty"><p>2km 안에 지하철역이 없어요.</p><Link className="btn" href="/map">역 이름으로 찾기</Link></div>
+        : <div className="card empty"><p>위치를 쓸 수 없어서 가까운 역을 못 찾았어요.</p><Link className="btn" href="/map">역 이름으로 찾기</Link></div>
       )}
 
       {nearMode && near && near.length > 1 && (
@@ -234,7 +232,6 @@ export default function Subway() {
         </>
       )}
 
-      {search && <SubwaySearch onClose={() => setSearch(false)} onPick={s => { setPicked(s); setSearch(false); open(`pick:${s.name}`); }} />}
       {form && sel && line && (
         <SubwayAlertSheet {...(form.kind === 'last' ? form : { ...form, walkMin })} name={sel.name} line={line} onClose={() => setForm(null)}
           onSaved={() => {

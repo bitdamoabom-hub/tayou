@@ -450,10 +450,6 @@ a.fav { color: var(--sub); }
 .sub-train .sub { display: block; }
 .bus-card .hero-verdict { margin-top: 12px; }
 .line-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
-.sub-result { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; border: 0; border-bottom: 1px solid var(--line);
-  background: none; padding: 10px 2px; text-align: left; font-size: 15px; }
-.sub-dots { display: inline-flex; gap: 3px; }
-.sub-dots i { width: 10px; height: 10px; border-radius: 50%; }
 
 /* 지도: bus/subway toggle, subway pins, closest-station card */
 .radius-chips { flex-wrap: wrap; }
