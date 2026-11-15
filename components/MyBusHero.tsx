@@ -87,7 +87,9 @@ export default function MyBusHero({ stop, pick, fetchedAt, onOpen, onAlert, onWa
   ].filter(Boolean) as string[];
 
   return (
-    <section className={`hero${flash ? ' flash-once' : ''}`} aria-label={`내 버스 ${a.routeName}번`}>
+    <section className={`hero${flash ? ' flash-once' : ''}`} aria-label={`내 버스 ${a.routeName}번 위치 크게 보기`} role="button" tabIndex={0}
+      onClick={e => { if (!(e.target as Element).closest('button, a')) onOpen(); }}
+      onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpen(); } }}>
       <div className="hero-top">
         <div><span className="no">{a.routeName}</span><span className="dir">{a.routeDestName} 방면</span></div>
         <div className="hero-eta">{band ? minText(band.eta) : '정보 없음'}</div>

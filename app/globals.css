@@ -335,6 +335,7 @@ details.card summary { cursor: pointer; font-weight: 700; }
 
 /* Home "내 버스" hero (components/MyBusHero.tsx) */
 .hero { background: var(--card); border: 1.5px solid var(--accent); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 12px; }
+.hero[role="button"] { cursor: pointer; }
 .hero-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .hero-top .no { font-weight: 900; font-size: 22px; letter-spacing: -0.03em; }
 .hero-top .dir { color: var(--sub); font-size: 12px; margin-left: 6px; font-weight: 500; }

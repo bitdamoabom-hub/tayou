@@ -16,15 +16,6 @@ export default function MePage() {
 
   useEffect(() => { setWelcome(new URLSearchParams(location.search).has('welcome')); setTheme(readTheme()); loadMe().then(setMe); }, []);
 
-  async function testMessage() {
-    setMsg('보내는 중…');
-    const r = await fetch('/api/me/test-message', { method: 'POST' }).catch(() => null);
-    const d = await r?.json().catch(() => null);
-    if (!d) return setMsg('보내지 못했어요. 잠시 후 다시 시도해 주세요.');
-    const sent = d.push ? '휴대폰 알림' : '';
-    setMsg(sent ? `${sent}(으)로 보냈어요. 도착했나요?` : '보내지 못했어요. 휴대폰 알림을 켜거나 다시 로그인해 보세요.');
-  }
-
   async function logout() {
     await Promise.all([fetch('/api/auth/logout', { method: 'POST' }), firebaseSignOut()]);
     setMe(null);
@@ -44,11 +35,10 @@ export default function MePage() {
             <div className="av">{(me.nickname ?? '나').slice(0, 1)}</div>
             <div><b>{me.nickname ?? '사용자'}</b><span className="muted">{me.email ?? 'Google 로그인'}</span></div>
           </div>
-          {welcome && <div className="banner">로그인했어요! 아래 <b>휴대폰 알림 켜기</b>를 누르고 테스트 알림을 보내 보세요.</div>}
+          {welcome && <div className="banner">로그인했어요! 아래 <b>휴대폰 알림 켜기</b>를 눌러 주세요.</div>}
           {msg && <p className="muted">{msg}</p>}
           <div style={{ display: 'grid', gap: 8, marginBottom: 12 }}>
             <PushButton onMessage={setMsg} />
-            <button className="btn ghost block" onClick={testMessage}>테스트 알림 보내기</button>
           </div>
         </>
       ) : (
