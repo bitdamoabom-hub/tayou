@@ -22,3 +22,12 @@ test('single snap point (forms): down closes, otherwise stays', () => {
   assert.equal(snapHeight(300, 0, [700]), 0);
   assert.equal(snapHeight(650, 1, [700]), 0);
 });
+
+import { keyboardBox } from '../lib/sheet-snap.ts';
+
+test('keyboardBox: fits the sheet in the visible area above the keyboard, also when iOS pans the page up', () => {
+  assert.equal(keyboardBox(844, 844, 0), null); // no keyboard
+  assert.deepEqual(keyboardBox(844, 508, 0), { bottom: 336, max: 496 }); // keyboard covers the bottom, page not moved
+  assert.deepEqual(keyboardBox(844, 508, 336), { bottom: 0, max: 496 }); // iOS scrolled the page up by the keyboard height
+  assert.deepEqual(keyboardBox(844, 508, 400), { bottom: 0, max: 496 }); // rubber-band overshoot
+});

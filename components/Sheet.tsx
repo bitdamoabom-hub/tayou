@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { snapHeight } from '@/lib/sheet-snap.ts';
+import { keyboardBox, snapHeight } from '@/lib/sheet-snap.ts';
 
 type Props = {
   label: string;
@@ -129,12 +129,11 @@ export default function Sheet({ label, onClose, full = false, children }: Props)
   useEffect(() => {
     const vv = window.visualViewport;
     if (!vv) return;
-    const on = () => {
-      const k = innerHeight - vv.height - vv.offsetTop;
-      setKb(k > 80 ? { bottom: k, max: vv.height - 12 } : null);
-    };
+    const on = () => setKb(keyboardBox(innerHeight, vv.height, vv.offsetTop));
+    on(); // an autoFocus input may have opened the keyboard before this ran
     vv.addEventListener('resize', on);
-    return () => vv.removeEventListener('resize', on);
+    vv.addEventListener('scroll', on); // iOS pans the page without resizing
+    return () => { vv.removeEventListener('resize', on); vv.removeEventListener('scroll', on); };
   }, []);
 
   return (
