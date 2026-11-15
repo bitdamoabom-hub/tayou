@@ -1,0 +1,39 @@
+import { getSql } from '@/lib/db.ts';
+import { getUserId } from '@/lib/session.ts';
+import { parseSubwayAlertInput } from '@/lib/subway-alert-input.ts';
+
+const MAX_SUBWAY_ALERTS_PER_USER = 10; // keeps the 1,000/day realtime key predictable
+
+export async function GET() {
+  const uid = await getUserId();
+  if (!uid) return Response.json({ error: 'login' }, { status: 401 });
+  const alerts = await getSql()`
+    select id::text, name, line_id, updn, heading, kind, threshold, lead_min, days,
+           to_char(start_time, 'HH24:MI') as start_time, to_char(end_time, 'HH24:MI') as end_time,
+           active, last_notified_on::text, skip_holidays
+    from subway_alerts where user_id = ${uid} order by kind, start_time nulls first, id`;
+  return Response.json({ alerts });
+}
+
+export async function POST(req: Request) {
+  const uid = await getUserId();
+  if (!uid) return Response.json({ error: 'login' }, { status: 401 });
+  const parsed = parseSubwayAlertInput(await req.json().catch(() => null));
+  if (!parsed.ok) return Response.json({ error: parsed.error }, { status: 400 });
+  const a = parsed.value;
+  const sql = getSql();
+  const [{ n }] = await sql`select count(*)::int as n from subway_alerts where user_id = ${uid}`;
+  if (n >= MAX_SUBWAY_ALERTS_PER_USER) return Response.json({ error: `지하철 알림은 최대 ${MAX_SUBWAY_ALERTS_PER_USER}개까지 만들 수 있어요.` }, { status: 400 });
+  const [st] = await sql`select 1 from subway_stations where name = ${a.name}`;
+  if (!st) return Response.json({ error: '역을 찾을 수 없어요.' }, { status: 400 });
+  if (a.kind === 'last') {
+    const [dup] = await sql`select 1 from subway_alerts where user_id = ${uid} and kind = 'last' and name = ${a.name} and line_id = ${a.lineId} and updn = ${a.updn}`;
+    if (dup) return Response.json({ error: '이미 막차 알림이 있어요.' }, { status: 400 });
+  }
+  const [row] = await sql`
+    insert into subway_alerts (user_id, name, line_id, updn, heading, kind, threshold, lead_min, days, start_time, end_time, skip_holidays)
+    values (${uid}, ${a.name}, ${a.lineId}, ${a.updn}, ${a.heading}, ${a.kind}, ${a.threshold}, ${a.leadMin}, ${a.days},
+            ${a.startTime}, ${a.endTime}, ${a.skipHolidays})
+    returning id::text`;
+  return Response.json({ id: row.id }, { status: 201 });
+}

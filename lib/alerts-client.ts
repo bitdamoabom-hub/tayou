@@ -35,3 +35,19 @@ export async function loadMe(): Promise<Me> {
 export async function loadAlerts(): Promise<AlertItem[]> {
   return (await fetch('/api/alerts').then(r => r.json()).catch(() => ({ alerts: [] }))).alerts ?? [];
 }
+
+export type SubwayAlertItem = {
+  id: string; name: string; line_id: string; updn: string; heading: string; kind: 'arrival' | 'last';
+  threshold: number | null; lead_min: number | null; days: number; start_time: string | null; end_time: string | null;
+  active: boolean; last_notified_on: string | null; skip_holidays: boolean;
+};
+
+export async function loadSubwayAlerts(): Promise<SubwayAlertItem[]> {
+  return (await fetch('/api/subway/alerts').then(r => r.json()).catch(() => ({ alerts: [] }))).alerts ?? [];
+}
+
+/** "막차 20분 전", "3정거장 전", "걸어서 7분". */
+export const subwayWhenText = (a: SubwayAlertItem) => (a.kind === 'last' ? `막차 ${LAST_MIN}분 전` : a.lead_min ? `걸어서 ${a.lead_min}분` : `${a.threshold}정거장 전`);
+
+/** "매일", "평일 07:30–09:00". */
+export const subwayScheduleText = (a: SubwayAlertItem) => (a.kind === 'last' ? dayText(a.days) : `${dayText(a.days)} ${a.start_time}–${a.end_time}`);
