@@ -16,7 +16,7 @@ const FINAL_WRITES = 3; // notified + station_polls upsert + delete
 const MAX_STATIONS = 20;
 const MAX_ROUTE_FETCHES = 4; // 경기 막차: route last-departure lookups per run (cached for the day in route_last)
 const ROUTE_API = 'gbis_route';
-const ROUTE_LIMIT = 980; // dev account, 1,000/day
+const ROUTE_LIMIT = 9800; // 10,000/day; the web app stops at 9,500
 
 export default {
   // Two triggers, two runs (each with its own subrequest budget): buses on "* * * * *", subway on SUBWAY_CRON.
