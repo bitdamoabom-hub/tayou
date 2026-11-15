@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseFavPatch, parseBusFavPost, parseSubwayFavPost, fitFavorites, localMoveDone, MAX_FAVORITES } from '../lib/favorites-input.ts';
+import { parseFavPatch, parseBusFavPost, parseSubwayFavPost, parseFavOrder, moveItem, fitFavorites, localMoveDone, MAX_FAVORITES } from '../lib/favorites-input.ts';
 
 test('MAX_FAVORITES is 8', () => assert.equal(MAX_FAVORITES, 8));
 
@@ -42,4 +42,22 @@ test('fitFavorites: keeps account values for existing keys, caps at 8, reports t
 test('localMoveDone: clear device favorites unless the move can still succeed later', () => {
   for (const st of [200, 400, 409]) assert.equal(localMoveDone(st), true, String(st)); // taken, unusable, or no room
   for (const st of [null, 401, 500, 502]) assert.equal(localMoveDone(st), false, String(st)); // offline, logged out, server down
+});
+
+test('parseFavOrder: 1..8 distinct non-empty keys up to 40 chars', () => {
+  assert.deepEqual(parseFavOrder({ order: ['seoul:111', 'gg:222'] }), { ok: true, value: ['seoul:111', 'gg:222'] });
+  assert.equal(parseFavOrder({ order: [] }).ok, false);
+  assert.equal(parseFavOrder({ order: Array.from({ length: 9 }, (_, i) => `k${i}`) }).ok, false);
+  assert.equal(parseFavOrder({ order: ['a', 'a'] }).ok, false);
+  assert.equal(parseFavOrder({ order: ['a', ''] }).ok, false);
+  assert.equal(parseFavOrder({ order: ['a', 3] }).ok, false);
+  assert.equal(parseFavOrder({ order: ['x'.repeat(41)] }).ok, false);
+  assert.equal(parseFavOrder(null).ok, false);
+});
+
+test('moveItem: swaps with the neighbor; null past either end', () => {
+  assert.deepEqual(moveItem(['a', 'b', 'c'], 1, -1), ['b', 'a', 'c']);
+  assert.deepEqual(moveItem(['a', 'b', 'c'], 1, 1), ['a', 'c', 'b']);
+  assert.equal(moveItem(['a', 'b', 'c'], 0, -1), null);
+  assert.equal(moveItem(['a', 'b', 'c'], 2, 1), null);
 });

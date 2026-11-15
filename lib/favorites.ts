@@ -71,6 +71,12 @@ export async function renameFavorite(s: Pick<Station, 'region' | 'id'>, alias: s
   await store.patch(f, { alias: a || null }, { alias: a || undefined });
 }
 
+/** Front (-1) or back (1) one place: the home row and the chips follow this order. */
+export async function moveFavorite(s: Pick<Station, 'region' | 'id'>, delta: -1 | 1) {
+  const f = current(s);
+  if (f) await store.move(f, delta);
+}
+
 /** 1~30 minutes; null clears. */
 export async function setWalkMin(s: Pick<Station, 'region' | 'id'>, min: number | null) {
   const f = current(s);

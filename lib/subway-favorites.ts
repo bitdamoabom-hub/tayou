@@ -30,6 +30,12 @@ export async function renameSubwayFavorite(s: { name: string }, alias: string) {
   await store.patch(f, { alias: a || null }, { alias: a || undefined });
 }
 
+/** Front (-1) or back (1) one place. */
+export async function moveSubwayFavorite(s: { name: string }, delta: -1 | 1) {
+  const f = current(s);
+  if (f) await store.move(f, delta);
+}
+
 /** 1~30 minutes; null clears. */
 export async function setSubwayWalkMin(s: { name: string }, min: number | null) {
   const f = current(s);

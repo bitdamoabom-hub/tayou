@@ -68,3 +68,21 @@ export function fitFavorites<T>(existingKeys: string[], incoming: T[], keyOf: (t
   }
   return { add, skipped };
 }
+
+/** PUT { order: [key, ...] }: the favorites' keys (bus "region:id", subway name) front to back. */
+export function parseFavOrder(body: unknown): Result<string[]> {
+  if (!isObj(body) || !Array.isArray(body.order)) return fail();
+  const o = body.order;
+  if (o.length < 1 || o.length > MAX_FAVORITES || new Set(o).size !== o.length) return fail();
+  if (!o.every(k => typeof k === 'string' && k.length >= 1 && k.length <= 40)) return fail();
+  return { ok: true, value: o as string[] };
+}
+
+/** The list with item i swapped with its neighbor (delta -1 = forward); null when it would fall off an end. */
+export function moveItem<T>(list: T[], i: number, delta: -1 | 1): T[] | null {
+  const j = i + delta;
+  if (i < 0 || j < 0 || j >= list.length) return null;
+  const next = [...list];
+  [next[i], next[j]] = [next[j], next[i]];
+  return next;
+}

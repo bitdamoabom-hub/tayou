@@ -561,3 +561,7 @@ a.fav { color: var(--sub); }
 .fav-dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--dot); transition: width .2s; }
 .fav-dots i.on { width: 16px; background: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .fav-dots i { transition: none; } }
+/* Favorite order: ‹ › next to ✎ 별명 */
+.title-btn.move { font-size: 18px; line-height: 1; padding: 12px 11px; margin: -12px 0; }
+.title-btn.move + .title-btn:not(.move) { margin-left: 0; }
+.title-btn:disabled { opacity: .3; }

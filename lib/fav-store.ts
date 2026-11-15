@@ -1,6 +1,7 @@
 // Login-only favorites kept on the server (bus and subway share this store). Changes show at once and roll back if the
 // server says no. Logged out = an empty list; the screens offer login instead (requestLogin).
 import { useSyncExternalStore } from 'react';
+import { moveItem } from './favorites-input.ts';
 
 export type LoadState = 'ok' | 'login' | 'error';
 
@@ -71,6 +72,12 @@ export function createFavStore<T>(o: Opts<T>) {
     /** body = what the API takes; local = the same change in this list's shape. */
     patch: (t: T, body: Record<string, unknown>, local: Partial<T>) =>
       change((list ?? []).map(c => (o.keyOf(c) === o.keyOf(t) ? { ...c, ...local } : c)), o.itemUrl(t), 'PATCH', body),
+    /** Swap with the neighbor (-1 = forward); the whole order is saved. */
+    move(t: T, delta: -1 | 1) {
+      const cur = list ?? [];
+      const next = moveItem(cur, cur.findIndex(c => o.keyOf(c) === o.keyOf(t)), delta);
+      return next ? change(next, o.url, 'PUT', { order: next.map(o.keyOf) }) : Promise.resolve(false);
+    },
     remove: (t: T) => change((list ?? []).filter(c => o.keyOf(c) !== o.keyOf(t)), o.itemUrl(t), 'DELETE'),
     subscribe,
   };

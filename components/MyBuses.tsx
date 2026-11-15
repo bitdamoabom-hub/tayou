@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { Arrival } from '@/lib/alert-logic.ts';
-import { useFavorites, useLocalFavoriteCount, sameStop, renameFavorite, favLabel, togglePin, setWalkMin, toggleFavorite, type Favorite } from '@/lib/favorites.ts';
+import { useFavorites, useLocalFavoriteCount, sameStop, renameFavorite, moveFavorite, favLabel, togglePin, setWalkMin, toggleFavorite, type Favorite } from '@/lib/favorites.ts';
 import { notify } from '@/lib/fav-store.ts';
 import { useGeo } from '@/lib/use-geo.ts';
 import { saveMode } from '@/lib/mode.ts';
@@ -176,7 +176,15 @@ export default function MyBuses() {
           ) : (
             <div className="section-title">
               <span className="ellipsis">{sel.alias ? `${sel.alias} · ` : ''}{sel.name}{sel.mobile_no?.trim() ? ` · ${sel.mobile_no.trim()}` : ''}</span>
-              {isFav && !nearMode ? <button className="title-btn" onClick={() => setAlias(sel.alias ?? '')}>✎ 별명</button>
+              {isFav && !nearMode ? (
+                <span>
+                  {favorites && favorites.length > 1 && <>
+                    <button className="title-btn move" aria-label="앞으로 옮기기" disabled={sameStop(favorites[0], sel)} onClick={() => { moveFavorite(sel, -1); buzz(); }}>‹</button>
+                    <button className="title-btn move" aria-label="뒤로 옮기기" disabled={sameStop(favorites.at(-1)!, sel)} onClick={() => { moveFavorite(sel, 1); buzz(); }}>›</button>
+                  </>}
+                  <button className="title-btn" onClick={() => setAlias(sel.alias ?? '')}>✎ 별명</button>
+                </span>
+              )
                 : <button className="title-btn" aria-pressed={isFav} onClick={() => { toggleFavorite(sel); buzz(); }}>{isFav ? '★ 저장됨' : '☆ 즐겨찾기'}</button>}
             </div>
           )}

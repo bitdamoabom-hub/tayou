@@ -1,6 +1,6 @@
 import { getSql } from '@/lib/db.ts';
 import { getUserId } from '@/lib/session.ts';
-import { fitFavorites, parseBusFavPost, MAX_FAVORITES } from '@/lib/favorites-input.ts';
+import { fitFavorites, parseFavOrder, parseBusFavPost, MAX_FAVORITES } from '@/lib/favorites-input.ts';
 
 const login = () => Response.json({ error: 'login' }, { status: 401 });
 
@@ -12,7 +12,7 @@ export async function GET() {
     select s.region, s.id::text, s.name, s.mobile_no, st_x(s.geom::geometry) as lng, st_y(s.geom::geometry) as lat,
            f.alias, f.walk_min, f.pinned_route::text
     from bus_favorites f join stations s on s.region = f.region and s.id = f.station_id
-    where f.user_id = ${uid} order by f.created_at, f.station_id`;
+    where f.user_id = ${uid} order by f.sort nulls last, f.created_at, f.station_id`;
   const favorites = rows.map(r => ({
     region: r.region, id: r.id, name: r.name, mobile_no: r.mobile_no, lng: r.lng, lat: r.lat,
     ...(r.alias ? { alias: r.alias } : {}), ...(r.walk_min ? { walkMin: r.walk_min } : {}), ...(r.pinned_route ? { pinned: Number(r.pinned_route) } : {}),
@@ -44,4 +44,15 @@ export async function POST(req: Request) {
     const unknown = parsed.value.filter(s => !known.has(key(s)));
     return Response.json({ added: add.length, skipped: [...skipped, ...unknown].map(s => ({ region: s.region, id: s.id })) });
   });
+}
+
+// PUT { order: [key, ...] }: front to back (keys this user doesn't have are ignored).
+export async function PUT(req: Request) {
+  const uid = await getUserId();
+  if (!uid) return login();
+  const parsed = parseFavOrder(await req.json().catch(() => null));
+  if (!parsed.ok) return Response.json({ error: parsed.error }, { status: 400 });
+  await getSql()`update bus_favorites f set sort = o.n from unnest(${parsed.value}::text[]) with ordinality as o(k, n)
+    where f.user_id = ${uid} and f.region || ':' || f.station_id::text = o.k`;
+  return Response.json({ ok: true });
 }

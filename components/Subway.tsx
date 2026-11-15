@@ -2,7 +2,7 @@
 // /subway: arrivals at the nearest station (or the first favorite when logged in), by line and direction. Spec §4-3.
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useSubwayFavorites, subwayFavLabel, toggleSubwayFavorite, renameSubwayFavorite, setSubwayWalkMin } from '@/lib/subway-favorites.ts';
+import { useSubwayFavorites, subwayFavLabel, toggleSubwayFavorite, renameSubwayFavorite, setSubwayWalkMin, moveSubwayFavorite } from '@/lib/subway-favorites.ts';
 import { notify, requestLogin } from '@/lib/fav-store.ts';
 import { useGeo } from '@/lib/use-geo.ts';
 import { walkMinFromDist } from '@/lib/nearby.ts';
@@ -193,6 +193,10 @@ export default function Subway() {
             <div className="section-title">
               <span className="ellipsis">{fav?.alias ? `${fav.alias} · ` : ''}{stationTitle(sel.name)}</span>
               <span>
+                {fav && favs && favs.length > 1 && <>
+                  <button className="title-btn move" aria-label="앞으로 옮기기" disabled={favs[0] === fav} onClick={() => { moveSubwayFavorite(fav, -1); buzz(); }}>‹</button>
+                  <button className="title-btn move" aria-label="뒤로 옮기기" disabled={favs.at(-1) === fav} onClick={() => { moveSubwayFavorite(fav, 1); buzz(); }}>›</button>
+                </>}
                 {fav && <button className="title-btn" onClick={() => setAlias(fav.alias ?? '')}>✎ 별명</button>}
                 <button className="title-btn" aria-pressed={!!fav} onClick={() => {
                   if (fav && key.startsWith('fav:')) { setPicked(sel); setSelKey(`pick:${sel.name}`); } // unsaving keeps the station on screen
