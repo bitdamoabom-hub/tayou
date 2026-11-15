@@ -51,3 +51,25 @@ export function buildStations(master: MasterRow[], realtimeNames: string[], alia
   });
   return { rows, unmatched: rtNames.filter(n => !stationOf.has(n)) };
 }
+
+export type LineInfoRow = { STATION_CD: string; STATION_NM: string; LINE_NUM: string };
+
+/**
+ * Timetable station codes (SearchSTNBySubwayLineInfo) → our stations, same rule as buildStations: the override
+ * ("역명|LINE_NUM" → station), else the station of the same name, else the shortest same-key name. One code per (station, line).
+ */
+export function buildLineCodes(rows: LineInfoRow[], stationNames: string[], overrides: Record<string, string>):
+  { rows: { name: string; line: string; stationCd: string }[]; unmatched: string[] } {
+  const byKey = new Map<string, string[]>();
+  for (const n of stationNames) (byKey.get(matchKey(n)) ?? byKey.set(matchKey(n), []).get(matchKey(n))!).push(n);
+  const out: { name: string; line: string; stationCd: string }[] = [];
+  const unmatched: string[] = [];
+  for (const r of rows) {
+    const cands = byKey.get(matchKey(r.STATION_NM)) ?? [];
+    const o = overrides[`${r.STATION_NM}|${r.LINE_NUM}`];
+    const name = o ? (stationNames.includes(o) ? o : undefined) : cands.includes(r.STATION_NM) ? r.STATION_NM : [...cands].sort((a, b) => a.length - b.length)[0];
+    if (!name) { unmatched.push(`${r.STATION_NM} ${r.LINE_NUM}`); continue; }
+    if (!out.some(x => x.name === name && x.line === r.LINE_NUM)) out.push({ name, line: r.LINE_NUM, stationCd: r.STATION_CD });
+  }
+  return { rows: out, unmatched };
+}

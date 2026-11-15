@@ -1,7 +1,8 @@
 // Loads subway_stations from 서울시 역사마스터 + the real-time API's station names. Re-runnable.
-// Uses 3 calls of the real-time key's daily quota (master 1 + ALL arrivals 2). Usage: npm run import-subway-stations
+// Also fills subway_lines (timetable station codes, one SearchSTNBySubwayLineInfo call).
+// Uses 4 calls of the key's daily quota (master 1 + ALL arrivals 2 + line info 1). Usage: npm run import-subway-stations
 import { getSql } from '../lib/db.ts';
-import { buildStations, fixMaster, type SubwayStationRow } from '../lib/subway-stations.ts';
+import { buildStations, buildLineCodes, fixMaster, type SubwayStationRow } from '../lib/subway-stations.ts';
 
 const KEY = process.env.SEOUL_SUBWAY_ARRIVAL_KEY!;
 const sql = getSql();
@@ -14,6 +15,9 @@ const EXTRA: SubwayStationRow[] = [
   { name: '운정중앙', apiName: '운정중앙', lines: ['수도권 광역급행철도'], realtime: true, lat: 37.716127, lng: 126.728145 },
   { name: '한국항공대', apiName: '한국항공대', lines: ['경의중앙선'], realtime: true, lat: 37.602973, lng: 126.868322 },
 ];
+
+// Timetable "역명|LINE_NUM" → station, where the same-name rule picks the wrong one (2026-11-15 dry run).
+const TT_OVERRIDES: Record<string, string> = { '삼성|02호선': '삼성(무역센터)', '신촌|경의선': '신촌(경의중앙선)', '자양|07호선': '뚝섬유원지' };
 
 async function json(url: string): Promise<any> {
   const r = await fetch(url);
@@ -35,9 +39,19 @@ await sql`
   from unnest(${all.map(s => s.name)}::text[], ${all.map(s => s.apiName)}::text[], ${all.map(s => s.lines.join('|'))}::text[],
               ${all.map(s => s.realtime)}::boolean[], ${all.map(s => s.lng)}::float8[], ${all.map(s => s.lat)}::float8[]) as t(name, api_name, lines, realtime, lng, lat)
   on conflict (name) do update set api_name = excluded.api_name, lines = excluded.lines, realtime = excluded.realtime, geom = excluded.geom`;
-// Stations no longer in the sources (renamed or merged); a favorited one stays so the favorite isn't lost.
+// Stations no longer in the sources (renamed or merged); a favorited or alerted one stays so nothing of the user's is lost.
 const gone = await sql`delete from subway_stations where name <> all(${all.map(s => s.name)}::text[])
-  and name not in (select name from subway_favorites) returning name`;
+  and name not in (select name from subway_favorites) and name not in (select name from subway_alerts) returning name`;
+
+const lineInfo = (await json(`http://openapi.seoul.go.kr:8088/${KEY}/json/SearchSTNBySubwayLineInfo/1/1000/`)).SearchSTNBySubwayLineInfo?.row;
+if (!Array.isArray(lineInfo) || lineInfo.length < 700) throw new Error(`노선별 역 응답 이상: ${lineInfo?.length}줄`);
+const codes = buildLineCodes(lineInfo, all.map(s => s.name), TT_OVERRIDES);
+await sql.begin(async tx => {
+  await tx`delete from subway_lines`;
+  await tx`insert into subway_lines (name, line, station_cd)
+    select * from unnest(${codes.rows.map(r => r.name)}::text[], ${codes.rows.map(r => r.line)}::text[], ${codes.rows.map(r => r.stationCd)}::text[])`;
+});
+console.log(`역코드 ${codes.rows.length}줄` + (codes.unmatched.length ? ` · 역에 못 붙은 시간표 역: ${codes.unmatched.join(', ')}` : ''));
 if (gone.length) console.log(`지운 역: ${gone.map(r => r.name).join(', ')}`);
 
 const left = unmatched.filter(n => !EXTRA.some(e => e.apiName === n));

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { matchKey, buildStations, fixMaster, NO_REALTIME, API_NAME_SEP } from '../lib/subway-stations.ts';
+import { matchKey, buildStations, fixMaster, NO_REALTIME, API_NAME_SEP, buildLineCodes } from '../lib/subway-stations.ts';
 
 test('NO_REALTIME lines', () => {
   assert.deepEqual(NO_REALTIME, ['인천1호선', '인천2호선', '에버라인선', '의정부선', '김포골드라인', '진접선']);
@@ -62,4 +62,19 @@ test('fixMaster: GTX-A 서울 joins 서울역; the 경의중앙선 신촌 is its
   assert.equal(fixMaster(r('신촌', '경의중앙선')).BLDN_NM, '신촌(경의중앙선)');
   assert.equal(fixMaster(r('신촌', '2호선')).BLDN_NM, '신촌');
   assert.equal(fixMaster(r('강남', '2호선')).BLDN_NM, '강남');
+});
+
+test('buildLineCodes: timetable codes go to stations by matchKey; overrides split same-name stations', () => {
+  const r = (STATION_CD: string, STATION_NM: string, LINE_NUM: string) => ({ STATION_CD, STATION_NM, LINE_NUM });
+  // SearchSTNBySubwayLineInfo, 2026-11-15
+  const { rows, unmatched } = buildLineCodes(
+    [r('0222', '강남', '02호선'), r('4307', '강남', '신분당선'), r('0426', '서울역', '04호선'), r('9005', '서울', 'GTX-A'),
+     r('0240', '신촌', '02호선'), r('1252', '신촌', '경의선'), r('9999', '없는역', '01호선')],
+    ['강남', '서울역', '신촌', '신촌(경의중앙선)'], { '신촌|경의선': '신촌(경의중앙선)' });
+  assert.deepEqual(rows, [
+    { name: '강남', line: '02호선', stationCd: '0222' }, { name: '강남', line: '신분당선', stationCd: '4307' },
+    { name: '서울역', line: '04호선', stationCd: '0426' }, { name: '서울역', line: 'GTX-A', stationCd: '9005' },
+    { name: '신촌', line: '02호선', stationCd: '0240' }, { name: '신촌(경의중앙선)', line: '경의선', stationCd: '1252' },
+  ]);
+  assert.deepEqual(unmatched, ['없는역 01호선']);
 });
