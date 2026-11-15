@@ -6,7 +6,7 @@ import type { Arrival } from '@/lib/alert-logic.ts';
 import { useFavorites, favLabel, type Favorite } from '@/lib/favorites.ts';
 import { useSubwayFavorites, subwayFavLabel } from '@/lib/subway-favorites.ts';
 import { pickStartStop } from '@/lib/my-bus.ts';
-import { loadAlerts, loadMe, statusOf, type AlertItem, type Me } from '@/lib/alerts-client.ts';
+import { loadAlerts, loadMe, loadSubwayAlerts, statusOf, type AlertItem, type Me, type SubwayAlertItem } from '@/lib/alerts-client.ts';
 import { pollVisible } from '@/lib/poll.ts';
 import { useGeo } from '@/lib/use-geo.ts';
 import { previewSource } from '@/lib/nearby.ts';
@@ -36,13 +36,14 @@ function useLive<T>(url: string | null, pick: (d: any) => T | null): T | null | 
 export default function HomePicker() {
   const [me, setMe] = useState<Me | undefined>(undefined);
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
+  const [subAlerts, setSubAlerts] = useState<SubwayAlertItem[]>([]);
   const geo = useGeo();
   const busFavs = useFavorites();
   const subFavs = useSubwayFavorites();
   const [nearStop, setNearStop] = useState<(Station & { dist: number }) | null | undefined>(undefined);
   const [nearStation, setNearStation] = useState<SubwayStation | null | undefined>(undefined);
 
-  useEffect(() => { loadMe().then(async u => { setMe(u); if (u) setAlerts(await loadAlerts()); }); }, []);
+  useEffect(() => { loadMe().then(async u => { setMe(u); if (u) { loadSubwayAlerts().then(setSubAlerts); setAlerts(await loadAlerts()); } }); }, []);
   useEffect(() => {
     const p = geo.pos;
     if (!p) return;
@@ -111,7 +112,7 @@ export default function HomePicker() {
         {preview(subSrc, station === undefined ? undefined : station ? subwayFavLabel(station) : null, train, '/subway', '역')}
       </div>
 
-      <MyAlerts me={me} alerts={alerts} />
+      <MyAlerts me={me} alerts={alerts} subway={subAlerts} />
     </div>
   );
 }

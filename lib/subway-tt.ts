@@ -31,6 +31,9 @@ export function lastTrain(rows: TtRow[]): { time: string; dest: string } | null 
   return best && { time: best.LEFTTIME, dest: best.SUBWAYENAME };
 }
 
+/** "24:20:00" → "00:20". */
+export const clockText = (t: string) => `${String(Number(t.slice(0, 2)) % 24).padStart(2, '0')}${t.slice(2, 5)}`;
+
 const sec = (t: string) => { const [h, m, s] = t.split(':').map(Number); return h * 3600 + m * 60 + (s || 0); };
 
 /** Minutes from now (KST HH:MM:SS) to a timetable time; before 04:00 "now" is 24:xx of the service day. */

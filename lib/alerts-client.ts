@@ -1,5 +1,9 @@
 // Shapes of /api/me and /api/alerts as the screens use them.
 import { alertStatus, kstNow, LAST_MIN, type AlertStatus } from './alert-logic.ts';
+import { isHoliday } from './holidays.ts';
+import { isSubwayDue } from './subway-alert-logic.ts';
+import { stationTitle } from './subway.ts';
+import { serviceDay } from './subway-tt.ts';
 
 export type Me = { nickname: string | null; email: string | null; pausedUntil: string | null } | null;
 
@@ -51,3 +55,18 @@ export const subwayWhenText = (a: SubwayAlertItem) => (a.kind === 'last' ? `막�
 
 /** "매일", "평일 07:30–09:00". */
 export const subwayScheduleText = (a: SubwayAlertItem) => (a.kind === 'last' ? dayText(a.days) : `${dayText(a.days)} ${a.start_time}–${a.end_time}`);
+
+/** Like statusOf, on the service day. A last-train alert has no window: it waits until it is sent. */
+export function subwayStatusOf(a: SubwayAlertItem, pausedUntil: string | null = null): AlertStatus {
+  const now = new Date(), day = serviceDay(now);
+  if (!a.active) return 'off';
+  if (a.last_notified_on === day.date) return 'sent';
+  if ((pausedUntil && day.date <= pausedUntil) || (a.kind === 'arrival' && a.skip_holidays && isHoliday(day.date))) return 'rest';
+  if (a.kind === 'last') return 'waiting';
+  return isSubwayDue({ id: Number(a.id), name: a.name, lineId: a.line_id, updn: a.updn, heading: a.heading, kind: a.kind, threshold: a.threshold,
+    leadMin: a.lead_min, days: a.days, startTime: a.start_time, endTime: a.end_time, active: a.active, lastNotifiedOn: a.last_notified_on,
+    skipHolidays: a.skip_holidays }, day, kstNow(now).time) ? 'watching' : 'waiting';
+}
+
+/** "🚇 강남역 · 역삼 방면". */
+export const subwayTitle = (a: SubwayAlertItem) => `🚇 ${stationTitle(a.name)} · ${a.heading} 방면`;

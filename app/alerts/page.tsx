@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import StatusPill from '@/components/StatusPill.tsx';
 import PushButton from '@/components/PushButton.tsx';
-import { loadAlerts, loadMe, scheduleText, statusOf, whenText, type AlertItem, type Me } from '@/lib/alerts-client.ts';
+import { loadAlerts, loadMe, loadSubwayAlerts, scheduleText, statusOf, whenText, subwayScheduleText, subwayStatusOf, subwayTitle, subwayWhenText,
+  type AlertItem, type Me, type SubwayAlertItem } from '@/lib/alerts-client.ts';
 import { kstNow } from '@/lib/alert-logic.ts';
 import { buzz } from '@/lib/haptics.ts';
 
@@ -12,21 +13,28 @@ const UNDO_MS = 5000;
 export default function AlertsPage() {
   const [me, setMe] = useState<Me | undefined>(undefined);
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
+  const [subAlerts, setSubAlerts] = useState<SubwayAlertItem[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
   // Deleting waits UNDO_MS so it can be undone; leaving the page sends it right away.
-  const [undo, setUndo] = useState<{ a: AlertItem; at: number } | null>(null);
-  const pending = useRef<{ a: AlertItem; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const [undo, setUndo] = useState<{ label: string; restore: () => void } | null>(null);
+  const pending = useRef<{ url: string; timer: ReturnType<typeof setTimeout> } | null>(null);
 
   async function load() {
     const u = await loadMe();
     setMe(u);
-    if (u) setAlerts(await loadAlerts());
+    if (u) { const [b, s] = await Promise.all([loadAlerts(), loadSubwayAlerts()]); setAlerts(b); setSubAlerts(s); }
   }
   useEffect(() => { load(); }, []);
 
   async function toggle(a: AlertItem) {
     setAlerts(list => list.map(x => (x.id === a.id ? { ...x, active: !a.active } : x)));
     const r = await fetch(`/api/alerts/${a.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ active: !a.active }) }).catch(() => null);
+    if (!r?.ok) { setMsg('변경하지 못했어요.'); load(); }
+  }
+
+  async function toggleSubway(a: SubwayAlertItem) {
+    setSubAlerts(list => list.map(x => (x.id === a.id ? { ...x, active: !a.active } : x)));
+    const r = await fetch(`/api/subway/alerts/${a.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ active: !a.active }) }).catch(() => null);
     if (!r?.ok) { setMsg('변경하지 못했어요.'); load(); }
   }
 
@@ -41,26 +49,29 @@ export default function AlertsPage() {
     clearTimeout(p.timer);
     pending.current = null;
     setUndo(null);
-    fetch(`/api/alerts/${p.a.id}`, { method: 'DELETE', keepalive: true })
+    fetch(p.url, { method: 'DELETE', keepalive: true })
       .then(r => { if (!r.ok) throw new Error(); })
       .catch(() => { setMsg('삭제하지 못했어요.'); load(); });
   }
 
-  function remove(a: AlertItem) {
+  /** Hides the row now; the DELETE goes out after UNDO_MS (or on the next delete / leaving the page). */
+  function removeLater<T extends { id: string }>(a: T, list: T[], set: (f: (l: T[]) => T[]) => void, url: string, label: string) {
     commit(); // an earlier delete goes through now
-    const at = alerts.findIndex(x => x.id === a.id);
-    setAlerts(list => list.filter(x => x.id !== a.id));
-    pending.current = { a, timer: setTimeout(commit, UNDO_MS) };
-    setUndo({ a, at });
+    const at = list.findIndex(x => x.id === a.id);
+    set(l => l.filter(x => x.id !== a.id));
+    pending.current = { url, timer: setTimeout(commit, UNDO_MS) };
+    setUndo({ label, restore: () => set(l => [...l.slice(0, at), a, ...l.slice(at)]) });
     buzz();
   }
+  const remove = (a: AlertItem) => removeLater(a, alerts, setAlerts, `/api/alerts/${a.id}`, `${a.route_name}번 알림을 삭제했어요`);
+  const removeSubway = (a: SubwayAlertItem) => removeLater(a, subAlerts, setSubAlerts, `/api/subway/alerts/${a.id}`, `${a.name} 지하철 알림을 삭제했어요`);
 
   function restore() {
     const p = pending.current;
     if (!p || !undo) return;
     clearTimeout(p.timer);
     pending.current = null;
-    setAlerts(list => [...list.slice(0, undo.at), undo.a, ...list.slice(undo.at)]);
+    undo.restore();
     setUndo(null);
   }
 
@@ -89,7 +100,7 @@ export default function AlertsPage() {
       <Vacation until={me.pausedUntil} onChange={pause} />
       {msg && <p className="error">{msg}</p>}
 
-      {alerts.length === 0 && (
+      {alerts.length === 0 && subAlerts.length === 0 && (
         <div className="card empty">
           <div className="ico">🔔</div>
           <p>아직 알림이 없어요.<br />정류장에서 버스를 골라 알림을 만들어 보세요.</p>
@@ -113,9 +124,26 @@ export default function AlertsPage() {
           </div>
         </div>
       ))}
+      {subAlerts.map(a => (
+        <div className="card" key={`s${a.id}`}>
+          <div className="row" style={{ padding: 0, border: 0, alignItems: 'flex-start' }}>
+            <div className="grow">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span className="route ellipsis" style={{ minWidth: 0 }}>{subwayTitle(a)}</span><StatusPill status={subwayStatusOf(a, me.pausedUntil)} />
+              </div>
+              <div className="muted" style={{ marginTop: 4 }}>{subwayWhenText(a)}</div>
+              <div className="muted">{subwayScheduleText(a)}</div>
+            </div>
+            <button className="switch" role="switch" aria-checked={a.active} aria-label={`${a.name} 지하철 알림 켜기`} onClick={() => toggleSubway(a)} />
+          </div>
+          <div style={{ textAlign: 'right', marginTop: 10 }}>
+            <button className="btn danger" onClick={() => removeSubway(a)}>삭제</button>
+          </div>
+        </div>
+      ))}
       {undo && (
         <div className="snackbar" role="status">
-          <span className="grow">{undo.a.route_name}번 알림을 삭제했어요</span>
+          <span className="grow">{undo.label}</span>
           <button onClick={restore}>되돌리기</button>
         </div>
       )}

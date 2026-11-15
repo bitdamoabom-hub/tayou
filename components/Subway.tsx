@@ -3,19 +3,22 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSubwayFavorites, subwayFavLabel, toggleSubwayFavorite, renameSubwayFavorite, setSubwayWalkMin } from '@/lib/subway-favorites.ts';
-import { notify } from '@/lib/fav-store.ts';
+import { notify, requestLogin } from '@/lib/fav-store.ts';
 import { useGeo } from '@/lib/use-geo.ts';
 import { walkMinFromDist } from '@/lib/nearby.ts';
 import { distM, formatDist } from '@/lib/geo.ts';
 import { etaBand, verdict } from '@/lib/eta.ts';
-import { secondsLeft, stationTitle, type SubwayLine, type SubwayStation, type SubwayTrain } from '@/lib/subway.ts';
+import { secondsLeft, stationTitle, type SubwayDirection, type SubwayLine, type SubwayStation, type SubwayTrain } from '@/lib/subway.ts';
+import type { LastTrain } from '@/lib/subway-last.ts';
 import { pollVisible } from '@/lib/poll.ts';
 import { buzz } from '@/lib/haptics.ts';
-import { loadMe, type Me } from '@/lib/alerts-client.ts';
+import { loadMe, loadSubwayAlerts, type Me, type SubwayAlertItem } from '@/lib/alerts-client.ts';
 import { saveMode } from '@/lib/mode.ts';
 import { VERDICT } from './MyBusHero.tsx';
 import WalkSheet from './WalkSheet.tsx';
 import SubwaySearch from './SubwaySearch.tsx';
+import SubwayAlertSheet from './SubwayAlertSheet.tsx';
+import { clockText } from '@/lib/subway-tt.ts';
 
 const REFRESH_MS = 30_000; // the server caches 30 s too (1,000 calls a day for now)
 const NEAR = 'near'; // key of the "가까운 역" chip: the closest station
@@ -35,8 +38,11 @@ export default function Subway() {
   const [alias, setAlias] = useState<string | null>(null);
   const [walk, setWalk] = useState(false);
   const [lineId, setLineId] = useState<string | null>(null);
+  const [subAlerts, setSubAlerts] = useState<SubwayAlertItem[]>([]);
+  const [lastForm, setLastForm] = useState<{ dir: SubwayDirection; last: LastTrain; week: 1 | 2 | 3 } | null>(null);
+  const [flash, setFlash] = useState<string | null>(null);
 
-  useEffect(() => { loadMe().then(setMe); saveMode('subway'); }, []);
+  useEffect(() => { loadMe().then(u => { setMe(u); if (u) loadSubwayAlerts().then(setSubAlerts); }); saveMode('subway'); }, []);
   // /subway?station=강남 (from the map): open that station; nothing else loads until it's known (saves arrival calls).
   const [urlName, setUrlName] = useState<string | null | undefined>(undefined);
   useEffect(() => {
@@ -75,7 +81,17 @@ export default function Subway() {
 
   const open = (k: string) => { setSelKey(k); buzz(); };
   const line: SubwayLine | undefined = arr.lines?.find(l => l.id === lineId) ?? arr.lines?.[0];
+  const lasts = useLastTrains(sel?.name ?? null, line);
 
+  const onLast = (d: SubwayDirection) => {
+    const l = lasts[d.updn];
+    if (!l?.last || !line || !sel) return;
+    if (!me) return requestLogin('막차 알림을 받을 수 있어요');
+    if (subAlerts.some(a => a.kind === 'last' && a.name === sel.name && a.line_id === line.id && a.updn === d.updn)) return notify('이미 막차 알림이 있어요 · 알림 탭에서 관리해요');
+    setLastForm({ dir: d, last: l.last, week: l.week });
+  };
+
+  const hasLast = (d: SubwayDirection) => !!sel && !!line && subAlerts.some(a => a.kind === 'last' && a.name === sel.name && a.line_id === line.id && a.updn === d.updn);
   const direction = (d: SubwayLine['directions'][number]) => {
     const rows = d.trains.map(t => ({ t, s: secondsLeft(t, now) })).sort((a, b) => Number(a.s.stale) - Number(b.s.stale));
     // The first train still catchable on foot decides the verdict.
@@ -85,7 +101,14 @@ export default function Subway() {
     }).find(x => x && x.v.kind !== 'missed');
     return (
       <div className="bus-card" key={d.updn + d.heading}>
-        <div className="top"><span className="no">{d.heading} 방면</span><span className="dir">{d.updn}</span></div>
+        <div className="top">
+          <div><span className="no">{d.heading} 방면</span><span className="dir">{d.updn}</span></div>
+          {lasts[d.updn]?.last && (
+            <button className={`pill tap-pill${hasLast(d) ? ' on' : ''}`} onClick={() => onLast(d)} aria-label={`${d.heading} 방면 막차 알림`}>
+              🌙 막차 {clockText(lasts[d.updn]!.last!.time)}
+            </button>
+          )}
+        </div>
         {rows.map(({ t, s }) => (
           <div className="sub-train" key={t.no + t.dest}>
             <span className={`big${s.sec !== null && s.sec < 180 && !s.stale ? '' : ' later'}`}>{timeText(s, t)}</span>
@@ -195,6 +218,11 @@ export default function Subway() {
       )}
 
       {search && <SubwaySearch onClose={() => setSearch(false)} onPick={s => { setPicked(s); setSearch(false); open(`pick:${s.name}`); }} />}
+      {lastForm && sel && line && (
+        <SubwayAlertSheet name={sel.name} line={line} dir={lastForm.dir} last={lastForm.last} week={lastForm.week} onClose={() => setLastForm(null)}
+          onSaved={() => { setLastForm(null); setFlash('막차 알림을 만들었어요'); setTimeout(() => setFlash(null), 3000); loadSubwayAlerts().then(setSubAlerts); }} />
+      )}
+      {flash && <div className="flash" role="status">✓ {flash}</div>}
       {walk && sel && <WalkSheet label={stationTitle(sel.name)} initial={fav?.walkMin ?? null} onSave={m => setSubwayWalkMin(sel, m)} onClose={() => setWalk(false)} />}
     </div>
   );
@@ -220,4 +248,22 @@ function useSubwayArrivals(name: string | null) {
     return () => { alive = false; stop(); };
   }, [name, tick]); // eslint-disable-line react-hooks/exhaustive-deps -- empty is a constant shape
   return { ...state, refresh: () => setTick(t => t + 1) };
+}
+
+/** Today's last train per direction of the shown line (null = no timetable: the 🌙 button stays hidden). Fetched once per station and line. */
+function useLastTrains(name: string | null, line: SubwayLine | undefined) {
+  const [lasts, setLasts] = useState<Record<string, { last: LastTrain | null; week: 1 | 2 | 3 }>>({});
+  const dirs = line?.directions.map(d => d.updn).join('|') ?? '';
+  useEffect(() => {
+    setLasts({});
+    if (!name || !line) return;
+    let alive = true;
+    for (const d of line.directions) {
+      fetch(`/api/subway/last?name=${encodeURIComponent(name)}&line=${line.id}&updn=${encodeURIComponent(d.updn)}`)
+        .then(r => (r.ok ? r.json() : null)).catch(() => null)
+        .then(j => { if (alive && j) setLasts(m => ({ ...m, [d.updn]: { last: j.last, week: j.week } })); });
+    }
+    return () => { alive = false; };
+  }, [name, line?.id, dirs]); // eslint-disable-line react-hooks/exhaustive-deps -- refetch only when the station, line or its directions change
+  return lasts;
 }
