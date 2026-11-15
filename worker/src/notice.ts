@@ -2,7 +2,7 @@
 // Every 2 min: getNtceList → subway_notices; urgent active ones go to riders of that line. Plan: docs/superpowers/plans/2026-11-15-subway-delay-alert-plan.md.
 import { type getSql } from '../../lib/db.ts';
 import { pushAll, toPayload, type PushSub } from '../../lib/push.ts';
-import { activeAt, isUrgent, noticeMessage, noticesFromApi, noticeTargets, ntceUrl, type NoticeUser } from '../../lib/subway-notice.ts';
+import { noticeMessage, noticesFromApi, noticeTargets, ntceUrl, pushableNotices, type NoticeUser } from '../../lib/subway-notice.ts';
 import { serviceDay } from '../../lib/subway-tt.ts';
 import { LINES } from '../../lib/subway.ts';
 
@@ -40,14 +40,14 @@ export async function noticeRound(env: NoticeEnv, sql: ReturnType<typeof getSql>
                   ${notices.map(n => (n.endsAt === null ? null : new Date(n.endsAt).toISOString()))}::timestamptz[])
         as t(id, lines, codes, updn, title, body, kind, nonstop, starts_at, ends_at)
       on conflict (id) do update set stn_codes = excluded.stn_codes, updn = excluded.updn, body = excluded.body, kind = excluded.kind,
-        nonstop = excluded.nonstop, ends_at = excluded.ends_at, seen_at = now()`;
+        nonstop = excluded.nonstop, starts_at = greatest(subway_notices.starts_at, excluded.starts_at), ends_at = excluded.ends_at, seen_at = now()`;
   }
   if (minute === 0 && used + 1 <= SUBREQUESTS) {
     used++;
     await sql`delete from subway_notices where starts_at < now() - make_interval(days => ${KEEP_DAYS})`;
   }
 
-  const hot = notices.filter(n => isUrgent(n) && activeAt(n, runStart));
+  const hot = pushableNotices(notices, runStart);
   console.log(`notice items=${notices.length} urgent=${hot.length}`);
   if (!hot.length || used + 3 > SUBREQUESTS) return;
 

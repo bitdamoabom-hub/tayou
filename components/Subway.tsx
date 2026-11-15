@@ -21,6 +21,7 @@ import SubwayAlertSheet from './SubwayAlertSheet.tsx';
 import { clockText } from '@/lib/subway-tt.ts';
 import { matchKey } from '@/lib/subway-stations.ts';
 import type { FastExit, FastTransfer } from '@/lib/fast-info.ts';
+import { kstClock } from '@/lib/subway-notice.ts';
 
 const REFRESH_MS = 30_000; // the server caches 30 s too (1,000 calls a day for now)
 const NEAR = 'near'; // key of the "가까운 역" chip: the closest station
@@ -339,7 +340,6 @@ function useNotices(name: string | null, tick: number | undefined): StationNotic
   return list;
 }
 
-const kstClock = (ms: number) => new Date(ms + 9 * 3600_000).toISOString().slice(11, 16);
 
 /** "⚠️ 2호선 신도림역 열차 지연 안내 · 08:12부터", tap for the full text. This station skipped → red, first. The selected line's go first. */
 function NoticeBanners({ notices, line }: { notices: StationNotice[]; line?: string }) {
@@ -352,7 +352,7 @@ function NoticeBanners({ notices, line }: { notices: StationNotice[]; line?: str
         <details key={n.id} className={`notice${n.here ? ' here' : ''}`}>
           <summary>
             <span>{n.here ? '⛔ 이 역 무정차 · ' : '⚠️ '}{n.title}</span>
-            <span className="muted"> · {kstClock(n.startsAt)}부터{n.updn ? ` · ${n.updn}` : ''}</span>
+            <span className="muted"> · {kstClock(n.startsAt)}{n.updn ? ` · ${n.updn}` : ''}</span>
           </summary>
           {n.body && <p>{n.body}</p>}
         </details>
