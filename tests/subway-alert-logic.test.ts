@@ -33,3 +33,40 @@ test('isSubwayDue: last ignores time window and holidays; arrival needs its wind
   assert.equal(isSubwayDue(arr, { date: '2026-11-16', dayBit: 1 }, '09:00:00'), false);
   assert.equal(isSubwayDue(arr, holiday, '07:45:00'), false); // holiday rest
 });
+
+import { decideSubwayArrival } from '../lib/subway-alert-logic.ts';
+import type { SubwayLine, SubwayTrain } from '../lib/subway.ts';
+
+const NOW = Date.parse('2026-11-16T08:00:00+09:00');
+const tr = (o: Partial<SubwayTrain>): SubwayTrain => ({ no: '1', dest: '성수', kind: '일반', last: false, rawSec: null, stops: null, arriving: false, status: '', at: NOW, ...o });
+// 강남 2호선 내선: one arriving now, one 2 stops (240 s) away, one 5 stops (600 s) away.
+const lines = (updn = '내선'): SubwayLine[] => [{ id: '1002', name: '2호선', color: '#00A84D', directions: [{ updn, heading: '교대', trains: [
+  tr({ no: 'a', arriving: true, stops: 0 }), tr({ no: 'b', rawSec: 240, stops: 2 }), tr({ no: 'c', rawSec: 600, stops: 5 }),
+] }] }];
+const arr = (o: Partial<SubwayAlertRow> = {}) => last({ kind: 'arrival', heading: '교대', threshold: 3, startTime: '07:30', endTime: '09:00', ...o });
+
+test('decideSubwayArrival: stops threshold skips the arriving train', () => {
+  const d = decideSubwayArrival(arr(), lines(), NOW);
+  assert.ok(d.notify && d.message.startsWith('🚇 2호선 교대 방면 열차가 2정거장 전이에요 (4분)'), d.notify ? d.message : '');
+  assert.ok(d.notify && d.message.endsWith('강남역'));
+  const later = decideSubwayArrival(arr({ threshold: 1 }), lines(), NOW);
+  assert.equal(later.notify, false);
+  assert.ok(later.nextMin >= 1);
+});
+
+test('decideSubwayArrival: walk time picks the first catchable train', () => {
+  const four = decideSubwayArrival(arr({ threshold: null, leadMin: 4 }), lines(), NOW);
+  assert.ok(four.notify && four.message.includes('4분 뒤 도착'));
+  const eight = decideSubwayArrival(arr({ threshold: null, leadMin: 8 }), lines(), NOW);
+  assert.ok(eight.notify && eight.message.includes('10분 뒤 도착'));
+  assert.equal(decideSubwayArrival(arr({ threshold: null, leadMin: 15 }), lines(), NOW).notify, false);
+});
+
+test('decideSubwayArrival: no train that way waits long; a failed call retries soon', () => {
+  const other = decideSubwayArrival(arr(), lines('외선'), NOW);
+  assert.equal(other.notify, false);
+  assert.equal(other.nextMin, 10);
+  const failed = decideSubwayArrival(arr(), null, NOW);
+  assert.equal(failed.notify, false);
+  assert.equal(failed.nextMin, 2);
+});

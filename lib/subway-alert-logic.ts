@@ -1,8 +1,8 @@
 // Subway alerts: when one is due, and whether to send it now. Spec: docs/superpowers/specs/2026-11-15-subway-alerts-fast-exit-design.md §4, §5.
-import { LAST_MIN, type Decision } from './alert-logic.ts';
+import { LAST_MIN, nextIntervalMin, type Decision } from './alert-logic.ts';
 import { isHoliday } from './holidays.ts';
 import { clockText, minutesUntil } from './subway-tt.ts';
-import { LINES, stationTitle } from './subway.ts';
+import { LINES, secondsLeft, stationTitle, type SubwayLine } from './subway.ts';
 
 export type SubwayAlertRow = {
   id: number; name: string; lineId: string; updn: string; heading: string; kind: 'arrival' | 'last';
@@ -30,4 +30,38 @@ export function decideSubwayLast(a: SubwayAlertRow, last: { time: string; dest: 
       message: `🌙 ${lineName(a.lineId)} 막차가 ${Math.round(m)}분 뒤 떠나요 · ${clockText(last.time)} ${last.dest}행\n${stationTitle(a.name)} · ${a.heading} 방면` };
   }
   return { notify: false, diff: m > 0 ? Math.ceil(m - LAST_MIN) : null };
+}
+
+/** Cron looks every 60 s; a train this close is already at the platform and can't be caught. */
+const ARRIVING_SEC = 30;
+const LOOKAHEAD_SEC = 120;
+
+/**
+ * Arrival alert at one station: the first catchable train of the alert's line and direction. leadMin (walk time) wins over the
+ * stops threshold. nextMin = when to ask the realtime API again: 2 after a failed call, 10 when nothing comes that way.
+ */
+export function decideSubwayArrival(a: SubwayAlertRow, lines: SubwayLine[] | null, nowMs: number): Decision & { nextMin: number } {
+  if (!lines) return { notify: false, diff: null, nextMin: 2 };
+  const dir = lines.find(l => l.id === a.lineId)?.directions.find(d => d.updn === a.updn);
+  const trains = (dir?.trains ?? []).map(t => ({ t, s: secondsLeft(t, nowMs) }))
+    .filter(x => !x.t.arriving && !x.s.stale && x.s.sec !== null && x.s.sec > ARRIVING_SEC);
+  if (!trains.length) return { notify: false, diff: null, nextMin: 10 };
+  const line = lineName(a.lineId), mins = (sec: number) => Math.max(1, Math.round(sec / 60));
+  const wait = (diff: number | null) => ({ notify: false as const, diff, nextMin: nextIntervalMin(diff) });
+
+  if (a.leadMin) {
+    const lead = a.leadMin * 60;
+    const x = trains.find(y => y.s.sec! >= lead - 60);
+    if (!x) return wait(null);
+    if (x.s.sec! > lead + LOOKAHEAD_SEC) return wait(Math.ceil((x.s.sec! - lead) / 60));
+    return { notify: true, plate: null, nextMin: 0,
+      message: `🚇 지금 나가면 딱 맞아요 · ${line} ${mins(x.s.sec!)}분 뒤 도착
+${stationTitle(a.name)} · ${a.heading} 방면` };
+  }
+  const x = trains.find(y => y.t.stops !== null);
+  if (!x || a.threshold === null) return wait(null);
+  if (x.t.stops! > a.threshold) return wait(x.t.stops! - a.threshold);
+  return { notify: true, plate: null, nextMin: 0,
+    message: `🚇 ${line} ${a.heading} 방면 열차가 ${x.t.stops}정거장 전이에요 (${mins(x.s.sec!)}분)
+${stationTitle(a.name)}` };
 }
