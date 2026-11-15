@@ -82,3 +82,9 @@
 ### Task 4: 켜기 (사용자 확인 후)
 - [ ] 워커 `SUBWAY_ALERTS=1`(wrangler.toml vars) 후 deploy, Vercel에 `NEXT_PUBLIC_SUBWAY_ALERTS=1` 후 재배포.
 - [ ] 다음 날 `api_usage`의 `seoul_subway_arrival` 하루 합계 확인. 800을 넘으면 키 증량 신청 전까지 알림 수 제한을 낮춘다.
+
+## 사용자 결정 (2026-11-15): 무료 1개, 유료는 나중에
+- 테스트 동안 지하철 **도착** 알림은 사용자당 1개 (`MAX_SUBWAY_ARRIVAL_ALERTS`, `lib/subway-alert-input.ts`). 막차 알림은 시간표 캐시라 따로 세지 않고 전체 10개 안.
+- 유료 플랜이 생기면 이 개수를 사용자별로 늘린다 (사업 아이템 후보). 그때 필요한 것: users에 플랜 칸, `subwayAlertLimit`에 플랜별 한도.
+- 실시간 키 활용사례 승인 전에는 플래그를 켜지 않는다. 승인 뒤 켜고, 1,000회를 넘겨도 오류가 없는지 `api_usage`로 확인.
+- 다음 병목: Worker 무료 플랜 한 번 실행에 외부 요청 50개 → 1분에 역 10곳 (`MAX_STATIONS`). 사용자가 많아지면 Workers 유료($5/월, 요청 1,000개)로.

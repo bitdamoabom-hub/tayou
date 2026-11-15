@@ -30,3 +30,15 @@ export function parseSubwayAlertInput(b: any): { ok: true; value: SubwayAlertInp
   if (b.startTime >= b.endTime) return fail('시작 시각이 끝 시각보다 빨라야 해요.');
   return { ok: true, value: { ...common, kind: 'arrival', threshold, leadMin, startTime: b.startTime, endTime: b.endTime } };
 }
+
+/** Per-user caps. Arrival alerts poll the realtime key (1,000/day until the 활용사례 is approved), so free users get one.
+ *  shortcut: one cap for everyone; a paid plan would raise MAX_ARRIVAL per user. */
+export const MAX_SUBWAY_ARRIVAL_ALERTS = 1, MAX_SUBWAY_ALERTS = 10;
+
+/** Error to show, or null when this alert fits. counts = the user's existing alerts. */
+export function subwayAlertLimit(kind: 'arrival' | 'last', counts: { arrival: number; total: number }): string | null {
+  if (counts.total >= MAX_SUBWAY_ALERTS) return `지하철 알림은 최대 ${MAX_SUBWAY_ALERTS}개까지 만들 수 있어요.`;
+  if (kind === 'arrival' && counts.arrival >= MAX_SUBWAY_ARRIVAL_ALERTS)
+    return `지하철 도착 알림은 지금 ${MAX_SUBWAY_ARRIVAL_ALERTS}개까지 만들 수 있어요. 알림 탭에서 기존 알림을 지우고 다시 만들어 주세요.`;
+  return null;
+}

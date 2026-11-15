@@ -1,8 +1,6 @@
 import { getSql } from '@/lib/db.ts';
 import { getUserId } from '@/lib/session.ts';
-import { parseSubwayAlertInput } from '@/lib/subway-alert-input.ts';
-
-const MAX_SUBWAY_ALERTS_PER_USER = 10; // keeps the 1,000/day realtime key predictable
+import { parseSubwayAlertInput, subwayAlertLimit } from '@/lib/subway-alert-input.ts';
 
 export async function GET() {
   const uid = await getUserId();
@@ -22,8 +20,10 @@ export async function POST(req: Request) {
   if (!parsed.ok) return Response.json({ error: parsed.error }, { status: 400 });
   const a = parsed.value;
   const sql = getSql();
-  const [{ n }] = await sql`select count(*)::int as n from subway_alerts where user_id = ${uid}`;
-  if (n >= MAX_SUBWAY_ALERTS_PER_USER) return Response.json({ error: `지하철 알림은 최대 ${MAX_SUBWAY_ALERTS_PER_USER}개까지 만들 수 있어요.` }, { status: 400 });
+  const [counts] = await sql`select count(*)::int as total, (count(*) filter (where kind = 'arrival'))::int as arrival
+    from subway_alerts where user_id = ${uid}`;
+  const limit = subwayAlertLimit(a.kind, { arrival: counts.arrival, total: counts.total });
+  if (limit) return Response.json({ error: limit }, { status: 400 });
   const [st] = await sql`select 1 from subway_stations where name = ${a.name}`;
   if (!st) return Response.json({ error: '역을 찾을 수 없어요.' }, { status: 400 });
   if (a.kind === 'last') {
