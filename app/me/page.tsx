@@ -5,6 +5,8 @@ import { ONBOARDED_KEY } from '@/components/Onboarding.tsx';
 import { loadMe, type Me } from '@/lib/alerts-client.ts';
 import { firebaseSignOut } from '@/lib/firebase-client.ts';
 import { applyTheme, readTheme, type Theme } from '@/lib/theme.ts';
+import { isIos } from '@/lib/ios.ts';
+import { IosGeoSteps } from '@/components/IosGeoTip.tsx';
 
 const THEMES: [Theme, string][] = [['system', '휴대폰 설정'], ['light', '라이트'], ['dark', '다크']];
 
@@ -13,8 +15,9 @@ export default function MePage() {
   const [msg, setMsg] = useState<string | null>(null);
   const [welcome, setWelcome] = useState(false);
   const [theme, setTheme] = useState<Theme>('system');
+  const [ios, setIos] = useState(false);
 
-  useEffect(() => { setWelcome(new URLSearchParams(location.search).has('welcome')); setTheme(readTheme()); loadMe().then(setMe); }, []);
+  useEffect(() => { setWelcome(new URLSearchParams(location.search).has('welcome')); setTheme(readTheme()); setIos(isIos()); loadMe().then(setMe); }, []);
 
   async function logout() {
     await Promise.all([fetch('/api/auth/logout', { method: 'POST' }), firebaseSignOut()]);
@@ -71,6 +74,14 @@ export default function MePage() {
           ))}
         </div>
       </div>
+
+      {ios && (
+        <details className="card">
+          <summary>📍 위치를 매번 다시 묻는다면</summary>
+          <p className="muted">아이폰은 앱을 닫으면 위치 허용을 잊을 때가 있어요. 아래 두 가지를 바꾸면 덜 물어봐요.</p>
+          <IosGeoSteps />
+        </details>
+      )}
 
       <div className="menu">
         <button onClick={replayOnboarding}>사용법 다시 보기<span className="chev">›</span></button>

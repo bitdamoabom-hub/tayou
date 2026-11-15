@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { isIos } from '@/lib/ios.ts';
 
 /** First run only. Re-shown from 내 정보 > 사용법 다시 보기 (which clears the key). */
 export const ONBOARDED_KEY = 'tayou.onboarded';
@@ -8,7 +9,7 @@ export const ONBOARDED_KEY = 'tayou.onboarded';
 type Step = 'intro' | 'location' | 'push' | 'ios';
 
 function stepsForDevice(): Step[] {
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  const ios = isIos();
   const standalone = matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true;
   // The home-screen app has its own storage, so it lands here again: only the step that needs it (push works only there).
   if (ios && standalone) return ['push'];
