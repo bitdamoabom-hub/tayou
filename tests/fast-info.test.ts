@@ -19,3 +19,15 @@ test('exitsFromApi: car-door, facility and direction; NA and duplicates dropped'
     { stn: '강남', line: '2호선', toward: '교대', facility: '엘리베이터', car: 3, door: 4 },
   ]);
 });
+
+import { matchStation } from '../lib/fast-info.ts';
+
+test('matchStation: same-key station serving that line, else the exact name, else the shortest', () => {
+  const st = [{ name: '삼성', lines: ['수도권 광역급행철도'] }, { name: '삼성(무역센터)', lines: ['2호선'] },
+    { name: '서울역', lines: ['1호선', '4호선'] }, { name: '신촌', lines: ['2호선'] }, { name: '신촌(경의중앙선)', lines: ['경의중앙선'] }];
+  assert.equal(matchStation('삼성', '2호선', st), '삼성(무역센터)');
+  assert.equal(matchStation('서울역', '4호선', st), '서울역');
+  assert.equal(matchStation('서울', '1호선', st), '서울역');
+  assert.equal(matchStation('신촌', '2호선', st), '신촌');
+  assert.equal(matchStation('없는역', '2호선', st), null);
+});

@@ -10,6 +10,7 @@
     "import-stations": "node --env-file=.env scripts/import-stations.ts",
     "import-seoul-stations": "node --env-file=.env scripts/import-seoul-stations.ts",
     "import-subway-stations": "node --env-file=.env scripts/import-subway-stations.ts",
+    "import-fast-exits": "node --env-file=.env scripts/import-fast-exits.ts",
     "worker-once": "node --env-file=.env scripts/run-worker-once.ts"
   },
   "dependencies": {
