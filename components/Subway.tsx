@@ -23,6 +23,8 @@ import { clockText } from '@/lib/subway-tt.ts';
 const REFRESH_MS = 30_000; // the server caches 30 s too (1,000 calls a day for now)
 const NEAR = 'near'; // key of the "가까운 역" chip: the closest station
 const NEAR_WALK_M = 2000; // a searched station farther than this gets no walk estimate
+// 도착 알림 (＋ 알림): off until the 1,000/day key is raised (worker: SUBWAY_ALERTS). Inlined at build time.
+const ARRIVAL_ALERTS = process.env.NEXT_PUBLIC_SUBWAY_ALERTS === '1';
 
 const timeText = (s: ReturnType<typeof secondsLeft>, t: SubwayTrain) =>
   s.stale ? '정보 지연' : s.sec === null ? t.status : s.sec < 60 ? '곧' : `${s.estimated ? '약 ' : ''}${Math.round(s.sec / 60)}분`;
@@ -39,7 +41,7 @@ export default function Subway() {
   const [walk, setWalk] = useState(false);
   const [lineId, setLineId] = useState<string | null>(null);
   const [subAlerts, setSubAlerts] = useState<SubwayAlertItem[]>([]);
-  const [lastForm, setLastForm] = useState<{ dir: SubwayDirection; last: LastTrain; week: 1 | 2 | 3 } | null>(null);
+  const [form, setForm] = useState<{ dir: SubwayDirection } & ({ kind: 'last'; last: LastTrain; week: 1 | 2 | 3 } | { kind: 'arrival' }) | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
 
   useEffect(() => { loadMe().then(u => { setMe(u); if (u) loadSubwayAlerts().then(setSubAlerts); }); saveMode('subway'); }, []);
@@ -87,11 +89,13 @@ export default function Subway() {
     const l = lasts[d.updn];
     if (!l?.last || !line || !sel) return;
     if (!me) return requestLogin('막차 알림을 받을 수 있어요');
-    if (subAlerts.some(a => a.kind === 'last' && a.name === sel.name && a.line_id === line.id && a.updn === d.updn)) return notify('이미 막차 알림이 있어요 · 알림 탭에서 관리해요');
-    setLastForm({ dir: d, last: l.last, week: l.week });
+    if (hasAlert(d, 'last')) return notify('이미 막차 알림이 있어요 · 알림 탭에서 관리해요');
+    setForm({ dir: d, kind: 'last', last: l.last, week: l.week });
   };
+  const onArrival = (d: SubwayDirection) => (me ? setForm({ dir: d, kind: 'arrival' }) : requestLogin('열차가 가까워지면 알림을 받을 수 있어요'));
 
-  const hasLast = (d: SubwayDirection) => !!sel && !!line && subAlerts.some(a => a.kind === 'last' && a.name === sel.name && a.line_id === line.id && a.updn === d.updn);
+  const hasAlert = (d: SubwayDirection, kind: 'last' | 'arrival') =>
+    !!sel && !!line && subAlerts.some(a => a.kind === kind && a.name === sel.name && a.line_id === line.id && a.updn === d.updn);
   const direction = (d: SubwayLine['directions'][number]) => {
     const rows = d.trains.map(t => ({ t, s: secondsLeft(t, now) })).sort((a, b) => Number(a.s.stale) - Number(b.s.stale));
     // The first train still catchable on foot decides the verdict.
@@ -103,11 +107,16 @@ export default function Subway() {
       <div className="bus-card" key={d.updn + d.heading}>
         <div className="top">
           <div><span className="no">{d.heading} 방면</span><span className="dir">{d.updn}</span></div>
+          <span style={{ display: 'flex', gap: 6 }}>
+          {ARRIVAL_ALERTS && (
+            <button className={`pill tap-pill${hasAlert(d, 'arrival') ? ' on' : ''}`} onClick={() => onArrival(d)} aria-label={`${d.heading} 방면 도착 알림`}>＋ 알림</button>
+          )}
           {lasts[d.updn]?.last && (
-            <button className={`pill tap-pill${hasLast(d) ? ' on' : ''}`} onClick={() => onLast(d)} aria-label={`${d.heading} 방면 막차 알림`}>
+            <button className={`pill tap-pill${hasAlert(d, 'last') ? ' on' : ''}`} onClick={() => onLast(d)} aria-label={`${d.heading} 방면 막차 알림`}>
               🌙 막차 {clockText(lasts[d.updn]!.last!.time)}
             </button>
           )}
+          </span>
         </div>
         {rows.map(({ t, s }) => (
           <div className="sub-train" key={t.no + t.dest}>
@@ -218,9 +227,12 @@ export default function Subway() {
       )}
 
       {search && <SubwaySearch onClose={() => setSearch(false)} onPick={s => { setPicked(s); setSearch(false); open(`pick:${s.name}`); }} />}
-      {lastForm && sel && line && (
-        <SubwayAlertSheet name={sel.name} line={line} dir={lastForm.dir} last={lastForm.last} week={lastForm.week} onClose={() => setLastForm(null)}
-          onSaved={() => { setLastForm(null); setFlash('막차 알림을 만들었어요'); setTimeout(() => setFlash(null), 3000); loadSubwayAlerts().then(setSubAlerts); }} />
+      {form && sel && line && (
+        <SubwayAlertSheet {...(form.kind === 'last' ? form : { ...form, walkMin })} name={sel.name} line={line} onClose={() => setForm(null)}
+          onSaved={() => {
+            setFlash(form.kind === 'last' ? '막차 알림을 만들었어요' : '도착 알림을 만들었어요'); setForm(null);
+            setTimeout(() => setFlash(null), 3000); loadSubwayAlerts().then(setSubAlerts);
+          }} />
       )}
       {flash && <div className="flash" role="status">✓ {flash}</div>}
       {walk && sel && <WalkSheet label={stationTitle(sel.name)} initial={fav?.walkMin ?? null} onSave={m => setSubwayWalkMin(sel, m)} onClose={() => setWalk(false)} />}
