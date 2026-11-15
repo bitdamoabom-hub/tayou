@@ -13,8 +13,8 @@ const ok = (rows: unknown[]) => ({ errorMessage: { status: 200, code: 'INFO-000'
 test('constants: 120 s per stop, stale after 10 min, line names and colors', () => {
   assert.equal(SUBWAY_PER_STOP_SEC, 120);
   assert.equal(STALE_SEC, 600);
-  assert.deepEqual(LINES['1002'], { name: '2호선', color: '#00A84D' });
-  assert.deepEqual(LINES['1077'], { name: '신분당', color: '#D4003B' });
+  assert.deepEqual(LINES['1002'], { name: '2호선', color: '#00A84D', tt: '02호선' });
+  assert.deepEqual(LINES['1077'], { name: '신분당', color: '#D4003B', tt: '신분당선' });
 });
 
 test('parseSubwayResponse: groups by line then updnLine, heading from trainLineNm, 2 trains by ordkey', () => {

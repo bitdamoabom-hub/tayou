@@ -6,14 +6,15 @@ export const SUBWAY_PER_STOP_SEC = 120;
 /** Rows generated longer ago than this show as "정보 지연". */
 export const STALE_SEC = 600;
 
-export const LINES: Record<string, { name: string; color: string }> = {
-  '1001': { name: '1호선', color: '#0052A4' }, '1002': { name: '2호선', color: '#00A84D' }, '1003': { name: '3호선', color: '#EF7C1C' },
-  '1004': { name: '4호선', color: '#00A5DE' }, '1005': { name: '5호선', color: '#996CAC' }, '1006': { name: '6호선', color: '#CD7C2F' },
-  '1007': { name: '7호선', color: '#747F00' }, '1008': { name: '8호선', color: '#E6186C' }, '1009': { name: '9호선', color: '#BDB092' },
-  '1032': { name: 'GTX-A', color: '#9A6292' }, '1063': { name: '경의중앙', color: '#77C4A3' }, '1065': { name: '공항철도', color: '#0090D2' },
-  '1067': { name: '경춘', color: '#0C8E72' }, '1075': { name: '수인분당', color: '#FABE00' }, '1077': { name: '신분당', color: '#D4003B' },
-  '1081': { name: '경강', color: '#003DA5' }, '1092': { name: '우이신설', color: '#B0CE18' }, '1093': { name: '서해', color: '#81A914' },
-  '1094': { name: '신림', color: '#6789CA' },
+/** tt = LINE_NUM in the Seoul timetable APIs (SearchSTNBySubwayLineInfo). */
+export const LINES: Record<string, { name: string; color: string; tt: string }> = {
+  '1001': { name: '1호선', color: '#0052A4', tt: '01호선' }, '1002': { name: '2호선', color: '#00A84D', tt: '02호선' }, '1003': { name: '3호선', color: '#EF7C1C', tt: '03호선' },
+  '1004': { name: '4호선', color: '#00A5DE', tt: '04호선' }, '1005': { name: '5호선', color: '#996CAC', tt: '05호선' }, '1006': { name: '6호선', color: '#CD7C2F', tt: '06호선' },
+  '1007': { name: '7호선', color: '#747F00', tt: '07호선' }, '1008': { name: '8호선', color: '#E6186C', tt: '08호선' }, '1009': { name: '9호선', color: '#BDB092', tt: '09호선' },
+  '1032': { name: 'GTX-A', color: '#9A6292', tt: 'GTX-A' }, '1063': { name: '경의중앙', color: '#77C4A3', tt: '경의선' }, '1065': { name: '공항철도', color: '#0090D2', tt: '공항철도' },
+  '1067': { name: '경춘', color: '#0C8E72', tt: '경춘선' }, '1075': { name: '수인분당', color: '#FABE00', tt: '수인분당선' }, '1077': { name: '신분당', color: '#D4003B', tt: '신분당선' },
+  '1081': { name: '경강', color: '#003DA5', tt: '경강선' }, '1092': { name: '우이신설', color: '#B0CE18', tt: '우이신설경전철' }, '1093': { name: '서해', color: '#81A914', tt: '서해선' },
+  '1094': { name: '신림', color: '#6789CA', tt: '신림선' },
 };
 
 export type SubwayTrain = {
@@ -63,7 +64,7 @@ export function parseSubwayResponse(json: unknown): SubwayLine[] | null {
     (dirs.get(r.updnLine) ?? dirs.set(r.updnLine, []).get(r.updnLine)!).push(r);
   }
   return [...byLine].sort(([a], [b]) => Number(a) - Number(b)).map(([id, dirs]) => ({
-    id, ...(LINES[id] ?? { name: id, color: '#5f6570' }),
+    id, name: LINES[id]?.name ?? id, color: LINES[id]?.color ?? '#5f6570',
     directions: [...dirs].map(([updn, rows]) => {
       rows.sort((a, b) => (a.ordkey ?? '').localeCompare(b.ordkey ?? ''));
       const heading = (rows[0].trainLineNm?.split(' - ')[1] ?? '').replace(/\s*방면.*$/, '').trim();
