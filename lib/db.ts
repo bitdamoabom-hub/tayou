@@ -16,6 +16,7 @@ export const SCREEN_LIMIT = 9000; // screens stop here, the rest is kept for ale
 export const WORKER_LIMIT = 9800;
 export const SUBWAY_SCREEN_LIMIT = 900; // real-time subway key: 1,000/day until the 활용사례 is approved, then raise this
 export const SUBWAY_TT_LIMIT = 900; // timetable calls (counter seoul_subway_tt); cached 7 days per station and direction
+export const SUBWAY_WORKER_LIMIT = 950; // arrival alerts share seoul_subway_arrival with the screens (which stop at 900)
 
 /** Adds n calls to today's (KST) counter and returns the new total. */
 export async function countCall(sql: Sql, api: string, n = 1): Promise<number> {
