@@ -363,7 +363,7 @@ function FastExits({ station, line, rows, transfers }: { station: string; line: 
         const targets = [...new Set(here.map(r => `${r.toLine}|${r.toNext}`))];
         return (
           <div className="fast-dir" key={`t${e}`}>
-            <b>{endTitle(e)}</b> <span className="muted">에서 갈아탈 때</span>
+            <b>{endTitle(e)}</b><span className="muted">에서 갈아탈 때</span>
             <div className="fast-facs">
               {targets.map(k => {
                 const [to, next] = k.split('|');
