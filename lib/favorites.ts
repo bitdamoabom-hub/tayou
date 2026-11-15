@@ -2,7 +2,7 @@
 // (localStorage) move to the account on the first logged-in visit.
 import { useSyncExternalStore } from 'react';
 import type { Station } from '@/components/StationSheet.tsx';
-import { createFavStore, requestLogin, type LoadState } from './fav-store.ts';
+import { createFavStore, notify, requestLogin, type LoadState } from './fav-store.ts';
 import { MAX_FAVORITES, localMoveDone } from './favorites-input.ts';
 
 export { MAX_FAVORITES };
@@ -60,7 +60,7 @@ export async function addFavorites(stops: Favorite[]) {
 export async function toggleFavorite(s: Station) {
   if (!(await loggedIn())) return;
   const f = current(s);
-  if (f) await store.remove(f); else await store.add([s]);
+  if (f) { if (await store.remove(f)) notify('즐겨찾기에서 뺐어요'); } else if (await store.add([s])) notify('즐겨찾기에 넣었어요 · 홈에서 바로 보여요');
 }
 
 /** Empty alias clears it. */

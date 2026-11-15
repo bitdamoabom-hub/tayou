@@ -19,6 +19,7 @@ import { secondsLeft, type SubwayLine, type SubwayStation } from '@/lib/subway.t
 import type { Station } from './StationSheet.tsx';
 import MyAlerts from './MyAlerts.tsx';
 import FavRow from './FavRow.tsx';
+import FavEditSheet from './FavEditSheet.tsx';
 import HomeIntro from './HomeIntro.tsx';
 import { NowBus, NowLast, NowNotice, type NoticeNow } from './HomeNow.tsx';
 
@@ -42,6 +43,7 @@ function useLive<T>(url: string | null, pick: (d: any) => T | null): T | null | 
 
 export default function HomePicker() {
   const [me, setMe] = useState<Me | undefined>(undefined);
+  const [editFavs, setEditFavs] = useState(false);
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [subAlerts, setSubAlerts] = useState<SubwayAlertItem[]>([]);
   const geo = useGeo();
@@ -121,10 +123,11 @@ export default function HomePicker() {
       {nowCard}
       {me && !!(busFavs?.length || subFavs?.length) && (
         <>
-          <div className="section-title"><span>즐겨찾기</span></div>
+          <div className="section-title"><span>즐겨찾기</span><button className="title-btn" onClick={() => setEditFavs(true)}>편집</button></div>
           <FavRow bus={busFavs ?? []} subway={subFavs ?? []} />
         </>
       )}
+      {editFavs && <FavEditSheet onClose={() => setEditFavs(false)} />}
 
       <div className="pick-card">
         <Link className="pick-main" href="/buses">

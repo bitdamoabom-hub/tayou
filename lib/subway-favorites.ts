@@ -1,5 +1,5 @@
 // Favorite subway stations: login only, saved to the account (/api/favorites/subway). Same store as bus favorites.
-import { createFavStore, requestLogin } from './fav-store.ts';
+import { createFavStore, notify, requestLogin } from './fav-store.ts';
 import type { SubwayStation } from './subway.ts';
 
 export type SubwayFav = SubwayStation & { alias?: string; walkMin?: number };
@@ -19,7 +19,7 @@ export async function toggleSubwayFavorite(s: SubwayStation) {
   await store.ready();
   if (store.loggedOut()) return requestLogin('자주 가는 역을 즐겨찾기할 수 있어요');
   const f = current(s);
-  if (f) await store.remove(f); else await store.add([s]);
+  if (f) { if (await store.remove(f)) notify('즐겨찾기에서 뺐어요'); } else if (await store.add([s])) notify('즐겨찾기에 넣었어요 · 홈에서 바로 보여요');
 }
 
 /** Empty alias clears it. */

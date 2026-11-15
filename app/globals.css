@@ -561,7 +561,19 @@ a.fav { color: var(--sub); }
 .fav-dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--dot); transition: width .2s; }
 .fav-dots i.on { width: 16px; background: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .fav-dots i { transition: none; } }
-/* Favorite order: ‹ › next to ✎ 별명 */
-.title-btn.move { font-size: 18px; line-height: 1; padding: 12px 11px; margin: -12px 0; }
-.title-btn.move + .title-btn:not(.move) { margin-left: 0; }
-.title-btn:disabled { opacity: .3; }
+/* ★ toggle next to a stop/station name: tap again to unsave */
+.title-acts { display: flex; align-items: center; gap: 14px; flex: none; }
+.star-btn { border: 1px solid var(--line); background: var(--card); color: var(--text); font-weight: 700; font-size: 13px; border-radius: 999px;
+  padding: 7px 12px; min-height: 34px; white-space: nowrap; cursor: pointer; }
+.star-btn.on { border-color: transparent; background: color-mix(in srgb, var(--warn) 18%, var(--card)); color: var(--text); }
+.star-btn.on::first-letter { color: var(--warn); }
+.star-btn:active { transform: scale(.96); }
+/* 즐겨찾기 편집 sheet (home) */
+.fe-hint { margin: -4px 0 4px; font-size: 13px; }
+.fe-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.fe-row { display: flex; align-items: center; gap: 8px; background: var(--card); border-radius: 16px; padding: 10px 10px 10px 12px; }
+.fe-row .fav-name { flex: 1; }
+.fe-btn, .fe-del { border: 0; border-radius: 10px; min-width: 40px; height: 40px; font-weight: 700; cursor: pointer; flex: none; }
+.fe-btn { background: var(--accent-soft); color: var(--accent); font-size: 17px; }
+.fe-btn:disabled { opacity: .3; cursor: default; }
+.fe-del { background: none; color: var(--danger); font-size: 13px; padding: 0 8px; }
