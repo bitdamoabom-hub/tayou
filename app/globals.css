@@ -537,3 +537,27 @@ a.fav { color: var(--sub); }
 .intro-door { font-size: 13px; font-weight: 800; letter-spacing: .02em; padding: 4px 10px; border-radius: 8px; border: 1.5px solid var(--text); font-variant-numeric: tabular-nums; }
 .intro-cta { margin-top: 16px; }
 .intro-note { text-align: center; font-size: 12px; color: var(--faint); margin: 10px 0 0; }
+
+/* home favorites (components/FavRow.tsx): swipe cards, the next one peeks in */
+.favrow { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -16px; padding: 2px 16px 6px; scroll-padding: 0 16px; scrollbar-width: none; }
+.favrow::-webkit-scrollbar { display: none; }
+.fav-card { flex: 0 0 84%; scroll-snap-align: start; display: block; background: var(--card); border-radius: 20px; padding: 16px 16px 14px;
+  box-shadow: 0 1px 2px rgb(var(--shadow-rgb) / calc(.18 * var(--shadow-k))), 0 10px 24px -18px rgb(var(--shadow-rgb) / calc(.8 * var(--shadow-k))); }
+.favrow.one .fav-card { flex-basis: 100%; }
+.fav-head { display: flex; align-items: center; gap: 10px; }
+.fav-kind { width: 32px; height: 32px; border-radius: 10px; background: var(--accent-soft); display: grid; place-items: center; font-size: 17px; flex: none; }
+.fav-name { display: flex; flex-direction: column; min-width: 0; }
+.fav-name b { font-size: 16px; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fav-name span { font-size: 12px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fav-name .line-dot { margin-right: 4px; }
+.fav-rows { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+.fav-rows li { display: flex; align-items: baseline; gap: 8px; font-size: 14px; }
+.fav-rows .no { font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
+.fav-rows .s { color: var(--sub); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.fav-rows .t { margin-left: auto; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fav-skel { height: 76px; margin-top: 12px; border-radius: 12px; }
+.fav-empty { margin: 12px 0 2px; font-size: 13px; color: var(--sub); }
+.fav-dots { display: flex; justify-content: center; gap: 5px; margin: 6px 0 2px; }
+.fav-dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--dot); transition: width .2s; }
+.fav-dots i.on { width: 16px; background: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .fav-dots i { transition: none; } }

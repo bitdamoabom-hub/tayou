@@ -33,6 +33,8 @@ const order = (a: Arrival) => a.predictTimeSec1 ?? Infinity;
 export default function MyBuses() {
   const favorites = useFavorites();
   const [selKey, setSelKey] = useState<string | null>(null);
+  // /buses?stop=gg:200000078 (a home favorite card): open that stop.
+  useEffect(() => { const s = new URLSearchParams(location.search).get('stop'); if (s) setSelKey(s); }, []);
   const [me, setMe] = useState<Me | undefined>(undefined);
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [form, setForm] = useState<{ arrival: Arrival; kind: 'arrival' | 'last' } | null>(null);

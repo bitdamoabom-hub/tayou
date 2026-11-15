@@ -18,6 +18,7 @@ import { formatDist, distM } from '@/lib/geo.ts';
 import { secondsLeft, type SubwayLine, type SubwayStation } from '@/lib/subway.ts';
 import type { Station } from './StationSheet.tsx';
 import MyAlerts from './MyAlerts.tsx';
+import FavRow from './FavRow.tsx';
 import HomeIntro from './HomeIntro.tsx';
 import { NowBus, NowLast, NowNotice, type NoticeNow } from './HomeNow.tsx';
 
@@ -73,7 +74,8 @@ export default function HomePicker() {
   const busLive = useLive(busStop ? `/api/stations/${busStop.region}/${busStop.id}/arrivals` : null, d => ({ list: d.arrivals as Arrival[], at: new Date() }));
   const soonest = busLive?.list.filter(x => x.predictTimeSec1 !== null).sort((x, y) => x.predictTimeSec1! - y.predictTimeSec1!)[0];
   const bus = busLive === undefined ? undefined : busLive === null ? null : soonest ? `${soonest.routeName} ${mins(soonest.predictTimeSec1!)}` : '지금 오는 버스 정보가 없어요';
-  const train = useLive(station ? `/api/subway/arrivals?name=${encodeURIComponent(station.name)}` : null, d => {
+  // Favorites get their own swipe cards (FavRow); the preview line is only for the nearest station.
+  const train = useLive(station && subSrc !== 'favorite' ? `/api/subway/arrivals?name=${encodeURIComponent(station.name)}` : null, d => {
     const now = Date.now();
     let best: { sec: number; text: string } | null = null;
     for (const l of (d.lines ?? []) as SubwayLine[]) for (const dir of l.directions) for (const t of dir.trains) {
@@ -117,6 +119,12 @@ export default function HomePicker() {
       <div className="home-top"><div className="wordmark">ta<em>you</em></div></div>
       <h1 className="pick-title">무엇을 타세요?</h1>
       {nowCard}
+      {me && !!(busFavs?.length || subFavs?.length) && (
+        <>
+          <div className="section-title"><span>즐겨찾기</span></div>
+          <FavRow bus={busFavs ?? []} subway={subFavs ?? []} />
+        </>
+      )}
 
       <div className="pick-card">
         <Link className="pick-main" href="/buses">
@@ -124,7 +132,7 @@ export default function HomePicker() {
           <span className="grow"><b>버스</b><span className="muted">{busSub}</span></span>
           <span className="pick-go" aria-hidden>›</span>
         </Link>
-        {kind !== 'bus' && preview(busSrc, busStop === undefined ? undefined : busStop ? favLabel(busStop) : null, bus, '/buses', '정류장')}
+        {busSrc !== 'favorite' && preview(busSrc, busStop === undefined ? undefined : busStop ? favLabel(busStop) : null, bus, '/buses', '정류장')}
       </div>
 
       <div className="pick-card">
@@ -133,7 +141,7 @@ export default function HomePicker() {
           <span className="grow"><b>지하철</b><span className="muted">{subSub}</span></span>
           <span className="pick-go" aria-hidden>›</span>
         </Link>
-        {preview(subSrc, station === undefined ? undefined : station ? subwayFavLabel(station) : null, train, '/subway', '역')}
+        {subSrc !== 'favorite' && preview(subSrc, station === undefined ? undefined : station ? subwayFavLabel(station) : null, train, '/subway', '역')}
       </div>
 
       {me === null ? <HomeIntro /> : <MyAlerts me={me} alerts={alerts} subway={subAlerts} />}

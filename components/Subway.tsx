@@ -25,8 +25,6 @@ import { kstClock } from '@/lib/subway-notice.ts';
 const REFRESH_MS = 30_000; // the server caches 30 s too (1,000 calls a day for now)
 const NEAR = 'near'; // key of the "가까운 역" chip: the closest station
 const NEAR_WALK_M = 2000; // a searched station farther than this gets no walk estimate
-// 도착 알림 (＋ 알림): off until the 1,000/day key is raised (worker: SUBWAY_ALERTS). Inlined at build time.
-const ARRIVAL_ALERTS = process.env.NEXT_PUBLIC_SUBWAY_ALERTS === '1';
 
 const timeText = (s: ReturnType<typeof secondsLeft>, t: SubwayTrain) =>
   s.stale ? '정보 지연' : s.sec === null ? t.status : s.sec < 60 ? '곧' : `${s.estimated ? '약 ' : ''}${Math.round(s.sec / 60)}분`;
@@ -113,9 +111,8 @@ export default function Subway() {
         <div className="top">
           <div><span className="no">{d.heading} 방면</span><span className="dir">{d.updn}</span></div>
           <span style={{ display: 'flex', gap: 6 }}>
-          {ARRIVAL_ALERTS && (
-            <button className={`pill tap-pill${hasAlert(d, 'arrival') ? ' on' : ''}`} onClick={() => onArrival(d)} aria-label={`${d.heading} 방면 도착 알림`}>＋ 알림</button>
-          )}
+          {/* 도착 알림: one per user while the realtime key is 1,000/day (lib/subway-alert-input.ts) */}
+          <button className={`pill tap-pill${hasAlert(d, 'arrival') ? ' on' : ''}`} onClick={() => onArrival(d)} aria-label={`${d.heading} 방면 도착 알림`}>＋ 알림</button>
           {lasts[d.updn]?.last && (
             <button className={`pill tap-pill${hasAlert(d, 'last') ? ' on' : ''}`} onClick={() => onLast(d)} aria-label={`${d.heading} 방면 막차 알림`}>
               🌙 막차 {clockText(lasts[d.updn]!.last!.time)}
