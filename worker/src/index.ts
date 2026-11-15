@@ -4,6 +4,7 @@ import { fetchStationArrivals, ARRIVAL_API, REGIONS, type Region } from '../../l
 import { fetchRouteLast } from '../../lib/gbis.ts';
 import { countCall, getSql, WORKER_LIMIT } from '../../lib/db.ts';
 import { pushAll, toPayload, type PushSub } from '../../lib/push.ts';
+import { runSubway, SUBWAY_CRON, type SubwayEnv } from './subway.ts';
 
 // HYPERDRIVE on Cloudflare (Workers verify TLS and Supabase's pooler cert is from its own CA); DATABASE_URL in run-worker-once.
 type Env = { HYPERDRIVE?: { connectionString: string }; DATABASE_URL?: string; DATA_GO_KR_SERVICE_KEY: string; APP_URL: string; VAPID_PRIVATE_KEY: string };
@@ -18,8 +19,9 @@ const ROUTE_API = 'gbis_route';
 const ROUTE_LIMIT = 980; // dev account, 1,000/day
 
 export default {
-  async scheduled(_event: unknown, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }) {
-    ctx.waitUntil(run(env));
+  // Two triggers, two runs (each with its own subrequest budget): buses on "* * * * *", subway on SUBWAY_CRON.
+  async scheduled(event: { cron: string }, env: Env & SubwayEnv, ctx: { waitUntil(p: Promise<unknown>): void }) {
+    ctx.waitUntil(event.cron === SUBWAY_CRON ? runSubway(env) : run(env));
   },
 };
 

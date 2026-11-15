@@ -5,7 +5,7 @@ compatibility_flags = ["nodejs_compat"]  # postgres driver
 workers_dev = false  # cron only, no public URL
 
 [triggers]
-crons = ["* * * * *"]
+crons = ["* * * * *", "*/1 * * * *"]  # buses, subway (worker/src/subway.ts SUBWAY_CRON): two runs, two subrequest budgets
 
 [vars]
 # Link in the KakaoTalk message. Must be a domain registered in the Kakao app (플랫폼 > Web). Change to the Vercel URL after deploying the web app.
@@ -17,4 +17,4 @@ binding = "HYPERDRIVE"
 id = "30f4579ef18741fba065f7d929ca8298"
 
 # Secrets (wrangler secret put <NAME>):
-# DATA_GO_KR_SERVICE_KEY, VAPID_PRIVATE_KEY
+# DATA_GO_KR_SERVICE_KEY, VAPID_PRIVATE_KEY, SEOUL_SUBWAY_ARRIVAL_KEY
