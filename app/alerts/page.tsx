@@ -7,6 +7,7 @@ import { loadAlerts, loadMe, loadSubwayAlerts, scheduleText, statusOf, whenText,
   type AlertItem, type Me, type SubwayAlertItem } from '@/lib/alerts-client.ts';
 import { kstNow } from '@/lib/alert-logic.ts';
 import { buzz } from '@/lib/haptics.ts';
+import UpgradeLink from '@/components/UpgradeLink.tsx';
 
 const UNDO_MS = 5000;
 
@@ -15,6 +16,7 @@ export default function AlertsPage() {
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [subAlerts, setSubAlerts] = useState<SubwayAlertItem[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
+  const [upgrade, setUpgrade] = useState(false);
   // Deleting waits UNDO_MS so it can be undone; leaving the page sends it right away.
   const [undo, setUndo] = useState<{ label: string; restore: () => void } | null>(null);
   const pending = useRef<{ url: string; timer: ReturnType<typeof setTimeout> } | null>(null);
@@ -29,13 +31,20 @@ export default function AlertsPage() {
   async function toggle(a: AlertItem) {
     setAlerts(list => list.map(x => (x.id === a.id ? { ...x, active: !a.active } : x)));
     const r = await fetch(`/api/alerts/${a.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ active: !a.active }) }).catch(() => null);
-    if (!r?.ok) { setMsg('변경하지 못했어요.'); load(); }
+    if (!r?.ok) { await toggleFailed(r); load(); }
   }
 
   async function toggleSubway(a: SubwayAlertItem) {
     setSubAlerts(list => list.map(x => (x.id === a.id ? { ...x, active: !a.active } : x)));
     const r = await fetch(`/api/subway/alerts/${a.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ active: !a.active }) }).catch(() => null);
-    if (!r?.ok) { setMsg('변경하지 못했어요.'); load(); }
+    if (!r?.ok) { await toggleFailed(r); load(); }
+  }
+
+  // Turning an alert back on can hit the plan's limit: show the server's reason and the subscription link.
+  async function toggleFailed(r: Response | null) {
+    const d = await r?.json().catch(() => null);
+    setMsg(d?.error ?? '변경하지 못했어요.');
+    setUpgrade(d?.upgrade === true);
   }
 
   async function pause(until: string | null) {
@@ -99,6 +108,7 @@ export default function AlertsPage() {
       <div style={{ display: 'grid', gap: 8, marginBottom: 12 }}><PushButton quiet /></div>
       <Vacation until={me.pausedUntil} onChange={pause} />
       {msg && <p className="error">{msg}</p>}
+      {msg && upgrade && <UpgradeLink />}
 
       {alerts.length === 0 && subAlerts.length === 0 && (
         <div className="card empty">

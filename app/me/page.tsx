@@ -7,6 +7,8 @@ import { firebaseSignOut } from '@/lib/firebase-client.ts';
 import { applyTheme, readTheme, type Theme } from '@/lib/theme.ts';
 import { isIos } from '@/lib/ios.ts';
 import { IosGeoSteps } from '@/components/IosGeoTip.tsx';
+import PlanCard from '@/components/PlanCard.tsx';
+import { isNativeApp, nativeSignOut } from '@/lib/native.ts';
 
 const THEMES: [Theme, string][] = [['system', '휴대폰 설정'], ['light', '라이트'], ['dark', '다크']];
 
@@ -20,8 +22,18 @@ export default function MePage() {
   useEffect(() => { setWelcome(new URLSearchParams(location.search).has('welcome')); setTheme(readTheme()); setIos(isIos()); loadMe().then(setMe); }, []);
 
   async function logout() {
-    await Promise.all([fetch('/api/auth/logout', { method: 'POST' }), firebaseSignOut()]);
+    await Promise.all([fetch('/api/auth/logout', { method: 'POST' }), isNativeApp() ? nativeSignOut() : firebaseSignOut()]);
     setMe(null);
+  }
+
+  async function deleteAccount() {
+    const paid = me?.plan === 'paid' ? '\n\n구독은 계정을 지워도 자동으로 해지되지 않아요. Play 스토어에서 먼저 해지해 주세요.' : '';
+    if (!confirm(`계정을 삭제할까요? 알림, 즐겨찾기, 알림 받는 기기 정보가 모두 지워지고 되돌릴 수 없어요.${paid}`)) return;
+    const r = await fetch('/api/me', { method: 'DELETE' }).catch(() => null);
+    if (!r?.ok) return setMsg('삭제하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    await (isNativeApp() ? nativeSignOut() : firebaseSignOut());
+    setMe(null);
+    setMsg('계정을 삭제했어요.');
   }
 
   async function toggleNotice() {
@@ -51,6 +63,7 @@ export default function MePage() {
           <div style={{ display: 'grid', gap: 8, marginBottom: 12 }}>
             <PushButton onMessage={setMsg} />
           </div>
+          <PlanCard me={me} onChange={() => loadMe().then(setMe)} />
           <div className="field">
             <label id="notice-label">지하철 운행 알림</label>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
@@ -85,7 +98,9 @@ export default function MePage() {
 
       <div className="menu">
         <button onClick={replayOnboarding}>사용법 다시 보기<span className="chev">›</span></button>
+        <a href="/privacy">개인정보처리방침<span className="chev">›</span></a>
         {me && <button onClick={logout}>로그아웃<span className="chev">›</span></button>}
+        {me && <button onClick={deleteAccount} style={{ color: 'var(--danger)' }}>계정 삭제<span className="chev">›</span></button>}
       </div>
     </div>
   );

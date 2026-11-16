@@ -9,6 +9,7 @@ import type { LastTrain } from '@/lib/subway-last.ts';
 import { clockText } from '@/lib/subway-tt.ts';
 import Sheet from './Sheet.tsx';
 import PushButton from './PushButton.tsx';
+import UpgradeLink from '@/components/UpgradeLink.tsx';
 
 const WEEK = { 1: '평일', 2: '토요일', 3: '휴일' } as const;
 
@@ -27,6 +28,7 @@ export default function SubwayAlertSheet(p: Props) {
   const [endTime, setEnd] = useState('09:00');
   const [skipHolidays, setSkipHolidays] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [upgrade, setUpgrade] = useState(false);
   const [busy, setBusy] = useState(false);
 
   async function save() {
@@ -39,7 +41,9 @@ export default function SubwayAlertSheet(p: Props) {
     }).catch(() => null);
     setBusy(false);
     if (r?.ok) return onSaved();
-    setError((await r?.json().catch(() => null))?.error ?? '저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    const d = await r?.json().catch(() => null);
+    setError(d?.error ?? '저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    setUpgrade(d?.upgrade === true);
   }
 
   const stepper = (label: string, value: number, set: (n: number) => void, min: number, max: number, unit: string) => (
@@ -97,6 +101,7 @@ export default function SubwayAlertSheet(p: Props) {
 
       <div style={{ display: 'grid', gap: 8 }}><PushButton quiet /></div>
       {error && <p className="error">{error}</p>}
+      {upgrade && <UpgradeLink />}
       <div className="sheet-actions">
         <button className="btn ghost" onClick={onClose} style={{ flex: 1 }}>취소</button>
         <button className="btn" onClick={save} disabled={busy || days === 0} style={{ flex: 2 }}>{busy ? '저장 중…' : '알림 만들기'}</button>

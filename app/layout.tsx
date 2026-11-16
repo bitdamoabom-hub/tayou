@@ -3,6 +3,7 @@ import TabBar from '@/components/TabBar.tsx';
 import Splash from '@/components/Splash.tsx';
 import Onboarding from '@/components/Onboarding.tsx';
 import LoginNudge from '@/components/LoginNudge.tsx';
+import NativeBridge from '@/components/NativeBridge.tsx';
 import { themeScript } from '@/lib/theme.ts';
 import './globals.css';
 
@@ -30,6 +31,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Onboarding />
         <LoginNudge />
         <Splash />
+        <NativeBridge />
       </body>
     </html>
   );

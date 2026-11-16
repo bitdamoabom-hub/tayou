@@ -1,5 +1,5 @@
 import { getSql } from '@/lib/db.ts';
-import { getUserId } from '@/lib/session.ts';
+import { getUserId, clearSession } from '@/lib/session.ts';
 import { planOf } from '@/lib/subscription.ts';
 
 export async function GET() {
@@ -28,5 +28,15 @@ export async function PATCH(req: Request) {
     return Response.json({ error: '날짜가 올바르지 않아요.' }, { status: 400 });
   }
   await getSql()`update users set paused_until = ${v}::date where id = ${uid}`;
+  return Response.json({ ok: true });
+}
+
+// DELETE: 계정 삭제. Alerts, favorites, devices and subscription records go with it (on delete cascade).
+// A Play subscription keeps billing until it is canceled in Play, so the screen says so first.
+export async function DELETE() {
+  const uid = await getUserId();
+  if (!uid) return Response.json({ error: 'login' }, { status: 401 });
+  await getSql()`delete from users where id = ${uid}`;
+  await clearSession();
   return Response.json({ ok: true });
 }

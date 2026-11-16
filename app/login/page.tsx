@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { finishGoogleLogin, startGoogleLogin } from '@/lib/firebase-client.ts';
 import LoginLoader from '@/components/LoginLoader.tsx';
 import { safeNext } from '@/lib/next-path.ts';
+import { isNativeApp, nativeGoogleIdToken } from '@/lib/native.ts';
 
 const DONE_MS = 600; // let the ✓ land before leaving
 const NEXT_KEY = 'tayou.next';
@@ -24,18 +25,27 @@ export default function LoginPage() {
         }
         return setState('idle');
       }
-      setState('exchanging');
-      const r = await fetch('/api/auth/firebase', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) });
-      if (!r.ok) return setState('error');
-      setState('done');
-      let next: string | null = null;
-      try { next = sessionStorage.getItem(NEXT_KEY); sessionStorage.removeItem(NEXT_KEY); } catch { /* private mode */ }
-      setTimeout(() => location.replace(safeNext(next)), DONE_MS);
+      await exchange(token);
     }).catch(e => { console.error('google login', e); setState('error'); });
   }, []);
 
+  // Firebase ID token → our session cookie, then back to where the user started.
+  async function exchange(token: string) {
+    setState('exchanging');
+    const r = await fetch('/api/auth/firebase', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) });
+    if (!r.ok) return setState('error');
+    setState('done');
+    let next: string | null = null;
+    try { next = sessionStorage.getItem(NEXT_KEY); sessionStorage.removeItem(NEXT_KEY); } catch { /* private mode */ }
+    setTimeout(() => location.replace(safeNext(next)), DONE_MS);
+  }
+
   function go() {
     setState('busy');
+    if (isNativeApp()) { // Google blocks sign-in inside WebViews: the app signs in natively instead of redirecting
+      nativeGoogleIdToken().then(exchange).catch(e => { console.error('google login', e); setState('idle'); });
+      return;
+    }
     startGoogleLogin().catch(e => { console.error('google login', e); setState('error'); });
   }
 

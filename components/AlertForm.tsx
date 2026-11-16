@@ -7,6 +7,7 @@ import { stopsPace } from '@/lib/eta.ts';
 import { sameStop, useFavorites } from '@/lib/favorites.ts';
 import { DAYS } from '@/lib/alerts-client.ts';
 import PushButton from './PushButton.tsx';
+import UpgradeLink from '@/components/UpgradeLink.tsx';
 
 type Props = { station: Station; arrival: Arrival; kind?: 'arrival' | 'last'; onCancel: () => void; onSaved: () => void };
 
@@ -19,6 +20,7 @@ export default function AlertForm({ station, arrival, kind = 'arrival', onCancel
   const [endTime, setEnd] = useState(last ? '23:59' : '08:30');
   const [skipHolidays, setSkipHolidays] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [upgrade, setUpgrade] = useState(false);
   const [busy, setBusy] = useState(false);
 
   async function save() {
@@ -31,7 +33,9 @@ export default function AlertForm({ station, arrival, kind = 'arrival', onCancel
     }).catch(() => null);
     setBusy(false);
     if (r?.ok) return onSaved();
-    setError((await r?.json().catch(() => null))?.error ?? '저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    const d = await r?.json().catch(() => null);
+    setError(d?.error ?? '저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    setUpgrade(d?.upgrade === true);
   }
 
   return (
@@ -66,6 +70,7 @@ export default function AlertForm({ station, arrival, kind = 'arrival', onCancel
       <p className="muted">시간대 안에서 처음 조건에 맞는 버스 하나만, 하루 한 번 휴대폰 알림으로 알려드려요.</p>
       <div style={{ display: 'grid', gap: 8 }}><PushButton quiet /></div>
       {error && <p className="error">{error}</p>}
+      {upgrade && <UpgradeLink />}
       <div className="sheet-actions">
         <button className="btn ghost" onClick={onCancel} style={{ flex: 1 }}>취소</button>
         <button className="btn" onClick={save} disabled={busy || days === 0} style={{ flex: 2 }}>{busy ? '저장 중…' : '알림 만들기'}</button>

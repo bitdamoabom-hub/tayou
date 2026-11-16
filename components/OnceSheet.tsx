@@ -7,6 +7,7 @@ import { stopsPace } from '@/lib/eta.ts';
 import { sameStop, useFavorites } from '@/lib/favorites.ts';
 import Sheet from './Sheet.tsx';
 import PushButton from './PushButton.tsx';
+import UpgradeLink from '@/components/UpgradeLink.tsx';
 
 const mins = (sec: number | null) => (sec === null ? '정보 없음' : sec < 60 ? '곧 도착' : `${Math.round(sec / 60)}분`);
 
@@ -18,6 +19,7 @@ export default function OnceSheet({ station, arrivals, onClose, onSaved }: Props
   const [when, setWhen] = useState(DEFAULT_WHEN);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [upgrade, setUpgrade] = useState(false);
   const walkMin = useFavorites()?.find(f => sameStop(f, station))?.walkMin ?? null;
 
   async function save() {
@@ -32,6 +34,7 @@ export default function OnceSheet({ station, arrivals, onClose, onSaved }: Props
     setBusy(false);
     if (r?.ok) return onSaved(when.leadMin ? `${pick.routeName}번, 나갈 시간이 되면 알려드릴게요 (${d.endTime}까지)` : `${pick.routeName}번이 ${when.threshold}정거장 전에 오면 알려드릴게요 (${d.endTime}까지)`);
     setError(d?.error ?? '만들지 못했어요. 잠시 후 다시 시도해 주세요.');
+    setUpgrade(d?.upgrade === true);
   }
 
   return (
@@ -55,6 +58,7 @@ export default function OnceSheet({ station, arrivals, onClose, onSaved }: Props
       </div>
 
       {error && <p className="error">{error}</p>}
+      {upgrade && <UpgradeLink />}
       <div className="sheet-actions">
         <button className="btn ghost" onClick={onClose} style={{ flex: 1 }}>취소</button>
         <button className="btn" onClick={save} disabled={busy || !pick} style={{ flex: 2 }}>{busy ? '만드는 중…' : '🔔 알려줘'}</button>

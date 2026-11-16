@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { isNativeApp } from '@/lib/native.ts';
 
 type State = 'loading' | 'unsupported' | 'ios-home' | 'denied' | 'off' | 'on';
 
@@ -25,6 +26,10 @@ export default function PushButton({ onMessage, quiet = false }: { onMessage?: (
   const say = onMessage ?? setOwnMsg;
 
   useEffect(() => {
+    if (isNativeApp()) { // Android app: FCM (NativeBridge re-saves the token on start)
+      import('@/lib/native-push.ts').then(p => p.nativePushState()).then(setState, () => setState('off'));
+      return;
+    }
     const s = detect();
     if (s !== 'off') return setState(s);
     navigator.serviceWorker.getRegistration('/').then(r => r?.pushManager.getSubscription())
@@ -38,6 +43,12 @@ export default function PushButton({ onMessage, quiet = false }: { onMessage?: (
   }, []);
 
   async function enable() {
+    if (isNativeApp()) {
+      const ok = await import('@/lib/native-push.ts').then(p => p.enableNativePush()).catch(e => { console.error('native push', e); return false; });
+      if (ok) { setState('on'); say('휴대폰 알림을 켰어요.'); }
+      else { setState(await import('@/lib/native-push.ts').then(p => p.nativePushState()).catch(() => 'off' as const)); say('휴대폰 알림을 켜지 못했어요. 잠시 후 다시 시도해 주세요.'); }
+      return;
+    }
     try {
       const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
       if (await Notification.requestPermission() !== 'granted') return setState(detect());
@@ -47,7 +58,7 @@ export default function PushButton({ onMessage, quiet = false }: { onMessage?: (
       const r = await save(sub);
       if (!r.ok) throw new Error(String(r.status));
       setState('on');
-      say('휴대폰 알림을 켰어요. 아래 테스트 버튼으로 확인해 보세요.');
+      say('휴대폰 알림을 켰어요.');
     } catch (e) {
       console.error('push subscribe failed', e);
       say('휴대폰 알림을 켜지 못했어요. 잠시 후 다시 시도해 주세요.');
@@ -55,6 +66,10 @@ export default function PushButton({ onMessage, quiet = false }: { onMessage?: (
   }
 
   async function disable() {
+    if (isNativeApp()) {
+      await import('@/lib/native-push.ts').then(p => p.disableNativePush()).catch(() => null);
+      return setState('off');
+    }
     const sub = await (await navigator.serviceWorker.getRegistration('/'))?.pushManager.getSubscription();
     if (sub) {
       await fetch('/api/push/subscribe', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(() => null);
@@ -69,7 +84,9 @@ export default function PushButton({ onMessage, quiet = false }: { onMessage?: (
     <div className="banner">아이폰은 Safari 아래 <b>공유 버튼 → 홈 화면에 추가</b>로 앱을 설치한 뒤, 설치된 앱에서 휴대폰 알림을 켤 수 있어요. (iOS 16.4 이상)</div>
   );
   if (state === 'unsupported') return <div className="banner">이 브라우저는 휴대폰 알림을 지원하지 않아요. 크롬이나 사파리로 열어 주세요.</div>;
-  if (state === 'denied') return <div className="banner">알림이 차단되어 있어요. 브라우저 설정에서 이 사이트의 <b>알림 허용</b>을 켜 주세요.</div>;
+  if (state === 'denied') return isNativeApp()
+    ? <div className="banner">알림이 차단되어 있어요. 휴대폰 <b>설정 → 앱 → 타유 → 알림</b>에서 허용해 주세요.</div>
+    : <div className="banner">알림이 차단되어 있어요. 브라우저 설정에서 이 사이트의 <b>알림 허용</b>을 켜 주세요.</div>;
   if (state === 'on') return <button className="btn ghost block" onClick={disable}>🔔 휴대폰 알림 켜짐 (끄기)</button>;
   return (
     <>
