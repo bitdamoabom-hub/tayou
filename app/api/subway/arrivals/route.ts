@@ -6,7 +6,7 @@ import { API_NAME_SEP } from '@/lib/subway-stations.ts';
 const cache = new Map<string, { at: number; data: SubwayLine[] }>();
 const TTL = 30_000;
 
-// GET /api/subway/arrivals?name=역삼 — one call per station per 30 s, no hedged second request (1,000 calls/day for now).
+// GET /api/subway/arrivals?name=역삼 — one call per station per 30 s, no hedged second request.
 export async function GET(req: Request) {
   const name = new URL(req.url).searchParams.get('name')?.trim();
   if (!name || name.length > 30) return Response.json({ error: 'name' }, { status: 400 });

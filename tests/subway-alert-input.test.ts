@@ -29,9 +29,8 @@ test('parseSubwayAlertInput: rejects unknown lines, directions and bad days', ()
   assert.equal(parseSubwayAlertInput(null).ok, false);
 });
 
-test('subwayAlertLimit: one arrival alert per user for now, 10 in all', () => {
-  assert.equal(subwayAlertLimit('arrival', { arrival: 0, total: 3 }), null);
-  assert.match(subwayAlertLimit('arrival', { arrival: 1, total: 1 })!, /1개/);
-  assert.equal(subwayAlertLimit('last', { arrival: 1, total: 5 }), null); // 막차 uses the timetable, not the realtime key
-  assert.match(subwayAlertLimit('last', { arrival: 0, total: 10 })!, /10개/);
+test('subwayAlertLimit: 10 subway alerts per user, arrival or 막차', () => {
+  assert.equal(subwayAlertLimit(3), null);
+  assert.equal(subwayAlertLimit(9), null);
+  assert.match(subwayAlertLimit(10)!, /10개/);
 });

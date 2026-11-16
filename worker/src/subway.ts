@@ -20,7 +20,6 @@ export type SubwayEnv = NoticeEnv & {
 const SUBREQUESTS = 50;
 const FINAL_WRITES = 3; // last_notified_on + subway_polls upsert + delete
 const MAX_TT_FETCHES = 4; // timetable refreshes per run (cached 7 days in subway_last)
-const MAX_STATIONS = 10; // realtime stations per run (1,000 calls/day key)
 const KEEP_DAYS = 7;
 
 type Due = { row: SubwayAlertRow; userId: number };
@@ -137,7 +136,7 @@ async function arrivalSends(key: string, sql: ReturnType<typeof getSql>, arrDue:
     select s.name, s.api_name, p.next_check_at from subway_stations s left join subway_polls p on p.name = s.name
     where s.name = any(${names}::text[]) and s.realtime`;
   const nextAt = (r: (typeof st)[number]) => (r.next_check_at ? new Date(r.next_check_at).getTime() : 0);
-  let ready = st.filter(r => nextAt(r) <= runStart).sort((x, y) => nextAt(x) - nextAt(y)).slice(0, MAX_STATIONS)
+  let ready = st.filter(r => nextAt(r) <= runStart).sort((x, y) => nextAt(x) - nextAt(y))
     .map(r => ({ name: r.name as string, apiNames: (r.api_name as string).split(API_NAME_SEP) }));
   // Keep the subrequest budget (calls + quota + final writes + pushes) and the shared daily quota.
   while (ready.length && b.used + ready.reduce((n, r) => n + r.apiNames.length, 0) + 1 + FINAL_WRITES + 4 > SUBREQUESTS) ready = ready.slice(0, -1);

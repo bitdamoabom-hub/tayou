@@ -20,9 +20,8 @@ export async function POST(req: Request) {
   if (!parsed.ok) return Response.json({ error: parsed.error }, { status: 400 });
   const a = parsed.value;
   const sql = getSql();
-  const [counts] = await sql`select count(*)::int as total, (count(*) filter (where kind = 'arrival'))::int as arrival
-    from subway_alerts where user_id = ${uid}`;
-  const limit = subwayAlertLimit(a.kind, { arrival: counts.arrival, total: counts.total });
+  const [counts] = await sql`select count(*)::int as total from subway_alerts where user_id = ${uid}`;
+  const limit = subwayAlertLimit(counts.total);
   if (limit) return Response.json({ error: limit }, { status: 400 });
   const [st] = await sql`select 1 from subway_stations where name = ${a.name}`;
   if (!st) return Response.json({ error: '역을 찾을 수 없어요.' }, { status: 400 });

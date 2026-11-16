@@ -22,7 +22,7 @@ import { matchKey } from '@/lib/subway-stations.ts';
 import { fastForCards, FACILITIES, type FastExit, type FastSet, type FastTransfer } from '@/lib/fast-info.ts';
 import { kstClock } from '@/lib/subway-notice.ts';
 
-const REFRESH_MS = 30_000; // the server caches 30 s too (1,000 calls a day for now)
+const REFRESH_MS = 30_000; // the server caches 30 s too
 const NEAR = 'near'; // key of the "가까운 역" chip: the closest station
 const NEAR_WALK_M = 2000; // a searched station farther than this gets no walk estimate
 
@@ -113,7 +113,6 @@ export default function Subway() {
         <div className="top">
           <div><span className="no">{d.heading} 방면</span><span className="dir">{d.updn}</span></div>
           <span style={{ display: 'flex', gap: 6 }}>
-          {/* 도착 알림: one per user while the realtime key is 1,000/day (lib/subway-alert-input.ts) */}
           <button className={`pill tap-pill${hasAlert(d, 'arrival') ? ' on' : ''}`} onClick={() => onArrival(d)} aria-label={`${d.heading} 방면 도착 알림`}>＋ 알림</button>
           {lasts[d.updn]?.last && (
             <button className={`pill tap-pill${hasAlert(d, 'last') ? ' on' : ''}`} onClick={() => onLast(d)} aria-label={`${d.heading} 방면 막차 알림`}>
