@@ -3,11 +3,11 @@ import { kstNow, isDue, planStation, nextCheckAt, markGgLast, type AlertRow, typ
 import { fetchStationArrivals, ARRIVAL_API, REGIONS, type Region } from '../../lib/arrivals.ts';
 import { fetchRouteLast } from '../../lib/gbis.ts';
 import { countCall, getSql, WORKER_LIMIT } from '../../lib/db.ts';
-import { pushAll, toPayload, type PushSub } from '../../lib/push.ts';
+import { pushAll, pushCost, toPayload, type PushSub } from '../../lib/push.ts';
 import { runSubway, SUBWAY_CRON, type SubwayEnv } from './subway.ts';
 
 // HYPERDRIVE on Cloudflare (Workers verify TLS and Supabase's pooler cert is from its own CA); DATABASE_URL in run-worker-once.
-type Env = { HYPERDRIVE?: { connectionString: string }; DATABASE_URL?: string; DATA_GO_KR_SERVICE_KEY: string; APP_URL: string; VAPID_PRIVATE_KEY: string };
+type Env = { HYPERDRIVE?: { connectionString: string }; DATABASE_URL?: string; DATA_GO_KR_SERVICE_KEY: string; APP_URL: string; VAPID_PRIVATE_KEY: string; FCM_SERVICE_ACCOUNT?: string };
 
 // Free plan: 50 subrequests per run (counted per DB query and fetch, which over-counts the one DB connection). Going over throws, and the
 // final "notified" write must never be lost (it would re-send), so sends are counted against SUBREQUESTS.
@@ -97,7 +97,7 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
       const arrivals = await fetchStationArrivals(f.region, f.stationId, f.mobileNo, env.DATA_GO_KR_SERVICE_KEY);
       return { k, arrivals: arrivals && f.region === 'gg' ? markGgLast(arrivals, lastDep, now.time) : arrivals };
     })),
-    sql`select user_id, endpoint, p256dh, auth from push_subscriptions where user_id = any(${userIds}::bigint[])`,
+    sql`select user_id, endpoint, p256dh, auth, kind from push_subscriptions where user_id = any(${userIds}::bigint[])`,
   ]);
   const subsOf = new Map<number, PushSub[]>();
   for (const r of subRows) subsOf.set(Number(r.user_id), [...(subsOf.get(Number(r.user_id)) ?? []), r as PushSub]);
@@ -115,12 +115,12 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
     for (const s of plan.sends) {
       const item = items.find(i => i.row.id === s.alertId)!;
       const subs = subsOf.get(item.userId) ?? [];
-      const cost = subs.length + 1; // one per device + a possible delete of dead ones
+      const cost = pushCost(subs);
       let ok = false;
       if (used + cost + FINAL_WRITES <= SUBREQUESTS) {
         used += cost;
         const again = item.paid && item.row.kind !== 'last' ? { id: s.alertId, plate: s.plate } : undefined; // 놓쳤어요 is paid only
-        ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(s.message, busUrl(env.APP_URL, item, s.plate), again));
+        ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(s.message, busUrl(env.APP_URL, item, s.plate), again), env.FCM_SERVICE_ACCOUNT);
       }
       console.log('send', s.alertId, ok ? 'ok' : 'FAILED', s.message.split('\n')[0]);
       if (ok) notified.push(s.alertId);

@@ -1,7 +1,9 @@
 // Web push: payload encryption (RFC 8291, aes128gcm) + VAPID (RFC 8292). WebCrypto + jose only, so it runs in Next.js and the Worker.
 import { SignJWT, importJWK } from 'jose';
+import { sendFcm } from './fcm.ts';
 
-export type PushSub = { endpoint: string; p256dh: string; auth: string };
+// kind 'fcm' = the Android app: endpoint holds the FCM token and p256dh/auth are null.
+export type PushSub = { endpoint: string; p256dh: string | null; auth: string | null; kind?: 'web' | 'fcm' };
 export type PushPayload = { title: string; body: string; url: string; again?: { id: number; plate: string | null } };
 type Bytes = Uint8Array<ArrayBuffer>;
 type Sql = (s: TemplateStringsArray, ...v: any[]) => Promise<unknown>;
@@ -21,7 +23,7 @@ const hkdf = async (salt: Bytes, ikm: Bytes, info: Bytes, len: number) =>
 
 /** One aes128gcm record: salt(16) | rs(4) | idlen(1) | our public key(65) | ciphertext. */
 async function encrypt(sub: PushSub, plaintext: Bytes): Promise<Bytes> {
-  const uaPub = fromB64u(sub.p256dh), auth = fromB64u(sub.auth);
+  const uaPub = fromB64u(sub.p256dh!), auth = fromB64u(sub.auth!); // web subscriptions always have keys
   if (uaPub.length !== 65 || auth.length !== 16) throw new Error('bad subscription keys');
   const as = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']) as CryptoKeyPair;
   const asPub = new Uint8Array(await crypto.subtle.exportKey('raw', as.publicKey) as ArrayBuffer);
@@ -74,10 +76,21 @@ export async function sendPush(privateJWK: string, sub: PushSub, payload: PushPa
   }
 }
 
-/** Sends to every device of a user. true if at least one got it. */
-export async function pushAll(sql: Sql, privateJWK: string, contact: string, subs: PushSub[], payload: PushPayload): Promise<boolean> {
-  const res = await Promise.all(subs.map(s => sendPush(privateJWK, s, payload, contact)));
+/** Subrequests pushAll may use: one per device + a possible delete of dead ones + an OAuth token fetch when a device is FCM. */
+export const pushCost = (subs: { kind?: string }[]) => subs.length + 1 + (subs.some(s => s.kind === 'fcm') ? 1 : 0);
+
+/** Sends to every device of a user (web push, or FCM for the Android app when fcmServiceAccount is set). true if at least one got it. */
+export async function pushAll(sql: Sql, privateJWK: string, contact: string, subs: PushSub[], payload: PushPayload, fcmServiceAccount?: string): Promise<boolean> {
+  const res = await Promise.all(subs.map(s => s.kind === 'fcm'
+    ? (fcmServiceAccount ? sendFcm(fcmServiceAccount, s.endpoint, payload) : Promise.resolve('fail' as const))
+    : sendPush(privateJWK, s, payload, contact)));
   const gone = subs.filter((_, i) => res[i] === 'gone').map(s => s.endpoint);
   if (gone.length) await sql`delete from push_subscriptions where endpoint = any(${gone}::text[])`;
   return res.includes('ok');
+}
+
+/** { fcmToken } from the Android app → the token, or null. FCM tokens are ~150+ chars of [A-Za-z0-9_:-]. */
+export function fcmTokenOf(b: unknown): string | null {
+  const t = (b as { fcmToken?: unknown } | null)?.fcmToken;
+  return typeof t === 'string' && /^[A-Za-z0-9_:-]{20,4096}$/.test(t) ? t : null;
 }

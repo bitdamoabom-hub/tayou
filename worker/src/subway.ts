@@ -2,7 +2,7 @@
 // Spec: docs/superpowers/specs/2026-11-15-subway-alerts-fast-exit-design.md §4, §5, §8.
 import { kstNow, nextCheckAt } from '../../lib/alert-logic.ts';
 import { countCall, getSql, SUBWAY_TT_LIMIT, SUBWAY_WORKER_LIMIT } from '../../lib/db.ts';
-import { pushAll, toPayload, type PushSub } from '../../lib/push.ts';
+import { pushAll, pushCost, toPayload, type PushSub } from '../../lib/push.ts';
 import { decideSubwayArrival, decideSubwayLast, isSubwayDue, type SubwayAlertRow } from '../../lib/subway-alert-logic.ts';
 import { getLastTrain, type LastTrain } from '../../lib/subway-last.ts';
 import { API_NAME_SEP } from '../../lib/subway-stations.ts';
@@ -71,16 +71,16 @@ export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>
   if (sends.length) {
     const userIds = [...new Set(sends.map(s => s.d.userId))];
     b.used++;
-    const subRows = await sql`select user_id, endpoint, p256dh, auth from push_subscriptions where user_id = any(${userIds}::bigint[])`;
+    const subRows = await sql`select user_id, endpoint, p256dh, auth, kind from push_subscriptions where user_id = any(${userIds}::bigint[])`;
     const subsOf = new Map<number, PushSub[]>();
     for (const r of subRows) subsOf.set(Number(r.user_id), [...(subsOf.get(Number(r.user_id)) ?? []), r as PushSub]);
     for (const { d, message } of sends) {
       const subs = subsOf.get(d.userId) ?? [];
-      const cost = subs.length + 1; // one per device + a possible delete of dead ones
+      const cost = pushCost(subs);
       let ok = false;
       if (b.used + cost + FINAL_WRITES <= SUBREQUESTS) {
         b.used += cost;
-        ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(message, subwayUrl(env.APP_URL, d.row.name)));
+        ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(message, subwayUrl(env.APP_URL, d.row.name)), env.FCM_SERVICE_ACCOUNT);
       }
       console.log('subway send', d.row.id, ok ? 'ok' : 'FAILED', message.split('\n')[0]);
       if (ok) notified.push(d.row.id);

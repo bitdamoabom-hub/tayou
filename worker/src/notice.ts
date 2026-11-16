@@ -1,12 +1,12 @@
 // 지하철 지연·무정차 알림, inside the subway cron run (after personal alerts, on what's left of the 50-subrequest budget).
 // Every 2 min: getNtceList → subway_notices; urgent active ones go to riders of that line. Plan: docs/superpowers/plans/2026-11-15-subway-delay-alert-plan.md.
 import { type getSql } from '../../lib/db.ts';
-import { pushAll, toPayload, type PushSub } from '../../lib/push.ts';
+import { pushAll, pushCost, toPayload, type PushSub } from '../../lib/push.ts';
 import { noticeMessage, noticesFromApi, noticeTargets, ntceUrl, pushableNotices, type NoticeUser } from '../../lib/subway-notice.ts';
 import { serviceDay } from '../../lib/subway-tt.ts';
 import { LINES } from '../../lib/subway.ts';
 
-export type NoticeEnv = { DATA_GO_KR_SERVICE_KEY?: string; APP_URL: string; VAPID_PRIVATE_KEY: string };
+export type NoticeEnv = { DATA_GO_KR_SERVICE_KEY?: string; APP_URL: string; VAPID_PRIVATE_KEY: string; FCM_SERVICE_ACCOUNT?: string };
 
 const SUBREQUESTS = 50;
 const KEEP_DAYS = 7;
@@ -72,17 +72,17 @@ export async function noticeRound(env: NoticeEnv, sql: ReturnType<typeof getSql>
   if (!targets.length) return;
 
   used++;
-  const subRows = await sql`select user_id, endpoint, p256dh, auth from push_subscriptions where user_id = any(${[...new Set(targets.map(t => t.userId))]}::bigint[])`;
+  const subRows = await sql`select user_id, endpoint, p256dh, auth, kind from push_subscriptions where user_id = any(${[...new Set(targets.map(t => t.userId))]}::bigint[])`;
   const subsOf = new Map<number, PushSub[]>();
   for (const r of subRows) subsOf.set(Number(r.user_id), [...(subsOf.get(Number(r.user_id)) ?? []), r as PushSub]);
 
   const sentIds: string[] = [], sentUsers: number[] = [];
   for (const { userId, notice } of targets) {
     const subs = subsOf.get(userId) ?? [];
-    const cost = subs.length + 1; // one per device + a possible delete of dead ones
+    const cost = pushCost(subs);
     if (used + cost + 1 > SUBREQUESTS) break; // the rest get it on a later run (nothing recorded for them)
     used += cost;
-    const ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(noticeMessage(notice), `${env.APP_URL}/subway`));
+    const ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(noticeMessage(notice), `${env.APP_URL}/subway`), env.FCM_SERVICE_ACCOUNT);
     console.log('notice send', notice.id, userId, ok ? 'ok' : 'FAILED');
     if (ok) { sentIds.push(notice.id); sentUsers.push(userId); }
   }
