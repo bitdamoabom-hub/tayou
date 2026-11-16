@@ -19,9 +19,3 @@ export function pollVisible(tick: () => Promise<number | null>, doc: Doc = docum
   run();
   return () => { stopped = true; clearTimeout(timer); doc.removeEventListener('visibilitychange', onVisible); };
 }
-
-/** Bus arrivals refresh: every 30s while a bus is within 10 minutes (or the last load failed), else every 60s. */
-export function busPollMs(arrivals: { predictTimeSec1: number | null }[] | null): number {
-  if (!arrivals) return 30_000;
-  return arrivals.some(a => a.predictTimeSec1 !== null && a.predictTimeSec1 <= 600) ? 30_000 : 60_000;
-}

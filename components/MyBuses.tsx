@@ -8,7 +8,9 @@ import { useGeo } from '@/lib/use-geo.ts';
 import { saveMode } from '@/lib/mode.ts';
 import { walkMinFromDist } from '@/lib/nearby.ts';
 import { byDistance, formatDist, sideOf, snapNear } from '@/lib/geo.ts';
-import { busPollMs, pollVisible } from '@/lib/poll.ts'; // only the selected stop is polled (daily API quota)
+import { pollVisible } from '@/lib/poll.ts';
+
+const REFRESH_MS = 30_000; // same as the station sheet; only the selected stop is polled (daily API quota)
 import { pickMyBus, pickStartStop, splitNoInfo } from '@/lib/my-bus.ts';
 import { buzz } from '@/lib/haptics.ts';
 import { loadAlerts, loadMe, statusOf, type AlertItem, type Me } from '@/lib/alerts-client.ts';
@@ -246,9 +248,9 @@ function useArrivals(stop: Station | null) {
       const r = await fetch(`/api/stations/${region}/${id}/arrivals`).catch(() => null);
       const d = await r?.json().catch(() => null);
       if (!alive) return null;
-      if (!r?.ok) { setState(s => ({ ...s, error: d?.message ?? '도착정보를 불러오지 못했어요.' })); return busPollMs(null); }
+      if (!r?.ok) { setState(s => ({ ...s, error: d?.message ?? '도착정보를 불러오지 못했어요.' })); return REFRESH_MS; }
       setState({ list: [...d.arrivals].sort((a: Arrival, b: Arrival) => order(a) - order(b)), error: null, at: new Date() });
-      return busPollMs(d.arrivals);
+      return REFRESH_MS;
     });
     return () => { alive = false; stop(); };
   }, [region, id, tick]);

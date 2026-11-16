@@ -6,7 +6,7 @@ import BusView from './BusView.tsx';
 import Sheet from './Sheet.tsx';
 import { sameStop, toggleFavorite, useFavorites } from '@/lib/favorites.ts';
 import { buzz } from '@/lib/haptics.ts';
-import { busPollMs, pollVisible } from '@/lib/poll.ts';
+import { pollVisible } from '@/lib/poll.ts';
 
 export type Station = { region: 'gg' | 'seoul'; id: string; name: string; mobile_no: string | null; lng: number; lat: number;
   heading?: number | null; toward?: string | null }; // which way buses leave (map lists only)
@@ -25,13 +25,13 @@ export default function StationSheet({ station, onClose }: { station: Station; o
 
   useEffect(() => {
     let alive = true;
-    const stop = pollVisible(async () => { // 30s while a bus is near, 60s when all are far (lib/poll.ts)
+    const stop = pollVisible(async () => { // spec: refresh every 30s while open (and visible)
       const r = await fetch(`/api/stations/${station.region}/${station.id}/arrivals`).catch(() => null);
       const d = await r?.json().catch(() => null);
       if (!alive) return null;
-      if (!r?.ok) { setError(d?.message ?? '도착정보를 불러오지 못했어요.'); return busPollMs(null); }
+      if (!r?.ok) { setError(d?.message ?? '도착정보를 불러오지 못했어요.'); return 30_000; }
       setArrivals(d.arrivals); setError(null);
-      return busPollMs(d.arrivals);
+      return 30_000;
     });
     fetch('/api/me').then(r => r.json()).then(d => alive && setLoggedIn(!!d.user)).catch(() => alive && setLoggedIn(false));
     return () => { alive = false; stop(); };
