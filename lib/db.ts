@@ -9,7 +9,9 @@ export function getSql(url = process.env.DATABASE_URL): Sql {
 }
 
 // Supabase transaction pooler: no prepared statements. Idle connections close so scripts and lambdas can exit.
-const connect = (url: string) => postgres(url, { prepare: false, idle_timeout: 20, max: 3 });
+// max_pipeline 1: with several queries sent down one busy connection, the pooler drops replies and the pool hangs for good
+// (6 parallel queries on max 3 → 3 never return; seen locally and as stalled API calls, 2026-11-16).
+const connect = (url: string) => postgres(url, { prepare: false, idle_timeout: 20, max: 3, max_pipeline: 1 });
 
 // Per-API daily limits (production accounts are 10,000/day each since 2026-11-14). Counter names: lib/arrivals.ts ARRIVAL_API.
 export const SCREEN_LIMIT = 9000; // screens stop here, the rest is kept for alerts

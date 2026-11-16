@@ -2,11 +2,11 @@ import { getSql, countCall, SUBWAY_SCREEN_LIMIT } from '@/lib/db.ts';
 import { fetchSubwayArrivals, mergeLines, type SubwayLine } from '@/lib/subway.ts';
 import { API_NAME_SEP } from '@/lib/subway-stations.ts';
 
-// shortcut: per-instance memory cache; several Vercel instances may each call once per 30s. Fine at this scale.
+// shortcut: per-instance memory cache; several Vercel instances may each call once per 10s. Fine at this scale.
 const cache = new Map<string, { at: number; data: SubwayLine[] }>();
-const TTL = 30_000;
+const TTL = 10_000; // the screen asks every 15 s
 
-// GET /api/subway/arrivals?name=역삼 — one call per station per 30 s, no hedged second request.
+// GET /api/subway/arrivals?name=역삼 — one call per station per 10 s, no hedged second request.
 export async function GET(req: Request) {
   const name = new URL(req.url).searchParams.get('name')?.trim();
   if (!name || name.length > 30) return Response.json({ error: 'name' }, { status: 400 });

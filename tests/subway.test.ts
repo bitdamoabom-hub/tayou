@@ -35,6 +35,20 @@ test('parseSubwayResponse: groups by line then updnLine, heading from trainLineN
   assert.equal(nine[0].directions[0].heading, '한성백제');
 });
 
+test('parseSubwayResponse: a row received 4+ min before the station\'s newest row is a left-over (ghost) train and is dropped', () => {
+  // live 금정 2026-11-16 21:4x: an express "진입" row 15 min old next to fresh rows, same direction
+  const lines = parseSubwayResponse(ok([
+    row({ subwayId: '1004', updnLine: '하행', btrainNo: 'ghost', arvlCd: '0', ordkey: '00000오이도1', recptnDt: '2026-11-16 21:27:00' }),
+    row({ subwayId: '1004', updnLine: '하행', btrainNo: 'next', ordkey: '01002오이도0', recptnDt: '2026-11-16 21:41:30' }),
+    row({ subwayId: '1004', updnLine: '상행', btrainNo: 'lag', ordkey: '01003당고개0', recptnDt: '2026-11-16 21:38:50' }), // 160 s behind: Korail lag, kept
+    row({ subwayId: '1001', updnLine: '상행', btrainNo: 'ghost2', arvlCd: '1', recptnDt: '2026-11-16 21:22:00' }), // only row of its direction
+  ]))!;
+  const dir = (id: string, updn: string) => lines.find(l => l.id === id)!.directions.find(d => d.updn === updn)!;
+  assert.deepEqual(dir('1004', '하행').trains.map(t => t.no), ['next']);
+  assert.deepEqual(dir('1004', '상행').trains.map(t => t.no), ['lag']);
+  assert.deepEqual(dir('1001', '상행').trains, []); // the card stays, with no trains
+});
+
 test('parseSubwayResponse: INFO-200 is no trains, other codes and junk are failures', () => {
   assert.deepEqual(parseSubwayResponse({ errorMessage: { status: 200, code: 'INFO-200' } }), []);
   // live shape at 광명 (shuttle, few trains a day): top-level, status 500

@@ -3,8 +3,11 @@
 
 /** No seconds from the API, only stops left: assume this per stop (stations are further apart than bus stops). */
 export const SUBWAY_PER_STOP_SEC = 120;
-/** Rows generated longer ago than this show as "정보 지연". */
+/** A row this old on screen (no refresh for 10 min) is no longer shown. */
 export const STALE_SEC = 600;
+/** The API keeps some trains that already left (mostly 급행 "도착"/"진입" rows, 5~20 min old) next to fresh rows. A row received
+ *  this long before the station's newest row is one of those. Korail-run stretches lag up to ~3 min, so they stay. */
+export const GHOST_GAP_SEC = 240;
 
 /** tt = LINE_NUM in the Seoul timetable APIs (SearchSTNBySubwayLineInfo). */
 export const LINES: Record<string, { name: string; color: string; tt: string }> = {
@@ -34,11 +37,13 @@ export type SubwayStation = { name: string; lines: string[]; realtime: boolean; 
 type Row = Record<string, string>;
 const STATUS: Record<string, string> = { '0': '진입 중', '1': '도착', '3': '전역 출발', '4': '전역 진입', '5': '전역 도착' };
 
+const recptn = (r: Row) => Date.parse(`${(r.recptnDt ?? '').replace(' ', 'T')}+09:00`); // KST, no zone in the string
+
 function train(r: Row): SubwayTrain {
   const code = r.arvlCd;
   const sec = Number(r.barvlDt);
   const n = /\[(\d+)\]/.exec(r.arvlMsg2 ?? '');
-  const at = Date.parse(`${(r.recptnDt ?? '').replace(' ', 'T')}+09:00`); // KST, no zone in the string
+  const at = recptn(r);
   return {
     no: r.btrainNo ?? '', dest: r.bstatnNm ?? '', kind: r.btrainSttus || '일반', last: r.lstcarAt === '1',
     rawSec: sec > 0 ? sec : null,
@@ -59,9 +64,11 @@ export function parseSubwayResponse(json: unknown): SubwayLine[] | null {
   if (code === 'INFO-200') return [];
   if (code !== 'INFO-000' || !Array.isArray(j.realtimeArrivalList)) return null;
 
+  const rows = j.realtimeArrivalList.filter(r => r && r.arvlCd !== '2'); // 출발: already gone
+  const newest = Math.max(...rows.map(recptn).filter(t => !Number.isNaN(t)));
+  const ghost = (r: Row) => newest - recptn(r) > GHOST_GAP_SEC * 1000; // false when either time is missing
   const byLine = new Map<string, Map<string, Row[]>>();
-  for (const r of j.realtimeArrivalList) {
-    if (!r || r.arvlCd === '2') continue; // 출발: already gone
+  for (const r of rows) {
     const dirs = byLine.get(r.subwayId) ?? byLine.set(r.subwayId, new Map()).get(r.subwayId)!;
     (dirs.get(r.updnLine) ?? dirs.set(r.updnLine, []).get(r.updnLine)!).push(r);
   }
@@ -70,7 +77,7 @@ export function parseSubwayResponse(json: unknown): SubwayLine[] | null {
     directions: [...dirs].map(([updn, rows]) => {
       rows.sort((a, b) => (a.ordkey ?? '').localeCompare(b.ordkey ?? ''));
       const heading = (rows[0].trainLineNm?.split(' - ')[1] ?? '').replace(/\s*방면.*$/, '').trim();
-      return { updn, heading, trains: rows.slice(0, 2).map(train) };
+      return { updn, heading, trains: rows.filter(r => !ghost(r)).slice(0, 2).map(train) }; // a ghost-only direction keeps its card
     }),
   }));
 }
