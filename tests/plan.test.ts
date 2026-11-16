@@ -1,0 +1,31 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { alertLimitError, busAlertClass, subwayAlertClass, PAID_REGULAR } from '../lib/plan.ts';
+
+test('free: one regular bus alert, none of the others', () => {
+  assert.equal(alertLimitError('free', 'regular', 'bus', 0), null);
+  assert.match(alertLimitError('free', 'regular', 'bus', 1)!, /무료는 버스 정기 알림 1개까지/);
+  assert.match(alertLimitError('free', 'regular', 'subway', 1)!, /무료는 지하철 정기 알림 1개까지/);
+  assert.match(alertLimitError('free', 'once', 'bus', 0)!, /한 번만 알림은 구독하면/);
+  assert.match(alertLimitError('free', 'last', 'subway', 0)!, /막차 알림은 구독하면/);
+});
+
+test('paid: regular up to PAID_REGULAR, once 6, last 1', () => {
+  assert.equal(alertLimitError('paid', 'regular', 'subway', PAID_REGULAR - 1), null);
+  assert.match(alertLimitError('paid', 'regular', 'subway', PAID_REGULAR)!, new RegExp(`${PAID_REGULAR}개까지`));
+  assert.equal(alertLimitError('paid', 'once', 'bus', 5), null);
+  assert.ok(alertLimitError('paid', 'once', 'bus', 6));
+  assert.equal(alertLimitError('paid', 'last', 'bus', 0), null);
+  assert.match(alertLimitError('paid', 'last', 'subway', 1)!, /막차 알림은 1개까지/);
+});
+
+test('busAlertClass', () => {
+  assert.equal(busAlertClass({ kind: 'last', once_on: null }), 'last');
+  assert.equal(busAlertClass({ kind: 'arrival', once_on: '2026-11-16' }), 'once');
+  assert.equal(busAlertClass({ kind: 'arrival', once_on: null }), 'regular');
+});
+
+test('subwayAlertClass', () => {
+  assert.equal(subwayAlertClass('arrival'), 'regular');
+  assert.equal(subwayAlertClass('last'), 'last');
+});
