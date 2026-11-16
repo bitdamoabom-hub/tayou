@@ -21,6 +21,7 @@ import { clockText } from '@/lib/subway-tt.ts';
 import { matchKey } from '@/lib/subway-stations.ts';
 import { fastForCards, FACILITIES, type FastExit, type FastSet, type FastTransfer } from '@/lib/fast-info.ts';
 import { kstClock } from '@/lib/subway-notice.ts';
+import PlatformView from './PlatformView.tsx';
 
 const REFRESH_MS = 30_000; // the server caches 30 s too
 const NEAR = 'near'; // key of the "가까운 역" chip: the closest station
@@ -138,7 +139,8 @@ export default function Subway() {
             <b>{VERDICT[v.v.kind](v.v)}</b>{v.t !== rows[0].t && <span className="next"> · 다음 열차 기준</span>}
           </div>
         )}
-        {fastSplit && sel && <FastLines set={fastSplit.cards[i]} station={sel.name} hint={i === fastSplit.cards.findIndex(c => c.exits.length || c.transfers.length)} />}
+        {fastSplit && sel && <FastLines set={fastSplit.cards[i]} station={sel.name} hint={i === fastSplit.cards.findIndex(c => c.exits.length || c.transfers.length)}
+          plat={{ line: line!.name, color: line!.color, heading: d.heading }} />}
       </div>
     );
   };
@@ -380,13 +382,14 @@ const endTitle = (e: string, station: string) => (!e ? '방향 표기 없는 열
 
 /** "엘리베이터 5-1 · 에스컬레이터 9-2, 9-3 · 계단 1-1, 10-4": car-door nearest each way out when getting off here, then the
  *  doors nearest the transfer passage, lines sharing the same doors on one row. Split by 종착역 only when the card has several. */
-function FastLines({ set, station, hint, bare }: { set: FastSet; station: string; hint?: boolean; bare?: boolean }) {
+function FastLines({ set, station, hint, bare, plat }: { set: FastSet; station: string; hint?: boolean; bare?: boolean; plat?: { line: string; color: string; heading: string } }) {
   if (!set.exits.length && !set.transfers.length) return null;
   const ends = uniq(set.transfers.map(groupOf)); // line 2 rows (toward) are one group: their 종착역명 isn't a terminus
   const first = set.exits[0] ?? set.transfers[0];
   return (
     <div className="fast-in">
       {!bare && <div className="fast-h">여기서 내리면 가까운 문</div>}
+      {plat && <PlatformView set={set} {...plat} />}
       {FACILITIES.map(f => {
         const doors = uniq(set.exits.filter(r => r.facility === f).map(doorOf));
         return doors.length ? (
