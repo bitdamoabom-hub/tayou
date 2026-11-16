@@ -1,6 +1,8 @@
 import { getSql } from '@/lib/db.ts';
 import { getUserId } from '@/lib/session.ts';
-import { parseSubwayAlertInput, subwayAlertLimit } from '@/lib/subway-alert-input.ts';
+import { parseSubwayAlertInput } from '@/lib/subway-alert-input.ts';
+import { subwayAlertClass } from '@/lib/plan.ts';
+import { subwayLimitError, limitResponse } from '@/lib/subscription.ts';
 
 export async function GET() {
   const uid = await getUserId();
@@ -20,9 +22,8 @@ export async function POST(req: Request) {
   if (!parsed.ok) return Response.json({ error: parsed.error }, { status: 400 });
   const a = parsed.value;
   const sql = getSql();
-  const [counts] = await sql`select count(*)::int as total from subway_alerts where user_id = ${uid}`;
-  const limit = subwayAlertLimit(counts.total);
-  if (limit) return Response.json({ error: limit }, { status: 400 });
+  const limit = await subwayLimitError(sql, uid, subwayAlertClass(a.kind));
+  if (limit) return limitResponse(limit);
   const [st] = await sql`select 1 from subway_stations where name = ${a.name}`;
   if (!st) return Response.json({ error: '역을 찾을 수 없어요.' }, { status: 400 });
   if (a.kind === 'last') {

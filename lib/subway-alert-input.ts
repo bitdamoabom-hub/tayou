@@ -30,12 +30,3 @@ export function parseSubwayAlertInput(b: any): { ok: true; value: SubwayAlertInp
   if (b.startTime >= b.endTime) return fail('시작 시각이 끝 시각보다 빨라야 해요.');
   return { ok: true, value: { ...common, kind: 'arrival', threshold, leadMin, startTime: b.startTime, endTime: b.endTime } };
 }
-
-/** Per-user cap. The realtime key has no daily limit since the 활용사례 was approved (2026-11-16). */
-export const MAX_SUBWAY_ALERTS = 10;
-
-/** Error to show, or null when one more alert fits. total = the user's existing subway alerts. */
-export function subwayAlertLimit(total: number): string | null {
-  if (total >= MAX_SUBWAY_ALERTS) return `지하철 알림은 최대 ${MAX_SUBWAY_ALERTS}개까지 만들 수 있어요.`;
-  return null;
-}

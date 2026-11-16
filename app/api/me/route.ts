@@ -1,11 +1,15 @@
 import { getSql } from '@/lib/db.ts';
 import { getUserId } from '@/lib/session.ts';
+import { planOf } from '@/lib/subscription.ts';
 
 export async function GET() {
   const uid = await getUserId();
   if (!uid) return Response.json({ user: null });
-  const [u] = await getSql()`select nickname, email, paused_until::text, subway_notice from users where id = ${uid}`;
-  return Response.json({ user: u ? { nickname: u.nickname, email: u.email, pausedUntil: u.paused_until, subwayNotice: u.subway_notice } : null });
+  const sql = getSql();
+  const [u] = await sql`select nickname, email, paused_until::text, subway_notice from users where id = ${uid}`;
+  if (!u) return Response.json({ user: null });
+  const { plan, until } = await planOf(sql, uid);
+  return Response.json({ user: { nickname: u.nickname, email: u.email, pausedUntil: u.paused_until, subwayNotice: u.subway_notice, plan, planUntil: until } });
 }
 
 // PATCH { pausedUntil: 'YYYY-MM-DD' | null }: 휴가 모드. Recurring alerts stay quiet through that KST date.

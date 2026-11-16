@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSubwayAlertInput, subwayAlertLimit } from '../lib/subway-alert-input.ts';
+import { parseSubwayAlertInput } from '../lib/subway-alert-input.ts';
 
 const base = { name: '강남', lineId: '1002', updn: '내선', heading: '역삼', days: 127 };
 
@@ -27,10 +27,4 @@ test('parseSubwayAlertInput: rejects unknown lines, directions and bad days', ()
   assert.equal(parseSubwayAlertInput({ ...base, days: 0, kind: 'last' }).ok, false);
   assert.equal(parseSubwayAlertInput({ ...base, name: '', kind: 'last' }).ok, false);
   assert.equal(parseSubwayAlertInput(null).ok, false);
-});
-
-test('subwayAlertLimit: 10 subway alerts per user, arrival or 막차', () => {
-  assert.equal(subwayAlertLimit(3), null);
-  assert.equal(subwayAlertLimit(9), null);
-  assert.match(subwayAlertLimit(10)!, /10개/);
 });

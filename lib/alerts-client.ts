@@ -5,7 +5,7 @@ import { isSubwayDue } from './subway-alert-logic.ts';
 import { stationTitle } from './subway.ts';
 import { serviceDay } from './subway-tt.ts';
 
-export type Me = { nickname: string | null; email: string | null; pausedUntil: string | null; subwayNotice?: boolean } | null;
+export type Me = { nickname: string | null; email: string | null; pausedUntil: string | null; subwayNotice?: boolean; plan?: 'free' | 'paid'; planUntil?: string | null } | null;
 
 export type AlertItem = {
   id: string; region: 'gg' | 'seoul'; station_id: string; station_name: string; route_id: string; route_name: string;
