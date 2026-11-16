@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>타유 · 인터넷 연결 없음</title>
+<style>
+  :root { color-scheme: dark light; --bg: #0b0c0f; --fg: #eceef1; --accent: #3ddcff; }
+  @media (prefers-color-scheme: light) { :root { --bg: #f4f5f7; --fg: #14161a; --accent: #0090b8; } }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--fg);
+         font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; text-align: center; padding: 24px; box-sizing: border-box; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  p { margin: 0 0 24px; opacity: .75; line-height: 1.5; }
+  button { font: inherit; font-weight: 700; min-height: 48px; padding: 0 28px; border: 0; border-radius: 999px; background: var(--accent); color: #0b0c0f; }
+</style>
+</head>
+<body>
+<main>
+  <h1>인터넷에 연결되어 있지 않아요</h1>
+  <p>연결되면 버스·지하철 도착 정보를 다시 불러올게요.</p>
+  <button onclick="location.href='https://tayou.co.kr'">다시 시도</button>
+</main>
+</body>
+</html>
