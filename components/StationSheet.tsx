@@ -7,7 +7,8 @@ import Sheet from './Sheet.tsx';
 import { sameStop, toggleFavorite, useFavorites } from '@/lib/favorites.ts';
 import { buzz } from '@/lib/haptics.ts';
 
-export type Station = { region: 'gg' | 'seoul'; id: string; name: string; mobile_no: string | null; lng: number; lat: number };
+export type Station = { region: 'gg' | 'seoul'; id: string; name: string; mobile_no: string | null; lng: number; lat: number;
+  heading?: number | null; toward?: string | null }; // which way buses leave (map lists only)
 
 const mins = (sec: number) => (sec < 60 ? '곧 도착' : `${Math.round(sec / 60)}분`);
 const order = (a: Arrival) => a.predictTimeSec1 ?? Infinity;
@@ -48,7 +49,7 @@ export default function StationSheet({ station, onClose }: { station: Station; o
             <div className="grow">
               <h2>{station.name}</h2>
               <div className="muted">
-                {station.region === 'seoul' ? '서울' : '경기'}{station.mobile_no ? ` · 정류장 번호 ${station.mobile_no.trim()}` : ''}
+                {station.toward ? `${station.toward} 방면 · ` : ''}{station.region === 'seoul' ? '서울' : '경기'}{station.mobile_no ? ` · 정류장 번호 ${station.mobile_no.trim()}` : ''}
               </div>
             </div>
             <button className="star" aria-pressed={fav} onClick={() => { toggleFavorite(station); buzz(); }}>{fav ? '★ 저장됨' : '☆ 즐겨찾기'}</button>

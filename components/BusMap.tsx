@@ -7,6 +7,7 @@ import { loadKakao } from '@/lib/kakao.ts';
 import { RADIUS_OPTIONS, distM, formatDist, pickRadius, planLoad, sideOf, type LatLng } from '@/lib/geo.ts';
 import { readMode, saveMode, type Mode } from '@/lib/mode.ts';
 import { stationTitle, type SubwayStation } from '@/lib/subway.ts';
+import { MARKER_H, MARKER_TIP, MARKER_W, markerStep, stopMarkerSvg } from '@/lib/stop-marker.ts';
 
 const FALLBACK = { lat: 37.2667, lng: 127.0011 }; // 수원역 (spec: used when location is denied)
 const START_LEVEL = 3;                            // street level: stop names and buildings readable
@@ -44,6 +45,7 @@ export default function BusMap() {
   const modeRef = useRef<Mode>('bus');
   const [mode, setModeState] = useState<Mode>('bus');
   const pins = useRef<any[]>([]); // subway station overlays
+  const pinImages = useRef(new Map<string, any>()); // bus stop marker images, one per arrow step
   const [nearest, setNearest] = useState<SubwayStation | null>(null);
   const [subResults, setSubResults] = useState<SubwayStation[] | null>(null);
   const openStation = (name: string) => router.push(`/subway?station=${encodeURIComponent(name)}`);
@@ -60,11 +62,20 @@ export default function BusMap() {
     });
   }
 
+  function pinImage(heading: number | null | undefined) {
+    const { kakao } = window, step = markerStep(heading), k = String(step);
+    if (!pinImages.current.has(k)) {
+      pinImages.current.set(k, new kakao.maps.MarkerImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(stopMarkerSvg(step))}`,
+        new kakao.maps.Size(MARKER_W, MARKER_H), { offset: new kakao.maps.Point(MARKER_TIP.x, MARKER_TIP.y) }));
+    }
+    return pinImages.current.get(k);
+  }
+
   function draw() {
     const { kakao } = window, o = origin(), r = radiusRef.current;
     cluster.current.clear();
     cluster.current.addMarkers(held.current.filter(st => distM(o, st) <= r).map(st => {
-      const mk = new kakao.maps.Marker({ position: new kakao.maps.LatLng(st.lat, st.lng), title: st.name });
+      const mk = new kakao.maps.Marker({ position: new kakao.maps.LatLng(st.lat, st.lng), title: st.toward ? `${st.name} · ${st.toward} 방면` : st.name, image: pinImage(st.heading) });
       kakao.maps.event.addListener(mk, 'click', () => setSelected(st));
       return mk;
     }));
@@ -256,7 +267,7 @@ export default function BusMap() {
                 <button key={`${s.region}-${s.id}`} onClick={() => pick(s)}>
                   <div>{s.name}</div>
                   <div className="muted">
-                    {[side && `${side} 정류장`, s.region === 'seoul' ? '서울' : '경기', s.mobile_no?.trim(), s.dist_m != null ? formatDist(s.dist_m) : null]
+                    {[s.toward ? `${s.toward} 방면` : side && `${side} 정류장`, s.region === 'seoul' ? '서울' : '경기', s.mobile_no?.trim(), s.dist_m != null ? formatDist(s.dist_m) : null]
                       .filter(Boolean).join(' · ')}
                   </div>
                 </button>

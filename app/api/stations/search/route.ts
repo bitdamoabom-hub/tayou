@@ -12,14 +12,14 @@ export async function GET(req: Request) {
   const sql = getSql();
   const stations = near
     ? await sql`
-        select region, id::text, name, mobile_no, st_x(geom::geometry) as lng, st_y(geom::geometry) as lat,
+        select region, id::text, name, mobile_no, heading, toward, st_x(geom::geometry) as lng, st_y(geom::geometry) as lat,
                round(st_distance(geom, st_makepoint(${near.lng}, ${near.lat})::geography))::int as dist_m
         from stations
         where (name like ${like} or trim(mobile_no) = ${q.padStart(5, '0')})
           and not hidden and name not like '%(미정차)%'
         order by geom <-> st_makepoint(${near.lng}, ${near.lat})::geography limit 30`
     : await sql`
-        select region, id::text, name, mobile_no, st_x(geom::geometry) as lng, st_y(geom::geometry) as lat
+        select region, id::text, name, mobile_no, heading, toward, st_x(geom::geometry) as lng, st_y(geom::geometry) as lat
         from stations
         where (name like ${like} or trim(mobile_no) = ${q.padStart(5, '0')})
           and not hidden and name not like '%(미정차)%'

@@ -157,7 +157,7 @@ export default function MyBuses() {
             const same = near.filter(o => o.name === s.name);
             return (
               <button key={k} className="chip" aria-pressed={!!nearSel && sameStop(nearSel, s)} onClick={() => setSelKey(k)}>
-                {s.name}<span className="muted"> {sideOf(s, same) ?? s.mobile_no?.trim() ?? ''} · {formatDist(s.dist)}</span>
+                {s.name}<span className="muted"> {(same.length > 1 && s.toward ? `${s.toward} 방면` : sideOf(s, same)) ?? s.mobile_no?.trim() ?? ''} · {formatDist(s.dist)}</span>
               </button>
             );
           })}

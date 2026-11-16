@@ -14,7 +14,7 @@ export async function GET(req: Request) {
   if (min !== 0 && !((RADIUS_OPTIONS as readonly number[]).includes(min) && min < r)) return Response.json({ error: 'min' }, { status: 400 });
   const at = { lng: near.lng, lat: near.lat };
   const stations = await getSql()`
-    select region, id::text, name, mobile_no, st_x(geom::geometry) as lng, st_y(geom::geometry) as lat
+    select region, id::text, name, mobile_no, heading, toward, st_x(geom::geometry) as lng, st_y(geom::geometry) as lat
     from stations
     where st_dwithin(geom, st_makepoint(${at.lng}, ${at.lat})::geography, ${r})
       and (${min} = 0 or not st_dwithin(geom, st_makepoint(${at.lng}, ${at.lat})::geography, ${min}))
