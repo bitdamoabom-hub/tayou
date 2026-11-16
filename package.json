@@ -12,7 +12,8 @@
     "import-subway-stations": "node --env-file=.env scripts/import-subway-stations.ts",
     "import-fast-exits": "node --env-file=.env scripts/import-fast-exits.ts",
     "import-fast-transfers": "node --env-file=.env scripts/import-fast-transfers.ts",
-    "worker-once": "node --env-file=.env scripts/run-worker-once.ts"
+    "worker-once": "node --env-file=.env scripts/run-worker-once.ts",
+    "import-stop-headings": "node --env-file=.env scripts/import-stop-headings.ts"
   },
   "dependencies": {
     "firebase": "^12.19.0",
