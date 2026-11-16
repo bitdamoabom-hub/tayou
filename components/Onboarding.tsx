@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { isIos } from '@/lib/ios.ts';
+import { isNativeApp } from '@/lib/native.ts';
 
 /** First run only. Re-shown from 내 정보 > 사용법 다시 보기 (which clears the key). */
 export const ONBOARDED_KEY = 'tayou.onboarded';
@@ -105,7 +106,8 @@ function Location({ onNext }: { onNext: () => void }) {
 function Push({ onNext }: { onNext: () => void }) {
   // Only the OS permission here: the subscription is saved once the user logs in (PushButton picks up a granted permission).
   const ask = async () => {
-    if ('Notification' in window) await Notification.requestPermission().catch(() => null);
+    if (isNativeApp()) await import('@/lib/native-push.ts').then(p => p.askNativePushPermission()).catch(() => null); // app: NativeBridge saves the token after login
+    else if ('Notification' in window) await Notification.requestPermission().catch(() => null);
     onNext();
   };
   return (
