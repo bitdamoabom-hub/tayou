@@ -299,6 +299,15 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .fast-dir { padding: 10px 0 2px; }
 .fast-dir + .fast-dir { border-top: 1px solid var(--line); margin-top: 8px; }
 .fast-dir .fast-in { margin-top: 4px; padding-top: 0; border-top: 0; }
+/* 승강장 그림 (components/PlatformView.tsx) */
+.plat svg { display: block; width: 100%; height: auto; }
+.plat-train { transform-box: fill-box; animation: plat-in 1.6s cubic-bezier(.2, .7, .2, 1); }
+@keyframes plat-in { from { transform: translateX(-110%); } }
+.plat-lit { animation: plat-blink 1.4s ease-in-out infinite; }
+@keyframes plat-blink { 50% { opacity: .35; } }
+.plat-goals { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.plat-goals .pill { font-size: 12px; padding: 6px 11px; }
+@media (prefers-reduced-motion: reduce) { .plat-train, .plat-lit { animation: none; } }
 
 /* undo snackbar, above the tab bar */
 .snackbar { position: fixed; left: 12px; right: 12px; bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 12px); z-index: 35;
