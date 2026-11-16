@@ -9,9 +9,10 @@ import { runSubway, SUBWAY_CRON, type SubwayEnv } from './subway.ts';
 // HYPERDRIVE on Cloudflare (Workers verify TLS and Supabase's pooler cert is from its own CA); DATABASE_URL in run-worker-once.
 type Env = { HYPERDRIVE?: { connectionString: string }; DATABASE_URL?: string; DATA_GO_KR_SERVICE_KEY: string; APP_URL: string; VAPID_PRIVATE_KEY: string; FCM_SERVICE_ACCOUNT?: string };
 
-// Free plan: 50 subrequests per run (counted per DB query and fetch, which over-counts the one DB connection). Going over throws, and the
+// Workers Paid (since 2026-11-16): 10,000 subrequests per run; we stop at 1,000 (counted per DB query and fetch). Going over throws, and the
 // final "notified" write must never be lost (it would re-send), so sends are counted against SUBREQUESTS.
-const SUBREQUESTS = 50;
+// shortcut: sends go one by one, so ~200+ sends in one run can outlast the minute and overlap the next run (double sends); send in parallel then.
+const SUBREQUESTS = 1000;
 const FINAL_WRITES = 3; // notified + station_polls upsert + delete
 const MAX_STATIONS = 20;
 const MAX_ROUTE_FETCHES = 4; // 경기 막차: route last-departure lookups per run (cached for the day in route_last)

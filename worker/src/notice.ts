@@ -1,4 +1,4 @@
-// 지하철 지연·무정차 알림, inside the subway cron run (after personal alerts, on what's left of the 50-subrequest budget).
+// 지하철 지연·무정차 알림, inside the subway cron run (after personal alerts, on what's left of the subrequest budget).
 // Every 2 min: getNtceList → subway_notices; urgent active ones go to riders of that line. Plan: docs/superpowers/plans/2026-11-15-subway-delay-alert-plan.md.
 import { type getSql } from '../../lib/db.ts';
 import { pushAll, pushCost, toPayload, type PushSub } from '../../lib/push.ts';
@@ -8,7 +8,7 @@ import { LINES } from '../../lib/subway.ts';
 
 export type NoticeEnv = { DATA_GO_KR_SERVICE_KEY?: string; APP_URL: string; VAPID_PRIVATE_KEY: string; FCM_SERVICE_ACCOUNT?: string };
 
-const SUBREQUESTS = 50;
+const SUBREQUESTS = 1000; // Workers Paid allows 10,000; see worker/src/index.ts
 const KEEP_DAYS = 7;
 const KST = 9 * 3600_000;
 

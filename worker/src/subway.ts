@@ -1,4 +1,4 @@
-// Second cron trigger: subway alerts — last train, and arrival alerts behind SUBWAY_ALERTS=1. Own run, own 50-subrequest budget.
+// Second cron trigger: subway alerts — last train, and arrival alerts behind SUBWAY_ALERTS=1. Own run, own subrequest budget.
 // Spec: docs/superpowers/specs/2026-11-15-subway-alerts-fast-exit-design.md §4, §5, §8.
 import { kstNow, nextCheckAt } from '../../lib/alert-logic.ts';
 import { countCall, getSql, SUBWAY_TT_LIMIT, SUBWAY_WORKER_LIMIT } from '../../lib/db.ts';
@@ -17,7 +17,7 @@ export type SubwayEnv = NoticeEnv & {
   SEOUL_SUBWAY_ARRIVAL_KEY?: string; SUBWAY_ALERTS?: string;
 };
 
-const SUBREQUESTS = 50;
+const SUBREQUESTS = 1000; // Workers Paid allows 10,000; see worker/src/index.ts
 const FINAL_WRITES = 3; // last_notified_on + subway_polls upsert + delete
 const MAX_TT_FETCHES = 4; // timetable refreshes per run (cached 7 days in subway_last)
 const KEEP_DAYS = 7;
