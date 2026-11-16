@@ -1,5 +1,8 @@
 # 안드로이드 앱 (Capacitor) + FCM 알림 소리 계획
 
+> 2026-11-16 갱신: 마이그레이션 번호 014 → 017, 푸시 호출처에 `worker/src/notice.ts` 추가, 토큰 발급을 `lib/google-auth.ts`로 공유.
+> 구독·알림 개수·AdMob은 다음 계획에서: `docs/superpowers/plans/2026-11-16-subscription-limits-ads-plan.md` (이 계획 1~3단계가 끝난 뒤).
+
 **목표:** tayou를 Play 스토어 안드로이드 앱으로 내고, 버스·지하철 알림이 **tayou만의 소리**로 울리게 한다. 화면은 지금 웹(tayou.co.kr)을 그대로 쓰고, 웹을 배포하면 앱 화면도 바로 바뀐다. 웹 브라우저·아이폰 사용자는 지금처럼 웹 푸시를 받는다.
 
 **구조:**
@@ -53,7 +56,7 @@ Worker 크론 → push_subscriptions
 - `startGoogleLogin()`: 네이티브면 `FirebaseAuthentication.signInWithGoogle()` → `getIdToken()` → `/api/auth/firebase`에 POST → 원래 가려던 곳(`safeNext`)으로 이동. 웹이면 지금 리다이렉트 그대로.
 - 로그아웃: 네이티브면 `FirebaseAuthentication.signOut()`도.
 
-### 4단계: DB `db/014-push-fcm.sql`
+### 4단계: DB `db/017-push-fcm.sql` (014~016은 이미 씀)
 ```sql
 alter table push_subscriptions add column if not exists kind text not null default 'web' check (kind in ('web','fcm'));
 alter table push_subscriptions alter column p256dh drop not null, alter column auth drop not null;
@@ -70,12 +73,12 @@ alter table push_subscriptions alter column p256dh drop not null, alter column a
         notification: { channel_id: 'tayou_alert', sound: 'tayou_chime', tag: 'bus-alert', icon: 'ic_stat_tayou' } } } }
   ```
   테스트: 제목·본문·url이 들어감; `again` 있으면 data에 JSON; 채널 ID `tayou_alert`; ttl `600s` (웹 푸시의 TTL 10분과 같게).
-- `fcmAccessToken(saJson): Promise<string>`: 서비스 계정으로 RS256 JWT(`jose`의 `importPKCS8`, scope `https://www.googleapis.com/auth/firebase.messaging`) → `https://oauth2.googleapis.com/token`. 모듈 변수에 50분 캐시(같은 Worker 인스턴스가 재사용되면 호출 0회).
+- `googleAccessToken(saJson, scope): Promise<string>` (`lib/google-auth.ts`, 구독 검증 계획에서도 씀): 서비스 계정으로 RS256 JWT(`jose`의 `importPKCS8`) → `https://oauth2.googleapis.com/token`. scope별로 모듈 변수에 50분 캐시(같은 인스턴스가 재사용되면 호출 0회). FCM은 scope `https://www.googleapis.com/auth/firebase.messaging`.
 - `sendFcm(saJson, token, payload): Promise<'ok'|'gone'|'fail'>`: `POST https://fcm.googleapis.com/v1/projects/tayou-60798/messages:send`. 404 또는 오류 상태 `UNREGISTERED` → `'gone'`, 400 `INVALID_ARGUMENT`이면서 토큰 문제 → `'gone'`, 그 외 실패 → `'fail'` (로그에 상태만, 토큰은 안 찍음).
 - `lib/push.ts`:
   - `PushSub`에 `kind: 'web' | 'fcm'`, `p256dh`/`auth`는 `string | null`.
   - `pushAll(sql, keys, subs, payload)`로 바꾼다. `keys = { vapid: string; contact: string; fcm?: string }`. `kind`에 따라 `sendPush` / `sendFcm`. `fcm`이 없으면 FCM 구독은 건너뛴다(`'fail'`).
-  - 호출하는 곳 3군데 고침: `worker/src/index.ts`(버스), `worker/src/subway.ts`(막차·도착), 그리고 지연 알림이 먼저 들어가면 그 `noticeRound`.
+  - 호출하는 곳 3군데 고침: `worker/src/index.ts`(버스), `worker/src/subway.ts`(막차·도착), `worker/src/notice.ts`(지연·무정차).
 - Worker:
   - `Env`에 `FCM_SERVICE_ACCOUNT?: string`.
   - 구독 조회 SQL에 `kind` 추가.
@@ -112,7 +115,7 @@ alter table push_subscriptions alter column p256dh drop not null, alter column a
 - 같은 사람이 웹(PC 크롬)과 앱 둘 다 쓰면 둘 다 받는다 (지금도 기기마다 받는 구조).
 
 ### 11단계: 배포 (각각 사용자 확인 후)
-1. db/014 적용 (운영 DB)
+1. db/017 적용 (운영 DB)
 2. `wrangler secret put FCM_SERVICE_ACCOUNT` → Worker 배포 (FCM 구독이 아직 없으니 기존 알림엔 영향 없음)
 3. main 푸시 (웹: 네이티브 분기, 개인정보처리방침)
 4. AAB 빌드 → Play Console 비공개 테스트 → (개인 계정이면 12명 × 14일) → 프로덕션 신청
@@ -120,7 +123,7 @@ alter table push_subscriptions alter column p256dh drop not null, alter column a
 ## 3. 안 하는 것
 - 아이폰 앱 (App Store, APNs) — 웹 푸시 그대로.
 - 알림 버튼을 네이티브로 직접 그리기(`FirebaseMessagingService`) — "놓쳤어요"는 화면 버튼으로 대신.
-- 백그라운드 위치, 위젯, 앱 안 소리 고르기 — 필요해지면 따로.
+- 백그라운드 위치, 위젯 — 필요해지면 따로. (유료 노래 알림 고르기는 구독 계획 Task 7)
 - 앱 전용 화면 — 화면은 전부 웹.
 
 ## 4. 위험
