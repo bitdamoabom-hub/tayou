@@ -1,5 +1,5 @@
 // Cron every minute: check due alerts, send web push when a bus is within N stops / the walk time, or the last bus is near.
-import { kstNow, isDue, planStation, nextCheckAt, markGgLast, type AlertRow, type Arrival } from '../../lib/alert-logic.ts';
+import { kstNow, isDue, planStation, nextCheckAt, secondRoundDelay, markGgLast, type AlertRow, type Arrival } from '../../lib/alert-logic.ts';
 import { fetchStationArrivals, ARRIVAL_API, REGIONS, type Region } from '../../lib/arrivals.ts';
 import { fetchRouteLast } from '../../lib/gbis.ts';
 import { countCall, getSql, WORKER_LIMIT } from '../../lib/db.ts';
@@ -9,7 +9,7 @@ import { runSubway, SUBWAY_CRON, type SubwayEnv } from './subway.ts';
 // HYPERDRIVE on Cloudflare (Workers verify TLS and Supabase's pooler cert is from its own CA); DATABASE_URL in run-worker-once.
 type Env = { HYPERDRIVE?: { connectionString: string }; DATABASE_URL?: string; DATA_GO_KR_SERVICE_KEY: string; APP_URL: string; VAPID_PRIVATE_KEY: string; FCM_SERVICE_ACCOUNT?: string };
 
-// Workers Paid (since 2026-11-16): 10,000 subrequests per run; we stop at 1,000 (counted per DB query and fetch). Going over throws, and the
+// Workers Paid (since 2026-11-16): 10,000 subrequests per run; we stop at 1,000 per round, two rounds per run (counted per DB query and fetch). Going over throws, and the
 // final "notified" write must never be lost (it would re-send), so sends are counted against SUBREQUESTS.
 // shortcut: sends go one by one, so ~200+ sends in one run can outlast the minute and overlap the next run (double sends); send in parallel then.
 const SUBREQUESTS = 1000;
@@ -31,7 +31,12 @@ const keyOf = (region: string, id: string) => `${region}:${id}`;
 
 export async function run(env: Env) {
   const sql = getSql(env.HYPERDRIVE?.connectionString ?? env.DATABASE_URL);
-  try { await round(env, sql); } finally { await sql.end(); }
+  try {
+    const start = Date.now();
+    await round(env, sql);
+    const wait = secondRoundDelay(start, Date.now()); // stations within 3 stops of their alert point are due again (nextIntervalMin 0.5)
+    if (wait !== null) { await new Promise(r => setTimeout(r, wait)); await round(env, sql); }
+  } finally { await sql.end(); }
 }
 
 async function round(env: Env, sql: ReturnType<typeof getSql>) {

@@ -1,6 +1,6 @@
 // Second cron trigger: subway alerts — last train, and arrival alerts behind SUBWAY_ALERTS=1. Own run, own subrequest budget.
 // Spec: docs/superpowers/specs/2026-11-15-subway-alerts-fast-exit-design.md §4, §5, §8.
-import { kstNow, nextCheckAt } from '../../lib/alert-logic.ts';
+import { kstNow, nextCheckAt, secondRoundDelay } from '../../lib/alert-logic.ts';
 import { countCall, getSql, SUBWAY_TT_LIMIT, SUBWAY_WORKER_LIMIT } from '../../lib/db.ts';
 import { pushAll, pushCost, toPayload, type PushSub } from '../../lib/push.ts';
 import { decideSubwayArrival, decideSubwayLast, isSubwayDue, type SubwayAlertRow } from '../../lib/subway-alert-logic.ts';
@@ -34,6 +34,9 @@ export async function runSubway(env: SubwayEnv) {
     const used = await subwayRound(env, sql, runStart);
     // After personal alerts, on the budget they left; a failure here must not look like a failed subway run.
     await noticeRound(env, sql, runStart, used).catch(e => console.error('notice round failed', (e as Error).message));
+    // Second check half a minute later for trains within 3 stops of the alert point; notices stay once a minute.
+    const wait = secondRoundDelay(runStart, Date.now());
+    if (wait !== null) { await new Promise(r => setTimeout(r, wait)); await subwayRound(env, sql); }
   } finally { await sql.end(); }
 }
 

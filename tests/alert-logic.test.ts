@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { kstNow, isDue, alertStatus, onceWindow, decide, markGgLast, nextIntervalMin, planStation, nextCheckAt, type Arrival, type AlertRow } from '../lib/alert-logic.ts';
+import { kstNow, isDue, alertStatus, onceWindow, decide, markGgLast, nextIntervalMin, planStation, nextCheckAt, secondRoundDelay, type Arrival, type AlertRow } from '../lib/alert-logic.ts';
 
 const alert: AlertRow = {
   id: 1, routeId: 200000120, routeName: '7770', stationName: '수원역.지하상가13번출구',
@@ -88,7 +88,7 @@ test('decide: no bus or route missing gives diff null', () => {
 });
 
 test('nextIntervalMin table', () => {
-  assert.deepEqual([1, 3, 4, 8, 9, 30].map(nextIntervalMin), [1, 1, 2, 2, 4, 4]);
+  assert.deepEqual([1, 3, 4, 8, 9, 30].map(nextIntervalMin), [0.5, 0.5, 2, 2, 4, 4]); // within 3 stops of the alert point: every 30s
   assert.equal(nextIntervalMin(null), 5);
 });
 
@@ -114,6 +114,19 @@ test('nextCheckAt: "1분 뒤" is picked up by the very next cron tick even when 
   assert.ok(at <= nextTick - 5_000, 'must be due by the next tick, with slack for cron jitter');
   assert.ok(at > runStart, 'must not be due in the same run');
   assert.ok(nextCheckAt(runStart, 2) <= runStart + 2 * 60_000 - 5_000);
+});
+
+test('nextCheckAt: "30초 뒤" is picked up by the second round of the same minute, "1분 뒤" is not', () => {
+  const runStart = Date.parse('2026-11-14T07:30:28+09:00');
+  const second = runStart + 30_000;
+  assert.ok(nextCheckAt(runStart, 0.5) <= second - 5_000 && nextCheckAt(runStart, 0.5) > runStart);
+  assert.ok(nextCheckAt(runStart, 1) > second, 'a 1-minute station waits for the next cron tick');
+});
+
+test('secondRoundDelay: waits out the half minute; skipped when the first round ran long', () => {
+  assert.equal(secondRoundDelay(0, 2_000), 28_000);
+  assert.equal(secondRoundDelay(0, 35_000), 0);
+  assert.equal(secondRoundDelay(0, 41_000), null);
 });
 
 test('alertStatus: off, sent today, watching inside window, waiting otherwise', () => {

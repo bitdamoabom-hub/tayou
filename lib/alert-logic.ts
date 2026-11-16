@@ -137,7 +137,7 @@ export function markGgLast(arrivals: Arrival[], lastDep: Map<number, { up: strin
 /** Minutes until the next check, given (remaining stops − threshold); null = no bus coming. */
 export function nextIntervalMin(diff: number | null): number {
   if (diff === null) return 5;
-  if (diff <= 3) return 1;
+  if (diff <= 3) return 0.5; // the minute's second round (secondRoundDelay): about one stop closer than checking every minute
   if (diff <= 8) return 2;
   return 4;
 }
@@ -162,4 +162,11 @@ export function planStation(alerts: AlertRow[], arrivals: Arrival[] | null): { s
  * instead of seconds after it (which silently doubled the interval). */
 export function nextCheckAt(runStartMs: number, nextMin: number): number {
   return runStartMs + nextMin * 60_000 - 15_000;
+}
+
+/** Cron can't go below a minute, so each run checks twice: how long to wait for the second check, or null when the first ran so long
+ * that the second could still be going when the next minute's run starts (it would send the same alerts again). */
+export function secondRoundDelay(runStartMs: number, nowMs: number): number | null {
+  const elapsed = nowMs - runStartMs;
+  return elapsed > 40_000 ? null : Math.max(0, 30_000 - elapsed);
 }

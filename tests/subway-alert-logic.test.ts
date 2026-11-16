@@ -51,7 +51,7 @@ test('decideSubwayArrival: stops threshold skips the arriving train', () => {
   assert.ok(d.notify && d.message.endsWith('강남역'));
   const later = decideSubwayArrival(arr({ threshold: 1 }), lines(), NOW);
   assert.equal(later.notify, false);
-  assert.ok(later.nextMin >= 1);
+  assert.ok(later.nextMin > 0); // waits (0.5 = the second round of the minute)
 });
 
 test('decideSubwayArrival: walk time picks the first catchable train', () => {
