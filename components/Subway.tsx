@@ -23,12 +23,12 @@ import { fastForCards, FACILITIES, type FastExit, type FastSet, type FastTransfe
 import { kstClock } from '@/lib/subway-notice.ts';
 import PlatformView from './PlatformView.tsx';
 
-const REFRESH_MS = 30_000; // the server caches 30 s too (1,000 calls a day for now)
+const REFRESH_MS = 15_000; // the API's rows change every ~15-20 s; the server caches 10 s
 const NEAR = 'near'; // key of the "가까운 역" chip: the closest station
 const NEAR_WALK_M = 2000; // a searched station farther than this gets no walk estimate
 
 const timeText = (s: ReturnType<typeof secondsLeft>, t: SubwayTrain) =>
-  s.stale ? '정보 지연' : s.sec === null ? t.status : s.sec < 60 ? '곧' : `${s.estimated ? '약 ' : ''}${Math.round(s.sec / 60)}분`;
+  s.sec === null ? t.status : s.sec < 60 ? '곧' : `${s.estimated ? '약 ' : ''}${Math.round(s.sec / 60)}분`;
 
 export default function Subway() {
   const favs = useSubwayFavorites();
@@ -103,10 +103,10 @@ export default function Subway() {
   const hasAlert = (d: SubwayDirection, kind: 'last' | 'arrival') =>
     !!sel && !!line && subAlerts.some(a => a.kind === kind && a.name === sel.name && a.line_id === line.id && a.updn === d.updn);
   const direction = (d: SubwayLine['directions'][number], i: number) => {
-    const rows = d.trains.map(t => ({ t, s: secondsLeft(t, now) })).sort((a, b) => Number(a.s.stale) - Number(b.s.stale));
+    const rows = d.trains.map(t => ({ t, s: secondsLeft(t, now) })).filter(r => !r.s.stale); // stale = no refresh for 10 min
     // The first train still catchable on foot decides the verdict.
     const v = walkMin === null ? null : rows.map(({ t, s }) => {
-      const band = s.sec !== null && !s.stale ? etaBand(s.sec, null) : null;
+      const band = s.sec !== null ? etaBand(s.sec, null) : null;
       return band && { t, v: verdict(band, walkMin * 60, t.stops) };
     }).find(x => x && x.v.kind !== 'missed');
     return (
@@ -114,7 +114,6 @@ export default function Subway() {
         <div className="top">
           <div><span className="no">{d.heading} 방면</span><span className="dir">{d.updn}</span></div>
           <span style={{ display: 'flex', gap: 6 }}>
-          {/* 도착 알림: one per user while the realtime key is 1,000/day (lib/subway-alert-input.ts) */}
           <button className={`pill tap-pill${hasAlert(d, 'arrival') ? ' on' : ''}`} onClick={() => onArrival(d)} aria-label={`${d.heading} 방면 도착 알림`}>＋ 알림</button>
           {lasts[d.updn]?.last && (
             <button className={`pill tap-pill${hasAlert(d, 'last') ? ' on' : ''}`} onClick={() => onLast(d)} aria-label={`${d.heading} 방면 막차 알림`}>
@@ -126,7 +125,7 @@ export default function Subway() {
         <Track color={line!.color} trains={rows.map(r => r.t)} now={now} />
         {rows.map(({ t, s }) => (
           <div className="sub-train" key={t.no + t.dest}>
-            <span className={`big${s.sec !== null && s.sec < 180 && !s.stale ? '' : ' later'}`}>{timeText(s, t)}</span>
+            <span className={`big${s.sec !== null && s.sec < 180 ? '' : ' later'}`}>{timeText(s, t)}</span>
             <span className="grow">
               <b>{t.dest}행</b>
               {t.kind && t.kind !== '일반' && <span className="pill on">{t.kind}</span>}
@@ -135,6 +134,7 @@ export default function Subway() {
             </span>
           </div>
         ))}
+        {!rows.length && <p className="muted" style={{ margin: '4px 0 0' }}>지금 들어오는 열차 정보가 없어요</p>}
         {v && (
           <div className={`hero-verdict ${v.v.kind}`}>
             <b>{VERDICT[v.v.kind](v.v)}</b>{v.t !== rows[0].t && <span className="next"> · 다음 열차 기준</span>}

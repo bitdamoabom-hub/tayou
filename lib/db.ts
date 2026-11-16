@@ -9,14 +9,17 @@ export function getSql(url = process.env.DATABASE_URL): Sql {
 }
 
 // Supabase transaction pooler: no prepared statements. Idle connections close so scripts and lambdas can exit.
-const connect = (url: string) => postgres(url, { prepare: false, idle_timeout: 20, max: 3 });
+// max_pipeline 1: with several queries sent down one busy connection, the pooler drops replies and the pool hangs for good
+// (6 parallel queries on max 3 → 3 never return; seen locally and as stalled API calls, 2026-11-16).
+const connect = (url: string) => postgres(url, { prepare: false, idle_timeout: 20, max: 3, max_pipeline: 1 });
 
 // Per-API daily limits (production accounts are 10,000/day each since 2026-11-14). Counter names: lib/arrivals.ts ARRIVAL_API.
 export const SCREEN_LIMIT = 9000; // screens stop here, the rest is kept for alerts
 export const WORKER_LIMIT = 9800;
-export const SUBWAY_SCREEN_LIMIT = 900; // real-time subway key: 1,000/day until the 활용사례 is approved, then raise this
-export const SUBWAY_TT_LIMIT = 900; // timetable calls (counter seoul_subway_tt); cached 7 days per station and direction
-export const SUBWAY_WORKER_LIMIT = 950; // arrival alerts share seoul_subway_arrival with the screens (which stop at 900)
+// Seoul subway keys have no daily limit (활용사례 approved 2026-11-16): these only stop a runaway loop.
+export const SUBWAY_SCREEN_LIMIT = 90_000;
+export const SUBWAY_TT_LIMIT = 90_000; // timetable calls (counter seoul_subway_tt); cached 7 days per station and direction
+export const SUBWAY_WORKER_LIMIT = 95_000; // arrival alerts share seoul_subway_arrival with the screens, which stop first
 
 /** Adds n calls to today's (KST) counter and returns the new total. */
 export async function countCall(sql: Sql, api: string, n = 1): Promise<number> {
