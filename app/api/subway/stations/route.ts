@@ -1,4 +1,4 @@
-import { getSql } from '@/lib/db.ts';
+import { getSql, STOPS_CACHE } from '@/lib/db.ts';
 import { parseLngLat } from '@/lib/geo.ts';
 
 const NEAR = { r: 2000, n: 5 }, WIDE = { r: 3000, n: 20 }; // wide = the map's subway view
@@ -16,5 +16,5 @@ export async function GET(req: Request) {
     where realtime and st_dwithin(geom, st_makepoint(${near.lng}, ${near.lat})::geography, ${r})
     order by geom <-> st_makepoint(${near.lng}, ${near.lat})::geography
     limit ${n}`;
-  return Response.json({ stations });
+  return Response.json({ stations }, { headers: STOPS_CACHE });
 }

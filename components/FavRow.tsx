@@ -7,21 +7,21 @@ import type { Arrival } from '@/lib/alert-logic.ts';
 import { favLabel, type Favorite } from '@/lib/favorites.ts';
 import { subwayFavLabel, type SubwayFav } from '@/lib/subway-favorites.ts';
 import { LINES, secondsLeft, stationTitle, type SubwayLine } from '@/lib/subway.ts';
-import { pollVisible } from '@/lib/poll.ts';
+import { busPollMs, pollVisible } from '@/lib/poll.ts';
 
 const REFRESH_MS = 30_000;
 const ROWS = 3;
 const mins = (sec: number) => (sec < 60 ? '곧 도착' : `${Math.round(sec / 60)}분`);
 
-/** Polls url while `live` and the page is visible; keeps the last value when the card scrolls away. */
-function usePoll<T>(url: string, live: boolean, pick: (d: any) => T): T | null | undefined {
+/** Polls url while `live` and the page is visible (every 30s, or what `every` says); keeps the last value when the card scrolls away. */
+function usePoll<T>(url: string, live: boolean, pick: (d: any) => T, every?: (d: any) => number): T | null | undefined {
   const [v, setV] = useState<T | null | undefined>(undefined);
   useEffect(() => {
     if (!live) return;
     return pollVisible(async () => {
       const d = await fetch(url).then(r => (r.ok ? r.json() : null)).catch(() => null);
       setV(d ? pick(d) : null);
-      return REFRESH_MS;
+      return d && every ? every(d) : REFRESH_MS;
     });
   }, [url, live]); // eslint-disable-line react-hooks/exhaustive-deps -- pick is a pure mapper
   return v;
@@ -51,7 +51,8 @@ function BusCard({ f, live }: { f: Favorite; live: boolean }) {
     .filter(a => a.predictTimeSec1 !== null)
     .sort((a, b) => a.predictTimeSec1! - b.predictTimeSec1!)
     .slice(0, ROWS)
-    .map(a => ({ key: `${a.routeId}`, no: a.routeName, sub: a.locationNo1 !== null ? `${a.locationNo1}정거장 전` : '', t: mins(a.predictTimeSec1!) })));
+    .map(a => ({ key: `${a.routeId}`, no: a.routeName, sub: a.locationNo1 !== null ? `${a.locationNo1}정거장 전` : '', t: mins(a.predictTimeSec1!) })),
+    d => busPollMs(d.arrivals));
   return (
     <Link className="fav-card" href={`/buses?stop=${f.region}:${f.id}`}>
       <div className="fav-head">

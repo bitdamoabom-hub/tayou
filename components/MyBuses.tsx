@@ -7,7 +7,8 @@ import { notify } from '@/lib/fav-store.ts';
 import { useGeo } from '@/lib/use-geo.ts';
 import { saveMode } from '@/lib/mode.ts';
 import { walkMinFromDist } from '@/lib/nearby.ts';
-import { distM, formatDist, sideOf } from '@/lib/geo.ts';
+import { byDistance, formatDist, sideOf, snapNear } from '@/lib/geo.ts';
+import { busPollMs, pollVisible } from '@/lib/poll.ts'; // only the selected stop is polled (daily API quota)
 import { pickMyBus, pickStartStop, splitNoInfo } from '@/lib/my-bus.ts';
 import { buzz } from '@/lib/haptics.ts';
 import { loadAlerts, loadMe, statusOf, type AlertItem, type Me } from '@/lib/alerts-client.ts';
@@ -20,7 +21,6 @@ import OnceSheet from './OnceSheet.tsx';
 import Sheet from './Sheet.tsx';
 import BusView from './BusView.tsx';
 
-const REFRESH_MS = 30_000; // same as the station sheet; only the selected stop is polled (daily API quota)
 const SOON_SEC = 180;
 const NEAR_COUNT = 5;
 const NEAR = 'near'; // selKey of the "가까운 정류장" chip: the closest stop
@@ -52,8 +52,9 @@ export default function MyBuses() {
   useEffect(() => {
     const p = geo.pos;
     if (!p) return;
-    fetch(`/api/stations?near=${p.lng},${p.lat}&r=1000`).then(r => r.json())
-      .then(d => setNear((d.stations ?? []).slice(0, NEAR_COUNT).map((s: Station) => ({ ...s, dist: distM(p, s) }))), () => setNear([]));
+    const q = snapNear(p);
+    fetch(`/api/stations?near=${q.lng},${q.lat}&r=1000`).then(r => r.json())
+      .then(d => setNear(byDistance(p, (d.stations ?? []) as Station[]).slice(0, NEAR_COUNT)), () => setNear([]));
   }, [geo.pos]);
 
   // Alerts being watched right now: they decide which stop opens first (until the user picks one) and which bus is "내 버스".
@@ -241,19 +242,15 @@ function useArrivals(stop: Station | null) {
   useEffect(() => {
     if (!region || !id) return;
     let alive = true;
-    const load = async () => {
-      if (document.hidden) return;
+    const stop = pollVisible(async () => {
       const r = await fetch(`/api/stations/${region}/${id}/arrivals`).catch(() => null);
       const d = await r?.json().catch(() => null);
-      if (!alive) return;
-      if (r?.ok) setState({ list: [...d.arrivals].sort((a: Arrival, b: Arrival) => order(a) - order(b)), error: null, at: new Date() });
-      else setState(s => ({ ...s, error: d?.message ?? '도착정보를 불러오지 못했어요.' }));
-    };
-    load();
-    const t = setInterval(load, REFRESH_MS);
-    const onVisible = () => { if (!document.hidden) load(); };
-    document.addEventListener('visibilitychange', onVisible);
-    return () => { alive = false; clearInterval(t); document.removeEventListener('visibilitychange', onVisible); };
+      if (!alive) return null;
+      if (!r?.ok) { setState(s => ({ ...s, error: d?.message ?? '도착정보를 불러오지 못했어요.' })); return busPollMs(null); }
+      setState({ list: [...d.arrivals].sort((a: Arrival, b: Arrival) => order(a) - order(b)), error: null, at: new Date() });
+      return busPollMs(d.arrivals);
+    });
+    return () => { alive = false; stop(); };
   }, [region, id, tick]);
   return { ...state, refresh: () => setTick(t => t + 1) };
 }

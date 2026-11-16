@@ -11,10 +11,10 @@ import { kstNow } from '@/lib/alert-logic.ts';
 import { nowKind } from '@/lib/home-now.ts';
 import { minutesUntil } from '@/lib/subway-tt.ts';
 import { loadAlerts, loadMe, loadSubwayAlerts, statusOf, type AlertItem, type Me, type SubwayAlertItem } from '@/lib/alerts-client.ts';
-import { pollVisible } from '@/lib/poll.ts';
+import { busPollMs, pollVisible } from '@/lib/poll.ts';
 import { useGeo } from '@/lib/use-geo.ts';
 import { previewSource } from '@/lib/nearby.ts';
-import { formatDist, distM } from '@/lib/geo.ts';
+import { byDistance, formatDist, snapNear } from '@/lib/geo.ts';
 import { secondsLeft, type SubwayLine, type SubwayStation } from '@/lib/subway.ts';
 import type { Station } from './StationSheet.tsx';
 import MyAlerts from './MyAlerts.tsx';
@@ -26,8 +26,8 @@ import { NowBus, NowLast, NowNotice, type NoticeNow } from './HomeNow.tsx';
 const REFRESH_MS = 30_000;
 const mins = (sec: number) => (sec < 60 ? '곧 도착' : `${Math.round(sec / 60)}분`);
 
-/** Polls a JSON url while the page is visible; null url = nothing to show. */
-function useLive<T>(url: string | null, pick: (d: any) => T | null): T | null | undefined {
+/** Polls a JSON url while the page is visible (every 30s, or what `every` says); null url = nothing to show. */
+function useLive<T>(url: string | null, pick: (d: any) => T | null, every?: (d: any) => number): T | null | undefined {
   const [v, setV] = useState<T | null | undefined>(undefined);
   useEffect(() => {
     setV(undefined);
@@ -35,7 +35,7 @@ function useLive<T>(url: string | null, pick: (d: any) => T | null): T | null | 
     return pollVisible(async () => {
       const d = await fetch(url).then(r => (r.ok ? r.json() : null)).catch(() => null);
       setV(d ? pick(d) : null);
-      return REFRESH_MS;
+      return d && every ? every(d) : REFRESH_MS;
     });
   }, [url]); // eslint-disable-line react-hooks/exhaustive-deps -- pick is a pure mapper
   return v;
@@ -56,10 +56,11 @@ export default function HomePicker() {
   useEffect(() => {
     const p = geo.pos;
     if (!p) return;
-    fetch(`/api/stations?near=${p.lng},${p.lat}&r=1000`).then(r => r.json())
-      .then(d => { const s = d.stations?.[0]; setNearStop(s ? { ...s, dist: distM(p, s) } : null); }, () => setNearStop(null));
-    fetch(`/api/subway/stations?near=${p.lng},${p.lat}`).then(r => r.json())
-      .then(d => setNearStation(d.stations?.[0] ?? null), () => setNearStation(null));
+    const q = snapNear(p); // shared CDN cache; re-sorted by the real position
+    fetch(`/api/stations?near=${q.lng},${q.lat}&r=1000`).then(r => r.json())
+      .then(d => setNearStop(byDistance(p, (d.stations ?? []) as Station[])[0] ?? null), () => setNearStop(null));
+    fetch(`/api/subway/stations?near=${q.lng},${q.lat}`).then(r => r.json())
+      .then(d => setNearStation(byDistance(p, (d.stations ?? []) as SubwayStation[])[0] ?? null), () => setNearStation(null));
   }, [geo.pos]);
 
   const loggedIn = !!me;
@@ -73,7 +74,8 @@ export default function HomePicker() {
     : busSrc === 'nearby' ? nearStop : null;
   const station = subSrc === 'favorite' ? subFavs![0] : subSrc === 'nearby' ? nearStation : null;
 
-  const busLive = useLive(busStop ? `/api/stations/${busStop.region}/${busStop.id}/arrivals` : null, d => ({ list: d.arrivals as Arrival[], at: new Date() }));
+  const busLive = useLive(busStop ? `/api/stations/${busStop.region}/${busStop.id}/arrivals` : null, d => ({ list: d.arrivals as Arrival[], at: new Date() }),
+    d => busPollMs(d.arrivals));
   const soonest = busLive?.list.filter(x => x.predictTimeSec1 !== null).sort((x, y) => x.predictTimeSec1! - y.predictTimeSec1!)[0];
   const bus = busLive === undefined ? undefined : busLive === null ? null : soonest ? `${soonest.routeName} ${mins(soonest.predictTimeSec1!)}` : '지금 오는 버스 정보가 없어요';
   // Favorites get their own swipe cards (FavRow); the preview line is only for the nearest station.

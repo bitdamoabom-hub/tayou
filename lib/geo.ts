@@ -31,8 +31,16 @@ export function distM(a: LatLng, b: LatLng): number {
   return Math.hypot(x, b.lat - a.lat) * 111_320;
 }
 
-/** Moving less than this (GPS jitter) keeps the stops already loaded. */
-const SAME_PLACE_M = 100;
+/** Moving less than this (GPS jitter) keeps the stops already loaded. Below the snap grid (~88m), so two snapped points
+ *  are either the same place or a fresh load: a ring query from a different centre would leave gaps. */
+const SAME_PLACE_M = 50;
+
+/** Location rounded to 0.001° (~100m) for near= queries: people close by hit the same CDN-cached URL. */
+export const snapNear = (p: LatLng): LatLng => ({ lat: Math.round(p.lat * 1000) / 1000, lng: Math.round(p.lng * 1000) / 1000 });
+
+/** A snapped near= result put back in order of the real position, with each item's distance from it. */
+export const byDistance = <T extends LatLng>(p: LatLng, list: T[]): (T & { dist: number })[] =>
+  list.map(s => ({ ...s, dist: distM(p, s) })).sort((a, b) => a.dist - b.dist);
 
 /** What the map must query for stops within r of `at`, given what it already holds. min = only the ring beyond it. */
 export function planLoad(loaded: { at: LatLng; r: number } | null, at: LatLng, r: number): { fetch: false } | { fetch: true; min: number | null } {

@@ -1,4 +1,4 @@
-import { getSql } from '@/lib/db.ts';
+import { getSql, STOPS_CACHE } from '@/lib/db.ts';
 import { RADIUS_OPTIONS, parseLngLat, pickRadius } from '@/lib/geo.ts';
 
 const LIMIT = 2500; // 5km around 서울시청 is ~1,950 stops
@@ -21,5 +21,5 @@ export async function GET(req: Request) {
       and not hidden and name not like '%(미정차)%'
     order by geom <-> st_makepoint(${at.lng}, ${at.lat})::geography
     limit ${LIMIT}`;
-  return Response.json({ stations });
+  return Response.json({ stations }, { headers: STOPS_CACHE });
 }

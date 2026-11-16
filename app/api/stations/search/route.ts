@@ -1,4 +1,4 @@
-import { getSql } from '@/lib/db.ts';
+import { getSql, STOPS_CACHE } from '@/lib/db.ts';
 import { parseLngLat } from '@/lib/geo.ts';
 
 // GET /api/stations/search?q=수원역[&near=lng,lat]
@@ -24,5 +24,5 @@ export async function GET(req: Request) {
         where (name like ${like} or trim(mobile_no) = ${q.padStart(5, '0')})
           and not hidden and name not like '%(미정차)%'
         order by length(name) limit 30`;
-  return Response.json({ stations });
+  return Response.json({ stations }, { headers: STOPS_CACHE });
 }

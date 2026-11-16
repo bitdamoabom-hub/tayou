@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import StationSheet, { type Station } from './StationSheet.tsx';
 import { loadKakao } from '@/lib/kakao.ts';
-import { RADIUS_OPTIONS, distM, formatDist, pickRadius, planLoad, sideOf, type LatLng } from '@/lib/geo.ts';
+import { RADIUS_OPTIONS, byDistance, distM, formatDist, pickRadius, planLoad, sideOf, snapNear, type LatLng } from '@/lib/geo.ts';
 import { readMode, saveMode, type Mode } from '@/lib/mode.ts';
 import { stationTitle, type SubwayStation } from '@/lib/subway.ts';
 import { MARKER_H, MARKER_TIP, MARKER_W, markerStep, stopMarkerSvg } from '@/lib/stop-marker.ts';
@@ -89,11 +89,12 @@ export default function BusMap() {
   async function loadSubway() {
     const { kakao } = window, o = origin();
     cluster.current.clear();
-    const d = await fetch(`/api/subway/stations?near=${o.lng},${o.lat}&wide=1`).then(r => (r.ok ? r.json() : null)).catch(() => null);
+    const q = snapNear(o);
+    const d = await fetch(`/api/subway/stations?near=${q.lng},${q.lat}&wide=1`).then(r => (r.ok ? r.json() : null)).catch(() => null);
     if (modeRef.current !== 'subway') return;
     if (!d) return setToast(SUB_FAIL);
     setToast(t => (t === SUB_FAIL ? null : t));
-    const list: SubwayStation[] = d.stations ?? [];
+    const list = byDistance(o, (d.stations ?? []) as SubwayStation[]);
     clearPins();
     pins.current = list.map((st, i) => {
       const b = document.createElement('button');
@@ -126,7 +127,7 @@ export default function BusMap() {
   async function refresh() {
     if (!map.current) return;
     if (modeRef.current === 'subway') return loadSubway();
-    const o = origin(), r = radiusRef.current;
+    const o = snapNear(origin()), r = radiusRef.current; // ~100m grid: nearby users share the CDN-cached answer
     const plan = planLoad(loaded.current, o, r);
     if (!plan.fetch) return draw();
     inflight.current?.abort();
@@ -214,8 +215,9 @@ export default function BusMap() {
     setSearching(true);
     const t = setTimeout(async () => {
       const c = myPos.current ?? (map.current ? { lat: map.current.getCenter().getLat(), lng: map.current.getCenter().getLng() } : FALLBACK);
-      const r = await fetch(`/api/stations/search?q=${encodeURIComponent(text)}&near=${c.lng},${c.lat}`).then(r => r.json()).catch(() => null);
-      setResults(r?.stations ?? []);
+      const n = snapNear(c);
+      const r = await fetch(`/api/stations/search?q=${encodeURIComponent(text)}&near=${n.lng},${n.lat}`).then(r => r.json()).catch(() => null);
+      setResults((r?.stations ?? []).map((s: Found) => ({ ...s, dist_m: distM(c, s) })));
       setSearching(false);
     }, 300);
     return () => clearTimeout(t);

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pollVisible } from '../lib/poll.ts';
+import { pollVisible, busPollMs } from '../lib/poll.ts';
 
 const fakeDoc = (state: 'visible' | 'hidden' = 'visible') => Object.assign(new EventTarget(), { visibilityState: state as DocumentVisibilityState });
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -24,4 +24,12 @@ test('pollVisible: waits while hidden, runs on return, and stop() ends it', asyn
   doc.visibilityState = 'visible'; doc.dispatchEvent(new Event('visibilitychange'));
   await sleep(1); stop(); const n = calls; await sleep(20);
   assert.ok(n >= 1); assert.equal(calls, n);
+});
+
+test('busPollMs: 30s while a bus is within 10 minutes or on error, 60s when all are far or none come', () => {
+  const at = (...s: (number | null)[]) => s.map(predictTimeSec1 => ({ predictTimeSec1 }));
+  assert.equal(busPollMs(null), 30_000);
+  assert.equal(busPollMs(at(900, 300)), 30_000);
+  assert.equal(busPollMs(at(900, null)), 60_000);
+  assert.equal(busPollMs(at()), 60_000);
 });

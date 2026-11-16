@@ -26,3 +26,6 @@ export async function countCall(sql: Sql, api: string, n = 1): Promise<number> {
     returning calls`;
   return rows[0].calls as number;
 }
+
+/** Stop and station lists hardly change (re-imported by scripts): browsers keep them 5 min, Vercel's CDN an hour, then refreshes in the background. */
+export const STOPS_CACHE = { 'Cache-Control': 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400' };

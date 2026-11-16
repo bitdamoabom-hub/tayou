@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { distM, parseLngLat, formatDist, pickRadius, planLoad, RADIUS_OPTIONS, DEFAULT_RADIUS_M, sideOf } from '../lib/geo.ts';
+import { distM, parseLngLat, formatDist, pickRadius, planLoad, RADIUS_OPTIONS, DEFAULT_RADIUS_M, sideOf, snapNear, byDistance } from '../lib/geo.ts';
 
 const 수원역 = { lat: 37.2667, lng: 127.0011 };
 
@@ -53,4 +53,21 @@ test('sideOf: where a stop sits among stops with the same name', () => {
   assert.equal(sideOf(e, [e, w]), '동쪽');
   assert.equal(sideOf(w, [e, w]), '서쪽');
   assert.equal(sideOf(a, [a]), null); // unique name: nothing to tell apart
+});
+
+test('snapNear: ~100m grid so nearby users share one cached response', () => {
+  assert.deepEqual(snapNear({ lat: 37.26662, lng: 127.00149 }), { lat: 37.267, lng: 127.001 });
+  assert.deepEqual(snapNear({ lat: 37.26649, lng: 127.00051 }), { lat: 37.266, lng: 127.001 });
+});
+
+test('planLoad: neighbouring snapped points (~88m apart) start over, so a ring is never cut from a different centre', () => {
+  assert.deepEqual(planLoad({ at: { lat: 37.266, lng: 127.001 }, r: 1000 }, { lat: 37.266, lng: 127.002 }, 2000), { fetch: true, min: null });
+});
+
+test('byDistance: re-sorts by the real position and sets dist', () => {
+  const me = { lat: 37.2665, lng: 127.0015 };
+  const a = { name: 'a', lat: 37.2670, lng: 127.0015 }, b = { name: 'b', lat: 37.2666, lng: 127.0015 };
+  const out = byDistance(me, [a, b]);
+  assert.deepEqual(out.map(s => s.name), ['b', 'a']);
+  assert.equal(Math.round(out[0].dist), 11);
 });

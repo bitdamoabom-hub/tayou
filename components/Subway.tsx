@@ -6,7 +6,7 @@ import { useSubwayFavorites, subwayFavLabel, toggleSubwayFavorite, renameSubwayF
 import { notify, requestLogin } from '@/lib/fav-store.ts';
 import { useGeo } from '@/lib/use-geo.ts';
 import { walkMinFromDist } from '@/lib/nearby.ts';
-import { distM, formatDist } from '@/lib/geo.ts';
+import { byDistance, distM, formatDist, snapNear } from '@/lib/geo.ts';
 import { etaBand, verdict } from '@/lib/eta.ts';
 import { secondsLeft, stationTitle, trackPos, TRACK_STOPS, type SubwayDirection, type SubwayLine, type SubwayStation, type SubwayTrain } from '@/lib/subway.ts';
 import type { LastTrain } from '@/lib/subway-last.ts';
@@ -60,7 +60,9 @@ export default function Subway() {
   useEffect(() => {
     const p = geo.pos;
     if (!p) return;
-    fetch(`/api/subway/stations?near=${p.lng},${p.lat}`).then(r => r.json()).then(d => setNear(d.stations ?? []), () => setNear([]));
+    const q = snapNear(p); // shared CDN cache; re-sorted by the real position
+    fetch(`/api/subway/stations?near=${q.lng},${q.lat}`).then(r => r.json())
+      .then(d => setNear(byDistance(p, (d.stations ?? []) as SubwayStation[])), () => setNear([]));
   }, [geo.pos]);
 
   const key = selKey ?? (me && favs?.length ? `fav:${favs[0].name}` : NEAR);
