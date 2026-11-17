@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { expressRows, expressStopsFromRows, expressStopsFromTrains, isExpressKind, isExpressStop, nextExpress, withExpress, type ExpressStops } from '../lib/subway-express.ts';
+import { dropPassingExpress, expressRows, expressStopsFromRows, expressStopsFromTrains, isExpressKind, isExpressStop, nextExpress, withExpress, type ExpressStops } from '../lib/subway-express.ts';
 import type { Graph } from '../lib/subway-graph.ts';
 import type { Times } from '../lib/subway-segments.ts';
 import type { LiveTrain } from '../lib/subway-live.ts';
@@ -102,4 +102,13 @@ test('express kinds: 급행 and 특급 count, ITX and 일반 do not', () => {
 test('next express: an ITX (positions directAt 9) is not an express', () => {
   const itx = { ...tr9('여의도', true, 'I'), itx: true as const };
   assert.deepEqual(nextExpress([itx], id('당산', '1009'), '하행', withExpress(g, ex9), times, T0), []);
+});
+
+test('passing express trains are dropped at stations they skip, kept at express stops and on lines with no list', () => {
+  const t = (kind: string) => ({ no: kind, dest: '고색', kind, last: false, rawSec: 120, stops: 2, arriving: false, status: '', now: '', at: T0 });
+  const lines = (id: string) => [{ id, name: '', color: '', directions: [{ updn: '하행', heading: '', trains: [t('일반'), t('급행'), t('ITX')] }] }];
+  const exs: ExpressStops = { '1075': ['정자'] };
+  assert.deepEqual(dropPassingExpress(lines('1075'), '보정', exs)[0].directions[0].trains.map(x => x.kind), ['일반', 'ITX']);
+  assert.deepEqual(dropPassingExpress(lines('1075'), '정자', exs)[0].directions[0].trains.map(x => x.kind), ['일반', '급행', 'ITX']);
+  assert.deepEqual(dropPassingExpress(lines('1002'), '보정', exs)[0].directions[0].trains.map(x => x.kind), ['일반', '급행', 'ITX']);
 });

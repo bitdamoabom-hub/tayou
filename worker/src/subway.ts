@@ -8,6 +8,8 @@ import { getLastTrain, type LastTrain } from '../../lib/subway-last.ts';
 import { API_NAME_SEP } from '../../lib/subway-stations.ts';
 import { inoutOf, serviceDay, weekTag } from '../../lib/subway-tt.ts';
 import { fetchSubwayArrivals, LINES, mergeLines } from '../../lib/subway.ts';
+import { dropPassingExpress } from '../../lib/subway-express.ts';
+import expressJson from '../../lib/subway-express.json';
 import { noticeRound, type NoticeEnv } from './notice.ts';
 
 export const SUBWAY_CRON = '*/1 * * * *';
@@ -152,7 +154,10 @@ async function arrivalSends(key: string, sql: ReturnType<typeof getSql>, arrDue:
   if (!ready.length) { console.log('subway arrival quota spent'); return []; }
 
   b.used += ready.reduce((n, r) => n + r.apiNames.length, 0);
-  const results = await Promise.all(ready.map(async r => ({ r, lines: mergeLines(await Promise.all(r.apiNames.map(n => fetchSubwayArrivals(n, key)))) })));
+  const results = await Promise.all(ready.map(async r => {
+    const merged = mergeLines(await Promise.all(r.apiNames.map(n => fetchSubwayArrivals(n, key))));
+    return { r, lines: merged && dropPassingExpress(merged, r.name, expressJson) }; // a passing express never triggers an alert
+  }));
   const sends: Send[] = [];
   for (const { r, lines } of results) {
     let next: number | null = null;

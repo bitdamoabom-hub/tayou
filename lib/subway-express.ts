@@ -6,6 +6,7 @@ import { directionsAt, route, stationIds, type Graph } from './subway-graph.ts';
 import type { Times } from './subway-segments.ts';
 import { eta, type LiveTrain } from './subway-live.ts';
 import { matchKey } from './subway-stations.ts';
+import type { SubwayLine } from './subway.ts';
 
 /** lineId (subwayId) → station names (subway_stations.name). */
 export type ExpressStops = Record<string, string[]>;
@@ -71,4 +72,12 @@ export function expressStopsFromRows(rows: { 급행명: string; 역명: string }
     if (name) (stops[line] ??= new Set()).add(name); else unmatched.push(`${r.급행명} ${r.역명}`);
   }
   return { stops: Object.fromEntries(Object.entries(stops).map(([l, s]) => [l, [...s]])), unknown: [...unknown], unmatched };
+}
+
+/** The arrival API also lists express trains at stations they pass through (seen: a 수인분당 급행 at 보정). On a listed line, drop
+ *  급행·특급 rows at a station that isn't an express stop. A station some express services serve and others skip (1호선 구일)
+ *  keeps them all: the feed doesn't say which service a train runs. */
+export function dropPassingExpress(lines: SubwayLine[], name: string, ex: ExpressStops): SubwayLine[] {
+  return lines.map(l => (isExpressStop(ex, l.id, name) !== false ? l
+    : { ...l, directions: l.directions.map(d => ({ ...d, trains: d.trains.filter(t => !isExpressKind(t.kind)) })) }));
 }

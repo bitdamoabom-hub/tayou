@@ -1,6 +1,8 @@
 import { getSql, countCall, SUBWAY_SCREEN_LIMIT } from '@/lib/db.ts';
 import { fetchSubwayArrivals, mergeLines, GONE_MS, type SubwayLine } from '@/lib/subway.ts';
 import { API_NAME_SEP } from '@/lib/subway-stations.ts';
+import { dropPassingExpress } from '@/lib/subway-express.ts';
+import expressJson from '@/lib/subway-express.json';
 
 // shortcut: per-instance memory cache; several Vercel instances may each call once per 10s. Fine at this scale.
 const cache = new Map<string, { at: number; data: SubwayLine[] }>();
@@ -23,7 +25,8 @@ export async function GET(req: Request) {
     return Response.json({ error: 'quota', message: '오늘 지하철 조회 한도에 다 왔어요.' }, { status: 429 });
   }
   for (const [k, t] of gone) if (Date.now() - t > GONE_MS) gone.delete(k);
-  const data = mergeLines(await Promise.all(apiNames.map(n => fetchSubwayArrivals(n, process.env.SEOUL_SUBWAY_ARRIVAL_KEY!, fetch, gone))));
+  const merged = mergeLines(await Promise.all(apiNames.map(n => fetchSubwayArrivals(n, process.env.SEOUL_SUBWAY_ARRIVAL_KEY!, fetch, gone))));
+  const data = merged && dropPassingExpress(merged, name, expressJson); // express trains passing a station they skip
   if (!data) return Response.json({ error: 'upstream', message: '도착정보를 불러오지 못했어요.' }, { status: 502 });
   cache.set(name, { at: Date.now(), data });
   return Response.json({ lines: data });
