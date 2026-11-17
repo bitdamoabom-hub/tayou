@@ -1,0 +1,24 @@
+# Live subway positions: one collector polls the Seoul position feed every 5 s and pushes station views over WebSocket.
+# Spec: docs/superpowers/specs/2026-11-17-subway-live-push-design.md. Separate from worker/ (alerts) so a deploy here can't touch alerts.
+name = "tayou-live"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+workers_dev = true  # https://tayou-live.<account>.workers.dev (tayou.co.kr DNS is at Gabia, not Cloudflare)
+
+[triggers]
+crons = ["* * * * *"]  # restarts the collector's alarm loop if it ever stops
+
+[[durable_objects.bindings]]
+name = "COLLECTOR"
+class_name = "LiveCollector"
+
+[[durable_objects.bindings]]
+name = "HUB"
+class_name = "LiveHub"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["LiveCollector", "LiveHub"]
+
+# Secrets (wrangler secret put <NAME>; locally in live/.dev.vars):
+# SEOUL_SUBWAY_POSITION_KEY, SEOUL_SUBWAY_ARRIVAL_KEY

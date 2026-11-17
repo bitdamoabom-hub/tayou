@@ -175,7 +175,7 @@ test('stationView: same shape as /api/subway/arrivals, 2 soonest per direction, 
   assert.equal(v.lines.length, 1);
   const { id, name, color, directions } = v.lines[0];
   assert.deepEqual({ id, name, color }, { id: '1002', name: LINES['1002'].name, color: LINES['1002'].color });
-  assert.deepEqual(directions.map(d => [d.updn, d.heading]), [['내선', ''], ['외선', '라']]);
+  assert.deepEqual(directions.map(d => [d.updn, d.heading]), [['내선', '다'], ['외선', '라']]);
   assert.deepEqual(directions[0].trains, []);
   assert.deepEqual(directions[1].trains, [
     { no: 'near', dest: '마', kind: '급행', last: false, rawSec: 90, stops: 1, arriving: false, status: '나 출발', now: '나', at: T0 },

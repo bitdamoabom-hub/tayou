@@ -13,6 +13,9 @@ export type PositionRow = Record<'subwayId' | 'statnId' | 'statnNm' | 'trainNo' 
 const OPPOSITE: Record<string, string> = { 상행: '하행', 하행: '상행', 내선: '외선', 외선: '내선' };
 const DIR_ORDER = ['상행', '하행', '내선', '외선'];
 const MAX_HOPS = 120;
+/** Lines whose arrival rows carry the next station in statnFid and the previous one in statnTid (checked 2026-11-17 against
+ *  the "○○방면" text: 공항철도 79/79 rows, every other line 0). */
+const FID_IS_NEXT = new Set(['1065']);
 const uniqSorted = (xs: Iterable<string>) => [...new Set(xs)].sort();
 
 export function buildGraph(rows: ArrivalRow[], positions: PositionRow[], nameOf: (api: string) => string | undefined): Graph {
@@ -24,8 +27,9 @@ export function buildGraph(rows: ArrivalRow[], positions: PositionRow[], nameOf:
     (next[`${from}|${updn}`] ??= new Set()).add(to);
   };
   const dirsOf = new Map<string, Set<string>>(); // `${line}|${trainNo}` → arrival updn seen
-  for (const r of rows) {
-    if (!r.statnId) continue;
+  for (const row of rows) {
+    if (!row.statnId) continue;
+    const r = FID_IS_NEXT.has(row.subwayId) ? { ...row, statnFid: row.statnTid, statnTid: row.statnFid } : row;
     stations[r.statnId] = { name: nameOf(r.statnNm) ?? r.statnNm, api: r.statnNm, line: r.subwayId };
     add(r.statnFid, r.statnId, r.updnLine);
     add(r.statnId, r.statnTid, r.updnLine);
@@ -85,11 +89,17 @@ function bfs(g: Graph, from: string, goal: string, updn: string): string[] | nul
 /** Stations [from … to] a train passes on its way to terminal; null if to is not on that way (other branch, behind it, past the end).
  *  A terminal the graph can't reach (missing edges, unknown id) falls back to the shortest path to `to`. */
 export function route(g: Graph, from: string, to: string, updn: string, terminal: string): string[] | null {
-  const way = g.stations[terminal] ? bfs(g, from, terminal, updn) : null;
+  // The graph never changes once built, so each (from, terminal) way is searched once: every station view asks for the same trains.
+  const ways = wayCache.get(g) ?? wayCache.set(g, new Map()).get(g)!;
+  const wk = `${from}|${terminal}|${updn}`;
+  if (!ways.has(wk)) ways.set(wk, g.stations[terminal] ? bfs(g, from, terminal, updn) : null);
+  const way = ways.get(wk)!;
   if (!way) return bfs(g, from, to, updn);
   const i = way.indexOf(to);
   return i < 0 ? null : way.slice(0, i + 1);
 }
+
+const wayCache = new WeakMap<Graph, Map<string, string[] | null>>();
 
 type Index = { prev: Map<string, string[]>; dirs: Map<string, Set<string>>; byName: Map<string, string[]> };
 const indexes = new WeakMap<Graph, Index>();
@@ -113,8 +123,8 @@ function index(g: Graph): Index {
 export const prevOf = (g: Graph, id: string, updn: string): string[] => [...(index(g).prev.get(`${id}|${updn}`) ?? [])].sort();
 export const directionsAt = (g: Graph, id: string): string[] => [...(index(g).dirs.get(id) ?? [])].sort((x, y) => DIR_ORDER.indexOf(x) - DIR_ORDER.indexOf(y));
 export const stationIds = (g: Graph, name: string): string[] => [...(index(g).byName.get(name) ?? [])].sort();
-/** Name of the station after id going updn ("○○ 방면"), '' at a terminal. */
-export const headingOf = (g: Graph, id: string, updn: string): string => g.stations[g.next[`${id}|${updn}`]?.[0] ?? '']?.name ?? '';
+/** Name of the station after id going updn ("○○ 방면"); at a terminal the station itself, as the arrival API writes it ("서울방면" at 서울). */
+export const headingOf = (g: Graph, id: string, updn: string): string => g.stations[g.next[`${id}|${updn}`]?.[0] ?? id]?.name ?? '';
 
 /** subwayId → line name in the position feed (realtimePosition/0/999/<name>). 19 lines answer (2026-11-17); "중앙선" gives INFO-200. */
 export const POSITION_LINES: Record<string, string> = {

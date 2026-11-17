@@ -11,3 +11,4 @@ node_modules
 !.env.example
 .superpowers/
 .cache/
+live/.dev.vars

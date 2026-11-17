@@ -28,6 +28,13 @@ test('edges come from statnFid→statnId and statnId→statnTid, empty and self 
   assert.equal(g.next['|하행'], undefined);
 });
 
+test('공항철도 rows carry the next station in statnFid and the previous one in statnTid', () => {
+  const ar = buildGraph([a('1065', '상행', 'X2', 'X1', 'X0'), a('1065', '하행', 'X0', 'X1', 'X2')], [], nameOf);
+  assert.deepEqual(ar.next['X1|상행'], ['X2']);
+  assert.deepEqual(ar.next['X0|상행'], ['X1']);
+  assert.deepEqual(ar.next['X1|하행'], ['X0']);
+});
+
 test('posUpdn is a per-line majority vote by train number', () => {
   assert.deepEqual(g.posUpdn['1009'], { '0': '하행', '1': '상행' });
   assert.equal(g.posUpdn['1005'], undefined);
@@ -67,7 +74,7 @@ test('mergeGraphs unions edges without duplicates and keeps both posUpdn tables'
 
 test('headingOf, prevOf, directionsAt, stationIds', () => {
   assert.equal(headingOf(g, 'A1', '내선'), 'A2');
-  assert.equal(headingOf(g, 'B3a', '하행'), '');
+  assert.equal(headingOf(g, 'B3a', '하행'), 'B3a'); // trains end here: the arrival API names the station itself ("서울방면" at 서울)
   assert.deepEqual(prevOf(g, 'B2', '하행'), ['B1']);
   assert.deepEqual(prevOf(g, 'A1', '내선'), ['A4']);
   assert.deepEqual(directionsAt(g, 'A1'), ['내선']);
