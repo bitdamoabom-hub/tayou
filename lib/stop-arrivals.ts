@@ -1,0 +1,58 @@
+// A stop's arrivals for the screens, from the ~500,000/day APIs: Gyeonggi from TAGO (one call per city whose routes stop
+// here), Seoul from each route's shared route-wide copy. GBIS (10,000/day) only adds seats when a seat route is near.
+// Fetchers are injected (app/api/stations/[region]/[id]/arrivals/route.ts wires them with the quota). Spec: 2026-11-17-bus-quota-design.md.
+import type { Arrival } from './alert-logic.ts';
+import { parseTagoArrivals, type routesAt } from './tago.ts';
+import { routeItemsAt } from './seoul.ts';
+
+export type RouteAt = Awaited<ReturnType<typeof routesAt>>[number];
+export type StopDeps = {
+  routesAt: (stationId: number) => Promise<RouteAt[]>;
+  tago: (cityCode: number) => Promise<unknown>; // TAGO arrivals JSON for that city's routes, null = failed
+  gbis: () => Promise<Arrival[] | null>; // GBIS arrivals (seats, plates, direction)
+  route: (routeId: number) => Promise<Arrival[] | null>; // a route's arrivals at every stop (shared 20 s copy)
+  station: () => Promise<Arrival[] | null>; // getStationByUid, the Seoul fallback
+};
+
+/** TAGO routetp of routes with seats (GBIS gives remaining seats only for these). */
+export const SEAT_TP = new Set(['좌석버스', '직행좌석버스', '광역급행버스']);
+const NEAR = 3; // TAGO stops (runs about one stop behind GBIS): within this, fetch GBIS for the seat count
+
+export function needsGbis(arr: Arrival[], routeTp: Map<number, string>): boolean {
+  return arr.some(a => SEAT_TP.has(routeTp.get(a.routeId) ?? '') && a.locationNo1 != null && a.locationNo1 <= NEAR);
+}
+
+/** GBIS seats, plates, direction and turn point onto TAGO rows, when both see the first bus within a stop of each other. */
+export function overlay(tago: Arrival[], gbis: Arrival[] | null): Arrival[] {
+  return tago.map(t => {
+    const g = gbis?.find(x => x.routeId === t.routeId);
+    if (!g || t.locationNo1 == null || g.locationNo1 == null || Math.abs(t.locationNo1 - g.locationNo1) > 1) return t;
+    return { ...t, remainSeatCnt1: g.remainSeatCnt1, plateNo1: g.plateNo1, remainSeatCnt2: g.remainSeatCnt2, plateNo2: g.plateNo2,
+      routeDestName: g.routeDestName || t.routeDestName, turnSeq: g.turnSeq };
+  });
+}
+
+const withDest = (arr: Arrival[], routes: RouteAt[]) =>
+  arr.map(a => (a.routeDestName ? a : { ...a, routeDestName: routes.find(r => r.routeId === a.routeId)?.toward ?? '' }));
+
+export async function ggStop(stationId: number, deps: StopDeps): Promise<Arrival[] | null> {
+  const routes = await deps.routesAt(stationId);
+  const cities = [...new Set(routes.map(r => r.cityCode).filter((c): c is number => c != null))];
+  const jsons = await Promise.all(cities.map(c => deps.tago(c)));
+  const seq = new Map(routes.map(r => [r.routeId, r.seq]));
+  const tago = withDest(jsons.flatMap(j => (j ? parseTagoArrivals(j, id => seq.get(id) ?? null) : [])), routes);
+  // A stop the import doesn't know, or a city that didn't answer: GBIS has every route (partial TAGO if GBIS fails too).
+  if (!cities.length || jsons.some(j => !j)) return (await deps.gbis()) ?? (jsons.some(j => j) ? tago : null);
+  const tp = new Map(routes.map(r => [r.routeId, r.routeTp ?? '']));
+  return needsGbis(tago, tp) ? overlay(tago, await deps.gbis()) : tago;
+}
+
+export async function seoulStop(stationId: number, deps: StopDeps): Promise<Arrival[] | null> {
+  const routes = (await deps.routesAt(stationId)).filter(r => r.inSeoul);
+  const parts = await Promise.all(routes.map(async r => {
+    const items = await deps.route(r.routeId);
+    return items && routeItemsAt(items, String(stationId), r.seq);
+  }));
+  if (parts.every(p => !p)) return deps.station(); // also a stop the import doesn't know
+  return withDest(parts.flatMap(p => p ?? []), routes);
+}
