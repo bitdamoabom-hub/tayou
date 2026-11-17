@@ -81,3 +81,11 @@ test('decideSubwayArrival: express only ignores local trains and says 급행', (
   const plain = decideSubwayArrival({ ...a, expressOnly: false }, mixed, NOW);
   assert.ok(plain.notify && plain.message.includes('열차가 1정거장 전'));
 });
+
+test('decideSubwayArrival: express only skips an ITX (separate fare)', () => {
+  const gyeongchun: SubwayLine[] = [{ id: '1067', name: '경춘선', color: '#0C8E72', directions: [{ updn: '하행', heading: '청평', trains: [
+    tr({ no: 'i', kind: 'ITX', dest: '춘천', rawSec: 240, stops: 2 }),
+  ] }] }];
+  const d = decideSubwayArrival(arr({ name: '가평', lineId: '1067', updn: '하행', heading: '청평', expressOnly: true }), gyeongchun, NOW);
+  assert.equal(d.notify, false);
+});

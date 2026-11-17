@@ -1,25 +1,50 @@
-// Builds lib/subway-express.json: stations where express trains stop on 9호선, from the weekday timetable. A train that skips
-// stations between its first and last stop is express (lib/subway-express.ts). 1호선 is left out: its timetable lists only local
-// runs on the 경인 side (K1037 "D" stops at both 구로 and 구일) and the 경부 express platforms at 구로·신도림 sit under other
-// station codes, so the result misses most stops (2026-11-17). Other lines' timetables are empty (경의중앙·수인분당·공항철도).
-// ~80 timetable calls, read-only on the DB (not counted in seoul_subway_tt, the counter doesn't move).
-// Re-run when timetables change, or after import-subway-graph. Usage: npm run import-subway-express [-- --dry]
+// Builds lib/subway-express.json: stations where express trains stop, per line. Re-run when either source changes (the API yearly).
+// - 1호선, 수인분당, 경의중앙, 경춘: 국토교통부 수도권 도시철도 급행노선 (data.go.kr 15122969, api.odcloud.kr, 2026-06-17 version),
+//   one row per stop of each express service; a line's list is the union of its services.
+// - 9호선: the weekday timetable (trains that skip stations), because the API's 9호선 service lacks 석촌·올림픽공원·마곡나루.
+// - Left out: 공항철도 (the API's 직통 isn't in the realtime feeds; their AREX "급행" stops elsewhere) and 4호선 (no express train in the
+//   feeds when checked on 2026-11-17; add it once one shows).
+// Read-only on the DB; the timetable calls aren't counted in seoul_subway_tt. Usage: npm run import-subway-express [-- --dry]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { getSql } from '../lib/db.ts';
 import { LINES } from '../lib/subway.ts';
 import { ttUrl } from '../lib/subway-last.ts';
-import { expressStopsFromTrains, type ExpressStops, type TtTrain } from '../lib/subway-express.ts';
+import { expressStopsFromRows, expressStopsFromTrains, type ExpressStops, type TtTrain } from '../lib/subway-express.ts';
 import type { Graph } from '../lib/subway-graph.ts';
 
-const KEY = process.env.SEOUL_SUBWAY_ARRIVAL_KEY!;
-const LINE_IDS = ['1009'];
+const API = 'https://api.odcloud.kr/api/15122969/v1/uddi:1ab2c9d1-7342-455b-9b9d-bdd337b78d1b';
+/** 급행명 → line (subwayId); '' = left out. A name not here stops the import. */
+const SERVICES: Record<string, string> = {
+  '용산-동인천(급행)': '1001', '용산-동인천(특급)': '1001', '청량리-신창': '1001', '서울역-신창': '1001', '동두천-인천': '1001',
+  '왕십리-고색': '1075',
+  '문산-용문': '1063', '문산-서울역': '1063',
+  '청량리-춘천': '1067',
+  '중앙보훈병원-김포공항': '', // 9호선 comes from the timetable
+  '불암산-오이도': '', // 4호선: no express in the feeds yet
+  '서울역-인천공항2터미널': '', // 공항철도 직통: not in the feeds
+};
 const dry = process.argv.includes('--dry');
 const g: Graph = JSON.parse(readFileSync(new URL('../lib/subway-graph.json', import.meta.url), 'utf8'));
-type Row = { TRAIN_NO: string; ARRIVETIME: string; LEFTTIME: string };
+const namesOf = (line: string) => [...new Set(Object.values(g.stations).filter(s => s.line === line).map(s => s.name))];
+const order = (line: string, names: string[]) => { const ns = namesOf(line); return [...names].sort((a, b) => ns.indexOf(a) - ns.indexOf(b)); };
 
-const sql = getSql();
+// The API wants the key as issued (not URL-encoded).
+const res = await fetch(`${API}?page=1&perPage=1000&serviceKey=${process.env.DATA_GO_KR_SERVICE_KEY}`);
+if (!res.ok) throw new Error(`급행노선 API ${res.status}: ${(await res.text()).slice(0, 200)}`);
+const api = (await res.json()) as { totalCount: number; data: { 급행명: string; 역명: string }[] };
+if (api.data.length !== api.totalCount) throw new Error(`got ${api.data.length} of ${api.totalCount} rows`);
+const fromApi = expressStopsFromRows(api.data, SERVICES, namesOf);
+if (fromApi.unknown.length) throw new Error(`SERVICES에 없는 급행명: ${fromApi.unknown.join(', ')}`);
+if (fromApi.unmatched.length) throw new Error(`역에 못 붙은 이름: ${fromApi.unmatched.join(', ')}`);
+
 const out: ExpressStops = {};
-for (const line of LINE_IDS) {
+for (const [line, names] of Object.entries(fromApi.stops)) out[line] = order(line, names);
+
+// 9호선 from the timetable: ~80 calls.
+const KEY = process.env.SEOUL_SUBWAY_ARRIVAL_KEY!;
+type Row = { TRAIN_NO: string; ARRIVETIME: string; LEFTTIME: string };
+const sql = getSql();
+for (const line of ['1009']) {
   const st = await sql`select name, station_cd from subway_lines where line = ${LINES[line].tt} order by station_cd`;
   const trains = new Map<string, TtTrain>();
   const known = new Set<string>();
@@ -32,16 +57,15 @@ for (const line of LINE_IDS) {
       const rows: Row[] = j?.SearchSTNTimeTableByIDService?.row ?? [];
       if (rows.length) known.add(s.name);
       for (const r of rows) {
-        const t = r.LEFTTIME !== '00:00:00' ? r.LEFTTIME : r.ARRIVETIME;
         const k = `${inout}|${r.TRAIN_NO}`;
-        (trains.get(k) ?? trains.set(k, { no: r.TRAIN_NO, stops: [] }).get(k)!).stops.push({ name: s.name, t });
+        (trains.get(k) ?? trains.set(k, { no: r.TRAIN_NO, stops: [] }).get(k)!).stops.push({ name: s.name, t: r.LEFTTIME !== '00:00:00' ? r.LEFTTIME : r.ARRIVETIME });
       }
     })));
   }
   if (failed) throw new Error(`${failed} timetable calls failed; run again`);
-  const order = new Map(st.map((s, i) => [s.name as string, i]));
-  out[line] = expressStopsFromTrains(g, line, [...trains.values()], known).sort((a, b) => order.get(a)! - order.get(b)!);
-  console.log(`${LINES[line].name}: 역 ${st.length} · 시간표 있는 역 ${known.size} · 열차 ${trains.size} · 급행 정차 ${out[line].length}\n  ${out[line].join(' ')}`);
+  out[line] = order(line, expressStopsFromTrains(g, line, [...trains.values()], known));
 }
 await sql.end();
+
+for (const [line, names] of Object.entries(out)) console.log(`${LINES[line]?.name ?? line}: 급행 정차 ${names.length}/${namesOf(line).length}\n  ${names.join(' ')}`);
 if (!dry) writeFileSync(new URL('../lib/subway-express.json', import.meta.url), JSON.stringify(out, null, 1) + '\n');

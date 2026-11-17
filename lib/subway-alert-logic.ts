@@ -3,6 +3,7 @@ import { LAST_MIN, nextIntervalMin, type Decision } from './alert-logic.ts';
 import { isHoliday } from './holidays.ts';
 import { clockText, minutesUntil } from './subway-tt.ts';
 import { LINES, secondsLeft, stationTitle, type SubwayLine } from './subway.ts';
+import { isExpressKind } from './subway-express.ts';
 
 export type SubwayAlertRow = {
   id: number; name: string; lineId: string; updn: string; heading: string; kind: 'arrival' | 'last';
@@ -44,7 +45,7 @@ const LOOKAHEAD_SEC = 120;
 export function decideSubwayArrival(a: SubwayAlertRow, lines: SubwayLine[] | null, nowMs: number): Decision & { nextMin: number } {
   if (!lines) return { notify: false, diff: null, nextMin: 2 };
   const dir = lines.find(l => l.id === a.lineId)?.directions.find(d => d.updn === a.updn);
-  const trains = (dir?.trains ?? []).filter(t => !a.expressOnly || t.kind !== '일반').map(t => ({ t, s: secondsLeft(t, nowMs) }))
+  const trains = (dir?.trains ?? []).filter(t => !a.expressOnly || isExpressKind(t.kind)).map(t => ({ t, s: secondsLeft(t, nowMs) }))
     .filter(x => !x.t.arriving && !x.s.stale && x.s.sec !== null && x.s.sec > ARRIVING_SEC);
   if (!trains.length) return { notify: false, diff: null, nextMin: 10 };
   const line = lineName(a.lineId), mins = (sec: number) => Math.max(1, Math.round(sec / 60));

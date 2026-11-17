@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { expressRows, expressStopsFromTrains, isExpressStop, nextExpress, withExpress, type ExpressStops } from '../lib/subway-express.ts';
+import { expressRows, expressStopsFromRows, expressStopsFromTrains, isExpressKind, isExpressStop, nextExpress, withExpress, type ExpressStops } from '../lib/subway-express.ts';
 import type { Graph } from '../lib/subway-graph.ts';
 import type { Times } from '../lib/subway-segments.ts';
 import type { LiveTrain } from '../lib/subway-live.ts';
@@ -72,4 +72,34 @@ test('next express: seconds count down from the train report', () => {
   const [a] = nextExpress([tr9('여의도', true, 'E')], id('당산', '1009'), '하행', withExpress(g, ex9), times, T0);
   const [b] = nextExpress([tr9('여의도', true, 'E')], id('당산', '1009'), '하행', withExpress(g, ex9), times, T0 + 30_000);
   assert.equal(b.sec, Math.max(0, a.sec - 30));
+});
+
+const namesOf = (line: string) => Object.values(g.stations).filter(s => s.line === line).map(s => s.name);
+const row = (svc: string, ...names: string[]) => names.map(n => ({ 급행명: svc, 역명: n }));
+
+test('API rows: union per line, names matched to the graph', () => {
+  const rows = [...row('용산-동인천(특급)', '용산', '구로', '동인천'), ...row('서울역-신창', '서울역', '신창(순천향대)'), ...row('청량리-춘천', '청량리', '가평(자라섬.남이섬)')];
+  const services = { '용산-동인천(특급)': '1001', '서울역-신창': '1001', '청량리-춘천': '1067' };
+  const r = expressStopsFromRows(rows, services, namesOf);
+  assert.deepEqual(r.unknown, []);
+  assert.deepEqual(r.unmatched, []);
+  assert.deepEqual([...r.stops['1001']].sort(), ['구로', '동인천', '서울역', '신창(순천향대)', '용산'].sort());
+  assert.ok(r.stops['1067'].includes('청량리(서울시립대입구)') && r.stops['1067'].some(n => n.startsWith('가평')));
+});
+
+test('API rows: unknown services and unmatched names are reported, left-out services add nothing', () => {
+  const rows = [...row('새 급행', '용산'), ...row('서울역-인천공항2터미널', '서울역'), ...row('서울역-신창', '없는역')];
+  const r = expressStopsFromRows(rows, { '서울역-인천공항2터미널': '', '서울역-신창': '1001' }, namesOf);
+  assert.deepEqual(r.unknown, ['새 급행']);
+  assert.deepEqual(r.unmatched, ['서울역-신창 없는역']);
+  assert.equal(r.stops['1065'], undefined);
+});
+
+test('express kinds: 급행 and 특급 count, ITX and 일반 do not', () => {
+  assert.deepEqual(['급행', '특급', 'ITX', '일반', ''].map(isExpressKind), [true, true, false, false, false]);
+});
+
+test('next express: an ITX (positions directAt 9) is not an express', () => {
+  const itx = { ...tr9('여의도', true, 'I'), itx: true as const };
+  assert.deepEqual(nextExpress([itx], id('당산', '1009'), '하행', withExpress(g, ex9), times, T0), []);
 });

@@ -5,6 +5,7 @@
 import { directionsAt, route, stationIds, type Graph } from './subway-graph.ts';
 import type { Times } from './subway-segments.ts';
 import { eta, type LiveTrain } from './subway-live.ts';
+import { matchKey } from './subway-stations.ts';
 
 /** lineId (subwayId) → station names (subway_stations.name). */
 export type ExpressStops = Record<string, string[]>;
@@ -45,8 +46,29 @@ export function expressStopsFromTrains(g: Graph, line: string, trains: TtTrain[]
 /** The next express trains (at most 2) coming to station meId going updn, from the position feed: seconds left now, from each
  *  train's last report plus timetable segment times (eta). For "급행만" when the arrival API lists no express train. */
 export function nextExpress(trains: LiveTrain[], meId: string, updn: string, g: Graph, times: Times, now: number): { no: string; dest: string; sec: number }[] {
-  return trains.filter(t => t.express && t.updn === updn)
+  return trains.filter(t => t.express && !t.itx && t.updn === updn)
     .flatMap(t => { const e = eta(t, meId, g, times); return e ? [{ no: t.no, dest: t.dest, sec: Math.max(0, Math.round((t.t + e.sec * 1000 - now) / 1000)) }] : []; })
     .sort((a, b) => a.sec - b.sec || a.no.localeCompare(b.no))
     .slice(0, 2);
+}
+
+/** Arrival-feed train kinds that count as express. ITX (경춘, separate fare) and 일반 don't. */
+export const isExpressKind = (kind: string): boolean => kind === '급행' || kind === '특급';
+
+/** Lines with 특급, which stops at fewer stations than 급행 (the list is their union). */
+export const SPECIAL_LINES = ['1001'];
+
+/** 국토교통부 급행노선 rows → stops per line. services: 급행명 → lineId ('' = left out). unknown = 급행명 not in services,
+ *  unmatched = "급행명 역명" with no station of that name on the line (matchKey). */
+export function expressStopsFromRows(rows: { 급행명: string; 역명: string }[], services: Record<string, string>, namesOf: (lineId: string) => string[]):
+  { stops: ExpressStops; unknown: string[]; unmatched: string[] } {
+  const stops: Record<string, Set<string>> = {}, unknown = new Set<string>(), unmatched: string[] = [];
+  for (const r of rows) {
+    const line = services[r.급행명];
+    if (line === undefined) { unknown.add(r.급행명); continue; }
+    if (!line) continue;
+    const name = namesOf(line).find(n => matchKey(n) === matchKey(r.역명));
+    if (name) (stops[line] ??= new Set()).add(name); else unmatched.push(`${r.급행명} ${r.역명}`);
+  }
+  return { stops: Object.fromEntries(Object.entries(stops).map(([l, s]) => [l, [...s]])), unknown: [...unknown], unmatched };
 }

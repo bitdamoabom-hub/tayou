@@ -24,6 +24,9 @@ const one = (t: LiveTrain) => new Map([[trainId(t), t]]);
 test('maps updnLine through posUpdn and strips 종착 from the destination', () => {
   const [t] = parsePositions(ok([row({ statnTnm: '인천종착', directAt: '1', lstcarAt: '1' })]), g)!;
   assert.deepEqual(t, { line: '1001', no: '0079', updn: '하행', st: 'C', sttus: '1', t: T0, term: 'J', dest: '인천', express: true, last: true, miss: 0 });
+  const [i] = parsePositions(ok([row({ directAt: '9' })]), g)!; // 경춘 ITX: skips stations like an express, but isn't one for screens
+  assert.equal(i.express, true);
+  assert.equal(i.itx, true);
   assert.deepEqual(parsePositions({ status: 500, code: 'INFO-200', message: '해당하는 데이터가 없습니다.' }, g), []);
   assert.equal(parsePositions({ errorMessage: { code: 'ERROR-500' } }, g), null);
 });

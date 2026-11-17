@@ -11,7 +11,7 @@ import { secondsLeft, stationTitle, type SubwayDirection } from '@/lib/subway.ts
 const POLL_MS = 5_000; // the server keeps a line 5 s
 const ROW = 56; // px per station row (keep in sync with .ls-row in globals.css)
 
-type Train = { no: string; dest: string; express: boolean; last: boolean; leg: Leg };
+type Train = { no: string; dest: string; express: boolean; itx: boolean; last: boolean; leg: Leg };
 type View = { at: number; rows: string[]; express: number[] | null; mine: number; branches: { at: number; from: string }[]; trains: Train[] };
 
 type Props = { lineId: string; color: string; station: string; directions: SubwayDirection[]; updn: string; onClose: () => void };
@@ -81,7 +81,7 @@ export default function LineSheet({ lineId, color, station, directions, updn: fi
             return (
               <div key={t.no} className="ls-train" style={{ transform: `translateY(${p * ROW + ROW / 2}px)` }}
                 aria-label={`${t.dest}행 ${t.no} 열차`}>
-                <span className="ls-badge">{t.dest}{t.express && ' 급행'}{t.last && ' 막차'}<small>{t.no}</small></span>
+                <span className="ls-badge">{t.dest}{t.express && ' 급행'}{t.itx && ' ITX'}{t.last && ' 막차'}<small>{t.no}</small></span>
                 <i aria-hidden>🚇</i>
               </div>
             );

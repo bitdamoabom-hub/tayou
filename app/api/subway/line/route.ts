@@ -26,7 +26,7 @@ export async function GET(req: Request) {
     branches: branches.map(b => ({ at: ids.indexOf(b.at), from: g.stations[b.from]?.name ?? '' })),
     trains: trains.filter(t => t.updn === updn).flatMap(t => {
       const leg = trainLeg(t, ids, g, times);
-      return leg ? [{ no: t.no, dest: t.dest, express: t.express, last: t.last, leg }] : [];
+      return leg ? [{ no: t.no, dest: t.dest, express: t.express && !t.itx, itx: !!t.itx, last: t.last, leg }] : [];
     }),
   });
 }

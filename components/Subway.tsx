@@ -24,7 +24,7 @@ import { kstClock } from '@/lib/subway-notice.ts';
 import PlatformView from './PlatformView.tsx';
 import LineSheet from './LineSheet.tsx';
 import ExpressNext from './ExpressNext.tsx';
-import { isExpressStop } from '@/lib/subway-express.ts';
+import { isExpressKind, isExpressStop } from '@/lib/subway-express.ts';
 import expressJson from '@/lib/subway-express.json';
 
 const REFRESH_MS = 15_000; // the API's rows change every ~15-20 s; the server caches 10 s
@@ -115,7 +115,7 @@ export default function Subway() {
     const all = d.trains.map(t => ({ t, s: secondsLeft(t, now) })).filter(r => !r.s.stale); // stale = no refresh for 10 min
     const exHere = !!sel && isExpressStop(expressJson, line!.id, sel.name) === true; // express trains stop here (listed lines only)
     const exView = exHere && exOnly;
-    const rows = exView ? all.filter(r => r.t.kind !== '일반') : all;
+    const rows = exView ? all.filter(r => isExpressKind(r.t.kind)) : all;
     // The first train still catchable on foot decides the verdict.
     const v = walkMin === null ? null : rows.map(({ t, s }) => {
       const band = s.sec !== null ? etaBand(s.sec, null) : null;

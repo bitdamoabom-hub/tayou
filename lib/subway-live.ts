@@ -12,7 +12,7 @@ export const POLL_MS = 5_000;
 export const MISSING_DROP = 3;
 
 /** st: the station of the row. sttus 0 진입 · 1 도착 · 2 출발 at st; 3 = heading to st (left the station before it). */
-export type LiveTrain = { line: string; no: string; updn: string; st: string; sttus: '0' | '1' | '2' | '3'; t: number; term: string; dest: string; express: boolean; last: boolean; miss: number };
+export type LiveTrain = { line: string; no: string; updn: string; st: string; sttus: '0' | '1' | '2' | '3'; t: number; term: string; dest: string; express: boolean; last: boolean; miss: number; itx?: true };
 export type LiveEvent = { id: string; line: string; updn: string; express: boolean; kind: 'arrive' | 'depart'; st: string; t: number };
 
 export const trainId = (t: Pick<LiveTrain, 'line' | 'no' | 'updn'>) => `${t.line}|${t.no}|${t.updn}`;
@@ -42,6 +42,7 @@ export function parsePositions(json: unknown, g: Graph): LiveTrain[] | null {
     const tr: LiveTrain = {
       line: r.subwayId, no: r.trainNo, updn, st: r.statnId, sttus: r.trainSttus as LiveTrain['sttus'], t, term: r.statnTid,
       dest: (r.statnTnm ?? '').replace(/종착$/, ''), express: !!r.directAt && r.directAt !== '0', last: r.lstcarAt === '1', miss: 0,
+      ...(r.directAt === '9' ? { itx: true as const } : {}), // 경춘 ITX: skips stations (express for timing), not an express for screens
     };
     // The feed sometimes lists a train twice (an old row and a new one): keep the newest, the one further along on a tie.
     const o = best.get(trainId(tr));
@@ -144,7 +145,7 @@ function toTrain(t: LiveTrain, e: { stops: number; sec: number }, g: Graph): Sub
   const at = g.stations[t.st]?.name ?? '';
   const arriving = e.stops === 0 && atStation(t.sttus);
   return {
-    no: t.no, dest: t.dest, kind: t.express ? '급행' : '일반', last: t.last, rawSec: e.sec, stops: e.stops, arriving,
+    no: t.no, dest: t.dest, kind: t.itx ? 'ITX' : t.express ? '급행' : '일반', last: t.last, rawSec: e.sec, stops: e.stops, arriving,
     status: arriving ? (t.sttus === '0' ? '진입 중' : '도착') : t.sttus === '2' ? `${at} 출발` : t.sttus === '3' ? `${at} 가는 중` : `지금 ${at}`,
     now: at, at: t.t,
   };
