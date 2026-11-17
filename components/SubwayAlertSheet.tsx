@@ -7,6 +7,8 @@ import { SUBWAY_MAX_STOPS, SUBWAY_MIN_STOPS } from '@/lib/subway-alert-input.ts'
 import { stationTitle, type SubwayDirection, type SubwayLine } from '@/lib/subway.ts';
 import type { LastTrain } from '@/lib/subway-last.ts';
 import { clockText } from '@/lib/subway-tt.ts';
+import { isExpressStop } from '@/lib/subway-express.ts';
+import expressJson from '@/lib/subway-express.json';
 import Sheet from './Sheet.tsx';
 import PushButton from './PushButton.tsx';
 import UpgradeLink from '@/components/UpgradeLink.tsx';
@@ -27,6 +29,8 @@ export default function SubwayAlertSheet(p: Props) {
   const [startTime, setStart] = useState('07:30');
   const [endTime, setEnd] = useState('09:00');
   const [skipHolidays, setSkipHolidays] = useState(true);
+  const exHere = arrival && isExpressStop(expressJson, line.id, name) === true; // express trains stop here (listed lines only)
+  const [expressOnly, setExpressOnly] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [upgrade, setUpgrade] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -34,7 +38,7 @@ export default function SubwayAlertSheet(p: Props) {
   async function save() {
     if (arrival && startTime >= endTime) return setError('시작 시각이 끝 시각보다 빨라야 해요.');
     setBusy(true); setError(null);
-    const when = arrival ? { threshold: walkMode ? null : threshold, leadMin: walkMode ? leadMin : null, startTime, endTime, skipHolidays } : {};
+    const when = arrival ? { threshold: walkMode ? null : threshold, leadMin: walkMode ? leadMin : null, startTime, endTime, skipHolidays, expressOnly: exHere && expressOnly } : {};
     const r = await fetch('/api/subway/alerts', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, lineId: line.id, updn: dir.updn, heading: dir.heading, kind: p.kind, days, ...when }),
@@ -74,6 +78,7 @@ export default function SubwayAlertSheet(p: Props) {
           {walkMode
             ? <>{stepper('걷는 시간', leadMin, setLeadMin, 1, 30, '분 걸려요')}<p className="when-hint">열차가 역에 오기 {leadMin}분쯤 전에 "지금 나가세요"를 보내요.</p></>
             : <>{stepper('몇 정거장 전', threshold, setThreshold, SUBWAY_MIN_STOPS, SUBWAY_MAX_STOPS, '정거장 전')}<p className="when-hint">한 정거장은 보통 2분쯤이에요.</p></>}
+          {exHere && <label className="check"><input type="checkbox" checked={expressOnly} onChange={e => setExpressOnly(e.target.checked)} /> 급행 열차만 알려 주세요</label>}
         </div>
       )}
 
