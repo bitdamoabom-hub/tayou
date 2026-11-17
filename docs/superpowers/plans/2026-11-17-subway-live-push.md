@@ -6,7 +6,7 @@
 
 **Architecture:**
 - A new Worker `tayou-live` (folder `live/`) holds one `LiveCollector` Durable Object (alarm every 5 s) and four `LiveHub` Durable Objects (hibernating WebSockets tagged by station).
-- Pure logic lives in `lib/` with node tests: the station graph, train state, learned segment times, ETA, the station view, and shadow stats.
+- Pure logic lives in `lib/` with node tests: the station graph, timetable segment times, train state, learning on top of the timetable, ETA, the station view, and shadow stats.
 - The collector computes every station's view in the exact `SubwayLine[]` shape that `/api/subway/arrivals` returns today, and sends only changed views to the hubs that have sockets.
 - The screen swaps its 15 s polling for the socket and falls back to polling whenever the socket is down.
 
@@ -31,11 +31,11 @@
 
 ## Review Focus
 
-1. **Express trains** (1·4·9호선, 경의중앙, 수인분당, 공항철도) that skip my station must not be listed as coming to it. Task 3 test `express train skips a non-express station`.
-2. **Branches** (2호선 성수·신정지선, 5호선 마천/하남): a train bound for the other branch must not appear at stations on this one. Task 1 test `route follows the train's branch`, Task 3 test `other-branch train not listed`.
+1. **Express trains** (1·4·9호선, 경의중앙, 수인분당, 공항철도) that skip my station must not be listed as coming to it. Task 4 test `express train skips a non-express station`.
+2. **Branches** (2호선 성수·신정지선, 5호선 마천/하남): a train bound for the other branch must not appear at stations on this one. Task 1 test `route follows the train's branch`, Task 4 test `other-branch train not listed`.
 3. **2호선 loop:** inner and outer trains wrap past the highest station id. A train must reach stations "behind" it in id order. Task 1 test `route wraps around a loop`.
-4. **Same train twice / moving backwards** (1·4호선, live 2026-11-17: #0079 청량리 출발 + 회기 도착; #4559 남태령 출발 + 경마공원 도착). Keep the furthest-along newest row and never step back. Task 2 tests.
-5. **Socket dies, tab hidden, or unknown station:** the screen must fall back to polling and never freeze on old data. Task 6 tests `down() on close`, `no reconnect after 4404`, `closes when hidden`.
+4. **Same train twice / moving backwards** (1·4호선, live 2026-11-17: #0079 청량리 출발 + 회기 도착; #4559 남태령 출발 + 경마공원 도착). Keep the furthest-along newest row and never step back. Task 3 tests.
+5. **Socket dies, tab hidden, or unknown station:** the screen must fall back to polling and never freeze on old data. Task 8 tests `down() on close`, `no reconnect after 4404`, `closes when hidden`.
 
 ---
 
@@ -46,6 +46,7 @@
 | `lib/subway-graph.ts` | Graph type, build from API rows, merge, route along a train's way, lookups |
 | `lib/subway-graph.json` | Generated network graph (committed) |
 | `scripts/import-subway-graph.ts` | Crawls the arrival ALL feed + position feed a few times, writes the JSON |
+| `lib/subway-segments.ts`, `lib/subway-segments.json`, `scripts/import-subway-segments.ts` | Scheduled stop-to-stop and dwell times from the Seoul timetable (start values) |
 | `lib/subway-live.ts` | Position parsing, train state with no going back, events, segment learning, ETA, station view |
 | `lib/subway-live-stats.ts` | Shadow-mode measurements (ETA error, which feed is fresher, feed refresh interval) |
 | `live/wrangler.toml`, `live/src/index.ts`, `live/src/collector.ts`, `live/src/hub.ts` | The `tayou-live` Worker and its two Durable Objects |
@@ -132,7 +133,52 @@ Ruling on spec §7 step 2 (30-minute recording of every line): replaced by hand-
   git commit -m "subway live: station graph from the arrival and position feeds"
   ```
 
-### Task 2: Train state (parse, dedupe, no going back, events)
+### Task 2: Timetable segment times (start values)
+
+**Files:**
+- Create: `lib/subway-segments.ts`, `scripts/import-subway-segments.ts`, `lib/subway-segments.json` (generated)
+- Modify: `package.json` (script `"import-subway-segments": "node --env-file=.env scripts/import-subway-segments.ts"`)
+- Test: `tests/subway-segments.test.ts`
+
+**Interfaces:**
+- Consumes: `Graph`, `stationIds` from Task 1. `TtRow` shape, `inoutOf`, and the timetable URL pattern of `lib/subway-last.ts` / `lib/subway-tt.ts`. The `subway_lines` table (name, line = `LINES[id].tt`, station_cd).
+- Produces:
+  ```ts
+  export type Times = { run: Record<string, number>; dwell: Record<string, number> }; // run `${fromStatnId}>${toStatnId}`, dwell `${statnId}|${updn}` (seconds)
+  export type TtStop = { statnId: string; updn: string; trainNo: string; arrive: number | null; leave: number | null }; // seconds of the service day; null = missing or broken
+  export function ttSeconds(t: string): number | null; // "13:14:30" → 47670; "24:20:00" → 87600; "12::4:1:" or "00:00:00" → null
+  export function segmentTimes(stops: TtStop[], g: Graph): Times; // medians over trains, for graph edges only
+  ```
+  Task 4 imports `Times` from here. It does not define its own.
+
+- [ ] **Step 1: Write the failing tests** in `tests/subway-segments.test.ts`:
+  ```ts
+  test('ttSeconds parses, keeps 24:xx past midnight, rejects broken and 00:00:00', ...)
+    // '13:14:30' → 47670; '24:20:00' → 87600; '12::4:1:' → null; '00:00:00' → null
+  test('run = median of (B arrive − A leave) for the same train on a graph edge A→B', ...)
+    // 역삼 leave 13:15:00, 강남 arrive 13:16:00 (and two more trains) → run['역삼id>강남id'] === 60
+  test('dwell = median of (leave − arrive) per station and direction', ...)
+  test('pairs that are not a graph edge, negative or over 900 s are skipped', ...)
+  ```
+- [ ] **Step 2: Run them and confirm they fail.** Run `node --test tests/subway-segments.test.ts`. Expected: FAIL, module not found.
+- [ ] **Step 3: Implement `lib/subway-segments.ts`.**
+- [ ] **Step 4: Run them and confirm they pass.** Run `node --test tests/subway-segments.test.ts`. Expected: PASS.
+- [ ] **Step 5: Write `scripts/import-subway-segments.ts`.**
+  - For every `subway_lines` row whose line maps to a graph line (via `LINES[id].tt`), call `SearchSTNTimeTableByIDService/1/1000/{station_cd}/1/{inout}/` for inout 1 and 2. This is weekday only, about 1,400 calls.
+  - Map each row to a `TtStop`:
+    - `statnId`: `stationIds(g, name)` filtered to that line.
+    - `updn`: the graph direction whose `inoutOf` equals inout.
+  - Count calls with `countCall(sql, 'seoul_subway_tt', n)` and stop above `SUBWAY_TT_LIMIT`.
+  - Run 8 requests at a time.
+  - Write `lib/subway-segments.json` sorted.
+  - Print: segments found / graph edges per line, and lines with no timetable.
+- [ ] **Step 6: Run the script and check the output.** Run `npm run import-subway-segments`.
+  - Expected: most 1–8호선 and 2호선 edges filled.
+  - Expected: 역삼→강남 (내선/외선) about 60–90 s.
+  - 수인분당 and parts of 9호선 may be missing. That is fine: Task 4 falls back to `SUBWAY_PER_STOP_SEC`.
+- [ ] **Step 7: Commit.** Message: `subway live: scheduled segment times from the timetable`.
+
+### Task 3: Train state (parse, dedupe, no going back, events)
 
 **Files:**
 - Create: `lib/subway-live.ts`
@@ -173,7 +219,7 @@ Ruling on spec §7 step 2 (30-minute recording of every line): replaced by hand-
 
 - [ ] **Step 2: Run the tests and confirm they fail.** Run `node --test tests/subway-live.test.ts`. Expected: FAIL, module not found.
 
-- [ ] **Step 3: Implement the Task 2 part of `lib/subway-live.ts`.**
+- [ ] **Step 3: Implement the Task 3 part of `lib/subway-live.ts`.**
   - `ahead(a, b)`: true when they are at the same station with a higher status rank (`3 < 0 < 1 < 2`), or when `route(g, b.st, a.st, b.updn, b.term)` has ≥ 2 stations.
   - Reuse `STALE_SEC` from `lib/subway.ts`.
 
@@ -181,19 +227,18 @@ Ruling on spec §7 step 2 (30-minute recording of every line): replaced by hand-
 
 - [ ] **Step 5: Commit.** Message: `subway live: train state from the position feed`.
 
-### Task 3: Learned segment times, ETA, station view
+### Task 4: Learned segment times, ETA, station view
 
 **Files:**
 - Modify: `lib/subway-live.ts`
 - Test: `tests/subway-live.test.ts`
 
 **Interfaces:**
-- Consumes: Task 1 lookups, Task 2 types.
+- Consumes: Task 1 lookups, `Times` from Task 2, Task 3 types.
 - Produces:
   ```ts
   export const ALPHA = 0.2; // EWMA weight of a new sample
   export const DEFAULT_DWELL_SEC = 30;
-  export type Times = { run: Record<string, number>; dwell: Record<string, number> }; // run `${from}>${to}`, dwell `${st}|${updn}`
   export function learn(times: Times, events: LiveEvent[], last: Map<string, LiveEvent>, g: Graph): void; // mutates times and last
   export function eta(tr: LiveTrain, target: string, g: Graph, times: Times): { stops: number; sec: number } | null; // sec counted from tr.t
   export type StationView = { lines: SubwayLine[]; stale: string[] }; // stale: line ids the collector could not fill
@@ -203,7 +248,7 @@ Ruling on spec §7 step 2 (30-minute recording of every line): replaced by hand-
 - [ ] **Step 1: Write the failing tests.**
   ```ts
   test('learn: depart A then arrive B (one hop) updates run A>B by EWMA', ...)
-    // first sample sets it; second: old + ALPHA * (new - old)
+    // key with a timetable value 90: sample 120 → 90 + ALPHA * (120 - 90) = 96; key with no value: first sample sets it
   test('learn: arrive then depart at one station updates dwell', ...)
   test('learn ignores multi-hop gaps, express trains, run outside 20–900 s, dwell outside 5–300 s', ...)
   test('eta at the station itself: 0 stops, 0 s when 0/1; null when 2', ...)
@@ -227,7 +272,7 @@ Ruling on spec §7 step 2 (30-minute recording of every line): replaced by hand-
   - `eta` per status at station X, with path = `route(g, X, target, updn, term)`:
     - `0`/`1`: stops = hops. sec = `dwell(X)` + runs + intermediate dwells, or 0 when X is the target.
     - `2`: null when X is the target. Otherwise stops = hops, sec = runs + intermediate dwells.
-    - `3`: stops = hops + 1. sec = the largest learned run from `prevOf(X)` into X (or `SUBWAY_PER_STOP_SEC`), plus the `0`/`1` amount from X.
+    - `3`: stops = hops + 1. sec = the largest known run from `prevOf(X)` into X (or `SUBWAY_PER_STOP_SEC`), plus the `0`/`1` amount from X.
     - Express trains: no intermediate dwells.
   - `stationView` status text:
     - Arriving at the target: `'진입 중'` (`0`) or `'도착'` (`1`).
@@ -238,7 +283,7 @@ Ruling on spec §7 step 2 (30-minute recording of every line): replaced by hand-
 
 - [ ] **Step 5: Commit.** Message: `subway live: learned segment times, ETA and station views`.
 
-### Task 4: Shadow stats
+### Task 5: Shadow stats
 
 **Files:**
 - Create: `lib/subway-live-stats.ts`
@@ -249,8 +294,8 @@ Ruling on spec §7 step 2 (30-minute recording of every line): replaced by hand-
 - Produces:
   ```ts
   export type Shadow = {
-    preds: Map<string, [madeAt: number, predAt: number][]>; // `${trainId}|${target}`
-    err: Record<string, number[]>;        // line → |error| s, cap 2000 each
+    preds: Map<string, [madeAt: number, tt: number, learned: number][]>; // `${trainId}|${target}` → predicted arrival ms per model
+    err: Record<'tt' | 'learned', Record<string, number[]>>; // model → line → |error| s, cap 2000 each
     lead: Record<string, number[]>;       // line → position first-seen minus arrival first-seen, s (negative = position first)
     change: Record<string, number[]>;     // line → s between changed responses
     seen: Map<string, { pos?: number; arr?: number }>; // `${no}|${statnId}|${kind}`
@@ -258,27 +303,27 @@ Ruling on spec §7 step 2 (30-minute recording of every line): replaced by hand-
   };
   export const SHADOW_STOPS = 3, PRED_EVERY_MS = 30_000;
   export function newShadow(): Shadow;
-  export function recordPredictions(s: Shadow, trains: Iterable<LiveTrain>, g: Graph, times: Times, now: number): void; // targets within SHADOW_STOPS, at most one per PRED_EVERY_MS
+  export function recordPredictions(s: Shadow, trains: Iterable<LiveTrain>, g: Graph, models: { tt: Times; learned: Times }, now: number): void; // targets within SHADOW_STOPS, at most one per PRED_EVERY_MS
   export function recordArrivals(s: Shadow, events: LiveEvent[]): void; // scores preds with lead 30–600 s, then drops them
   export function recordSeen(s: Shadow, source: 'pos' | 'arr', key: string, line: string, at: number): void;
   export function recordResponse(s: Shadow, line: string, body: string, at: number): void;
-  export function summary(s: Shadow): Record<string, { n: number; p50: number; p90: number; leadP50: number | null; changeP50: number | null }>;
+  export function summary(s: Shadow): Record<string, { n: number; tt: { p50: number; p90: number }; learned: { p50: number; p90: number }; leadP50: number | null; changeP50: number | null }>;
   ```
 
-- [ ] **Step 1: Write the failing tests:** `prediction scored on arrival`, `prediction made under 30 s before arrival not scored`, `one prediction per 30 s`, `lead computed once both feeds saw the event`, `change interval only when the body changes`, `summary percentiles`.
+- [ ] **Step 1: Write the failing tests:** `prediction scored on arrival for both models`, `prediction made under 30 s before arrival not scored`, `one prediction per 30 s`, `lead computed once both feeds saw the event`, `change interval only when the body changes`, `summary percentiles`.
 - [ ] **Step 2: Run them and confirm they fail.** Run `node --test tests/subway-live-stats.test.ts`. Expected: FAIL.
 - [ ] **Step 3: Implement.** Drop preds older than 20 min on each `recordPredictions` so memory stays flat. The hash can be the body length plus a cheap string hash; no crypto is needed.
 - [ ] **Step 4: Run them and confirm they pass.** Run `node --test tests/subway-live-stats.test.ts`. Expected: PASS.
 - [ ] **Step 5: Commit.** Message: `subway live: shadow-mode measurements`.
 
-### Task 5: The `tayou-live` Worker
+### Task 6: The `tayou-live` Worker
 
 **Files:**
 - Create: `live/wrangler.toml`, `live/src/index.ts`, `live/src/collector.ts`, `live/src/hub.ts`, `scripts/live-smoke.ts`
 - Modify: `.gitignore` (add `live/.dev.vars`)
 
 **Interfaces:**
-- Consumes: everything in Tasks 1–4. `lib/subway-graph.json` is imported as JSON.
+- Consumes: everything in Tasks 1–5. `lib/subway-graph.json` is imported as JSON.
 - Produces:
   - HTTP `GET /live?st=<name>`: WebSocket. Messages:
     - `{ t: 'view', st, srv, lines: SubwayLine[], stale: string[] }` (`srv` = server ms).
@@ -296,16 +341,19 @@ Ruling on spec §7 step 2 (30-minute recording of every line): replaced by hand-
   - Secrets (comment): `SEOUL_SUBWAY_POSITION_KEY`, `SEOUL_SUBWAY_ARRIVAL_KEY`.
 
 - [ ] **Step 2: Write `live/src/collector.ts`.** `LiveCollector extends DurableObject`.
-  - Constructor (`blockConcurrencyWhile`): load `times` from `ctx.storage.get('times')`.
+  - Constructor (`blockConcurrencyWhile`):
+    - `tt` = `lib/subway-segments.json`, never changed.
+    - `learned` = `ctx.storage.get('times')`, or else a deep copy of `tt`.
+    - Constant `VIEW_MODEL: 'learned' | 'tt' = 'learned'` picks which one the station views use (spec 4-3).
   - `alarm()`:
     - `setAlarm(Date.now() + POLL_MS)` first, so a slow round never stretches the cadence.
     - Fetch the 19 lines in parallel with `AbortSignal.timeout(4000)`, and call `recordResponse` for each.
     - Run `parsePositions` and `advance` per line. A line whose fetch failed keeps its trains.
-    - Run `learn`, `recordArrivals`, `recordPredictions`.
+    - Run `learn(learned, …)`, `recordArrivals`, and `recordPredictions(…, { tt, learned }, now)`.
     - For freshness, fetch `realtimeStationArrival` for the sample stations `서울`, `강남`, `잠실`, `사당`, `신도림` and call `recordSeen('arr', …)` for arvlCd 0/1 (arrive) and 2 (depart). Position events call `recordSeen('pos', …)`.
     - A line is stale if its last success is more than 60 s ago, or it has no posUpdn.
     - Compute `stationView` for every station name in the graph. Compare each message string with the last one and send the changed ones to the hubs marked active.
-    - Every 60 rounds, `ctx.storage.put('times', times)`.
+    - Every 60 rounds, `ctx.storage.put('times', learned)`.
   - Wrap the round in try/catch, log the error, and keep the alarm going.
 
 - [ ] **Step 3: Write `live/src/hub.ts`.** `LiveHub extends DurableObject`.
@@ -344,23 +392,23 @@ Ruling on spec §7 step 2 (30-minute recording of every line): replaced by hand-
 
 - [ ] **Step 9: Commit.** Message: `subway live: tayou-live worker (collector + WebSocket hubs)`.
 
-### Task 6: Deploy the Worker in shadow mode — STOP and ask first
+### Task 7: Deploy the Worker in shadow mode — STOP and ask first
 
 - [ ] **Step 1: Ask the user.** Ask for approval to run, in `live/`:
   - `npx wrangler secret put SEOUL_SUBWAY_POSITION_KEY` and `… SEOUL_SUBWAY_ARRIVAL_KEY` (values piped from `.env`).
   - `npx wrangler deploy`.
 
   Say that screens do not change, and that the Worker costs about $5–15/month at current traffic, most of it inside the plan's included usage.
-- [ ] **Step 2: After a yes, deploy and smoke-test.** Run the deploy, then `node scripts/live-smoke.ts https://tayou-live.<account>.workers.dev 강남`. Expected: same as Task 5 Step 7.
+- [ ] **Step 2: After a yes, deploy and smoke-test.** Run the deploy, then `node scripts/live-smoke.ts https://tayou-live.<account>.workers.dev 강남`. Expected: same as Task 6 Step 7.
 - [ ] **Step 3: Run for at least one weekday including rush hour.** Then read `/stats` and report to the user, per line:
-  - ETA error p50/p90 for trains within 3 stops.
+  - ETA error p50/p90 for trains within 3 stops, for "timetable only" and "timetable + learning" side by side. If learning does not lower the error, recommend `VIEW_MODEL = 'tt'` and dropping `learn` (spec 4-3).
   - `leadP50`: negative means the position feed is first.
   - `changeP50`: the Seoul refresh interval.
   - Whether the spec §6 switch rule passes: lead ≥ 0 s not worse, p50 ≤ 30 s, p90 ≤ 60 s.
 
   If `changeP50` ≥ 10 s on every line, say so: the interval could go to 10 s with no loss (spec §6). That is the user's call.
 
-### Task 7: Screen uses the socket (only after the shadow rule passes and the user agrees)
+### Task 8: Screen uses the socket (only after the shadow rule passes and the user agrees)
 
 **Files:**
 - Create: `lib/subway-live-client.ts`
@@ -368,7 +416,7 @@ Ruling on spec §7 step 2 (30-minute recording of every line): replaced by hand-
 - Test: `tests/subway-live-client.test.ts`
 
 **Interfaces:**
-- Consumes: the Task 5 message format, `SubwayLine` types.
+- Consumes: the Task 6 message format, `SubwayLine` types.
 - Produces:
   ```ts
   export type LiveView = { st: string; srv: number; lines: SubwayLine[]; stale: string[] };
