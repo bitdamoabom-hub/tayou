@@ -23,6 +23,7 @@ import { fastForCards, FACILITIES, type FastExit, type FastSet, type FastTransfe
 import { kstClock } from '@/lib/subway-notice.ts';
 import PlatformView from './PlatformView.tsx';
 import LineSheet from './LineSheet.tsx';
+import RouteMapSheet from './RouteMapSheet.tsx';
 import ExpressNext from './ExpressNext.tsx';
 import { useLineView } from './useLineView.ts';
 import { cardTrack } from '@/lib/subway-motion.ts';
@@ -52,6 +53,7 @@ export default function Subway() {
   const [subAlerts, setSubAlerts] = useState<SubwayAlertItem[]>([]);
   const [form, setForm] = useState<{ dir: SubwayDirection } & ({ kind: 'last'; last: LastTrain; week: 1 | 2 | 3 } | { kind: 'arrival' }) | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
+  const [mapOpen, setMapOpen] = useState(false); // 전체 노선도
   const [lineSheet, setLineSheet] = useState<string | null>(null); // updn of the direction whose 노선 보기 is open
   const [exOnly, setExOnly] = useState(false); // "급행만", remembered on this device
   useEffect(() => { try { setExOnly(localStorage.getItem(EXPRESS_KEY) === '1'); } catch { /* private mode */ } }, []);
@@ -184,6 +186,7 @@ export default function Subway() {
           </button>
         ))}
         <Link className="fav" href="/map"><span className="av">🔍</span><span className="name">역 찾기</span></Link>
+        <button className="fav" onClick={() => { setMapOpen(true); buzz(); }}><span className="av">🗺️</span><span className="name">노선도</span></button>
       </div>
 
       {nearMode && !sel && !waitUrl && (
@@ -263,6 +266,7 @@ export default function Subway() {
           }} />
       )}
       {flash && <div className="flash" role="status">✓ {flash}</div>}
+      {mapOpen && <RouteMapSheet onClose={() => setMapOpen(false)} />}
       {lineSheet && sel && line && (
         <LineSheet lineId={line.id} color={line.color} station={sel.name} directions={line.directions} updn={lineSheet} onClose={() => setLineSheet(null)} />
       )}
