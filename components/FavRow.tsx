@@ -8,6 +8,7 @@ import { favLabel, type Favorite } from '@/lib/favorites.ts';
 import { subwayFavLabel, type SubwayFav } from '@/lib/subway-favorites.ts';
 import { LINES, secondsLeft, stationTitle, type SubwayLine } from '@/lib/subway.ts';
 import { pollVisible } from '@/lib/poll.ts';
+import { KEEP_STALE_MS } from '@/lib/stale.ts';
 
 const REFRESH_MS = 30_000;
 const ROWS = 3;
@@ -16,11 +17,13 @@ const mins = (sec: number) => (sec < 60 ? '곧 도착' : `${Math.round(sec / 60)
 /** Polls url while `live` and the page is visible; keeps the last value when the card scrolls away. */
 function usePoll<T>(url: string, live: boolean, pick: (d: any) => T): T | null | undefined {
   const [v, setV] = useState<T | null | undefined>(undefined);
+  const okAt = useRef(0);
   useEffect(() => {
     if (!live) return;
     return pollVisible(async () => {
       const d = await fetch(url).then(r => (r.ok ? r.json() : null)).catch(() => null);
-      setV(d ? pick(d) : null);
+      if (d) okAt.current = Date.now();
+      setV(p => (d ? pick(d) : p != null && Date.now() - okAt.current < KEEP_STALE_MS ? p : null)); // a failed refresh keeps the last rows a while
       return REFRESH_MS;
     });
   }, [url, live]); // eslint-disable-line react-hooks/exhaustive-deps -- pick is a pure mapper

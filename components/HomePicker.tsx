@@ -1,7 +1,8 @@
 'use client';
 // Home: the "지금" card (logged in), then pick 버스 or 지하철, each card with a one-line live preview (favorite when logged in,
 // else the nearest place), then 내 알림 — or, logged out, what tayou does.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { KEEP_STALE_MS } from '@/lib/stale.ts';
 import Link from 'next/link';
 import type { Arrival } from '@/lib/alert-logic.ts';
 import { useFavorites, favLabel, type Favorite } from '@/lib/favorites.ts';
@@ -29,12 +30,14 @@ const mins = (sec: number) => (sec < 60 ? '곧 도착' : `${Math.round(sec / 60)
 /** Polls a JSON url while the page is visible; null url = nothing to show. */
 function useLive<T>(url: string | null, pick: (d: any) => T | null): T | null | undefined {
   const [v, setV] = useState<T | null | undefined>(undefined);
+  const okAt = useRef(0);
   useEffect(() => {
     setV(undefined);
     if (!url) return;
     return pollVisible(async () => {
       const d = await fetch(url).then(r => (r.ok ? r.json() : null)).catch(() => null);
-      setV(d ? pick(d) : null);
+      if (d) okAt.current = Date.now();
+      setV(p => (d ? pick(d) : p != null && Date.now() - okAt.current < KEEP_STALE_MS ? p : null)); // a failed refresh keeps the last value a while
       return REFRESH_MS;
     });
   }, [url]); // eslint-disable-line react-hooks/exhaustive-deps -- pick is a pure mapper

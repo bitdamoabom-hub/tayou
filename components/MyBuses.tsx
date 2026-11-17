@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { staleLabel } from '@/lib/stale.ts';
 import Link from 'next/link';
 import type { Arrival } from '@/lib/alert-logic.ts';
 import { useFavorites, useLocalFavoriteCount, sameStop, renameFavorite, favLabel, togglePin, setWalkMin, toggleFavorite, type Favorite } from '@/lib/favorites.ts';
@@ -194,7 +195,8 @@ export default function MyBuses() {
           )}
           {me ? <button className="once-cta" onClick={() => setOnce(true)} disabled={!arrivals.list?.length}>🔔 다음 버스 한 번만 알려줘</button>
             : me === null ? <a className="once-cta" href="/login?go=1">🔔 다음 버스 한 번만 알려줘</a> : null}
-          {arrivals.error && <p className="error">{arrivals.error}</p>}
+          {arrivals.error && !arrivals.list && <p className="error">{arrivals.error}</p>}
+          {arrivals.error && arrivals.at && staleLabel(arrivals.at.getTime(), Date.now()) && <p className="muted">{staleLabel(arrivals.at.getTime(), Date.now())}</p>}
           {!arrivals.list && !arrivals.error && [0, 1].map(i => <div key={i} className="skeleton card-skel" />)}
           {arrivals.at && (
             <button className="refresh" onClick={() => { arrivals.refresh(); buzz(); }}>

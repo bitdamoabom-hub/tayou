@@ -7,6 +7,7 @@ import Sheet from './Sheet.tsx';
 import { sameStop, toggleFavorite, useFavorites } from '@/lib/favorites.ts';
 import { buzz } from '@/lib/haptics.ts';
 import { pollVisible } from '@/lib/poll.ts';
+import { staleLabel } from '@/lib/stale.ts';
 
 export type Station = { region: 'gg' | 'seoul'; id: string; name: string; mobile_no: string | null; lng: number; lat: number;
   heading?: number | null; toward?: string | null }; // which way buses leave (map lists only)
@@ -17,6 +18,7 @@ const order = (a: Arrival) => a.predictTimeSec1 ?? Infinity;
 export default function StationSheet({ station, onClose }: { station: Station; onClose: () => void }) {
   const [arrivals, setArrivals] = useState<Arrival[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [at, setAt] = useState(0); // when the shown arrivals were fetched: a failed refresh keeps them
   const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
   const [form, setForm] = useState<Arrival | null>(null);
   const [bus, setBus] = useState<Arrival | null>(null); // 버스 위치 보기
@@ -30,7 +32,7 @@ export default function StationSheet({ station, onClose }: { station: Station; o
       const d = await r?.json().catch(() => null);
       if (!alive) return null;
       if (!r?.ok) { setError(d?.message ?? '도착정보를 불러오지 못했어요.'); return 30_000; }
-      setArrivals(d.arrivals); setError(null);
+      setArrivals(d.arrivals); setError(null); setAt(Date.now());
       return 30_000;
     });
     fetch('/api/me').then(r => r.json()).then(d => alive && setLoggedIn(!!d.user)).catch(() => alive && setLoggedIn(false));
@@ -59,7 +61,8 @@ export default function StationSheet({ station, onClose }: { station: Station; o
           {loggedIn === false && (
             <div className="banner" style={{ marginTop: 12 }}>알림을 만들려면 <a href="/login?go=1"><b>로그인</b></a>해 주세요.</div>
           )}
-          {error && <p className="error">{error}</p>}
+          {error && !arrivals && <p className="error">{error}</p>}
+          {error && arrivals && staleLabel(at, Date.now()) && <p className="muted">{staleLabel(at, Date.now())}</p>}
           {!arrivals && !error && <div aria-label="불러오는 중">{[0, 1, 2].map(i => <div key={i} className="skeleton row-skel" />)}</div>}
           {arrivals?.length === 0 && <p className="muted">지금 이 정류장에 오는 버스 정보가 없어요.</p>}
           {arrivals && [...arrivals].sort((a, b) => order(a) - order(b)).map(a => (
