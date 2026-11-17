@@ -8,6 +8,7 @@
     "start": "next start",
     "test": "node --test \"tests/**/*.test.ts\"",
     "import-stations": "node --env-file=.env scripts/import-stations.ts",
+    "import-bus-routes": "node --env-file=.env scripts/import-bus-routes.ts",
     "import-seoul-stations": "node --env-file=.env scripts/import-seoul-stations.ts",
     "import-subway-stations": "node --env-file=.env scripts/import-subway-stations.ts",
     "import-fast-exits": "node --env-file=.env scripts/import-fast-exits.ts",
