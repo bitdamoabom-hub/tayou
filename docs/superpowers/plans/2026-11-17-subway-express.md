@@ -138,10 +138,68 @@ Worker, db/020), 83fbe83 (alert form).
   shows where the arrival API is empty (seen at 신논현, where the arrival API returns no 9호선 rows: a separate issue to look at).
 - Not checked in the browser: the alert form (needs a login) and saving an express alert (needs db/020 on the production DB).
 
-## Next: 1호선 · 공항철도 (and maybe 경의중앙 · 수인분당) from 국토교통부 급행노선
+## Plan B: more lines from the 국토교통부 급행노선 API (written 2026-11-17)
 
-data.go.kr fileData 15122969 "국토교통부_수도권 도시철도 급행노선" (CSV, 285 rows, 2026-06-17, yearly, 이용허락범위 제한 없음).
-Columns 급행명 (EXPT_NM), 급행구성순서 (EXPT_CONS_ORDR), 역명 (STIN_NM). The description names 용산-동인천 급행 (16 stops), 특급 (9),
-용산-신창 (23), 서울역-신창 (21), 서울역-인천공항 직통 (3). Which other lines it covers is not known until the file is opened.
-Steps: download the CSV (user's OK), map each 급행명 to a line id, match names with `matchKey`, write the stops into
-`lib/subway-express.json` next to 9호선 (the timetable result), and re-check 1호선's line sheet, toggle and alert.
+**Source:** data.go.kr 15122969 "국토교통부_수도권 도시철도 급행노선", also served as an API: `GET https://api.odcloud.kr/api/15122969/v1/uddi:1ab2c9d1-7342-455b-9b9d-bdd337b78d1b?page=1&perPage=1000&serviceKey=…`
+(the 2026-06-17 version; the spec at `https://infuser.odcloud.kr/oas/docs?namespace=15122969/v1` also lists 2023-09-14 and 2025-06-25).
+Rows: `급행명`, `급행구성순서`, `역명`; 285 in all. The user's approved key is the existing `DATA_GO_KR_SERVICE_KEY`; on 2026-11-17 the API
+still answered 401 "등록되지 않은 인증키" (new approvals take a while to reach odcloud). So the service names and the lines past the five
+in the description are unknown until the first successful call.
+
+**Feed check (2026-11-17, real calls):**
+
+| Line | What the realtime feeds say | In? |
+|---|---|---|
+| 1호선 | arrival `btrainSttus` 급행 at 구로 and 부평 (경인), positions `directAt=1` for 경인 (1119 at 개봉) and 경부 (1941 at 병점) | yes |
+| 9호선 | 급행 at express stops only (already built) | yes (API replaces the timetable list if it has 9호선) |
+| 공항철도 | the dataset's 서울역–인천공항 is the non-stop 직통, which the feeds don't carry; the feeds' AREX "급행" stops at 공덕 and 디지털미디어시티 | **no** |
+| 경춘 | arrival shows both 급행 and ITX | only if the API lists 경춘 급행; ITX left out |
+| 경의중앙, 수인분당 | arrival shows 급행 | only if the API lists them |
+
+### Task B1: Import from the API
+
+**Files:** Modify `scripts/import-subway-express.ts`, `lib/subway-express.ts`, `tests/subway-express.test.ts`, `lib/subway-express.json`.
+
+**Interfaces:**
+- Produces: `SERVICES: Record<string, string>`: each 급행명 → lineId (subwayId), written by hand after the first call. A name not in it
+  stops the import with the list of unknown names, so a new service is never dropped silently. Services to leave out (공항철도 직통, ITX)
+  map to `''`.
+- Produces: `expressStopsFromRows(rows: { 급행명: string; 역명: string }[], services, namesOf: (lineId) => string[]): { stops: ExpressStops; unknown: string[]; unmatched: string[] }`.
+  Union per line; station names matched to that line's graph names with `matchKey`.
+- Keeps `ExpressStops` (`lib/subway-express.json`) as it is, so the screens, the express API and the alert check don't change.
+
+- [ ] Wait for the key to work (retry the call). If it still fails, use the CSV instead: `npm run import-subway-express -- <file.csv>` (EUC-KR
+      like the fast-transfer import). The user downloads the file from the dataset page.
+- [ ] First call: print every 급행명 with its stop count and stops. Fill `SERVICES` from that list.
+- [ ] Tests (fail first): rows for two 1호선 services give the union of their stops; a 급행명 not in `SERVICES` comes back in `unknown`;
+      a station that doesn't match comes back in `unmatched`; a service mapped to `''` adds nothing.
+- [ ] Implement, then run the script. It refuses to write when `unknown` or `unmatched` is not empty.
+- [ ] 9호선: if the API lists it, compare with the timetable list (16 stations). Same → drop `expressStopsFromTrains` and the timetable
+      calls (one source). Different → stop and show both lists to the user.
+- [ ] Commit: `subway: express stops from the 국토교통부 급행노선 API`.
+
+### Task B2: Check each new line against the feed
+
+- [ ] For each new line, take 3 express stops and 2 local-only stations (e.g. 1호선 구로, 부평, 수원 / 구일, 도화) and confirm:
+      every arrival row marked 급행 or 특급 is at a listed stop; the 급행만 toggle shows at the stops and not at the local stations;
+      노선 보기 shows 급 marks there.
+- [ ] Look at one express train on 노선 보기 for each line: it jumps from stop to stop and doesn't wait at stations it skips.
+- [ ] If a line's feed disagrees with the list (an express train listed at a station the list says it skips), leave that line out and
+      say so.
+
+### Task B3: 특급 note
+
+- [ ] 1호선 has 특급 (fewer stops than 급행; the feed calls it 특급). The list is a union, so a 특급 train is drawn stopping at 급행-only
+      stations, and the toggle shows at stations only 급행 serve. Under 노선 보기, add "특급은 일부 역을 지나쳐요" on lines that have a
+      service with 특급 in its name (the import writes those line ids to the JSON as `special: string[]`).
+- [ ] Commit: `subway: 특급 note on lines that have it`.
+
+**Nothing else changes:** no DB change, no new API key, no new route. Deploy is a normal main push. db/020 and its order (DB →
+`worker/` → main) still apply from the 9호선 work.
+
+**Rulings:**
+- 공항철도 stays out: the dataset's 직통 isn't in the feeds and the feeds' AREX "급행" stops at stations the 직통 skips. If wrong: no 급행
+  features on 공항철도.
+- One union list per line (no per-service stops). Neither the position feed (`directAt` is just 0/1) nor the arrival feed says which
+  service a train runs as. If wrong: a 특급 is drawn waiting at a 급행-only station on 노선 보기.
+- The API is the single source when it covers a line, so stops update with one re-run a year (the dataset updates yearly).
