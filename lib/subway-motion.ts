@@ -1,0 +1,74 @@
+// The line sheet (components/LineSheet.tsx): one direction drawn top (where trains come from) → bottom, and where each train sits
+// between stations. A train that left a station moves toward the next by the time since it left ÷ that segment's timetable time,
+// and waits at 85% until the feed says it is entering or at the next one. Plan: docs/superpowers/plans/2026-11-17-subway-moving-trains.md
+import { prevOf, type Graph } from './subway-graph.ts';
+import type { Times } from './subway-segments.ts';
+import type { LiveTrain } from './subway-live.ts';
+
+/** Segment time when the timetable has none (lines outside 1~9호선). */
+export const DEFAULT_RUN_SEC = 120;
+/** Furthest a train is drawn toward the next station before the feed confirms it. */
+export const WAIT_AT = 0.85;
+/** 진입: drawn this far before the station. */
+export const ENTERING = 0.15;
+
+const MAX_WALK = 200;
+
+/** Stations walked from id going against updn (prev) or with it (next), taking the longer way at a fork. */
+function walk(g: Graph, id: string, updn: string, dir: 'prev' | 'next', n: number, branches: { at: string; from: string }[]): string[] {
+  const step = (x: string) => (dir === 'prev' ? prevOf(g, x, updn) : g.next[`${x}|${updn}`] ?? []);
+  const length = (x: string) => { let k = 0; const seen = new Set<string>(); for (let c: string | undefined = x; c && !seen.has(c) && k < MAX_WALK; k++) { seen.add(c); c = step(c)[0]; } return k; };
+  const out: string[] = [];
+  let cur = id;
+  for (let i = 0; i < n; i++) {
+    const opts = step(cur).filter(x => x !== id);
+    if (!opts.length) break;
+    const pick = opts.length === 1 ? opts[0] : [...opts].sort((a, b) => length(b) - length(a))[0];
+    if (dir === 'prev') for (const o of opts) if (o !== pick) branches.push({ at: cur, from: o });
+    out.push(pick);
+    cur = pick;
+  }
+  return out;
+}
+
+/** Station ids top → bottom: `up` stations trains come from, my station, `down` after it. branches: forks above (junction, other way). */
+export function lineView(g: Graph, stationId: string, updn: string, up = 8, down = 2): { ids: string[]; branches: { at: string; from: string }[] } {
+  const branches: { at: string; from: string }[] = [];
+  const above = walk(g, stationId, updn, 'prev', up, branches).reverse();
+  return { ids: [...above, stationId, ...walk(g, stationId, updn, 'next', down, [])], branches };
+}
+
+const stops = (g: Graph, tr: LiveTrain) => (x: string) => !tr.express || g.express.includes(x);
+
+/** The stop a train makes after `from` (express trains skip stations they don't stop at) and the timetable seconds to get there. */
+function nextStop(g: Graph, tr: LiveTrain, from: string, times: Times): { to: string; sec: number } | null {
+  let cur = from, sec = 0;
+  for (let i = 0; i < MAX_WALK; i++) {
+    const to = g.next[`${cur}|${tr.updn}`]?.[0];
+    if (!to) return null;
+    sec += times.run[`${cur}>${to}`] ?? DEFAULT_RUN_SEC;
+    if (stops(g, tr)(to) || to === tr.term) return { to, sec };
+    cur = to;
+  }
+  return null;
+}
+
+/** The stop a train made before `st`, walking back inside the drawn stations. */
+function prevStop(g: Graph, tr: LiveTrain, st: string, ids: string[]): string | null {
+  for (let i = ids.indexOf(st) - 1; i >= 0; i--) if (stops(g, tr)(ids[i])) return ids[i];
+  return null;
+}
+
+/** Where a train is drawn, in station rows from the top of `ids` (fractions between stations). null = outside the drawn stations. */
+export function trainPoint(tr: LiveTrain, ids: string[], g: Graph, times: Times, now: number): number | null {
+  const i = ids.indexOf(tr.st);
+  if (i < 0) return null;
+  if (tr.sttus === '1') return i;
+  if (tr.sttus === '0') return i - ENTERING;
+  const from = tr.sttus === '2' ? tr.st : prevStop(g, tr, tr.st, ids); // 3 = heading to st, left the stop before it
+  if (!from) return null;
+  const leg = nextStop(g, tr, from, times);
+  const frac = leg ? Math.min(WAIT_AT, Math.max(0, (now - tr.t) / 1000 / leg.sec)) : 0;
+  const a = ids.indexOf(from), b = leg ? ids.indexOf(leg.to) : -1;
+  return a + frac * (b > a ? b - a : 1); // an express leg spans several rows
+}

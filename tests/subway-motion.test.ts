@@ -1,0 +1,63 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { lineView, trainPoint } from '../lib/subway-motion.ts';
+import type { Graph } from '../lib/subway-graph.ts';
+import type { Times } from '../lib/subway-segments.ts';
+import type { LiveTrain } from '../lib/subway-live.ts';
+
+const g: Graph = JSON.parse(readFileSync(new URL('../lib/subway-graph.json', import.meta.url), 'utf8'));
+const times: Times = JSON.parse(readFileSync(new URL('../lib/subway-segments.json', import.meta.url), 'utf8'));
+const id = (name: string, line: string) => Object.entries(g.stations).find(([, s]) => s.name === name && s.line === line)![0];
+const names = (ids: string[]) => ids.map(x => g.stations[x].name);
+const T0 = 1_700_000_000_000;
+const train = (st: string, sttus: LiveTrain['sttus'], extra: Partial<LiveTrain> = {}): LiveTrain =>
+  ({ line: '1004', no: '4634', updn: '상행', st, sttus, t: T0, term: id('불암산', '1004'), dest: '불암산', express: false, last: false, miss: 0, ...extra });
+
+const view = lineView(g, id('인덕원', '1004'), '상행');
+const at = (name: string) => view.ids.indexOf(id(name, '1004'));
+const run = (a: string, b: string) => times.run[`${id(a, '1004')}>${id(b, '1004')}`];
+
+test('4호선 인덕원 상행: 8 stations up, 2 down', () => {
+  assert.equal(view.ids.length, 11);
+  assert.deepEqual(names(view.ids).slice(3), ['수리산', '산본', '금정', '범계', '평촌', '인덕원', '정부과천청사', '과천']);
+  assert.deepEqual(view.branches, []);
+});
+
+test('just departed → at the station', () => {
+  assert.equal(trainPoint(train(id('산본', '1004'), '2'), view.ids, g, times, T0), at('산본'));
+});
+
+test('half the run → halfway to the next station', () => {
+  const p = trainPoint(train(id('산본', '1004'), '2'), view.ids, g, times, T0 + (run('산본', '금정') * 1000) / 2)!;
+  assert.ok(Math.abs(p - (at('산본') + 0.5)) < 0.01, String(p));
+});
+
+test('past the run → waits at 85%', () => {
+  assert.equal(trainPoint(train(id('산본', '1004'), '2'), view.ids, g, times, T0 + run('산본', '금정') * 3000), at('산본') + 0.85);
+});
+
+test('전역 출발 (3): moving from the station before', () => {
+  const p = trainPoint(train(id('금정', '1004'), '3'), view.ids, g, times, T0 + (run('산본', '금정') * 1000) / 2)!;
+  assert.ok(Math.abs(p - (at('산본') + 0.5)) < 0.01, String(p));
+});
+
+test('진입 → just before, 도착 → on the station', () => {
+  assert.equal(trainPoint(train(id('평촌', '1004'), '0'), view.ids, g, times, T0), at('평촌') - 0.15);
+  assert.equal(trainPoint(train(id('평촌', '1004'), '1'), view.ids, g, times, T0), at('평촌'));
+});
+
+test('no timetable run → 120 s', () => {
+  const p = trainPoint(train(id('산본', '1004'), '2'), view.ids, g, { run: {}, dwell: {} }, T0 + 60_000)!;
+  assert.ok(Math.abs(p - (at('산본') + 0.5)) < 0.01, String(p));
+});
+
+test('station outside the view → null', () => {
+  assert.equal(trainPoint(train(id('사당', '1004'), '1'), view.ids, g, times, T0), null);
+});
+
+test('5호선 천호 상행: the longer branch above 강동, the other one noted', () => {
+  const v = lineView(g, id('천호(풍납토성)', '1005'), '상행');
+  assert.deepEqual(names(v.ids).slice(5, 9), ['굽은다리(강동구민회관앞)', '길동', '강동', '천호(풍납토성)']);
+  assert.deepEqual(v.branches.map(b => [g.stations[b.at].name, g.stations[b.from].name]), [['강동', '둔촌동']]);
+});
