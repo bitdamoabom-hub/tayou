@@ -19,7 +19,9 @@ export const LIMITS: Record<string, { screen: number; worker?: number }> = {
   seoul_route: { screen: 9_500 },
 };
 
+// Unsynced calls die with their instance (Vercel recycles them): a small daily limit syncs every few calls (10,000/day → 9).
 const SYNC_MS = 5000, SYNC_CALLS = 50;
+const syncCalls = (api: string) => Math.min(SYNC_CALLS, Math.max(1, Math.floor(LIMITS[api].screen / 1000)));
 
 export function createQuota(flush: (api: string, n: number) => Promise<number>, now: () => number = Date.now) {
   const state = new Map<string, { total: number; pending: number; syncedAt: number }>();
@@ -30,7 +32,7 @@ export function createQuota(flush: (api: string, n: number) => Promise<number>, 
       if (limit === undefined) return false;
       let s = state.get(api);
       if (!s) state.set(api, s = { total: 0, pending: 0, syncedAt: -Infinity });
-      if (now() - s.syncedAt >= SYNC_MS || s.pending >= SYNC_CALLS) {
+      if (now() - s.syncedAt >= SYNC_MS || s.pending >= syncCalls(api)) {
         try {
           const sent = s.pending;
           s.total = await flush(api, sent);

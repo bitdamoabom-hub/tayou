@@ -13,7 +13,7 @@ function fakeDb(start = 0) {
 }
 
 test('syncs after 5 s or 50 pending', async () => {
-  LIMITS.t1 = { screen: 1000, worker: 1000 };
+  LIMITS.t1 = { screen: 100_000, worker: 100_000 }; // large limit: syncs every 50
   const db = fakeDb();
   let now = 0;
   const q = createQuota(db.flush, () => now);
@@ -55,4 +55,14 @@ test('an API without a worker limit refuses the worker', async () => {
   LIMITS.t4 = { screen: 1000 };
   const q = createQuota(fakeDb().flush, () => 0);
   assert.equal(await q.spend('t4', 'worker'), false);
+});
+
+test('a small daily limit syncs every few calls, so a dying instance loses little', async () => {
+  LIMITS.t5 = { screen: 3000, worker: 9800 };
+  const db = fakeDb();
+  const q = createQuota(db.flush, () => 0);
+  await q.spend('t5', 'screen'); // first spend syncs
+  db.calls.length = 0;
+  for (let i = 0; i < 3; i++) await q.spend('t5', 'screen');
+  assert.deepEqual(db.calls, [3]);
 });

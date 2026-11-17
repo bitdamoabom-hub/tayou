@@ -15,7 +15,7 @@ export type StopDeps = {
 };
 
 /** TAGO routetp of routes with seats (GBIS gives remaining seats only for these). */
-export const SEAT_TP = new Set(['좌석버스', '직행좌석버스', '광역급행버스']);
+export const SEAT_TP = new Set(['좌석버스', '직행좌석버스', '광역급행버스', '농어촌(좌석)버스']); // imported route_tp values, 2026-11-17
 const NEAR = 3; // TAGO stops (runs about one stop behind GBIS): within this, fetch GBIS for the seat count
 
 export function needsGbis(arr: Arrival[], routeTp: Map<number, string>): boolean {
