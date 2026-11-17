@@ -455,7 +455,7 @@ a.fav { color: var(--sub); }
 .pick-skel { height: 44px; margin: 0; border-radius: 0; }
 
 /* /subway */
-.track { position: relative; height: 40px; margin: 12px 12px 2px; }
+.track { position: relative; height: 40px; margin: 26px 12px 2px; } /* top room: minutes above the chips */
 .track::before { content: ''; position: absolute; left: 0; right: 0; top: 11px; height: 3px; border-radius: 2px; background: var(--line); }
 .track.dim { opacity: .45; }
 .track .stn { position: absolute; top: 7px; width: 11px; height: 11px; border-radius: 50%; background: var(--card); border: 2px solid var(--dot); transform: translateX(-50%); }
@@ -467,9 +467,20 @@ a.fav { color: var(--sub); }
 .track .tr.est i { opacity: .7; border-style: dashed; }
 .track .tr small { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); font-size: 11px; color: var(--sub); white-space: nowrap; }
 .track .tr.edge small { left: 0; transform: none; }
+.track .tr b { position: absolute; bottom: calc(100% + 2px); left: 50%; transform: translateX(-50%); font-size: 11px; font-weight: 800; color: var(--text); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .track .tr { transition: none; } .track .stn.here.on { animation: none; } }
 .sub-train { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
 .sub-train .big { min-width: 64px; font-size: 26px; }
+/* Station direction card (design D): header in the line color, arrivals as tiles */
+.bus-card.sub-dir { padding-top: 0; overflow: hidden; }
+.sub-dir > .top { margin: 0 -16px; padding: 11px 16px; background: var(--lc); color: #fff; }
+.sub-dir > .top .dir { color: rgb(255 255 255 / .8); }
+.sub-dir > .top .pill { background: rgb(255 255 255 / .22); color: #fff; }
+.sub-dir > .top .pill.on { background: #fff; color: var(--lc); }
+.ln-mark { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; padding: 0 6px; margin-right: 8px; border-radius: 12px; background: #fff; color: var(--lc); font-size: 12px; font-weight: 800; vertical-align: 2px; }
+.sub-trains { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-top: 10px; }
+.sub-trains .sub-train { display: block; margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--card-2); }
+.sub-trains .sub-train .big { display: block; min-width: 0; font-size: 24px; }
 .sub-train b { font-size: 15px; margin-right: 6px; }
 .sub-train .pill { margin-right: 4px; }
 .sub-train .sub { display: block; }

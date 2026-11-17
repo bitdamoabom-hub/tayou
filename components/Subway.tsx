@@ -1,6 +1,6 @@
 'use client';
 // /subway: arrivals at the nearest station (or the first favorite when logged in), by line and direction. Spec §4-3.
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { useSubwayFavorites, subwayFavLabel, toggleSubwayFavorite, renameSubwayFavorite, setSubwayWalkMin } from '@/lib/subway-favorites.ts';
 import { notify, requestLogin } from '@/lib/fav-store.ts';
@@ -36,6 +36,8 @@ const EXPRESS_KEY = 'tayou.subway.expressOnly';
 
 const timeText = (s: ReturnType<typeof secondsLeft>, t: SubwayTrain) =>
   s.sec === null ? t.status : s.sec < 60 ? '곧' : `${s.estimated ? '약 ' : ''}${Math.round(s.sec / 60)}분`;
+/** The line's mark in the card header: "4" for 4호선, else its first two letters (수인, 경의, 공항). */
+const lineMark = (name: string) => /^(\d)호선/.exec(name)?.[1] ?? name.slice(0, 2);
 
 export default function Subway() {
   const favs = useSubwayFavorites();
@@ -124,9 +126,9 @@ export default function Subway() {
       return band && { t, v: verdict(band, walkMin * 60, t.stops) };
     }).find(x => x && x.v.kind !== 'missed');
     return (
-      <div className="bus-card" key={d.updn + d.heading}>
+      <div className="bus-card sub-dir" key={d.updn + d.heading} style={{ '--lc': line!.color } as CSSProperties}>
         <div className="top">
-          <div><span className="no">{d.heading} 방면</span><span className="dir">{d.updn}</span></div>
+          <div><span className="ln-mark" aria-hidden>{lineMark(line!.name)}</span><span className="no">{d.heading} 방면</span><span className="dir">{d.updn}</span></div>
           <span style={{ display: 'flex', gap: 6 }}>
           {exHere && <button className={`pill tap-pill${exOnly ? ' on' : ''}`} aria-pressed={exOnly} onClick={toggleExpress}>급행만</button>}
           <button className={`pill tap-pill${hasAlert(d, 'arrival') ? ' on' : ''}`} onClick={() => onArrival(d)} aria-label={`${d.heading} 방면 도착 알림`}>＋ 알림</button>
@@ -139,7 +141,7 @@ export default function Subway() {
         </div>
         <Track color={line!.color} lineId={line!.id} station={sel!.name} updn={d.updn} trains={all.map(r => r.t)} now={now} />
         <button className="link-btn ls-open" onClick={() => { setLineSheet(d.updn); buzz(); }}>노선 보기 ›</button>
-        {rows.map(({ t, s }) => (
+        {!!rows.length && <div className="sub-trains">{rows.map(({ t, s }) => (
           <div className="sub-train" key={t.no + t.dest}>
             <span className={`big${s.sec !== null && s.sec < 180 ? '' : ' later'}`}>{timeText(s, t)}</span>
             <span className="grow">
@@ -149,7 +151,7 @@ export default function Subway() {
               <span className="sub">{t.status}</span>
             </span>
           </div>
-        ))}
+        ))}</div>}
         {!rows.length && (exView ? <ExpressNext lineId={line!.id} station={sel!.name} updn={d.updn} />
           : <p className="muted" style={{ margin: '4px 0 0' }}>지금 들어오는 열차 정보가 없어요</p>)}
         {v && (
@@ -309,22 +311,27 @@ function useLastTrains(name: string | null, line: SubwayLine | undefined) {
   return lasts;
 }
 
-type Chip = { key: string; pos: number; est: boolean; text: string };
+type Chip = { key: string; pos: number; est: boolean; text: string; min: string };
 /** The track: TRACK_STOPS stations then mine (right), each train a line-color chip moving toward it. Trains come from the line
  *  sheet's feed (moving between stations, like 노선 보기); until it loads, or on lines without it, from the arrival rows (a chip
  *  only moves when their stop count changes). Labels are the station the train is at; one too close to the previous is left out. */
 function Track({ color, lineId, station, updn, trains, now }: { color: string; lineId: string; station: string; updn: string; trains: SubwayTrain[]; now: number }) {
   const { view, place } = useLineView(lineId, station, updn);
+  const arriving = new Map(trains.map(t => [t.no, t]));
+  const minText = (t: SubwayTrain | undefined) => { // minutes above a chip, from its arrival row
+    const s = t && secondsLeft(t, now);
+    return !s || s.stale || s.sec === null ? '' : s.sec < 60 ? '곧' : `${Math.round(s.sec / 60)}분`;
+  };
   const left = (pos: number) => `${(1 - pos / TRACK_STOPS) * 100}%`;
   const placed: Chip[] = view
     ? cardTrack(view.trains.map(t => ({ t, p: place(t, now) })), view.mine, TRACK_STOPS).map(({ t, pos }) => ({
-      key: t.no, pos: Math.min(pos, TRACK_STOPS), est: false,
+      key: t.no, pos: Math.min(pos, TRACK_STOPS), est: false, min: minText(arriving.get(t.no)),
       text: pos > TRACK_STOPS ? `‹ ${Math.round(pos)}정거장` : pos >= 0.5 ? short(view.rows[Math.floor(view.mine - pos + 1e-6)] ?? '') : '',
     }))
     : trains.map(t => ({ t, pos: trackPos(t, now) })).filter((x): x is { t: SubwayTrain; pos: number } => x.pos !== null)
       .sort((a, b) => a.pos - b.pos).map(({ t, pos }) => {
         const far = t.stops !== null && t.stops > TRACK_STOPS;
-        return { key: t.no + t.dest, pos, est: t.stops === null, text: far ? `‹ ${t.stops}정거장` : pos >= 0.5 && t.now ? short(t.now) : '' };
+        return { key: t.no + t.dest, pos, est: t.stops === null, min: minText(t), text: far ? `‹ ${t.stops}정거장` : pos >= 0.5 && t.now ? short(t.now) : '' };
       });
   let lastLabel = -9;
   return (
@@ -333,11 +340,12 @@ function Track({ color, lineId, station, updn, trains, now }: { color: string; l
         <i key={i} className={`stn${i === 0 ? ' here' : ''}${i === 0 && placed[0]?.pos === 0 ? ' on' : ''}`} style={{ left: left(i) }} />
       ))}
       <span className="here-lbl">이 역</span>
-      {placed.map(({ key, pos, est, text }) => {
+      {placed.map(({ key, pos, est, text, min }) => {
         const show = !!text && pos - lastLabel >= 1.2;
         if (show) lastLabel = pos;
         return (
           <span key={key} className={`tr${est ? ' est' : ''}${pos >= TRACK_STOPS - 0.5 ? ' edge' : ''}`} style={{ left: left(pos) }}>
+            {min && <b>{min}</b>}
             <i style={{ background: color }} />
             {show && <small>{text}</small>}
           </span>
