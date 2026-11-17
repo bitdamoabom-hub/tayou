@@ -12,7 +12,7 @@ const POLL_MS = 5_000; // the server keeps a line 5 s
 const ROW = 56; // px per station row (keep in sync with .ls-row in globals.css)
 
 type Train = { no: string; dest: string; express: boolean; itx: boolean; last: boolean; leg: Leg };
-type View = { at: number; rows: string[]; express: number[] | null; mine: number; branches: { at: number; from: string }[]; trains: Train[] };
+type View = { at: number; rows: string[]; express: number[] | null; special: boolean; mine: number; branches: { at: number; from: string }[]; trains: Train[] };
 
 type Props = { lineId: string; color: string; station: string; directions: SubwayDirection[]; updn: string; onClose: () => void };
 
@@ -94,7 +94,7 @@ export default function LineSheet({ lineId, color, station, directions, updn: fi
           {new Date(view.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })} 기준 · ↻ 새로고침
         </button>
       )}
-      {view?.express && <p className="muted ls-note"><span className="ls-ex" aria-hidden>급</span> 급행이 서는 역이에요.</p>}
+      {view?.express && <p className="muted ls-note"><span className="ls-ex" aria-hidden>급</span> 급행이 서는 역이에요.{view.special && ' 특급은 일부 역을 지나쳐요.'}</p>}
       <p className="muted ls-note">역 사이 위치는 시간표 기준 추정이에요. 다음 역 정보가 오기 전에는 역 앞에서 기다려요.</p>
     </Sheet>
   );

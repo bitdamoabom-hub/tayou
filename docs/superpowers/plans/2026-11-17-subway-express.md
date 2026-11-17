@@ -203,3 +203,11 @@ in the description are unknown until the first successful call.
 - One union list per line (no per-service stops). Neither the position feed (`directAt` is just 0/1) nor the arrival feed says which
   service a train runs as. If wrong: a 특급 is drawn waiting at a 급행-only station on 노선 보기.
 - The API is the single source when it covers a line, so stops update with one re-run a year (the dataset updates yearly).
+
+### Plan B, what was built (2026-11-17)
+
+0b2dc0c (API import for 1호선 71/100, 수인분당 29/63, 경의중앙 54/55, 경춘 12/24; 9호선 stays 16/38 from the timetable; only
+급행·특급 count, ITX doesn't) and the 특급 note. The odcloud API takes the key as issued; URL-encoding it gives 401 "등록되지 않은 인증키".
+Checked: marks and the toggle at 구로, 부평, 수원, 상봉, 가평, and none at 금정, 석수, 보정, 중랑.
+Found: the arrival API lists a 수인분당 급행 at 보정, a station the official list says it skips (it passes through). The existing
+arrival card shows it like a stopping train. Not changed here.

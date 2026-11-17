@@ -1,7 +1,7 @@
 import { POSITION_LINES } from '@/lib/subway-live.ts';
 import { stationIds } from '@/lib/subway-graph.ts';
 import { lineView, trainLeg } from '@/lib/subway-motion.ts';
-import { expressRows } from '@/lib/subway-express.ts';
+import { expressRows, SPECIAL_LINES } from '@/lib/subway-express.ts';
 import { expressJson, g, lineError, times, trainsOf } from '@/lib/subway-line-source.ts';
 
 const UPDN = ['상행', '하행', '내선', '외선'];
@@ -22,6 +22,7 @@ export async function GET(req: Request) {
     at: Date.now(),
     rows,
     express: expressRows(expressJson, line, rows), // rows where express trains stop; null = no list for this line
+    special: SPECIAL_LINES.includes(line), // 특급 runs here and skips some marked rows
     mine: ids.indexOf(me),
     branches: branches.map(b => ({ at: ids.indexOf(b.at), from: g.stations[b.from]?.name ?? '' })),
     trains: trains.filter(t => t.updn === updn).flatMap(t => {
