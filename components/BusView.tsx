@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { approaching, findMySeq, stopWindow, type BusPos, type RouteStop } from '@/lib/bus-position.ts';
+import { approaching, findMySeq, isSeoulRoute, stopWindow, withSeats, type BusPos, type RouteStop } from '@/lib/bus-position.ts';
 import { KAKAO_KEY, loadKakao } from '@/lib/kakao.ts';
 import { buzz } from '@/lib/haptics.ts';
 import { pollVisible } from '@/lib/poll.ts';
@@ -12,6 +12,8 @@ type Coming = BusPos & { left: number };
 const ROW = 52; // px per stop in the strip; keep in sync with .bv-stop height
 const POLL_MS = 15_000;
 const IDLE_POLL_MS = 30_000; // nothing coming to my stop: look less often
+const SEATS_POLL_MS = 60_000; // GBIS seats (10,000/day): only while the chosen Gyeonggi bus is near
+const SEATS_NEAR = 2; // stops
 const CROWD = ['', '여유', '보통', '혼잡', '매우혼잡'];
 
 export async function getJson<T>(url: string): Promise<{ at: number; data: T }> {
@@ -37,6 +39,7 @@ export default function BusView({ target, onBack, onAlert }: Props) {
   const base = `/api/routes/${target.routeId}`;
   const [stops, setStops] = useState<RouteStop[] | null>(null);
   const [buses, setBuses] = useState<BusPos[] | null>(null);
+  const [seats, setSeats] = useState<BusPos[]>([]);
   const [at, setAt] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [stopsError, setStopsError] = useState<string | null>(null);
@@ -61,7 +64,7 @@ export default function BusView({ target, onBack, onAlert }: Props) {
   }, [base, tick]);
 
   const mySeq = stops ? findMySeq(stops, target.stationId, target.staOrder) : null;
-  const coming = buses && mySeq !== null ? approaching(buses, mySeq) : null;
+  const coming = buses && mySeq !== null ? approaching(withSeats(buses, seats), mySeq) : null;
   idle.current = coming?.length === 0;
   const chosen = coming?.find(b => b.plate === target.plate) ?? coming?.[0] ?? null;
   const win = stops && mySeq !== null ? stopWindow(stops, mySeq, chosen?.seq) : [];
@@ -70,6 +73,18 @@ export default function BusView({ target, onBack, onAlert }: Props) {
   const myName = stops?.find(s => s.seq === mySeq)?.name;
   const unsupported = !!stops && mySeq === null;
   noPoll.current = unsupported;
+
+  // Positions (TAGO) carry no seats: ask GBIS once a minute while the chosen bus is within 2 stops.
+  const seatsNear = !isSeoulRoute(target.routeId) && !!chosen && chosen.left <= SEATS_NEAR;
+  useEffect(() => {
+    if (!seatsNear) return;
+    let alive = true;
+    const stop = pollVisible(async () => {
+      try { const d = await getJson<BusPos[]>(`${base}/seats`); if (alive) setSeats(d.data); } catch { /* seats are extra */ }
+      return SEATS_POLL_MS;
+    });
+    return () => { alive = false; stop(); };
+  }, [base, seatsNear]);
 
   // Bring the chosen bus (or my stop) into view once the first positions land.
   const strip = useRef<HTMLDivElement>(null);

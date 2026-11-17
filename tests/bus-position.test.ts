@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseRouteStops, parseBusPositions, parseRouteLine, findMySeq, approaching, stopWindow, isSeoulRoute, parseSeoulStops, parseSeoulPositions, parseSeoulLine } from '../lib/bus-position.ts';
+import { parseRouteStops, parseBusPositions, parseRouteLine, findMySeq, approaching, stopWindow, isSeoulRoute, parseSeoulStops, parseSeoulPositions, parseSeoulLine, withSeats } from '../lib/bus-position.ts';
 
 const res = (body: object, resultCode = 0) => ({ response: { msgHeader: { resultCode }, msgBody: body } });
 
@@ -90,4 +90,10 @@ test('parseSeoulPositions: section = last passed stop, progress into it, gps, co
 
 test('parseSeoulLine: flat [x, y, ...]', () => {
   assert.deepEqual(parseSeoulLine(seoul([{ no: '1', gpsX: '127.127522', gpsY: '37.470866' }])), [127.12752, 37.47087]);
+});
+
+test('withSeats copies seats and crowding by plate, leaves others', () => {
+  const pos = (plate: string, o = {}) => ({ plate, seq: 3, at: false, seats: null, crowd: null, low: false, ...o });
+  const out = withSeats([pos('경기1'), pos('경기2')], [pos('경기1', { seq: 4, seats: 12, crowd: 2 })]);
+  assert.deepEqual(out, [pos('경기1', { seats: 12, crowd: 2 }), pos('경기2')]);
 });

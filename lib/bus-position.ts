@@ -59,6 +59,12 @@ export function parseRouteLine(json: unknown): number[] | null {
   return l.flatMap(p => [r(p.x), r(p.y)]);
 }
 
+/** GBIS seats and crowding onto buses from another source (TAGO), matched by plate. */
+export function withSeats(buses: BusPos[], seats: BusPos[]): BusPos[] {
+  const by = new Map(seats.map(b => [b.plate, b]));
+  return buses.map(b => { const s = by.get(b.plate); return s ? { ...b, seats: s.seats, crowd: s.crowd } : b; });
+}
+
 /** My stop's position on the route. The arrival's stop order wins; circular routes can pass the same stop twice. */
 export function findMySeq(stops: RouteStop[], stationId: string, staOrder: number | null): number | null {
   const mine = stops.filter(s => s.id === stationId);
