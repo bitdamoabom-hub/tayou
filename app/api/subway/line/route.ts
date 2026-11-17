@@ -8,7 +8,7 @@ import { makeLineState } from '@/lib/subway-line-state.ts';
 import graphJson from '@/lib/subway-graph.json';
 import segmentsJson from '@/lib/subway-segments.json';
 import expressJson from '@/lib/subway-express.json';
-import { withExpress } from '@/lib/subway-express.ts';
+import { expressRows, withExpress } from '@/lib/subway-express.ts';
 
 const g = withExpress(graphJson as unknown as Graph, expressJson);
 const times = segmentsJson as Times;
@@ -39,9 +39,11 @@ export async function GET(req: Request) {
     return Response.json({ error: 'upstream', message: '열차 위치를 불러오지 못했어요.' }, { status: 502 });
   }
   const { ids, branches } = lineView(g, me, updn);
+  const rows = ids.map(id => g.stations[id].name);
   return Response.json({
     at: Date.now(),
-    rows: ids.map(id => g.stations[id].name),
+    rows,
+    express: expressRows(expressJson, line, rows), // rows where express trains stop; null = no list for this line
     mine: ids.indexOf(me),
     branches: branches.map(b => ({ at: ids.indexOf(b.at), from: g.stations[b.from]?.name ?? '' })),
     trains: trains.filter(t => t.updn === updn).flatMap(t => {

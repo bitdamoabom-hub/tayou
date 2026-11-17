@@ -12,7 +12,7 @@ const POLL_MS = 5_000; // the server keeps a line 5 s
 const ROW = 56; // px per station row (keep in sync with .ls-row in globals.css)
 
 type Train = { no: string; dest: string; express: boolean; last: boolean; leg: Leg };
-type View = { at: number; rows: string[]; mine: number; branches: { at: number; from: string }[]; trains: Train[] };
+type View = { at: number; rows: string[]; express: number[] | null; mine: number; branches: { at: number; from: string }[]; trains: Train[] };
 
 type Props = { lineId: string; color: string; station: string; directions: SubwayDirection[]; updn: string; onClose: () => void };
 
@@ -65,10 +65,10 @@ export default function LineSheet({ lineId, color, station, directions, updn: fi
             <div key={name + i} className={`ls-row${i === view.mine ? ' mine' : ''}`} style={{ top: i * ROW }}>
               <span className="ls-dot" />
               <span className="ls-name">
-                <b>{name}</b>
+                <b>{name}{view.express?.includes(i) && <span className="ls-ex" aria-label="급행 정차">급</span>}</b>
                 {i === view.mine && arrivals.map(({ t, s }) => (
                   <span key={t.no + t.dest} className="ls-arr">
-                    <em>{s.sec === null ? t.status : s.sec < 60 ? '곧' : `${s.estimated ? '약 ' : ''}${Math.round(s.sec / 60)}분`}</em> {t.dest}행
+                    <em>{s.sec === null ? t.status : s.sec < 60 ? '곧' : `${s.estimated ? '약 ' : ''}${Math.round(s.sec / 60)}분`}</em> {t.dest}행{t.kind && t.kind !== '일반' && ` ${t.kind}`}
                   </span>
                 ))}
                 {view.branches.filter(b => b.at === i).map(b => <span key={b.from} className="ls-branch">{b.from} 방면에서 합류</span>)}
@@ -94,6 +94,7 @@ export default function LineSheet({ lineId, color, station, directions, updn: fi
           {new Date(view.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })} 기준 · ↻ 새로고침
         </button>
       )}
+      {view?.express && <p className="muted ls-note"><span className="ls-ex" aria-hidden>급</span> 급행이 서는 역이에요.</p>}
       <p className="muted ls-note">역 사이 위치는 시간표 기준 추정이에요. 다음 역 정보가 오기 전에는 역 앞에서 기다려요.</p>
     </Sheet>
   );

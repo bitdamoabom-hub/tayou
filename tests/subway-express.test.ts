@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { expressStopsFromTrains, isExpressStop, withExpress, type ExpressStops } from '../lib/subway-express.ts';
+import { expressRows, expressStopsFromTrains, isExpressStop, withExpress, type ExpressStops } from '../lib/subway-express.ts';
 import type { Graph } from '../lib/subway-graph.ts';
 
 const g: Graph = JSON.parse(readFileSync(new URL('../lib/subway-graph.json', import.meta.url), 'utf8'));
@@ -42,4 +42,9 @@ test('a station with no timetable is not a skip', () => {
 
 test('a train seen at one station only says nothing', () => {
   assert.deepEqual(expressStopsFromTrains(g, '1009', [{ no: 'X', stops: [{ name: '당산', t: '06:00:00' }] }]), []);
+});
+
+test('express rows of a drawn view: indexes on a listed line, null otherwise', () => {
+  assert.deepEqual(expressRows(ex, '1009', ['신목동', '염창', '등촌', '당산']), [1, 3]);
+  assert.equal(expressRows(ex, '1002', ['강남', '역삼']), null);
 });

@@ -11,6 +11,10 @@ export type ExpressStops = Record<string, string[]>;
 export const isExpressStop = (ex: ExpressStops, lineId: string, name: string): boolean | null =>
   ex[lineId] ? ex[lineId].includes(name) : null;
 
+/** Rows of a drawn line (station names top → bottom) where express trains stop; null = no list for this line. */
+export const expressRows = (ex: ExpressStops, lineId: string, names: string[]): number[] | null =>
+  ex[lineId] ? names.flatMap((n, i) => (ex[lineId].includes(n) ? [i] : [])) : null;
+
 /** The graph with the listed lines' express stops taken from the timetable instead of the feed. */
 export function withExpress(g: Graph, ex: ExpressStops): Graph {
   const listed = Object.entries(ex).flatMap(([line, names]) => names.flatMap(n => stationIds(g, n).filter(id => g.stations[id].line === line)));
