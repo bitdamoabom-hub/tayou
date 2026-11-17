@@ -7,8 +7,10 @@ import { lineView, trainLeg } from '@/lib/subway-motion.ts';
 import { makeLineState } from '@/lib/subway-line-state.ts';
 import graphJson from '@/lib/subway-graph.json';
 import segmentsJson from '@/lib/subway-segments.json';
+import expressJson from '@/lib/subway-express.json';
+import { withExpress } from '@/lib/subway-express.ts';
 
-const g = graphJson as unknown as Graph;
+const g = withExpress(graphJson as unknown as Graph, expressJson);
 const times = segmentsJson as Times;
 const UPDN = ['상행', '하행', '내선', '외선'];
 const LIMITED_MS = 60_000;

@@ -3,14 +3,16 @@
 import { DurableObject } from 'cloudflare:workers';
 import graphJson from '../../lib/subway-graph.json';
 import segmentsJson from '../../lib/subway-segments.json';
+import expressJson from '../../lib/subway-express.json';
 import type { Graph } from '../../lib/subway-graph.ts';
 import type { Times } from '../../lib/subway-segments.ts';
+import { withExpress } from '../../lib/subway-express.ts';
 import { advance, learn, parsePositions, stationView, POLL_MS, POSITION_LINES, positionUrl, type LiveEvent, type LiveTrain } from '../../lib/subway-live.ts';
 import { newShadow, recordArrivals, recordPredictions, recordResponse, recordSeen, summary } from '../../lib/subway-live-stats.ts';
 import { subwayArrivalUrl } from '../../lib/subway.ts';
 import { hub, type Env } from './env.ts';
 
-const g = graphJson as Graph;
+const g = withExpress(graphJson as Graph, expressJson);
 const tt = segmentsJson as Times;
 /** Which segment times the screens use; 'tt' = timetable only, if the shadow run shows learning doesn't help (spec §4-3). */
 const VIEW_MODEL: 'learned' | 'tt' = 'learned';
