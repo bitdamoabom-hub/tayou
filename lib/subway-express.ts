@@ -3,6 +3,8 @@
 // in the arrival feed (Graph.express), which are wrong for 공항철도·경춘, so screens offer express features on listed lines only.
 // Plan: docs/superpowers/plans/2026-11-17-subway-express.md
 import { directionsAt, route, stationIds, type Graph } from './subway-graph.ts';
+import type { Times } from './subway-segments.ts';
+import { eta, type LiveTrain } from './subway-live.ts';
 
 /** lineId (subwayId) → station names (subway_stations.name). */
 export type ExpressStops = Record<string, string[]>;
@@ -38,4 +40,13 @@ export function expressStopsFromTrains(g: Graph, line: string, trains: TtTrain[]
     if (passes > new Set(stops.map(s => s.name)).size) for (const s of stops) out.add(s.name);
   }
   return [...out];
+}
+
+/** The next express trains (at most 2) coming to station meId going updn, from the position feed: seconds left now, from each
+ *  train's last report plus timetable segment times (eta). For "급행만" when the arrival API lists no express train. */
+export function nextExpress(trains: LiveTrain[], meId: string, updn: string, g: Graph, times: Times, now: number): { no: string; dest: string; sec: number }[] {
+  return trains.filter(t => t.express && t.updn === updn)
+    .flatMap(t => { const e = eta(t, meId, g, times); return e ? [{ no: t.no, dest: t.dest, sec: Math.max(0, Math.round((t.t + e.sec * 1000 - now) / 1000)) }] : []; })
+    .sort((a, b) => a.sec - b.sec || a.no.localeCompare(b.no))
+    .slice(0, 2);
 }

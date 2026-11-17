@@ -23,10 +23,14 @@ import { fastForCards, FACILITIES, type FastExit, type FastSet, type FastTransfe
 import { kstClock } from '@/lib/subway-notice.ts';
 import PlatformView from './PlatformView.tsx';
 import LineSheet from './LineSheet.tsx';
+import ExpressNext from './ExpressNext.tsx';
+import { isExpressStop } from '@/lib/subway-express.ts';
+import expressJson from '@/lib/subway-express.json';
 
 const REFRESH_MS = 15_000; // the API's rows change every ~15-20 s; the server caches 10 s
 const NEAR = 'near'; // key of the "가까운 역" chip: the closest station
 const NEAR_WALK_M = 2000; // a searched station farther than this gets no walk estimate
+const EXPRESS_KEY = 'tayou.subway.expressOnly';
 
 const timeText = (s: ReturnType<typeof secondsLeft>, t: SubwayTrain) =>
   s.sec === null ? t.status : s.sec < 60 ? '곧' : `${s.estimated ? '약 ' : ''}${Math.round(s.sec / 60)}분`;
@@ -45,6 +49,9 @@ export default function Subway() {
   const [form, setForm] = useState<{ dir: SubwayDirection } & ({ kind: 'last'; last: LastTrain; week: 1 | 2 | 3 } | { kind: 'arrival' }) | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
   const [lineSheet, setLineSheet] = useState<string | null>(null); // updn of the direction whose 노선 보기 is open
+  const [exOnly, setExOnly] = useState(false); // "급행만", remembered on this device
+  useEffect(() => { try { setExOnly(localStorage.getItem(EXPRESS_KEY) === '1'); } catch { /* private mode */ } }, []);
+  const toggleExpress = () => { const v = !exOnly; setExOnly(v); buzz(); try { localStorage.setItem(EXPRESS_KEY, v ? '1' : '0'); } catch { /* private mode */ } };
 
   useEffect(() => { loadMe().then(u => { setMe(u); if (u) loadSubwayAlerts().then(setSubAlerts); }); saveMode('subway'); }, []);
   // /subway?station=강남 (from the map): open that station; nothing else loads until it's known (saves arrival calls).
@@ -105,7 +112,10 @@ export default function Subway() {
   const hasAlert = (d: SubwayDirection, kind: 'last' | 'arrival') =>
     !!sel && !!line && subAlerts.some(a => a.kind === kind && a.name === sel.name && a.line_id === line.id && a.updn === d.updn);
   const direction = (d: SubwayLine['directions'][number], i: number) => {
-    const rows = d.trains.map(t => ({ t, s: secondsLeft(t, now) })).filter(r => !r.s.stale); // stale = no refresh for 10 min
+    const all = d.trains.map(t => ({ t, s: secondsLeft(t, now) })).filter(r => !r.s.stale); // stale = no refresh for 10 min
+    const exHere = !!sel && isExpressStop(expressJson, line!.id, sel.name) === true; // express trains stop here (listed lines only)
+    const exView = exHere && exOnly;
+    const rows = exView ? all.filter(r => r.t.kind !== '일반') : all;
     // The first train still catchable on foot decides the verdict.
     const v = walkMin === null ? null : rows.map(({ t, s }) => {
       const band = s.sec !== null ? etaBand(s.sec, null) : null;
@@ -116,6 +126,7 @@ export default function Subway() {
         <div className="top">
           <div><span className="no">{d.heading} 방면</span><span className="dir">{d.updn}</span></div>
           <span style={{ display: 'flex', gap: 6 }}>
+          {exHere && <button className={`pill tap-pill${exOnly ? ' on' : ''}`} aria-pressed={exOnly} onClick={toggleExpress}>급행만</button>}
           <button className={`pill tap-pill${hasAlert(d, 'arrival') ? ' on' : ''}`} onClick={() => onArrival(d)} aria-label={`${d.heading} 방면 도착 알림`}>＋ 알림</button>
           {lasts[d.updn]?.last && (
             <button className={`pill tap-pill${hasAlert(d, 'last') ? ' on' : ''}`} onClick={() => onLast(d)} aria-label={`${d.heading} 방면 막차 알림`}>
@@ -124,7 +135,7 @@ export default function Subway() {
           )}
           </span>
         </div>
-        <Track color={line!.color} trains={rows.map(r => r.t)} now={now} />
+        <Track color={line!.color} trains={all.map(r => r.t)} now={now} />
         <button className="link-btn ls-open" onClick={() => { setLineSheet(d.updn); buzz(); }}>노선 보기 ›</button>
         {rows.map(({ t, s }) => (
           <div className="sub-train" key={t.no + t.dest}>
@@ -137,7 +148,8 @@ export default function Subway() {
             </span>
           </div>
         ))}
-        {!rows.length && <p className="muted" style={{ margin: '4px 0 0' }}>지금 들어오는 열차 정보가 없어요</p>}
+        {!rows.length && (exView ? <ExpressNext lineId={line!.id} station={sel!.name} updn={d.updn} />
+          : <p className="muted" style={{ margin: '4px 0 0' }}>지금 들어오는 열차 정보가 없어요</p>)}
         {v && (
           <div className={`hero-verdict ${v.v.kind}`}>
             <b>{VERDICT[v.v.kind](v.v)}</b>{v.t !== rows[0].t && <span className="next"> · 다음 열차 기준</span>}
