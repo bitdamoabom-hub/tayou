@@ -1,0 +1,58 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createQuota, LIMITS } from '../lib/quota.ts';
+
+/** A counter like api_usage: flush adds n and returns the new total. */
+function fakeDb(start = 0) {
+  const calls: number[] = [];
+  let total = start, fail = false;
+  return {
+    calls, setFail: (v: boolean) => { fail = v; },
+    flush: async (_api: string, n: number) => { if (fail) throw new Error('db down'); calls.push(n); total += n; return total; },
+  };
+}
+
+test('syncs after 5 s or 50 pending', async () => {
+  LIMITS.t1 = { screen: 1000, worker: 1000 };
+  const db = fakeDb();
+  let now = 0;
+  const q = createQuota(db.flush, () => now);
+  await q.spend('t1', 'screen'); // first spend syncs (nothing known yet)
+  db.calls.length = 0;
+  for (let i = 0; i < 49; i++) await q.spend('t1', 'screen');
+  assert.deepEqual(db.calls, []);
+  await q.spend('t1', 'screen');
+  assert.deepEqual(db.calls, [50]);
+  now = 5000;
+  await q.spend('t1', 'screen');
+  assert.deepEqual(db.calls, [50, 1]);
+});
+
+test('refuses once total + pending reaches the limit', async () => {
+  LIMITS.t2 = { screen: 10, worker: 20 };
+  const db = fakeDb(9);
+  const q = createQuota(db.flush, () => 0);
+  assert.equal(await q.spend('t2', 'screen'), true); // 9 + 1 = 10
+  assert.equal(await q.spend('t2', 'screen'), false);
+  assert.equal(await q.spend('t2', 'worker'), true);
+});
+
+test('a failed flush keeps the pending count and allows the call', async () => {
+  LIMITS.t3 = { screen: 1000 };
+  const db = fakeDb();
+  let now = 0;
+  const q = createQuota(db.flush, () => now);
+  db.setFail(true);
+  assert.equal(await q.spend('t3', 'screen'), true);
+  db.setFail(false);
+  now = 5000;
+  await q.spend('t3', 'screen');
+  assert.deepEqual(db.calls, [1]); // the call counted while the DB was down
+
+});
+
+test('an API without a worker limit refuses the worker', async () => {
+  LIMITS.t4 = { screen: 1000 };
+  const q = createQuota(fakeDb().flush, () => 0);
+  assert.equal(await q.spend('t4', 'worker'), false);
+});

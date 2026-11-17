@@ -13,9 +13,7 @@ export function getSql(url = process.env.DATABASE_URL): Sql {
 // (6 parallel queries on max 3 → 3 never return; seen locally and as stalled API calls, 2026-11-16).
 const connect = (url: string) => postgres(url, { prepare: false, idle_timeout: 20, max: 3, max_pipeline: 1 });
 
-// Per-API daily limits (production accounts are 10,000/day each since 2026-11-14). Counter names: lib/arrivals.ts ARRIVAL_API.
-export const SCREEN_LIMIT = 9000; // screens stop here, the rest is kept for alerts
-export const WORKER_LIMIT = 9800;
+// Bus API daily limits: lib/quota.ts LIMITS.
 // Seoul subway keys have no daily limit (활용사례 approved 2026-11-16): these only stop a runaway loop.
 export const SUBWAY_SCREEN_LIMIT = 90_000;
 export const SUBWAY_TT_LIMIT = 90_000; // timetable calls (counter seoul_subway_tt); cached 7 days per station and direction

@@ -31,3 +31,5 @@ console.log(`stats: rounds ${stats.rounds}, trains ${stats.trains}, lines ok ${l
 const bad = lines.filter(([, v]) => !v.ok).map(([k]) => k);
 if (bad.length) console.log(`lines not ok: ${bad.join(', ')}`);
 process.exit(0);
+
+export {}; // a module, so top-level await type-checks

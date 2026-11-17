@@ -2,7 +2,8 @@
 import { kstNow, isDue, planStation, nextCheckAt, secondRoundDelay, markGgLast, type AlertRow, type Arrival } from '../../lib/alert-logic.ts';
 import { fetchStationArrivals, ARRIVAL_API, REGIONS, type Region } from '../../lib/arrivals.ts';
 import { fetchRouteLast } from '../../lib/gbis.ts';
-import { countCall, getSql, WORKER_LIMIT } from '../../lib/db.ts';
+import { countCall, getSql } from '../../lib/db.ts';
+import { LIMITS } from '../../lib/quota.ts';
 import { pushAll, pushCost, toPayload, type PushSub } from '../../lib/push.ts';
 import { runSubway, SUBWAY_CRON, type SubwayEnv } from './subway.ts';
 
@@ -17,7 +18,7 @@ const FINAL_WRITES = 3; // notified + station_polls upsert + delete
 const MAX_STATIONS = 20;
 const MAX_ROUTE_FETCHES = 4; // 경기 막차: route last-departure lookups per run (cached for the day in route_last)
 const ROUTE_API = 'gbis_route';
-const ROUTE_LIMIT = 9800; // 10,000/day; the web app stops at 9,500
+const ROUTE_LIMIT = LIMITS[ROUTE_API].worker!; // the web app stops earlier (LIMITS.screen)
 
 export default {
   // Two triggers, two runs (each with its own subrequest budget): buses on "* * * * *", subway on SUBWAY_CRON.
@@ -87,7 +88,7 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
     if (!mine.length) continue;
     used++;
     const total = await countCall(sql, ARRIVAL_API[region], mine.length);
-    const over = Math.max(0, total - WORKER_LIMIT);
+    const over = Math.max(0, total - LIMITS[ARRIVAL_API[region]].worker!);
     if (over) { const drop = new Set(mine.slice(mine.length - over)); ready = ready.filter(k => !drop.has(k)); }
   }
   if (!ready.length) return;
