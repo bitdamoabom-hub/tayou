@@ -22,6 +22,7 @@ import { matchKey } from '@/lib/subway-stations.ts';
 import { fastForCards, FACILITIES, type FastExit, type FastSet, type FastTransfer } from '@/lib/fast-info.ts';
 import { kstClock } from '@/lib/subway-notice.ts';
 import PlatformView from './PlatformView.tsx';
+import LineSheet from './LineSheet.tsx';
 
 const REFRESH_MS = 15_000; // the API's rows change every ~15-20 s; the server caches 10 s
 const NEAR = 'near'; // key of the "가까운 역" chip: the closest station
@@ -43,6 +44,7 @@ export default function Subway() {
   const [subAlerts, setSubAlerts] = useState<SubwayAlertItem[]>([]);
   const [form, setForm] = useState<{ dir: SubwayDirection } & ({ kind: 'last'; last: LastTrain; week: 1 | 2 | 3 } | { kind: 'arrival' }) | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
+  const [lineSheet, setLineSheet] = useState<string | null>(null); // updn of the direction whose 노선 보기 is open
 
   useEffect(() => { loadMe().then(u => { setMe(u); if (u) loadSubwayAlerts().then(setSubAlerts); }); saveMode('subway'); }, []);
   // /subway?station=강남 (from the map): open that station; nothing else loads until it's known (saves arrival calls).
@@ -81,7 +83,7 @@ export default function Subway() {
   const arr = useSubwayArrivals(sel?.name ?? null);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 5000); return () => clearInterval(t); }, []);
-  useEffect(() => { setLineId(null); setAlias(null); }, [sel?.name]);
+  useEffect(() => { setLineId(null); setAlias(null); setLineSheet(null); }, [sel?.name]);
 
   const open = (k: string) => { setSelKey(k); buzz(); };
   const line: SubwayLine | undefined = arr.lines?.find(l => l.id === lineId) ?? arr.lines?.[0];
@@ -123,6 +125,7 @@ export default function Subway() {
           </span>
         </div>
         <Track color={line!.color} trains={rows.map(r => r.t)} now={now} />
+        <button className="link-btn ls-open" onClick={() => { setLineSheet(d.updn); buzz(); }}>노선 보기 ›</button>
         {rows.map(({ t, s }) => (
           <div className="sub-train" key={t.no + t.dest}>
             <span className={`big${s.sec !== null && s.sec < 180 ? '' : ' later'}`}>{timeText(s, t)}</span>
@@ -244,6 +247,9 @@ export default function Subway() {
           }} />
       )}
       {flash && <div className="flash" role="status">✓ {flash}</div>}
+      {lineSheet && sel && line && (
+        <LineSheet lineId={line.id} color={line.color} station={sel.name} directions={line.directions} updn={lineSheet} onClose={() => setLineSheet(null)} />
+      )}
       {walk && sel && <WalkSheet label={stationTitle(sel.name)} initial={fav?.walkMin ?? null} onSave={m => setSubwayWalkMin(sel, m)} onClose={() => setWalk(false)} />}
     </div>
   );

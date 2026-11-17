@@ -42,9 +42,25 @@ test('전역 출발 (3): moving from the station before', () => {
   assert.ok(Math.abs(p - (at('산본') + 0.5)) < 0.01, String(p));
 });
 
-test('진입 → just before, 도착 → on the station', () => {
-  assert.equal(trainPoint(train(id('평촌', '1004'), '0'), view.ids, g, times, T0), at('평촌') - 0.15);
+test('도착 just now → on the station', () => {
   assert.equal(trainPoint(train(id('평촌', '1004'), '1'), view.ids, g, times, T0), at('평촌'));
+});
+
+// The Korail stretch never sends 출발: a 도착 row stays until the next station, so after the dwell the train is on its way.
+test('도착 long ago → moving toward the next station after the dwell', () => {
+  const dwell = times.dwell[`${id('산본', '1004')}|상행`] ?? 30;
+  const p = trainPoint(train(id('산본', '1004'), '1'), view.ids, g, times, T0 + (dwell + run('산본', '금정') / 2) * 1000)!;
+  assert.ok(Math.abs(p - (at('산본') + 0.5)) < 0.01, String(p));
+});
+
+test('진입 → on the station, leaves after entering + dwell', () => {
+  assert.equal(trainPoint(train(id('평촌', '1004'), '0'), view.ids, g, times, T0), at('평촌'));
+  assert.ok(trainPoint(train(id('평촌', '1004'), '0'), view.ids, g, times, T0 + 600_000)! > at('평촌'));
+});
+
+test('at its terminal → stays', () => {
+  const tr = train(id('평촌', '1004'), '1', { term: id('평촌', '1004') });
+  assert.equal(trainPoint(tr, view.ids, g, times, T0 + 600_000), at('평촌'));
 });
 
 test('no timetable run → 120 s', () => {

@@ -591,3 +591,27 @@ a.fav { color: var(--sub); }
 .fe-del { background: none; color: var(--danger); font-size: 13px; padding: 0 8px; }
 .ios-geo { margin: 14px 0; padding-left: 20px; display: grid; gap: 10px; line-height: 1.5; }
 .ios-geo .muted { display: block; font-size: 13px; }
+
+/* 노선 보기 (components/LineSheet.tsx): rows are 56px (ROW there) */
+.ls-tabs { margin-bottom: 12px; }
+.ls { position: relative; margin: 4px 0 8px; }
+.ls::before { content: ''; position: absolute; left: 96px; top: 0; bottom: 0; width: 6px; margin-left: -3px; background: var(--c); border-radius: 3px; }
+.ls-row { position: absolute; left: 0; right: 0; height: 56px; display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+.ls-row.mine { background: var(--accent-soft); border-radius: 10px; }
+.ls-dot { position: absolute; left: 96px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--card); }
+.ls-name { margin-left: 116px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ls-name b { font-size: 15px; }
+.ls-row:not(.mine) .ls-name b { font-weight: 500; }
+.ls-arr { font-size: 12px; color: var(--sub); }
+.ls-arr em { font-style: normal; font-weight: 700; color: var(--danger); }
+.ls-branch { font-size: 11px; color: var(--faint); }
+.ls-train { position: absolute; left: 0; top: 0; width: 108px; height: 0; display: flex; align-items: center; justify-content: flex-end;
+  transition: transform 1s linear; z-index: 1; will-change: transform; }
+.ls-train i { font-style: normal; width: 24px; height: 24px; margin-right: -12px; border-radius: 50%; background: var(--card); border: 2px solid var(--c);
+  display: grid; place-items: center; font-size: 12px; transform: translateY(0); }
+.ls-badge { margin-right: 18px; display: flex; flex-direction: column; align-items: center; padding: 2px 6px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--card); font-size: 11px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.ls-badge small { color: var(--faint); font-weight: 400; font-size: 10px; }
+.ls-note { font-size: 12px; margin-top: 6px; }
+@media (prefers-reduced-motion: reduce) { .ls-train { transition: none; } }
+.ls-open { display: block; margin: 0 0 4px auto; font-size: 13px; }

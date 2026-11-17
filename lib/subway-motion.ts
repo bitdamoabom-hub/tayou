@@ -1,16 +1,16 @@
 // The line sheet (components/LineSheet.tsx): one direction drawn top (where trains come from) → bottom, and where each train sits
-// between stations. A train that left a station moves toward the next by the time since it left ÷ that segment's timetable time,
-// and waits at 85% until the feed says it is entering or at the next one. Plan: docs/superpowers/plans/2026-11-17-subway-moving-trains.md
+// between stations. A train that left a station (출발, or 도착 + the dwell) moves toward the next by the time since it left ÷ that
+// segment's timetable time, and waits at 85% until the feed reports the next station. Plan: docs/superpowers/plans/2026-11-17-subway-moving-trains.md
 import { prevOf, type Graph } from './subway-graph.ts';
 import type { Times } from './subway-segments.ts';
-import type { LiveTrain } from './subway-live.ts';
+import { DEFAULT_DWELL_SEC, type LiveTrain } from './subway-live.ts';
 
 /** Segment time when the timetable has none (lines outside 1~9호선). */
 export const DEFAULT_RUN_SEC = 120;
 /** Furthest a train is drawn toward the next station before the feed confirms it. */
 export const WAIT_AT = 0.85;
-/** 진입: drawn this far before the station. */
-export const ENTERING = 0.15;
+/** 진입 → 도착: assumed seconds before the dwell starts. */
+export const ENTER_SEC = 10;
 
 const MAX_WALK = 200;
 
@@ -65,13 +65,15 @@ export type Leg = { at: number } | { a: number; b: number; t: number; sec: numbe
 export function trainLeg(tr: LiveTrain, ids: string[], g: Graph, times: Times): Leg | null {
   const i = ids.indexOf(tr.st);
   if (i < 0) return null;
-  if (tr.sttus === '1') return { at: i };
-  if (tr.sttus === '0') return { at: i - ENTERING };
-  const from = tr.sttus === '2' ? tr.st : prevStop(g, tr, tr.st, ids); // 3 = heading to st, left the stop before it
+  // 0/1: at st. The Korail stretch never sends 출발 (the 도착 row stays until the next station), so after the dwell it is on its way.
+  const atSt = tr.sttus === '0' || tr.sttus === '1';
+  if (atSt && tr.st === tr.term) return { at: i };
+  const from = tr.sttus === '3' ? prevStop(g, tr, tr.st, ids) : tr.st; // 3 = heading to st, left the stop before it
   if (!from) return null;
   const leg = nextStop(g, tr, from, times);
+  const wait = atSt ? ((tr.sttus === '0' ? ENTER_SEC : 0) + (times.dwell[`${tr.st}|${tr.updn}`] ?? DEFAULT_DWELL_SEC)) * 1000 : 0;
   const a = ids.indexOf(from), b = leg ? ids.indexOf(leg.to) : -1;
-  return { a, b: b > a ? b : a + 1, t: tr.t, sec: leg?.sec ?? DEFAULT_RUN_SEC }; // an express leg spans several rows
+  return { a, b: b > a ? b : a + 1, t: tr.t + wait, sec: leg?.sec ?? DEFAULT_RUN_SEC }; // an express leg spans several rows
 }
 
 /** Row position of a leg now (fractions between stations). */
