@@ -13,7 +13,8 @@
     "import-fast-exits": "node --env-file=.env scripts/import-fast-exits.ts",
     "import-fast-transfers": "node --env-file=.env scripts/import-fast-transfers.ts",
     "worker-once": "node --env-file=.env scripts/run-worker-once.ts",
-    "import-stop-headings": "node --env-file=.env scripts/import-stop-headings.ts"
+    "import-stop-headings": "node --env-file=.env scripts/import-stop-headings.ts",
+    "import-subway-graph": "node --env-file=.env scripts/import-subway-graph.ts"
   },
   "dependencies": {
     "@capacitor-community/admob": "8.3.2",
