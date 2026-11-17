@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSeoulArrivals } from '../lib/seoul.ts';
+import { parseSeoulArrivals, routeItemsAt, parseSeoulRoutePositions } from '../lib/seoul.ts';
 
 // Trimmed from a real getStationByUid response (arsId 22009, 2026-11-14).
 const item = (o: object) => ({ busRouteId: '100100019', rtNm: '140', adirection: 'AT센터', staOrd: '37',
@@ -31,4 +31,31 @@ test('parseSeoulArrivals: no result → [], errors → null', () => {
   assert.deepEqual(parseSeoulArrivals({ msgHeader: { headerCd: '0' }, msgBody: { itemList: null } }), []);
   assert.equal(parseSeoulArrivals(res([], '7')), null);
   assert.equal(parseSeoulArrivals('<html/>'), null);
+});
+
+// Shaped like a getArrInfoByRouteAll item (753, 2026-11-17): same fields as getStationByUid, no adirection.
+const rItem = (o: object) => ({ busRouteId: '100100118', rtNm: '753', stId: '111000181', staOrd: '5',
+  arrmsg1: '3분후[2번째 전]', traTime1: '180', arrmsg2: '9분후[5번째 전]', traTime2: '540', plainNo1: '서울74사4573', plainNo2: '서울74사4600',
+  sectOrd1: '3', sectOrd2: '0', isLast1: '0', isLast2: '0', ...o });
+
+test('route-wide items parse with stationId', () => {
+  const [a] = parseSeoulArrivals(res([rItem({})]))!;
+  assert.equal(a.stationId, '111000181');
+  assert.equal(a.locationNo1, 2);
+  assert.equal(a.plateNo1, '서울74사4573');
+  assert.equal(a.routeDestName, '');
+});
+
+test('route items filtered by stationId and staOrder', () => {
+  const items = parseSeoulArrivals(res([rItem({}), rItem({ staOrd: '60' }), rItem({ stId: '999', staOrd: '7' })]))!;
+  assert.deepEqual(routeItemsAt(items, '111000181', 60).map(a => a.staOrder), [60]);
+  assert.deepEqual(routeItemsAt(items, '111000181', null).map(a => a.staOrder), [5]);
+});
+
+test('Seoul route positions, one per plate', () => {
+  const buses = parseSeoulRoutePositions(res([
+    rItem({ staOrd: '5', plainNo1: '서울74사4573', sectOrd1: '3', plainNo2: '', sectOrd2: '0' }),
+    rItem({ staOrd: '6', plainNo1: '서울74사4573', sectOrd1: '4', plainNo2: '서울74사4600', sectOrd2: '1' }),
+  ]));
+  assert.deepEqual(buses.map(b => [b.plate, b.seq, b.at]).sort(), [['서울74사4573', 4, false], ['서울74사4600', 1, false]]);
 });

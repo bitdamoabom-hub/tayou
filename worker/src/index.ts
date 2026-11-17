@@ -2,6 +2,8 @@
 import { kstNow, isDue, planStation, nextCheckAt, secondRoundDelay, markGgLast, fitSends, type AlertRow, type Arrival } from '../../lib/alert-logic.ts';
 import { fetchStationArrivals, ARRIVAL_API, REGIONS, type Region } from '../../lib/arrivals.ts';
 import { fetchRouteLast } from '../../lib/gbis.ts';
+import { routeItemsAt, routeArrivalsUrl } from '../../lib/seoul.ts';
+import { fetchHedged } from '../../lib/http.ts';
 import { countCall, getSql } from '../../lib/db.ts';
 import { LIMITS } from '../../lib/quota.ts';
 import { pushAll, pushCost, toPayload, type PushSub } from '../../lib/push.ts';
@@ -81,9 +83,25 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
     .sort((a, b) => (nextAt.get(a) ?? 0) - (nextAt.get(b) ?? 0))
     .slice(0, MAX_STATIONS);
 
+  // Seoul stops read their routes' shared 20 s copy (one upstream call per route for screens and alerts alike). The stop's own
+  // call (getStationByUid, 10,000/day) is only the fallback, when a route fails or doesn't list the stop.
+  const seoulRoutes = [...new Set(ready.flatMap(k => byStation.get(k)!).filter(i => i.region === 'seoul').map(i => i.row.routeId))];
+  used += seoulRoutes.length;
+  const routeData = new Map(await Promise.all(seoulRoutes.map(async id => [id, await fetchRouteArrivals(env.APP_URL, id)] as const)));
+  const fromRoutes = new Map<string, Arrival[]>();
+  for (const k of ready) {
+    const items = byStation.get(k)!;
+    if (items[0].region !== 'seoul') continue;
+    const parts = [...new Set(items.map(i => i.row.routeId))].map(id => {
+      const i = items.find(x => x.row.routeId === id)!;
+      return routeItemsAt(routeData.get(id) ?? [], i.stationId, i.staOrder || null);
+    });
+    if (parts.every(p => p.length)) fromRoutes.set(k, parts.flat());
+  }
+
   // Reserve each region's quota up front in one query; drop stations that would go over that API's daily limit.
   for (const region of REGIONS) {
-    const mine = ready.filter(k => byStation.get(k)![0].region === region);
+    const mine = ready.filter(k => byStation.get(k)![0].region === region && !fromRoutes.has(k));
     if (!mine.length) continue;
     used++;
     const total = await countCall(sql, ARRIVAL_API[region], mine.length);
@@ -96,11 +114,11 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
     now.date, n => { used += n; });
 
   const userIds = [...new Set(ready.flatMap(k => byStation.get(k)!.map(i => i.userId)))];
-  used += ready.length + 1;
+  used += ready.filter(k => !fromRoutes.has(k)).length + 1;
   const [results, subRows] = await Promise.all([
     Promise.all(ready.map(async k => {
       const f = byStation.get(k)![0];
-      const arrivals = await fetchStationArrivals(f.region, f.stationId, f.mobileNo, env.DATA_GO_KR_SERVICE_KEY);
+      const arrivals = fromRoutes.get(k) ?? await fetchStationArrivals(f.region, f.stationId, f.mobileNo, env.DATA_GO_KR_SERVICE_KEY);
       return { k, arrivals: arrivals && f.region === 'gg' ? markGgLast(arrivals, lastDep, now.time) : arrivals };
     })),
     sql`select user_id, endpoint, p256dh, auth, kind from push_subscriptions where user_id = any(${userIds}::bigint[])`,
@@ -154,6 +172,18 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
   if (doneIds.length) await sql`
     delete from station_polls
     where (region, station_id) in (select * from unnest(${doneRegions}::text[], ${doneIds}::bigint[]))`;
+}
+
+/** A Seoul-list route's arrivals at every stop, from the web app's CDN copy (counted there). null = failed. */
+async function fetchRouteArrivals(app: string, routeId: number): Promise<Arrival[] | null> {
+  try {
+    const r = await fetchHedged(routeArrivalsUrl(app, String(routeId)));
+    if (!r.ok) { console.error('route arrivals', routeId, r.status); return null; }
+    return ((await r.json()) as { data: Arrival[] }).data;
+  } catch (e) {
+    console.error('route arrivals failed', routeId, (e as Error).message);
+    return null;
+  }
 }
 
 /** Tapping the alert opens where that bus is now (app/bus/page.tsx). */

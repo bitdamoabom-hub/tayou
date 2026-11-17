@@ -7,6 +7,7 @@ export type Arrival = {
   locationNo2: number | null; predictTimeSec2: number | null; remainSeatCnt2: number | null; plateNo2: string | null;
   last1?: boolean | null; last2?: boolean | null; // 막차: Seoul isLast1/2, Gyeonggi from markGgLast
   turnSeq?: number | null; // Gyeonggi: staOrder <= turnSeq is the 기점→종점 (up) direction
+  stationId?: string; // route-wide items (Seoul getArrInfoByRouteAll): which stop this row is for
 };
 
 export type AlertRow = {

@@ -1,5 +1,6 @@
 // 서울 버스정보(ws.bus.go.kr) API. fetch only, so the Worker can use it too.
 import type { Arrival } from './alert-logic.ts';
+import type { BusPos } from './bus-position.ts';
 import { fetchHedged } from './http.ts';
 
 const BASE = 'http://ws.bus.go.kr/api/rest';
@@ -25,6 +26,7 @@ export function parseSeoulArrivals(json: unknown): Arrival[] | null {
       routeId: Number(r.busRouteId), routeName: String(r.rtNm), routeDestName: String(r.adirection ?? ''), staOrder: Number(r.staOrd),
       locationNo1: loc1, predictTimeSec1: loc1 === null ? null : Number(r.traTime1), remainSeatCnt1: null, plateNo1: str(r.plainNo1), last1: r.isLast1 === '1',
       locationNo2: loc2, predictTimeSec2: loc2 === null ? null : Number(r.traTime2), remainSeatCnt2: null, plateNo2: str(r.plainNo2), last2: r.isLast2 === '1',
+      ...(r.stId != null && { stationId: String(r.stId) }),
     };
   });
 }
@@ -45,3 +47,44 @@ export async function fetchSeoulArrivals(arsId: string, serviceKey: string, hedg
     return null;
   }
 }
+
+/** One route's items at my stop: the one at my stop order, else the first (a looping route passes some stops twice). */
+export function routeItemsAt(items: Arrival[], stationId: string, staOrder: number | null): Arrival[] {
+  const at = items.filter(a => a.stationId === stationId);
+  const mine = at.filter(a => a.staOrder === staOrder);
+  return mine.length ? mine : at.slice(0, 1);
+}
+
+/** Buses on the route from the same route-wide response: each stop names its next two buses (plate, current stop order). */
+export function parseSeoulRoutePositions(json: unknown): BusPos[] {
+  const list = (json as any)?.msgHeader?.headerCd === '0' ? (json as any).msgBody?.itemList ?? [] : [];
+  const out = new Map<string, BusPos>();
+  for (const r of Array.isArray(list) ? list : [list]) {
+    for (const n of [1, 2]) {
+      const plate = str(r[`plainNo${n}`]), seq = Number(r[`sectOrd${n}`]);
+      if (!plate || !(seq > 0)) continue;
+      if ((out.get(plate)?.seq ?? 0) < seq) out.set(plate, { plate, seq, at: false, seats: null, crowd: null, low: r[`busType${n}`] === '1' });
+    }
+  }
+  return [...out.values()];
+}
+
+/** Every stop of one route in one call (counter seoul_route_arrival, ~500,000/day): arrivals and bus positions. null = failed. */
+export async function fetchSeoulRouteArrivals(busRouteId: string, serviceKey: string): Promise<{ data: Arrival[]; buses: BusPos[] } | null> {
+  const url = `${BASE}/arrive/getArrInfoByRouteAll?serviceKey=${serviceKey}&busRouteId=${encodeURIComponent(busRouteId)}&resultType=json`;
+  let text = '';
+  try {
+    const r = await fetchHedged(url, {});
+    text = await r.text();
+    const json = JSON.parse(text);
+    const data = parseSeoulArrivals(json);
+    if (!data) { console.error('seoul route arrivals error', r.status, text.slice(0, 200)); return null; }
+    return { data, buses: parseSeoulRoutePositions(json) };
+  } catch (e) {
+    console.error('seoul route arrivals failed', (e as Error).message, text.slice(0, 200));
+    return null;
+  }
+}
+
+/** The shared 20 s CDN copy of a route's arrivals (app/api/routes/[routeId]/[kind]): screens and the alert Worker read the same one. */
+export const routeArrivalsUrl = (app: string, routeId: string) => `${app}/api/routes/${routeId}/arrivals`;
