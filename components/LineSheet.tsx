@@ -2,40 +2,20 @@
 // "노선 보기": one direction of a line drawn top (where trains come from) → bottom, trains moving between stations every second.
 // Data: /api/subway/line (position feed, server memory 5 s). Movement between stations is estimated from the timetable
 // (lib/subway-motion.ts). Plan: docs/superpowers/plans/2026-11-17-subway-moving-trains.md
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import Sheet from './Sheet.tsx';
-import { pollVisible } from '@/lib/poll.ts';
-import { legPoint, type Leg } from '@/lib/subway-motion.ts';
+import { useLineView, type LineTrain } from './useLineView.ts';
 import { secondsLeft, stationTitle, type SubwayDirection } from '@/lib/subway.ts';
 
-const POLL_MS = 5_000; // the server keeps a line 5 s
 const ROW = 56; // px per station row (keep in sync with .ls-row in globals.css)
-
-type Train = { no: string; dest: string; express: boolean; itx: boolean; last: boolean; leg: Leg };
-type View = { at: number; rows: string[]; express: number[] | null; special: boolean; mine: number; branches: { at: number; from: string }[]; trains: Train[] };
 
 type Props = { lineId: string; color: string; station: string; directions: SubwayDirection[]; updn: string; onClose: () => void };
 
 export default function LineSheet({ lineId, color, station, directions, updn: first, onClose }: Props) {
   const [updn, setUpdn] = useState(first);
-  const [view, setView] = useState<View | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   const [now, setNow] = useState(() => Date.now());
-  const shown = useRef(new Map<string, number>()); // train → furthest row drawn: never move a train back (another server's older state)
-
-  useEffect(() => {
-    setView(null); setError(null); shown.current.clear();
-    let alive = true;
-    const stop = pollVisible(async () => {
-      const r = await fetch(`/api/subway/line?line=${lineId}&station=${encodeURIComponent(station)}&updn=${encodeURIComponent(updn)}`).catch(() => null);
-      const d = r && (await r.json().catch(() => null));
-      if (!alive) return null;
-      if (r?.ok && d) { setView(d); setError(null); } else setError(d?.message ?? '열차 위치를 불러오지 못했어요.');
-      return POLL_MS;
-    });
-    return () => { alive = false; stop(); };
-  }, [lineId, station, updn, tick]);
+  const { view, error, place: placeAt } = useLineView(lineId, station, updn, tick);
 
   useEffect(() => {
     const t = setInterval(() => { if (document.visibilityState === 'visible') setNow(Date.now()); }, 1000);
@@ -44,11 +24,7 @@ export default function LineSheet({ lineId, color, station, directions, updn: fi
 
   const dir = directions.find(d => d.updn === updn);
   const arrivals = (dir?.trains ?? []).map(t => ({ t, s: secondsLeft(t, now) })).filter(x => !x.s.stale);
-  const place = (t: Train) => {
-    const p = Math.max(legPoint(t.leg, now), shown.current.get(t.no) ?? -Infinity);
-    shown.current.set(t.no, p);
-    return p;
-  };
+  const place = (t: LineTrain) => placeAt(t, now);
 
   return (
     <Sheet label={`${stationTitle(station)} 노선 보기`} onClose={onClose} full>

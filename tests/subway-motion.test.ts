@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { lineView, trainPoint } from '../lib/subway-motion.ts';
+import { cardTrack, lineView, trainPoint } from '../lib/subway-motion.ts';
 import type { Graph } from '../lib/subway-graph.ts';
 import type { Times } from '../lib/subway-segments.ts';
 import type { LiveTrain } from '../lib/subway-live.ts';
@@ -76,4 +76,11 @@ test('5호선 천호 상행: the longer branch above 강동, the other one noted
   const v = lineView(g, id('천호(풍납토성)', '1005'), '상행');
   assert.deepEqual(names(v.ids).slice(5, 9), ['굽은다리(강동구민회관앞)', '길동', '강동', '천호(풍납토성)']);
   assert.deepEqual(v.branches.map(b => [g.stations[b.at].name, g.stations[b.from].name]), [['강동', '둔촌동']]);
+});
+
+test('cardTrack: stations before mine, nearest first; past me dropped; one train kept beyond the track', () => {
+  const at = (p: number) => ({ t: p, p });
+  assert.deepEqual(cardTrack([at(10), at(1), at(7.5), at(3), at(12)], 10, 5).map(x => x.pos), [0, 2.5, 7]);
+  assert.deepEqual(cardTrack([at(10.5), at(11)], 10, 5), []); // left my station
+  assert.deepEqual(cardTrack([at(10.05)], 10, 5).map(x => x.pos), [0]); // a hair past: still drawn at my station
 });

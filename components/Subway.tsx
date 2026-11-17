@@ -24,6 +24,8 @@ import { kstClock } from '@/lib/subway-notice.ts';
 import PlatformView from './PlatformView.tsx';
 import LineSheet from './LineSheet.tsx';
 import ExpressNext from './ExpressNext.tsx';
+import { useLineView } from './useLineView.ts';
+import { cardTrack } from '@/lib/subway-motion.ts';
 import { isExpressKind, isExpressStop } from '@/lib/subway-express.ts';
 import expressJson from '@/lib/subway-express.json';
 
@@ -135,7 +137,7 @@ export default function Subway() {
           )}
           </span>
         </div>
-        <Track color={line!.color} trains={all.map(r => r.t)} now={now} />
+        <Track color={line!.color} lineId={line!.id} station={sel!.name} updn={d.updn} trains={all.map(r => r.t)} now={now} />
         <button className="link-btn ls-open" onClick={() => { setLineSheet(d.updn); buzz(); }}>노선 보기 ›</button>
         {rows.map(({ t, s }) => (
           <div className="sub-train" key={t.no + t.dest}>
@@ -307,12 +309,23 @@ function useLastTrains(name: string | null, line: SubwayLine | undefined) {
   return lasts;
 }
 
-/** The track: TRACK_STOPS stations then mine (right), each train a line-color chip easing toward it. Labels are the station
- *  the train is at; one too close to the previous label is left out. */
-function Track({ color, trains, now }: { color: string; trains: SubwayTrain[]; now: number }) {
+type Chip = { key: string; pos: number; est: boolean; text: string };
+/** The track: TRACK_STOPS stations then mine (right), each train a line-color chip moving toward it. Trains come from the line
+ *  sheet's feed (moving between stations, like 노선 보기); until it loads, or on lines without it, from the arrival rows (a chip
+ *  only moves when their stop count changes). Labels are the station the train is at; one too close to the previous is left out. */
+function Track({ color, lineId, station, updn, trains, now }: { color: string; lineId: string; station: string; updn: string; trains: SubwayTrain[]; now: number }) {
+  const { view, place } = useLineView(lineId, station, updn);
   const left = (pos: number) => `${(1 - pos / TRACK_STOPS) * 100}%`;
-  const placed = trains.map(t => ({ t, pos: trackPos(t, now) })).filter((x): x is { t: SubwayTrain; pos: number } => x.pos !== null)
-    .sort((a, b) => a.pos - b.pos);
+  const placed: Chip[] = view
+    ? cardTrack(view.trains.map(t => ({ t, p: place(t, now) })), view.mine, TRACK_STOPS).map(({ t, pos }) => ({
+      key: t.no, pos: Math.min(pos, TRACK_STOPS), est: false,
+      text: pos > TRACK_STOPS ? `‹ ${Math.round(pos)}정거장` : pos >= 0.5 ? short(view.rows[Math.floor(view.mine - pos + 1e-6)] ?? '') : '',
+    }))
+    : trains.map(t => ({ t, pos: trackPos(t, now) })).filter((x): x is { t: SubwayTrain; pos: number } => x.pos !== null)
+      .sort((a, b) => a.pos - b.pos).map(({ t, pos }) => {
+        const far = t.stops !== null && t.stops > TRACK_STOPS;
+        return { key: t.no + t.dest, pos, est: t.stops === null, text: far ? `‹ ${t.stops}정거장` : pos >= 0.5 && t.now ? short(t.now) : '' };
+      });
   let lastLabel = -9;
   return (
     <div className={`track${placed.length ? '' : ' dim'}`} aria-hidden="true">
@@ -320,13 +333,11 @@ function Track({ color, trains, now }: { color: string; trains: SubwayTrain[]; n
         <i key={i} className={`stn${i === 0 ? ' here' : ''}${i === 0 && placed[0]?.pos === 0 ? ' on' : ''}`} style={{ left: left(i) }} />
       ))}
       <span className="here-lbl">이 역</span>
-      {placed.map(({ t, pos }) => {
-        const far = t.stops !== null && t.stops > TRACK_STOPS;
-        const text = far ? `‹ ${t.stops}정거장` : pos >= 0.5 && t.now ? short(t.now) : '';
+      {placed.map(({ key, pos, est, text }) => {
         const show = !!text && pos - lastLabel >= 1.2;
         if (show) lastLabel = pos;
         return (
-          <span key={t.no + t.dest} className={`tr${t.stops === null ? ' est' : ''}${pos >= TRACK_STOPS - 0.5 ? ' edge' : ''}`} style={{ left: left(pos) }}>
+          <span key={key} className={`tr${est ? ' est' : ''}${pos >= TRACK_STOPS - 0.5 ? ' edge' : ''}`} style={{ left: left(pos) }}>
             <i style={{ background: color }} />
             {show && <small>{text}</small>}
           </span>

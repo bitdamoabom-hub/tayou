@@ -85,3 +85,11 @@ export function trainPoint(tr: LiveTrain, ids: string[], g: Graph, times: Times,
   const l = trainLeg(tr, ids, g, times);
   return l && legPoint(l, now);
 }
+
+/** Line-sheet trains on a station card's track: stations before mine (0 = at mine), nearest first. Trains past mine are dropped
+ *  (a hair past still counts as here); beyond `stops` only the next one is kept, for the track's left end. */
+export function cardTrack<T>(trains: { t: T; p: number }[], mine: number, stops: number): { t: T; pos: number }[] {
+  const near = trains.filter(x => x.p <= mine + 0.1).map(x => ({ t: x.t, pos: Math.max(0, mine - x.p) })).sort((a, b) => a.pos - b.pos);
+  const beyond = near.findIndex(x => x.pos > stops);
+  return beyond < 0 ? near : near.slice(0, beyond + 1);
+}
