@@ -170,3 +170,8 @@ export function secondRoundDelay(runStartMs: number, nowMs: number): number | nu
   const elapsed = nowMs - runStartMs;
   return elapsed > 40_000 ? null : Math.max(0, 30_000 - elapsed);
 }
+
+/** Which sends fit in what's left of a run's subrequest budget, in order (a later, cheaper send can still fit). */
+export function fitSends(costs: number[], left: number): boolean[] {
+  return costs.map(c => c <= left && (left -= c, true));
+}

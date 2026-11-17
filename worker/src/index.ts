@@ -1,5 +1,5 @@
 // Cron every minute: check due alerts, send web push when a bus is within N stops / the walk time, or the last bus is near.
-import { kstNow, isDue, planStation, nextCheckAt, secondRoundDelay, markGgLast, type AlertRow, type Arrival } from '../../lib/alert-logic.ts';
+import { kstNow, isDue, planStation, nextCheckAt, secondRoundDelay, markGgLast, fitSends, type AlertRow, type Arrival } from '../../lib/alert-logic.ts';
 import { fetchStationArrivals, ARRIVAL_API, REGIONS, type Region } from '../../lib/arrivals.ts';
 import { fetchRouteLast } from '../../lib/gbis.ts';
 import { countCall, getSql } from '../../lib/db.ts';
@@ -12,10 +12,9 @@ type Env = { HYPERDRIVE?: { connectionString: string }; DATABASE_URL?: string; D
 
 // Workers Paid (since 2026-11-16): 10,000 subrequests per run; we stop at 1,000 per round, two rounds per run (counted per DB query and fetch). Going over throws, and the
 // final "notified" write must never be lost (it would re-send), so sends are counted against SUBREQUESTS.
-// shortcut: sends go one by one, so ~200+ sends in one run can outlast the minute and overlap the next run (double sends); send in parallel then.
 const SUBREQUESTS = 1000;
 const FINAL_WRITES = 3; // notified + station_polls upsert + delete
-const MAX_STATIONS = 20;
+const MAX_STATIONS = 150;
 const MAX_ROUTE_FETCHES = 4; // 경기 막차: route last-departure lookups per run (cached for the day in route_last)
 const ROUTE_API = 'gbis_route';
 const ROUTE_LIMIT = LIMITS[ROUTE_API].worker!; // the web app stops earlier (LIMITS.screen)
@@ -113,24 +112,33 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
   const pollRegions: string[] = [], pollIds: string[] = [], pollAts: string[] = [];
   const doneRegions: string[] = [], doneIds: string[] = [];
 
-  for (const { k, arrivals } of results) {
+  const stations = results.map(({ k, arrivals }) => {
     const items = byStation.get(k)!;
     if (!arrivals) console.error('arrival API failed', k);
     const plan = planStation(items.map(i => i.row), arrivals as Arrival[] | null);
     console.log(k, `arrivals=${arrivals?.length ?? 'fail'}`, `sends=${plan.sends.length}`, `next=${plan.nextMin}`);
-    let nextMin = plan.nextMin;
-    for (const s of plan.sends) {
+    return { items, plan, sends: plan.sends.map(s => {
       const item = items.find(i => i.row.id === s.alertId)!;
       const subs = subsOf.get(item.userId) ?? [];
-      const cost = pushCost(subs);
-      let ok = false;
-      if (used + cost + FINAL_WRITES <= SUBREQUESTS) {
-        used += cost;
-        const again = item.paid && item.row.kind !== 'last' ? { id: s.alertId, plate: s.plate } : undefined; // 놓쳤어요 is paid only
-        ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(s.message, busUrl(env.APP_URL, item, s.plate), again), env.FCM_SERVICE_ACCOUNT);
-      }
-      console.log('send', s.alertId, ok ? 'ok' : 'FAILED', s.message.split('\n')[0]);
-      if (ok) notified.push(s.alertId);
+      return { s, item, subs, cost: pushCost(subs) };
+    }) };
+  });
+  // Reserve the budget for every send first, then send them all at once (one by one, a busy minute outlasts the run).
+  const all = stations.flatMap(st => st.sends);
+  const fits = fitSends(all.map(x => x.cost), SUBREQUESTS - used - FINAL_WRITES);
+  all.forEach((x, i) => { if (fits[i]) used += x.cost; });
+  const sent = await Promise.all(all.map((x, i) => {
+    if (!fits[i]) return false;
+    const again = x.item.paid && x.item.row.kind !== 'last' ? { id: x.s.alertId, plate: x.s.plate } : undefined; // 놓쳤어요 is paid only
+    return pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, x.subs, toPayload(x.s.message, busUrl(env.APP_URL, x.item, x.s.plate), again), env.FCM_SERVICE_ACCOUNT);
+  }));
+  const ok = new Map(all.map((x, i) => [x, sent[i]]));
+
+  for (const { items, plan, sends } of stations) {
+    let nextMin = plan.nextMin;
+    for (const x of sends) {
+      console.log('send', x.s.alertId, ok.get(x) ? 'ok' : 'FAILED', x.s.message.split('\n')[0]);
+      if (ok.get(x)) notified.push(x.s.alertId);
       else nextMin = 1; // not sent (send failed or over this run's budget): try again next minute
     }
     const { region, stationId } = items[0];

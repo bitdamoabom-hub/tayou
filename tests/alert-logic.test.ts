@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { kstNow, isDue, alertStatus, onceWindow, decide, markGgLast, nextIntervalMin, planStation, nextCheckAt, secondRoundDelay, type Arrival, type AlertRow } from '../lib/alert-logic.ts';
+import { kstNow, isDue, alertStatus, onceWindow, decide, markGgLast, nextIntervalMin, planStation, nextCheckAt, secondRoundDelay, fitSends, type Arrival, type AlertRow } from '../lib/alert-logic.ts';
 
 const alert: AlertRow = {
   id: 1, routeId: 200000120, routeName: '7770', stationName: '수원역.지하상가13번출구',
@@ -213,4 +213,9 @@ test('holidays: recurring alerts with skipHolidays rest (status rest), one-offs 
   const monday = { date: '2026-11-16', dayBit: 1, time: '07:00:00' };
   assert.equal(alertStatus(alert, monday, '2026-11-20'), 'rest');
   assert.equal(alertStatus(alert, monday, '2026-11-15'), 'waiting');
+});
+
+test('fitSends keeps order and stops at the budget', () => {
+  assert.deepEqual(fitSends([2, 3, 4], 6), [true, true, false]);
+  assert.deepEqual(fitSends([], 5), []);
 });
