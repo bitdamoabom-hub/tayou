@@ -18,6 +18,7 @@ const connect = (url: string) => postgres(url, { prepare: false, idle_timeout: 2
 export const SUBWAY_SCREEN_LIMIT = 90_000;
 export const SUBWAY_TT_LIMIT = 90_000; // timetable calls (counter seoul_subway_tt); cached 7 days per station and direction
 export const SUBWAY_WORKER_LIMIT = 95_000; // arrival alerts share seoul_subway_arrival with the screens, which stop first
+export const SUBWAY_POSITION_LIMIT = 90_000; // line sheet position feed (counter seoul_subway_position), until live/ takes over at launch
 
 /** Adds n calls to today's (KST) counter and returns the new total. */
 export async function countCall(sql: Sql, api: string, n = 1): Promise<number> {

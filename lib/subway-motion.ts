@@ -59,16 +59,27 @@ function prevStop(g: Graph, tr: LiveTrain, st: string, ids: string[]): string | 
   return null;
 }
 
-/** Where a train is drawn, in station rows from the top of `ids` (fractions between stations). null = outside the drawn stations. */
-export function trainPoint(tr: LiveTrain, ids: string[], g: Graph, times: Times, now: number): number | null {
+/** What the screen needs to draw a train every second without the graph: on a row (at), or leaving row a for row b at t over sec. */
+export type Leg = { at: number } | { a: number; b: number; t: number; sec: number };
+
+export function trainLeg(tr: LiveTrain, ids: string[], g: Graph, times: Times): Leg | null {
   const i = ids.indexOf(tr.st);
   if (i < 0) return null;
-  if (tr.sttus === '1') return i;
-  if (tr.sttus === '0') return i - ENTERING;
+  if (tr.sttus === '1') return { at: i };
+  if (tr.sttus === '0') return { at: i - ENTERING };
   const from = tr.sttus === '2' ? tr.st : prevStop(g, tr, tr.st, ids); // 3 = heading to st, left the stop before it
   if (!from) return null;
   const leg = nextStop(g, tr, from, times);
-  const frac = leg ? Math.min(WAIT_AT, Math.max(0, (now - tr.t) / 1000 / leg.sec)) : 0;
   const a = ids.indexOf(from), b = leg ? ids.indexOf(leg.to) : -1;
-  return a + frac * (b > a ? b - a : 1); // an express leg spans several rows
+  return { a, b: b > a ? b : a + 1, t: tr.t, sec: leg?.sec ?? DEFAULT_RUN_SEC }; // an express leg spans several rows
+}
+
+/** Row position of a leg now (fractions between stations). */
+export const legPoint = (l: Leg, now: number): number =>
+  'at' in l ? l.at : l.a + Math.min(WAIT_AT, Math.max(0, (now - l.t) / 1000 / l.sec)) * (l.b - l.a);
+
+/** Where a train is drawn, in station rows from the top of `ids`. null = outside the drawn stations. */
+export function trainPoint(tr: LiveTrain, ids: string[], g: Graph, times: Times, now: number): number | null {
+  const l = trainLeg(tr, ids, g, times);
+  return l && legPoint(l, now);
 }
