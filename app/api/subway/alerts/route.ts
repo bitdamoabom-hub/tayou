@@ -10,7 +10,7 @@ export async function GET() {
   const alerts = await getSql()`
     select id::text, name, line_id, updn, heading, kind, threshold, lead_min, days,
            to_char(start_time, 'HH24:MI') as start_time, to_char(end_time, 'HH24:MI') as end_time,
-           active, last_notified_on::text, skip_holidays
+           active, last_notified_on::text, skip_holidays, express_only
     from subway_alerts where user_id = ${uid} order by kind, start_time nulls first, id`;
   return Response.json({ alerts });
 }
@@ -31,9 +31,9 @@ export async function POST(req: Request) {
     if (dup) return Response.json({ error: '이미 막차 알림이 있어요.' }, { status: 400 });
   }
   const [row] = await sql`
-    insert into subway_alerts (user_id, name, line_id, updn, heading, kind, threshold, lead_min, days, start_time, end_time, skip_holidays)
+    insert into subway_alerts (user_id, name, line_id, updn, heading, kind, threshold, lead_min, days, start_time, end_time, skip_holidays, express_only)
     values (${uid}, ${a.name}, ${a.lineId}, ${a.updn}, ${a.heading}, ${a.kind}, ${a.threshold}, ${a.leadMin}, ${a.days},
-            ${a.startTime}, ${a.endTime}, ${a.skipHolidays})
+            ${a.startTime}, ${a.endTime}, ${a.skipHolidays}, ${a.expressOnly})
     returning id::text`;
   return Response.json({ id: row.id }, { status: 201 });
 }

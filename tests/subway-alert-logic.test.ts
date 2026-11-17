@@ -4,7 +4,7 @@ import { decideSubwayLast, isSubwayDue, type SubwayAlertRow } from '../lib/subwa
 
 const last = (o: Partial<SubwayAlertRow> = {}): SubwayAlertRow => ({
   id: 1, name: '강남', lineId: '1002', updn: '내선', heading: '역삼', kind: 'last', threshold: null, leadMin: null,
-  days: 127, startTime: null, endTime: null, active: true, lastNotifiedOn: null, skipHolidays: true, ...o,
+  days: 127, startTime: null, endTime: null, active: true, lastNotifiedOn: null, skipHolidays: true, expressOnly: false, ...o,
 });
 
 test('decideSubwayLast: within 20(+2) minutes sends once with time and destination', () => {
@@ -69,4 +69,15 @@ test('decideSubwayArrival: no train that way waits long; a failed call retries s
   const failed = decideSubwayArrival(arr(), null, NOW);
   assert.equal(failed.notify, false);
   assert.equal(failed.nextMin, 2);
+});
+
+test('decideSubwayArrival: express only ignores local trains and says 급행', () => {
+  const mixed: SubwayLine[] = [{ id: '1009', name: '9호선', color: '#BDB092', directions: [{ updn: '하행', heading: '선유도', trains: [
+    tr({ no: 'l', rawSec: 120, stops: 1 }), tr({ no: 'e', kind: '급행', dest: '김포공항', rawSec: 360, stops: 3 }),
+  ] }] }];
+  const a = arr({ name: '당산', lineId: '1009', updn: '하행', heading: '선유도', expressOnly: true });
+  const d = decideSubwayArrival(a, mixed, NOW);
+  assert.ok(d.notify && d.message.startsWith('🚇 9호선 선유도 방면 급행 열차가 3정거장 전이에요 (6분)'), d.notify ? d.message : '');
+  const plain = decideSubwayArrival({ ...a, expressOnly: false }, mixed, NOW);
+  assert.ok(plain.notify && plain.message.includes('열차가 1정거장 전'));
 });

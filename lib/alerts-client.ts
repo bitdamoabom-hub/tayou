@@ -43,7 +43,7 @@ export async function loadAlerts(): Promise<AlertItem[]> {
 export type SubwayAlertItem = {
   id: string; name: string; line_id: string; updn: string; heading: string; kind: 'arrival' | 'last';
   threshold: number | null; lead_min: number | null; days: number; start_time: string | null; end_time: string | null;
-  active: boolean; last_notified_on: string | null; skip_holidays: boolean;
+  active: boolean; last_notified_on: string | null; skip_holidays: boolean; express_only: boolean;
 };
 
 export async function loadSubwayAlerts(): Promise<SubwayAlertItem[]> {
@@ -51,7 +51,8 @@ export async function loadSubwayAlerts(): Promise<SubwayAlertItem[]> {
 }
 
 /** "막차 20분 전", "3정거장 전", "걸어서 7분". */
-export const subwayWhenText = (a: SubwayAlertItem) => (a.kind === 'last' ? `막차 ${LAST_MIN}분 전` : a.lead_min ? `걸어서 ${a.lead_min}분` : `${a.threshold}정거장 전`);
+export const subwayWhenText = (a: SubwayAlertItem) => (a.kind === 'last' ? `막차 ${LAST_MIN}분 전`
+  : `${a.express_only ? '급행 · ' : ''}${a.lead_min ? `걸어서 ${a.lead_min}분` : `${a.threshold}정거장 전`}`);
 
 /** "매일", "평일 07:30–09:00". */
 export const subwayScheduleText = (a: SubwayAlertItem) => (a.kind === 'last' ? dayText(a.days) : `${dayText(a.days)} ${a.start_time}–${a.end_time}`);
@@ -65,7 +66,7 @@ export function subwayStatusOf(a: SubwayAlertItem, pausedUntil: string | null = 
   if (a.kind === 'last') return 'waiting';
   return isSubwayDue({ id: Number(a.id), name: a.name, lineId: a.line_id, updn: a.updn, heading: a.heading, kind: a.kind, threshold: a.threshold,
     leadMin: a.lead_min, days: a.days, startTime: a.start_time, endTime: a.end_time, active: a.active, lastNotifiedOn: a.last_notified_on,
-    skipHolidays: a.skip_holidays }, day, kstNow(now).time) ? 'watching' : 'waiting';
+    skipHolidays: a.skip_holidays, expressOnly: a.express_only }, day, kstNow(now).time) ? 'watching' : 'waiting';
 }
 
 /** "🚇 강남역 · 역삼 방면". */

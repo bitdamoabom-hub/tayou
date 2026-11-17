@@ -48,7 +48,7 @@ export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>
   const rows = await sql`
     select a.id, a.user_id, a.name, a.line_id, a.updn, a.heading, a.kind, a.threshold, a.lead_min, a.days,
            to_char(a.start_time, 'HH24:MI') as start_time, to_char(a.end_time, 'HH24:MI') as end_time,
-           a.active, a.last_notified_on::text, a.skip_holidays
+           a.active, a.last_notified_on::text, a.skip_holidays, a.express_only
     from subway_alerts a join users u on u.id = a.user_id
     where a.active
       and exists (select 1 from push_subscriptions p where p.user_id = u.id)
@@ -58,7 +58,7 @@ export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>
     userId: Number(r.user_id),
     row: { id: Number(r.id), name: r.name, lineId: r.line_id, updn: r.updn, heading: r.heading, kind: r.kind, threshold: r.threshold,
       leadMin: r.lead_min, days: r.days, startTime: r.start_time, endTime: r.end_time, active: r.active, lastNotifiedOn: r.last_notified_on,
-      skipHolidays: r.skip_holidays },
+      skipHolidays: r.skip_holidays, expressOnly: r.express_only },
   })).filter(d => isSubwayDue(d.row, day, nowTime));
   const lastDue = due.filter(d => d.row.kind === 'last'), arrDue = due.filter(d => d.row.kind === 'arrival');
   console.log(`subway kst=${day.date} ${nowTime} active=${rows.length} last=${lastDue.length} arrival=${arrDue.length}`);

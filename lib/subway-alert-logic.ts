@@ -8,6 +8,7 @@ export type SubwayAlertRow = {
   id: number; name: string; lineId: string; updn: string; heading: string; kind: 'arrival' | 'last';
   threshold: number | null; leadMin: number | null; days: number; startTime: string | null; endTime: string | null;
   active: boolean; lastNotifiedOn: string | null; skipHolidays: boolean;
+  expressOnly: boolean; // arrival: only 급행/특급 trains count
 };
 
 const hms = (t: string) => (t.length === 5 ? t + ':00' : t);
@@ -43,7 +44,7 @@ const LOOKAHEAD_SEC = 120;
 export function decideSubwayArrival(a: SubwayAlertRow, lines: SubwayLine[] | null, nowMs: number): Decision & { nextMin: number } {
   if (!lines) return { notify: false, diff: null, nextMin: 2 };
   const dir = lines.find(l => l.id === a.lineId)?.directions.find(d => d.updn === a.updn);
-  const trains = (dir?.trains ?? []).map(t => ({ t, s: secondsLeft(t, nowMs) }))
+  const trains = (dir?.trains ?? []).filter(t => !a.expressOnly || t.kind !== '일반').map(t => ({ t, s: secondsLeft(t, nowMs) }))
     .filter(x => !x.t.arriving && !x.s.stale && x.s.sec !== null && x.s.sec > ARRIVING_SEC);
   if (!trains.length) return { notify: false, diff: null, nextMin: 10 };
   const line = lineName(a.lineId), mins = (sec: number) => Math.max(1, Math.round(sec / 60));
@@ -55,13 +56,13 @@ export function decideSubwayArrival(a: SubwayAlertRow, lines: SubwayLine[] | nul
     if (!x) return wait(null);
     if (x.s.sec! > lead + LOOKAHEAD_SEC) return wait(Math.ceil((x.s.sec! - lead) / 60));
     return { notify: true, plate: null, nextMin: 0,
-      message: `🚇 지금 나가면 딱 맞아요 · ${line} ${mins(x.s.sec!)}분 뒤 도착
+      message: `🚇 지금 나가면 딱 맞아요 · ${line}${a.expressOnly ? ' 급행' : ''} ${mins(x.s.sec!)}분 뒤 도착
 ${stationTitle(a.name)} · ${a.heading} 방면` };
   }
   const x = trains.find(y => y.t.stops !== null);
   if (!x || a.threshold === null) return wait(null);
   if (x.t.stops! > a.threshold) return wait(x.t.stops! - a.threshold);
   return { notify: true, plate: null, nextMin: 0,
-    message: `🚇 ${line} ${a.heading} 방면 열차가 ${x.t.stops}정거장 전이에요 (${mins(x.s.sec!)}분)
+    message: `🚇 ${line} ${a.heading} 방면 ${a.expressOnly ? '급행 ' : ''}열차가 ${x.t.stops}정거장 전이에요 (${mins(x.s.sec!)}분)
 ${stationTitle(a.name)}` };
 }

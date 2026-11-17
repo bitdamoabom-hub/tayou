@@ -7,13 +7,13 @@ const base = { name: '강남', lineId: '1002', updn: '내선', heading: '역삼'
 test('parseSubwayAlertInput: a last-train alert drops arrival fields', () => {
   const r = parseSubwayAlertInput({ ...base, kind: 'last', threshold: 3, startTime: '07:00', endTime: '08:00' });
   assert.ok(r.ok);
-  assert.deepEqual(r.ok && r.value, { ...base, kind: 'last', threshold: null, leadMin: null, startTime: null, endTime: null, skipHolidays: true });
+  assert.deepEqual(r.ok && r.value, { ...base, kind: 'last', threshold: null, leadMin: null, startTime: null, endTime: null, skipHolidays: true, expressOnly: false });
 });
 
 test('parseSubwayAlertInput: an arrival alert needs stops or a walk, and a window', () => {
   const ok = parseSubwayAlertInput({ ...base, kind: 'arrival', threshold: 3, days: 31, startTime: '07:30', endTime: '09:00', skipHolidays: false });
   assert.ok(ok.ok);
-  assert.deepEqual(ok.ok && ok.value, { ...base, days: 31, kind: 'arrival', threshold: 3, leadMin: null, startTime: '07:30', endTime: '09:00', skipHolidays: false });
+  assert.deepEqual(ok.ok && ok.value, { ...base, days: 31, kind: 'arrival', threshold: 3, leadMin: null, startTime: '07:30', endTime: '09:00', skipHolidays: false, expressOnly: false });
   assert.ok(parseSubwayAlertInput({ ...base, kind: 'arrival', leadMin: 6, startTime: '07:30', endTime: '09:00' }).ok);
   assert.equal(parseSubwayAlertInput({ ...base, kind: 'arrival', startTime: '07:30', endTime: '09:00' }).ok, false);
   assert.equal(parseSubwayAlertInput({ ...base, kind: 'arrival', threshold: 9, startTime: '07:30', endTime: '09:00' }).ok, false);
@@ -27,4 +27,19 @@ test('parseSubwayAlertInput: rejects unknown lines, directions and bad days', ()
   assert.equal(parseSubwayAlertInput({ ...base, days: 0, kind: 'last' }).ok, false);
   assert.equal(parseSubwayAlertInput({ ...base, name: '', kind: 'last' }).ok, false);
   assert.equal(parseSubwayAlertInput(null).ok, false);
+});
+
+const nine = { name: '당산', lineId: '1009', updn: '하행', heading: '선유도', days: 31, kind: 'arrival', threshold: 3, startTime: '07:30', endTime: '09:00' };
+
+test('parseSubwayAlertInput: express only at an express stop', () => {
+  const r = parseSubwayAlertInput({ ...nine, expressOnly: true });
+  assert.ok(r.ok && r.value.expressOnly === true);
+  const local = parseSubwayAlertInput({ ...nine, name: '신목동', expressOnly: true });
+  assert.ok(!local.ok && local.error === '이 역은 급행이 서지 않아요.');
+  assert.equal(parseSubwayAlertInput({ ...base, kind: 'arrival', threshold: 3, startTime: '07:30', endTime: '09:00', expressOnly: true }).ok, false); // 2호선: no list
+});
+
+test('parseSubwayAlertInput: a last-train alert is never express only', () => {
+  const r = parseSubwayAlertInput({ ...nine, kind: 'last', expressOnly: true });
+  assert.ok(r.ok && r.value.expressOnly === false);
 });
