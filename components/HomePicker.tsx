@@ -141,7 +141,7 @@ export default function HomePicker() {
     };
   const hero = heroPick(mode, busItem, subItem);
   const heroEmpty = busSrc === 'ask' || subSrc === 'ask'
-    ? <button className="hero-ask" onClick={geo.ask}>📍 위치를 허용하면 가까운 정류장·역 도착을 바로 보여 드려요</button>
+    ? <button className="hh-ask" onClick={geo.ask}>📍 위치를 허용하면 가까운 정류장·역 도착을 바로 보여 드려요</button>
     : busSrc === 'search' && subSrc === 'search' ? <Link href="/buses">위치가 꺼져 있어요 · 정류장 찾기 ›</Link>
     : <span>지금 오는 버스·열차 정보가 없어요</span>;
 
@@ -155,7 +155,7 @@ export default function HomePicker() {
           <HeroVerdict a={pick.arrival} walkMin={(busStop as Favorite).walkMin ?? pick.alert?.lead_min ?? null} at={busLive!.at} />
         )}
       </HomeHero>
-      <div className="hero-over">
+      <div className="hh-over">
       {me && !!(busFavs?.length || subFavs?.length) && (
         <>
           <FavRow bus={busFavs ?? []} subway={subFavs ?? []} />

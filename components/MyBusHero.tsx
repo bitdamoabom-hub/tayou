@@ -13,6 +13,7 @@ import { pollVisible } from '@/lib/poll.ts';
 import { getJson, once } from './BusView.tsx';
 
 const POLL_MS = 15_000;
+const DOTS_MAX = 7; // dots = the stops between the bus and mine; farther buses get "···" first
 const STRIP_MAX_STOPS = 15; // farther than this: no position polling (daily quota), dots only
 const CROWD = ['', '여유', '보통', '혼잡', '매우혼잡'];
 
@@ -122,7 +123,8 @@ export default function MyBusHero({ stop, pick, fetchedAt, onOpen, onAlert, onWa
       ) : a.locationNo1 !== null && (
         <div className="hero-dots" aria-label={`${a.locationNo1}정거장 전`}>
           <span aria-hidden>🚌</span>
-          {Array.from({ length: Math.min(a.locationNo1, 8) }, (_, i) => <span key={i} className="dot" aria-hidden />)}
+          {a.locationNo1 > DOTS_MAX && <span className="more" aria-hidden>···</span>}
+          {Array.from({ length: Math.max(0, Math.min(a.locationNo1, DOTS_MAX) - 1) }, (_, i) => <span key={i} className="dot" aria-hidden />)}
           <span className="dot mine" aria-hidden />
           <span className="left">{a.locationNo1}정거장 전</span>
         </div>

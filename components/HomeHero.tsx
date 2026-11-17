@@ -26,7 +26,7 @@ function useNow(ms: number) {
 export function HeroVerdict({ a, walkMin, at }: { a: Arrival; walkMin: number | null; at: Date }) {
   const { v } = useDeparture(a, walkMin, at);
   return (
-    <div className={`hero-verdict ${v?.kind ?? 'unset'}`}>
+    <div className={`hh-verdict ${v?.kind ?? 'unset'}`}>
       {walkMin && v ? <>걸어서 {walkMin}분 · <b>{VERDICT[v.kind](v)}</b></> : <>걸음 시간을 정하면 언제 나갈지 알려 드려요 ›</>}
     </div>
   );
@@ -39,11 +39,11 @@ export default function HomeHero({ item, mode, onMode, showSwitch, empty, childr
   const sec = item && item.sec !== null ? Math.max(0, item.sec - (now - item.at) / 1000) : null;
   const fill = item ? barFill(item.stops) : 0;
   return (
-    <header className="hero">
-      <div className="hero-top">
-        <span className="hero-logo" aria-label="TAYOU">TA Y<em>O</em>U</span>
+    <header className="hh">
+      <div className="hh-top">
+        <span className="hh-logo" aria-label="TAYOU">TA Y<em>O</em>U</span>
         {showSwitch && (
-          <div className="hero-seg" role="group" aria-label="위에 보여 줄 교통수단">
+          <div className="hh-seg" role="group" aria-label="위에 보여 줄 교통수단">
             {MODES.map(m => (
               <button key={m.mode} type="button" aria-pressed={mode === m.mode} onClick={() => onMode(m.mode)}>
                 {m.ico && <span aria-hidden>{m.ico}</span>}{m.label}
@@ -52,21 +52,21 @@ export default function HomeHero({ item, mode, onMode, showSwitch, empty, childr
           </div>
         )}
       </div>
-      {item === undefined ? <div className="skeleton hero-skel" />
-        : item === null ? <div className="hero-empty">{empty}</div>
+      {item === undefined ? <div className="skeleton hh-skel" />
+        : item === null ? <div className="hh-empty">{empty}</div>
         : (
-          <Link className="hero-main" href={item.href}>
-            <div className="hero-sub">지금 나가면 · {item.place}</div>
-            <div className="hero-row">
-              <span className="hero-badge" style={{ background: item.color }}>{item.badge}</span>
-              <span className="hero-num">
+          <Link className="hh-main" href={item.href}>
+            <div className="hh-sub">지금 나가면 · {item.place}</div>
+            <div className="hh-row">
+              <span className="hh-badge" style={{ background: item.color }}>{item.badge}</span>
+              <span className="hh-num">
                 {sec === null ? <span>정보 없음</span> : sec < 60 ? <b className="soon">곧 도착</b> : <><b>{Math.round(sec / 60)}</b><span>분</span></>}
               </span>
             </div>
-            <div className="hero-bar" aria-hidden>
+            <div className="hh-bar" aria-hidden>
               {Array.from({ length: BAR }, (_, i) => <i key={i} className={i >= BAR - fill ? (i === BAR - fill ? 'on head' : 'on') : undefined} />)}
             </div>
-            <div className="hero-foot"><span>{item.left}</span><b>{item.mine}</b></div>
+            <div className="hh-foot"><span>{item.left}</span><b>{item.mine}</b></div>
             {children}
           </Link>
         )}
