@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** On lines with express trains, a user can see only the express trains coming to their station, see which stations express trains stop at, and get an arrival alert for express trains only.
+**Goal (built for 9호선; see "What was built"):** On lines with express trains, a user can see only the express trains coming to their station, see which stations express trains stop at, and get an arrival alert for express trains only.
 
 **Architecture:** A static list of express stops per line and direction, built once from the Seoul timetable API (`EXPRESS_YN = 'D'`), drives everything: whether a station shows the "급행만" toggle, the 급행 marks in 노선 보기, and whether an express alert can be made. Arrival cards filter the existing arrival API rows to express trains. When none is listed, they ask a new route that estimates the next express from the position feed (the existing line state and `eta()`). Express alerts add one column to `subway_alerts` and filter trains in the Worker's existing arrival decision.
 
@@ -122,3 +122,26 @@ So v1 covers **1호선 and 9호선**, where an official source exists. 경의중
 - "급행만" falls back to a position-feed estimate when the arrival API lists no express. The arrival API lists only about 2 trains per direction on 1~9호선, so the toggle would often be empty without it. This costs position-API calls (the shared 90,000/day counter) only while someone has the toggle on.
 - 특급 is treated as 급행 (the arrival feed calls it 특급; the filter is `kind !== '일반'`), with copy that says 특급 may skip some marked stations.
 - `g.express` stays as the fallback for lines without a list, so 노선 보기 movement for other lines doesn't change.
+
+## What was built (2026-11-17)
+
+Commits 7eda0c4 (stops), 7c08713 (line sheet marks), b6c5a62 (급행만 + /api/subway/express), 091ad7d (alert input, decision,
+Worker, db/020), 83fbe83 (alert form).
+
+- Ruling: **9호선 only**, not 1·9호선. The timetable's `EXPRESS_YN` is unusable on 1호선: K1037 is marked "D" yet stops at both 구로 and
+  구일, two minutes apart. Express trains are found instead as trains that skip stations between their first and last stop. That gives
+  exactly 9호선's 16 stations, but 1호선's timetable has no real express runs on the 경인 side, and the 경부 express platforms at
+  구로·신도림 sit under other station codes. If wrong: 1호선 users get no express features until the CSV below is imported.
+- Ruling: the list is one set per line, not per direction (9호선 express stops are the same both ways). If wrong: a one-way stop would show both ways.
+- Ruling: the import script doesn't add to `seoul_subway_tt` (~80 calls once), so it never writes to the production DB.
+- 9호선's arrival API lists 1 express + 1 local per direction at express stops, so "급행만" mostly fills from it. The position estimate
+  shows where the arrival API is empty (seen at 신논현, where the arrival API returns no 9호선 rows: a separate issue to look at).
+- Not checked in the browser: the alert form (needs a login) and saving an express alert (needs db/020 on the production DB).
+
+## Next: 1호선 · 공항철도 (and maybe 경의중앙 · 수인분당) from 국토교통부 급행노선
+
+data.go.kr fileData 15122969 "국토교통부_수도권 도시철도 급행노선" (CSV, 285 rows, 2026-06-17, yearly, 이용허락범위 제한 없음).
+Columns 급행명 (EXPT_NM), 급행구성순서 (EXPT_CONS_ORDR), 역명 (STIN_NM). The description names 용산-동인천 급행 (16 stops), 특급 (9),
+용산-신창 (23), 서울역-신창 (21), 서울역-인천공항 직통 (3). Which other lines it covers is not known until the file is opened.
+Steps: download the CSV (user's OK), map each 급행명 to a line id, match names with `matchKey`, write the stops into
+`lib/subway-express.json` next to 9호선 (the timetable result), and re-check 1호선's line sheet, toggle and alert.
