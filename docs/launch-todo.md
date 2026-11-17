@@ -61,6 +61,7 @@
 - 진행 상황: [subway-live-status-2026-11-17.md](subway-live-status-2026-11-17.md)
 - 첫 배포 때 Cloudflare 시크릿 `SEOUL_SUBWAY_POSITION_KEY`를 승인된 7855… 키로 설정해야 합니다(5a4d… 키는 하루 1,000회 제한).
 - 배포 전까지 `live/`에서 `wrangler deploy`를 하지 않습니다. 배포는 main + `worker/`만.
+- "노선 보기"(움직이는 열차, `components/LineSheet.tsx`)는 지금 `/api/subway/line`(서버 메모리 5초 + 5초 폴링, 최악 약 10초 늦음)을 씁니다. 출시 때 `live/` WebSocket으로 바꾸고, 수집기가 배운 구간·정차 시간(Times)도 함께 보내서 시간표 기본값 대신 쓰게 합니다. 바꾼 뒤 `/api/subway/line`은 지우거나 예비로만 남깁니다.
 
 ## 3. 안드로이드 앱과 요금제
 
