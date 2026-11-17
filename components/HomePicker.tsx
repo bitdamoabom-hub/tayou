@@ -1,6 +1,6 @@
 'use client';
-// Home: the "지금" card (logged in), then pick 버스 or 지하철, each card with a one-line live preview (favorite when logged in,
-// else the nearest place), then 내 알림 — or, logged out, what tayou does.
+// Home: the cyan "지금 나가면" header (favorite or nearest bus/train, 자동·버스·지하철 switch), then favorites, the "지금" card
+// (notice / last train), 버스 and 지하철 with a one-line live preview, then 내 알림 — or, logged out, what tayou does.
 import { useEffect, useRef, useState } from 'react';
 import { KEEP_STALE_MS } from '@/lib/stale.ts';
 import Link from 'next/link';
@@ -16,13 +16,15 @@ import { pollVisible } from '@/lib/poll.ts';
 import { useGeo } from '@/lib/use-geo.ts';
 import { previewSource } from '@/lib/nearby.ts';
 import { byDistance, formatDist, snapNear } from '@/lib/geo.ts';
-import { secondsLeft, type SubwayLine, type SubwayStation } from '@/lib/subway.ts';
+import { secondsLeft, stationTitle, type SubwayLine, type SubwayStation } from '@/lib/subway.ts';
+import { HERO_MODE_KEY, heroPick, parseMode, type HeroMode } from '@/lib/home-hero.ts';
 import type { Station } from './StationSheet.tsx';
 import MyAlerts from './MyAlerts.tsx';
 import FavRow from './FavRow.tsx';
 import FavEditSheet from './FavEditSheet.tsx';
 import HomeIntro from './HomeIntro.tsx';
-import { NowBus, NowLast, NowNotice, type NoticeNow } from './HomeNow.tsx';
+import { NowLast, NowNotice, type NoticeNow } from './HomeNow.tsx';
+import HomeHero, { HeroVerdict, type HeroItem } from './HomeHero.tsx';
 
 const REFRESH_MS = 30_000;
 const mins = (sec: number) => (sec < 60 ? '곧 도착' : `${Math.round(sec / 60)}분`);
@@ -54,6 +56,9 @@ export default function HomePicker() {
   const subFavs = useSubwayFavorites();
   const [nearStop, setNearStop] = useState<(Station & { dist: number }) | null | undefined>(undefined);
   const [nearStation, setNearStation] = useState<SubwayStation | null | undefined>(undefined);
+  const [mode, setMode] = useState<HeroMode>('auto');
+  useEffect(() => { try { setMode(parseMode(localStorage.getItem(HERO_MODE_KEY))); } catch {} }, []);
+  const chooseMode = (m: HeroMode) => { setMode(m); try { localStorage.setItem(HERO_MODE_KEY, m); } catch {} };
 
   useEffect(() => { loadMe().then(async u => { setMe(u); if (u) { loadSubwayAlerts().then(setSubAlerts); setAlerts(await loadAlerts()); } }); }, []);
   useEffect(() => {
@@ -80,16 +85,18 @@ export default function HomePicker() {
   const busLive = useLive(busStop ? `/api/stations/${busStop.region}/${busStop.id}/arrivals` : null, d => ({ list: d.arrivals as Arrival[], at: new Date() }));
   const soonest = busLive?.list.filter(x => x.predictTimeSec1 !== null).sort((x, y) => x.predictTimeSec1! - y.predictTimeSec1!)[0];
   const bus = busLive === undefined ? undefined : busLive === null ? null : soonest ? `${soonest.routeName} ${mins(soonest.predictTimeSec1!)}` : '지금 오는 버스 정보가 없어요';
-  // Favorites get their own swipe cards (FavRow); the preview line is only for the nearest station.
-  const train = useLive(station && subSrc !== 'favorite' ? `/api/subway/arrivals?name=${encodeURIComponent(station.name)}` : null, d => {
+  // The soonest train at my station: the header, and (nearest station only; favorites have FavRow) the preview line.
+  const trainLive = useLive(station ? `/api/subway/arrivals?name=${encodeURIComponent(station.name)}` : null, d => {
     const now = Date.now();
-    let best: { sec: number; text: string } | null = null;
+    let best: { sec: number; at: number; l: SubwayLine; heading: string; t: SubwayLine['directions'][number]['trains'][number] } | null = null;
     for (const l of (d.lines ?? []) as SubwayLine[]) for (const dir of l.directions) for (const t of dir.trains) {
       const s = secondsLeft(t, now);
-      if (s.sec !== null && !s.stale && (!best || s.sec < best.sec)) best = { sec: s.sec, text: `${l.name} · ${dir.heading} 방면 ${mins(s.sec)}` };
+      if (s.sec !== null && !s.stale && (!best || s.sec < best.sec)) best = { sec: s.sec, at: now, l, heading: dir.heading, t };
     }
-    return best?.text ?? '지금 오는 열차 정보가 없어요';
+    return { best };
   });
+  const train = trainLive === undefined ? undefined : trainLive === null ? null
+    : trainLive.best ? `${trainLive.best.l.name} · ${trainLive.best.heading} 방면 ${mins(trainLive.best.sec)}` : '지금 오는 열차 정보가 없어요';
 
   // "지금": a 지연·무정차 notice on my station's lines → tonight's last train (from a 막차 alert) → my bus. Spec: 2026-11-15-home-now-design.md.
   const myStation = subSrc === 'favorite' ? subFavs![0] : null;
@@ -102,11 +109,10 @@ export default function HomePicker() {
     d => (d.last ? (d.last.time as string) : null));
   const lastMin = last ? minutesUntil(last, clock) : null;
   const pick = busSrc === 'favorite' && busStop && busLive ? pickMyBus(busLive.list, busStop, watching) : null;
-  const kind = me ? nowKind({ notice, lastMin, bus: !!pick }) : null;
+  const kind = me ? nowKind({ notice, lastMin, bus: false }) : null; // my bus is in the header now
   const nowCard = kind === 'notice' ? <NowNotice station={myStation!.name} notice={notice!} />
     : kind === 'last' ? <NowLast last={{ name: lastAlert!.name, lineId: lastAlert!.line_id, heading: lastAlert!.heading, time: last!, minutes: lastMin!,
       walkMin: subFavs?.find(f => f.name === lastAlert!.name)?.walkMin ?? null }} />
-    : kind === 'bus' ? <NowBus stop={busStop as Favorite} pick={pick!} fetchedAt={busLive!.at} />
     : null;
 
   const preview = (src: string, label: string | null | undefined, live: string | null | undefined, href: string, what: string) => {
@@ -117,20 +123,46 @@ export default function HomePicker() {
     return <Link className="pick-line" href={href}><span className="muted">{label} · </span>{live ?? '도착정보를 불러오지 못했어요'}</Link>;
   };
 
+  // Header: the bus (alert → ★ pinned → soonest at a favorite; soonest nearby) or the train, per the switch.
+  const heroBus = busStop && busLive ? pick?.arrival ?? soonest ?? null : null;
+  const busItem: HeroItem | null | undefined = !busStop ? (busStop === undefined || busSrc === 'wait' ? undefined : null)
+    : busLive === undefined ? undefined : !heroBus ? null : {
+      kind: 'bus', sec: heroBus.predictTimeSec1, at: busLive!.at.getTime(), stops: heroBus.locationNo1,
+      place: favLabel(busStop), badge: heroBus.routeName, color: '#0b0c0f', mine: '이 정류장', href: `/buses?stop=${busStop.region}:${busStop.id}`,
+      left: [heroBus.locationNo1 !== null ? `${heroBus.locationNo1}정거장 전` : `${heroBus.routeDestName} 방면`,
+        heroBus.remainSeatCnt1 !== null && heroBus.remainSeatCnt1 >= 0 ? `${heroBus.remainSeatCnt1}석` : null].filter(Boolean).join(' · '),
+    };
+  const tb = trainLive?.best;
+  const subItem: HeroItem | null | undefined = !station ? (station === undefined || subSrc === 'wait' ? undefined : null)
+    : trainLive === undefined ? undefined : !tb ? null : {
+      kind: 'subway', sec: tb.sec, at: tb.at, stops: tb.t.arriving ? 0 : tb.t.stops,
+      place: `${stationTitle(station.name)} ${tb.heading} 방면`, badge: tb.l.name, color: tb.l.color, mine: '이 역',
+      href: `/subway?station=${encodeURIComponent(station.name)}`, left: tb.t.now ? `${tb.t.now} · ${tb.t.dest}행` : `${tb.t.dest}행`,
+    };
+  const hero = heroPick(mode, busItem, subItem);
+  const heroEmpty = busSrc === 'ask' || subSrc === 'ask'
+    ? <button className="hero-ask" onClick={geo.ask}>📍 위치를 허용하면 가까운 정류장·역 도착을 바로 보여 드려요</button>
+    : busSrc === 'search' && subSrc === 'search' ? <Link href="/buses">위치가 꺼져 있어요 · 정류장 찾기 ›</Link>
+    : <span>지금 오는 버스·열차 정보가 없어요</span>;
+
   const busSub = me ? `즐겨찾기 ${busFavs?.length ?? 0}곳 · 알림 ${alerts.length}개` : '내 주변 정류장';
   const subSub = subSrc === 'favorite' ? `즐겨찾기 ${subFavs!.length}곳` : nearStation ? `가까운 역 · ${nearStation.name} ${formatDist(nearStation.dist ?? 0)}` : '내 주변 역';
 
   return (
     <div className="page">
-      <div className="home-top"><div className="wordmark">ta<em>you</em></div></div>
-      <h1 className="pick-title">무엇을 타세요?</h1>
-      {nowCard}
+      <HomeHero item={hero} mode={mode} onMode={chooseMode} showSwitch={!!busStop && !!station} empty={heroEmpty}>
+        {hero?.kind === 'bus' && pick && heroBus === pick.arrival && (
+          <HeroVerdict a={pick.arrival} walkMin={(busStop as Favorite).walkMin ?? pick.alert?.lead_min ?? null} at={busLive!.at} />
+        )}
+      </HomeHero>
+      <div className="hero-over">
       {me && !!(busFavs?.length || subFavs?.length) && (
         <>
-          <div className="section-title"><span>즐겨찾기</span><button className="title-btn" onClick={() => setEditFavs(true)}>편집</button></div>
           <FavRow bus={busFavs ?? []} subway={subFavs ?? []} />
+          <div className="fav-edit"><button className="title-btn" onClick={() => setEditFavs(true)}>즐겨찾기 편집</button></div>
         </>
       )}
+      {nowCard}
       {editFavs && <FavEditSheet onClose={() => setEditFavs(false)} />}
 
       <div className="pick-card">
@@ -152,6 +184,7 @@ export default function HomePicker() {
       </div>
 
       {me === null ? <HomeIntro /> : <MyAlerts me={me} alerts={alerts} subway={subAlerts} />}
+      </div>
     </div>
   );
 }

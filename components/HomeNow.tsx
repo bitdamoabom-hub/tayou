@@ -1,5 +1,5 @@
 'use client';
-// Home's "지금" card: the one thing worth knowing right now (lib/home-now.ts picks which). The only ink card in the app.
+// Home's "지금" card: a 지연·무정차 notice or tonight's last train (lib/home-now.ts picks which; my bus is in HomeHero).
 import Link from 'next/link';
 import { favLabel, type Favorite } from '@/lib/favorites.ts';
 import type { MyBusPick } from '@/lib/my-bus.ts';
@@ -23,56 +23,6 @@ function Kicker({ tone, label, place }: { tone: 'accent' | 'warn' | 'danger'; la
       <span>{label}</span>
       <span className="now-place">{place}</span>
     </div>
-  );
-}
-
-export function NowBus({ stop, pick, fetchedAt }: { stop: Favorite; pick: MyBusPick; fetchedAt: Date }) {
-  const a = pick.arrival;
-  const walkMin = stop.walkMin ?? pick.alert?.lead_min ?? null;
-  const { band, v, band2, v2 } = useDeparture(a, walkMin, fetchedAt);
-  const reason = pick.reason === 'alert' ? `지금 · ${Number(pick.alert!.start_time.slice(0, 2))}시 알림` : pick.reason === 'pinned' ? '지금 · 고정한 버스' : '지금 · 가장 빨리 와요';
-  const loc = a.locationNo1;
-  // This bus is out of reach → the foot says what the next one means instead of "놓치면 다음 N분".
-  const next = v2 ? (v2.kind === 'missed' ? `다음 버스 ${minText(band2!.eta)}도 어려워요` : `다음 버스 ${minText(band2!.eta)} · ${VERDICT[v2.kind](v2)}`) : null;
-  const foot = [
-    next ?? (band2 ? `놓치면 다음 ${minText(band2.eta)}` : null),
-    a.remainSeatCnt1 !== null && a.remainSeatCnt1 >= 0 ? `${a.remainSeatCnt1}석` : null,
-  ].filter(Boolean).join(' · ');
-
-  return (
-    <Link className="now" href="/buses" aria-label={`지금: ${a.routeName}번 ${band ? minText(band.eta) : ''}, 버스 화면 열기`}>
-      <Kicker tone="accent" label={reason} place={favLabel(stop)} />
-      <div className="now-main">
-        <div className="now-what">
-          <b className="now-route">{a.routeName}</b>
-          <span className="now-sub">{a.routeDestName} 방면</span>
-        </div>
-        <div className="now-eta">
-          <div className="now-num">
-            {band ? (band.eta < 60 ? <b className="now-soon">곧 도착</b> : <><b>{Math.round(band.eta / 60)}</b><span>분</span></>) : <span className="now-sub">정보 없음</span>}
-          </div>
-          {band && <span className="now-sub">{rangeText(band)}{band.estimated ? ' · 추정' : ''}</span>}
-        </div>
-      </div>
-      {loc !== null && (
-        <div className="now-trackrow">
-          <div className="now-track" aria-hidden>
-            <span className="now-bus" />
-            {loc > TRACK_MAX && <span className="now-more">···</span>}
-            {Array.from({ length: Math.max(0, Math.min(loc, TRACK_MAX) - 1) }, (_, i) => <span key={i} className="now-stop" />)}
-            <span className="now-stop mine" />
-          </div>
-          <span className="now-left">{loc}정거장 전</span>
-        </div>
-      )}
-      <div className={`now-verdict ${v?.kind ?? 'unset'}`}>
-        <span className="now-dot" aria-hidden />
-        {walkMin && v
-          ? <span>걸어서 {walkMin}분 · <b>{VERDICT[v.kind](v)}</b></span>
-          : <span>걸음 시간을 정하면 언제 나갈지 알려 드려요 ›</span>}
-      </div>
-      {foot && <div className="now-foot">{foot}</div>}
-    </Link>
   );
 }
 
