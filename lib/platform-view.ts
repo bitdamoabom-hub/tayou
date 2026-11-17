@@ -36,4 +36,5 @@ export function labelLevels(items: { x: number; w: number }[], gap: number): num
   });
 }
 
-export const shortKind = (k: string) => (k === '엘리베이터' ? '엘베' : k === '에스컬레이터' ? '에스컬' : k);
+export type Icon = 'stairs' | 'escalator' | 'elevator' | 'transfer';
+export const kindIcon = (k: string): Icon => (k === '계단' ? 'stairs' : k === '에스컬레이터' ? 'escalator' : k === '엘리베이터' ? 'elevator' : 'transfer');

@@ -49,6 +49,27 @@ test('parseSubwayResponse: a row received 4+ min before the station\'s newest ro
   assert.deepEqual(dir('1001', '상행').trains, []); // the card stays, with no trains
 });
 
+test('parseSubwayResponse with gone: a train seen 출발 does not come back as 도착 for 5 min (live 서울역 2026-11-17 09:10)', () => {
+  const gone = new Map<string, number>();
+  const t0 = Date.parse('2026-11-17T09:10:00+09:00');
+  const up = { subwayId: '1001', updnLine: '상행', statnNm: '서울', recptnDt: '2026-11-17 09:09:00' };
+  parseSubwayResponse(ok([row({ ...up, btrainNo: '0428', arvlCd: '2' })]), gone, t0);
+  const later = ok([row({ ...up, btrainNo: '0428', arvlCd: '1', ordkey: '01000광운대0' }), row({ ...up, btrainNo: '0614', arvlCd: '5', ordkey: '01001청량리0' })]);
+  assert.deepEqual(parseSubwayResponse(later, gone, t0 + 60_000)![0].directions[0].trains.map(t => t.no), ['0614']);
+  assert.deepEqual(parseSubwayResponse(later, gone, t0 + 301_000)![0].directions[0].trains.map(t => t.no), ['0428', '0614']); // forgotten after 5 min
+  assert.deepEqual(parseSubwayResponse(later)![0].directions[0].trains.map(t => t.no), ['0428', '0614']); // no memory (Worker): as before
+});
+
+test('parseSubwayResponse: the same train listed twice in a direction keeps only its newest row (live 서울역 #1603)', () => {
+  const dn = { subwayId: '1001', updnLine: '하행', statnNm: '서울', btrainNo: '1603', bstatnNm: '인천' };
+  const lines = parseSubwayResponse(ok([
+    row({ ...dn, btrainSttus: '일반', arvlCd: '5', recptnDt: '2026-11-17 09:19:07', ordkey: '11001인천0' }),
+    row({ ...dn, btrainSttus: '급행', arvlCd: '3', recptnDt: '2026-11-17 09:21:50', ordkey: '11001인천1' }),
+    row({ ...dn, btrainNo: '0061', arvlCd: '99', recptnDt: '2026-11-17 09:21:50', ordkey: '12003인천0' }),
+  ]))!;
+  assert.deepEqual(lines[0].directions[0].trains.map(t => [t.no, t.kind]), [['1603', '급행'], ['0061', '일반']]);
+});
+
 test('parseSubwayResponse: INFO-200 is no trains, other codes and junk are failures', () => {
   assert.deepEqual(parseSubwayResponse({ errorMessage: { status: 200, code: 'INFO-200' } }), []);
   // live shape at 광명 (shuttle, few trains a day): top-level, status 500

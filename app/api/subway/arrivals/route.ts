@@ -1,10 +1,12 @@
 import { getSql, countCall, SUBWAY_SCREEN_LIMIT } from '@/lib/db.ts';
-import { fetchSubwayArrivals, mergeLines, type SubwayLine } from '@/lib/subway.ts';
+import { fetchSubwayArrivals, mergeLines, GONE_MS, type SubwayLine } from '@/lib/subway.ts';
 import { API_NAME_SEP } from '@/lib/subway-stations.ts';
 
 // shortcut: per-instance memory cache; several Vercel instances may each call once per 10s. Fine at this scale.
 const cache = new Map<string, { at: number; data: SubwayLine[] }>();
 const TTL = 10_000; // the screen asks every 15 s
+// shortcut: trains seen leaving, per instance; another instance may still show one as 도착 for a poll. Move to the DB if that shows.
+const gone = new Map<string, number>();
 
 // GET /api/subway/arrivals?name=역삼 — one call per station per 10 s, no hedged second request.
 export async function GET(req: Request) {
@@ -20,7 +22,8 @@ export async function GET(req: Request) {
   if ((await countCall(sql, 'seoul_subway_arrival', apiNames.length)) > SUBWAY_SCREEN_LIMIT) {
     return Response.json({ error: 'quota', message: '오늘 지하철 조회 한도에 다 왔어요.' }, { status: 429 });
   }
-  const data = mergeLines(await Promise.all(apiNames.map(n => fetchSubwayArrivals(n, process.env.SEOUL_SUBWAY_ARRIVAL_KEY!))));
+  for (const [k, t] of gone) if (Date.now() - t > GONE_MS) gone.delete(k);
+  const data = mergeLines(await Promise.all(apiNames.map(n => fetchSubwayArrivals(n, process.env.SEOUL_SUBWAY_ARRIVAL_KEY!, fetch, gone))));
   if (!data) return Response.json({ error: 'upstream', message: '도착정보를 불러오지 못했어요.' }, { status: 502 });
   cache.set(name, { at: Date.now(), data });
   return Response.json({ lines: data });

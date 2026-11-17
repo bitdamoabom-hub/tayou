@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { platformMarks, trainShape, labelLevels, shortKind } from '../lib/platform-view.ts';
+import { platformMarks, trainShape, labelLevels, kindIcon } from '../lib/platform-view.ts';
 
 // 공덕 5호선 마포 방면 (fast_exits / fast_transfers, 2026-11-16)
 const exits = [
@@ -38,6 +38,6 @@ test('labelLevels: a label that would overlap the one before it goes up a level'
   assert.deepEqual(labelLevels([{ x: 0, w: 40 }, { x: 10, w: 40 }, { x: 20, w: 40 }], 4), [0, 1, 2]);
 });
 
-test('shortKind: short names on the drawing', () => {
-  assert.deepEqual(['엘리베이터', '에스컬레이터', '계단', '6호선', '공항철도'].map(shortKind), ['엘베', '에스컬', '계단', '6호선', '공항철도']);
+test('kindIcon: a facility draws its own icon, a line to change to draws the transfer icon', () => {
+  assert.deepEqual(['계단', '에스컬레이터', '엘리베이터', '6호선', '공항철도'].map(kindIcon), ['stairs', 'escalator', 'elevator', 'transfer', 'transfer']);
 });

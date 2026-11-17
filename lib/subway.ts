@@ -8,6 +8,8 @@ export const STALE_SEC = 600;
 /** The API keeps some trains that already left (mostly 급행 "도착"/"진입" rows, 5~20 min old) next to fresh rows. A row received
  *  this long before the station's newest row is one of those. Korail-run stretches lag up to ~3 min, so they stay. */
 export const GHOST_GAP_SEC = 240;
+/** The API also flips a train that already left (출발) back to 도착 for a minute or two; a train seen leaving is hidden this long. */
+export const GONE_MS = 5 * 60_000;
 
 /** tt = LINE_NUM in the Seoul timetable APIs (SearchSTNBySubwayLineInfo). */
 export const LINES: Record<string, { name: string; color: string; tt: string }> = {
@@ -56,15 +58,20 @@ function train(r: Row): SubwayTrain {
   };
 }
 
-/** INFO-000 → lines, INFO-200 (no data) → [], anything else → null (failure). */
-export function parseSubwayResponse(json: unknown): SubwayLine[] | null {
+const trainKey = (r: Row) => `${r.statnNm}|${r.subwayId}|${r.updnLine}|${r.btrainNo}`;
+
+/** INFO-000 → lines, INFO-200 (no data) → [], anything else → null (failure).
+ *  gone (kept by the caller between calls): trains seen 출발 → when; they stay hidden for GONE_MS. */
+export function parseSubwayResponse(json: unknown, gone?: Map<string, number>, now = Date.now()): SubwayLine[] | null {
   if (!json || typeof json !== 'object') return null;
   const j = json as { errorMessage?: { code?: string }; code?: string; realtimeArrivalList?: Row[] };
   const code = j.errorMessage?.code ?? j.code;
   if (code === 'INFO-200') return [];
   if (code !== 'INFO-000' || !Array.isArray(j.realtimeArrivalList)) return null;
 
-  const rows = j.realtimeArrivalList.filter(r => r && r.arvlCd !== '2'); // 출발: already gone
+  if (gone) for (const r of j.realtimeArrivalList) if (r?.arvlCd === '2' && !gone.has(trainKey(r))) gone.set(trainKey(r), now);
+  const left = (r: Row) => now - (gone?.get(trainKey(r)) ?? -Infinity) < GONE_MS;
+  const rows = j.realtimeArrivalList.filter(r => r && r.arvlCd !== '2' && !left(r)); // 출발: already gone
   const newest = Math.max(...rows.map(recptn).filter(t => !Number.isNaN(t)));
   const ghost = (r: Row) => newest - recptn(r) > GHOST_GAP_SEC * 1000; // false when either time is missing
   const byLine = new Map<string, Map<string, Row[]>>();
@@ -76,8 +83,12 @@ export function parseSubwayResponse(json: unknown): SubwayLine[] | null {
     id, name: LINES[id]?.name ?? id, color: LINES[id]?.color ?? '#5f6570',
     directions: [...dirs].map(([updn, rows]) => {
       rows.sort((a, b) => (a.ordkey ?? '').localeCompare(b.ordkey ?? ''));
+      // The API sometimes lists one train twice (an older and a newer row): keep its newest, the nearer one on a tie.
+      const newestOf = new Map<string, Row>();
+      for (const r of rows) { if (!r.btrainNo) continue; const o = newestOf.get(r.btrainNo); if (!o || recptn(r) > recptn(o)) newestOf.set(r.btrainNo, r); }
+      const unique = rows.filter(r => !r.btrainNo || newestOf.get(r.btrainNo) === r);
       const heading = (rows[0].trainLineNm?.split(' - ')[1] ?? '').replace(/\s*방면.*$/, '').trim();
-      return { updn, heading, trains: rows.filter(r => !ghost(r)).slice(0, 2).map(train) }; // a ghost-only direction keeps its card
+      return { updn, heading, trains: unique.filter(r => !ghost(r)).slice(0, 2).map(train) }; // a ghost-only direction keeps its card
     }),
   }));
 }
@@ -112,9 +123,9 @@ export function mergeLines(parts: (SubwayLine[] | null)[]): SubwayLine[] | null 
 export const subwayArrivalUrl = (apiName: string, key: string) =>
   `http://swopenapi.seoul.go.kr/api/subway/${key}/json/realtimeStationArrival/0/40/${encodeURIComponent(apiName)}`;
 
-export async function fetchSubwayArrivals(apiName: string, key: string, f: typeof fetch = fetch): Promise<SubwayLine[] | null> {
+export async function fetchSubwayArrivals(apiName: string, key: string, f: typeof fetch = fetch, gone?: Map<string, number>): Promise<SubwayLine[] | null> {
   try {
-    return parseSubwayResponse(JSON.parse(await (await f(subwayArrivalUrl(apiName, key))).text()));
+    return parseSubwayResponse(JSON.parse(await (await f(subwayArrivalUrl(apiName, key))).text()), gone);
   } catch {
     return null;
   }

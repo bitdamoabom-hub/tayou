@@ -1,70 +1,104 @@
 'use client';
-import { useState } from 'react';
-import { FACILITIES, type Facility, type FastSet } from '@/lib/fast-info.ts';
-import { labelLevels, platformMarks, shortKind, trainShape } from '@/lib/platform-view.ts';
+import { useState, type CSSProperties } from 'react';
+import { kindIcon, labelLevels, platformMarks, trainShape, type Icon } from '@/lib/platform-view.ts';
+import type { FastSet } from '@/lib/fast-info.ts';
 
-// One direction's platform seen at an angle: the train (car 1 at the front, heading right), the doors nearest each way out
-// and transfer passage, and the doors of the picked destination lit. Same facts as the rows below it, so the drawing is aria-hidden.
-const L = 36, K = 0.6, Q = 0.4, DEPTH = 56, FONT = 15, LEVEL = 26;
+// One direction's platform from the side: the train pulls in (car 1 at the front, heading right), the doors nearest the
+// picked destination open, and footsteps lead to its icon on the platform. Same facts as the rows below it, so the drawing
+// is aria-hidden. Final positions are the CSS defaults and the animations run from the start state, so reduced motion
+// (animation: none) shows the arrived train with its doors open.
+const L = 40, T = 18, TH = 38, CHIP = 18, LEVEL = 22, ARRIVE_S = 1.6;
+
+/** 12×12 line icons for the platform chips. */
+function Glyph({ icon, x, y, color }: { icon: Icon; x: number; y: number; color: string }) {
+  const p = { fill: 'none', stroke: color, strokeWidth: 1.4, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+  return (
+    <g transform={`translate(${x - 6} ${y - 6})`}>
+      {icon === 'stairs' && <path {...p} d="M0 12H3V9H6V6H9V3H12" />}
+      {icon === 'escalator' && <path {...p} d="M0 11H3L9 3H12M5 2v3" />}
+      {icon === 'elevator' && <><rect {...p} x="1.5" y="0.5" width="9" height="11" rx="1.5" /><path fill={color} d="M6 2.5 8 5H4ZM6 9.5 4 7H8Z" /></>}
+      {icon === 'transfer' && <path {...p} d="M1 3.5H10M8 1.5l2 2-2 2M11 8.5H2M4 6.5l-2 2 2 2" />}
+    </g>
+  );
+}
 
 export default function PlatformView({ set, line, color, heading }: { set: FastSet; line: string; color: string; heading: string }) {
   const marks = platformMarks(set.exits, set.transfers);
   const kinds = [...new Set(marks.flatMap(m => m.kinds))];
   const [pick, setPick] = useState<string | null>(null);
+  const [arrived, setArrived] = useState(false); // after the first pull-in, a new pick opens its doors at once
   if (!marks.length) return null;
 
   const goal = pick && kinds.includes(pick) ? pick : kinds[0];
   const { cars, doors } = trainShape(line, marks);
-  const len = cars * L, ox = 30;
-  const xOf = (car: number, door: number) => (cars - car) * L + (doors - door + 0.5) * (L / doors); // car 1 at the right
-  const lit = marks.filter(m => m.kinds.includes(goal));
-  // Lines to change to share one "환승" tag on the drawing; the buttons below name them.
-  const labels = marks.map(m => {
-    const ways = m.kinds.filter(k => FACILITIES.includes(k as Facility)).map(shortKind);
-    const text = [...ways, ...(ways.length < m.kinds.length ? ['환승'] : [])].join('·');
-    return { m, text, x: xOf(m.car, m.door), w: text.length * FONT + 14 };
-  });
-  const levels = labelLevels(labels, 6);
-  const oy = 56 + Math.max(0, ...levels) * LEVEL + 12;
-  const P = (x: number, y: number, h = 0) => [ox + x + K * y, oy - Q * y - h] as const;
-  const pts = (ps: (readonly [number, number])[]) => ps.map(p => p.join(',')).join(' ');
-  const W = ox + len + K * DEPTH + 64, H = oy + Q * 34 + 22;
+  const ox = 6, len = cars * L, B = T + TH, PY = B + 22; // PY: platform edge
+  const carX = (car: number) => ox + (cars - car) * L;
+  const step = (L - 3) / doors, leaf = Math.min(3.5, step / 3);
+  const xOf = (car: number, door: number) => carX(car) + (doors - door + 0.5) * step; // door 1 at the front of its car
+  const chips = marks.map(m => ({ m, x: xOf(m.car, m.door), w: CHIP, on: m.kinds.includes(goal) })).sort((a, b) => a.x - b.x); // labelLevels reads left to right
+  const levels = labelLevels(chips, 3);
+  const W = ox + len + 14, H = PY + 18 + (Math.max(0, ...levels) + 1) * LEVEL;
+  const wait = arrived ? 0 : ARRIVE_S;
+  const lit = new Set(chips.filter(c => c.on).map(c => `${c.m.car}-${c.m.door}`));
 
   return (
     <div className="plat">
       <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
-        <polygon points={pts([P(-6, 0), P(len + 6, 0), P(len + 6, DEPTH), P(-6, DEPTH)])} fill="var(--card-2)" stroke="var(--line)" />
-        <polygon points={pts([P(-6, 0), P(len + 6, 0), P(len + 6, 5), P(-6, 5)])} fill="var(--warn)" opacity=".5" />
-        {labels.map(({ m, text, x, w }, i) => {
-          const on = m.kinds.includes(goal), [a, b] = P(x, 34), top = b - 40 - levels[i] * LEVEL;
-          const cx = Math.min(Math.max(a, w / 2 + 2), W - w / 2 - 2); // the tag stays inside the drawing; its leader stays on the door
-          return (
-            <g key={`${m.car}-${m.door}`}>
-              <line x1={a} y1={b} x2={a} y2={top + 24} stroke={on ? 'var(--accent)' : 'var(--faint)'} strokeDasharray="3 3" />
-              <circle cx={a} cy={b} r={3} fill={on ? 'var(--accent)' : 'var(--faint)'} />
-              <rect x={cx - w / 2} y={top} width={w} height={24} rx={7} fill={on ? 'var(--accent-soft)' : 'var(--card)'} stroke={on ? 'var(--accent)' : 'var(--line)'} />
-              <text x={cx} y={top + 12} textAnchor="middle" dominantBaseline="central" fontSize={FONT} fontWeight={on ? 700 : 400}
-                fill={on ? 'var(--accent)' : 'var(--sub)'}>{text}</text>
-            </g>
-          );
-        })}
-        <g className="plat-train">
+        <rect x={2} y={PY} width={W - 4} height={H - PY - 2} rx={6} fill="var(--card-2)" stroke="var(--line)" />
+        <rect x={2} y={PY} width={W - 4} height={3} fill="var(--warn)" opacity=".6" />
+        {Array.from({ length: cars * doors }, (_, i) => (
+          <rect key={i} x={xOf(Math.floor(i / doors) + 1, (i % doors) + 1) - leaf} y={PY - 3} width={leaf * 2} height={3} rx={1} fill="var(--faint)" />
+        ))}
+        <g className="plat-train" onAnimationEnd={e => e.target === e.currentTarget && setArrived(true)}>
           {Array.from({ length: cars }, (_, i) => {
-            const car = i + 1, x0 = (cars - car) * L + 2, x1 = x0 + L - 4, [na, nb] = P((x0 + x1) / 2, -30);
+            const car = i + 1, x0 = carX(car), x1 = x0 + L - 3;
             return (
               <g key={car}>
-                <polygon points={pts([P(x0, -30, 20), P(x1, -30, 20), P(x1, -10, 20), P(x0, -10, 20)])} fill={color} opacity=".55" />
-                <polygon points={pts([P(x0, -30), P(x1, -30), P(x1, -30, 20), P(x0, -30, 20)])} fill={color} />
-                {Array.from({ length: doors }, (_, j) => {
-                  const on = lit.some(m => m.car === car && m.door === j + 1), [a, b] = P(xOf(car, j + 1), -30);
-                  return <rect key={j} x={a - 3} y={b - 16} width={6} height={14} rx={1} fill={on ? 'var(--accent)' : 'rgba(255,255,255,.6)'} className={on ? 'plat-lit' : undefined} />;
-                })}
-                <text x={na} y={nb + 15} textAnchor="middle" fontSize={12} fill="var(--sub)">{car}</text>
+                <path d={car === 1 ? `M${x0} ${T}H${x1 - 4}Q${x1 + 7} ${T} ${x1 + 7} ${T + 15}V${B}H${x0}Z` : `M${x0} ${T}H${x1}V${B}H${x0}Z`}
+                  fill="var(--card)" stroke={color} strokeWidth={1.4} />
+                <rect x={x0} y={B - 9} width={x1 - x0 + (car === 1 ? 7 : 0)} height={4} fill={color} />
+                {Array.from({ length: doors - 1 }, (_, j) => (
+                  <rect key={j} x={xOf(car, j + 1) - step / 2 - 2} y={T + 5} width={4} height={7} rx={1} fill={color} opacity=".3" />
+                ))}
+                {car === 1 && <><rect x={x1} y={T + 5} width={5} height={9} rx={2} fill={color} opacity=".4" /><circle cx={x1 + 4} cy={B - 13} r={1.6} fill="var(--warn)" /></>}
+                {Array.from({ length: doors }, (_, j) => !lit.has(`${car}-${j + 1}`) && (
+                  <rect key={j} x={xOf(car, j + 1) - leaf} y={T + 13} width={leaf * 2} height={TH - 17} fill="var(--card-2)" stroke="var(--line)" strokeWidth={0.6} />
+                ))}
+                <circle cx={x0 + 6} cy={B + 2} r={2.4} fill="var(--sub)" /><circle cx={x1 - 6} cy={B + 2} r={2.4} fill="var(--sub)" />
+                <text x={(x0 + x1) / 2} y={B + 15} textAnchor="middle" fontSize={10} fill="var(--sub)">{car}</text>
               </g>
             );
           })}
         </g>
-        <text x={P(len + 10, -20)[0]} y={P(len + 10, -20)[1] + 4} fontSize={13} fill="var(--sub)">{heading} →</text>
+        <g key={goal}>
+          {chips.filter(c => c.on).map(({ m, x }) => {
+            const i = chips.findIndex(c => c.m === m), cy = PY + 14 + levels[i] * LEVEL + CHIP / 2;
+            const dots = Array.from({ length: Math.max(2, Math.floor((cy - CHIP / 2 - B - 2) / 6)) }, (_, k) => B + 4 + k * 6);
+            return (
+              <g key={`${m.car}-${m.door}`}>
+                <rect x={x - leaf} y={T + 13} width={leaf * 2} height={TH - 17} fill="var(--accent-soft)" />
+                {[-1, 1].map(s => (
+                  <rect key={s} className="plat-leaf" style={{ '--d': `${s * leaf * 0.9}px`, animationDelay: `${wait}s` } as CSSProperties}
+                    x={s < 0 ? x - leaf : x} y={T + 13} width={leaf} height={TH - 17} fill="var(--accent)" opacity=".85" />
+                ))}
+                {dots.map((y, k) => (
+                  <circle key={k} className="plat-step" style={{ animationDelay: `${wait + 0.4 + k * 0.07}s` }} cx={x} cy={y} r={1.3} fill="var(--accent)" />
+                ))}
+              </g>
+            );
+          })}
+        </g>
+        {chips.map(({ m, x, on }, i) => {
+          const cy = PY + 14 + levels[i] * LEVEL + CHIP / 2;
+          return (
+            <g key={`${m.car}-${m.door}`}>
+              <rect x={x - CHIP / 2} y={cy - CHIP / 2} width={CHIP} height={CHIP} rx={5} fill={on ? 'var(--accent-soft)' : 'var(--card)'}
+                stroke={on ? 'var(--accent)' : 'var(--line)'} />
+              <Glyph icon={kindIcon(on ? goal : m.kinds[0])} x={x} y={cy} color={on ? 'var(--accent)' : 'var(--sub)'} />
+            </g>
+          );
+        })}
+        <text x={W - 6} y={11} textAnchor="end" fontSize={11} fill="var(--sub)">{heading} 방면 →</text>
       </svg>
       {kinds.length > 1 && (
         <div className="plat-goals" role="group" aria-label="어디로 가세요">
