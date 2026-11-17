@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { alertLimitError, busAlertClass, subwayAlertClass, PAID_REGULAR } from '../lib/plan.ts';
+import { alertLimitError, busAlertClass, subwayAlertClass, PAID_REGULAR, limitPlan } from '../lib/plan.ts';
 
 test('free: one regular bus alert, none of the others', () => {
   assert.equal(alertLimitError('free', 'regular', 'bus', 0), null);
@@ -28,4 +28,14 @@ test('busAlertClass', () => {
 test('subwayAlertClass', () => {
   assert.equal(subwayAlertClass('arrival'), 'regular');
   assert.equal(subwayAlertClass('last'), 'last');
+});
+
+test('launch switch off: everyone gets the paid limits (no way to subscribe yet)', () => {
+  assert.equal(limitPlan('free', false), 'paid');
+  assert.equal(limitPlan('paid', false), 'paid');
+});
+
+test('launch switch on: the real plan', () => {
+  assert.equal(limitPlan('free', true), 'free');
+  assert.equal(limitPlan('paid', true), 'paid');
 });

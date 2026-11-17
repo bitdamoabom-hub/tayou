@@ -8,10 +8,11 @@ import { fetchHedged } from '../../lib/http.ts';
 import { countCall, getSql } from '../../lib/db.ts';
 import { LIMITS } from '../../lib/quota.ts';
 import { pushAll, pushCost, toPayload, type PushSub } from '../../lib/push.ts';
+import { limitPlan } from '../../lib/plan.ts';
 import { runSubway, SUBWAY_CRON, type SubwayEnv } from './subway.ts';
 
 // HYPERDRIVE on Cloudflare (Workers verify TLS and Supabase's pooler cert is from its own CA); DATABASE_URL in run-worker-once.
-type Env = { HYPERDRIVE?: { connectionString: string }; DATABASE_URL?: string; DATA_GO_KR_SERVICE_KEY: string; APP_URL: string; VAPID_PRIVATE_KEY: string; FCM_SERVICE_ACCOUNT?: string };
+type Env = { HYPERDRIVE?: { connectionString: string }; DATABASE_URL?: string; DATA_GO_KR_SERVICE_KEY: string; APP_URL: string; VAPID_PRIVATE_KEY: string; FCM_SERVICE_ACCOUNT?: string; PLANS_ON?: string };
 
 // Workers Paid (since 2026-11-16): 10,000 subrequests per run; we stop at 1,000 per round, two rounds per run (counted per DB query and fetch). Going over throws, and the
 // final "notified" write must never be lost (it would re-send), so sends are counted against SUBREQUESTS.
@@ -186,7 +187,8 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
   all.forEach((x, i) => { if (fits[i]) used += x.cost; });
   const sent = await Promise.all(all.map((x, i) => {
     if (!fits[i]) return false;
-    const again = x.item.paid && x.item.row.kind !== 'last' ? { id: x.s.alertId, plate: x.s.plate } : undefined; // 놓쳤어요 is paid only
+    const paid = limitPlan(x.item.paid ? 'paid' : 'free', env.PLANS_ON === '1') === 'paid';
+    const again = paid && x.item.row.kind !== 'last' ? { id: x.s.alertId, plate: x.s.plate } : undefined; // 놓쳤어요 is paid only (everyone while plans are off)
     return pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, x.subs, toPayload(x.s.message, busUrl(env.APP_URL, x.item, x.s.plate), again), env.FCM_SERVICE_ACCOUNT);
   }));
   const ok = new Map(all.map((x, i) => [x, sent[i]]));

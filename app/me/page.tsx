@@ -8,6 +8,7 @@ import { applyTheme, readTheme, type Theme } from '@/lib/theme.ts';
 import { isIos } from '@/lib/ios.ts';
 import { IosGeoSteps } from '@/components/IosGeoTip.tsx';
 import PlanCard from '@/components/PlanCard.tsx';
+import { plansOn } from '@/lib/plan.ts';
 import { isNativeApp, nativeSignOut } from '@/lib/native.ts';
 
 const THEMES: [Theme, string][] = [['system', '휴대폰 설정'], ['light', '라이트'], ['dark', '다크']];
@@ -63,7 +64,7 @@ export default function MePage() {
           <div style={{ display: 'grid', gap: 8, marginBottom: 12 }}>
             <PushButton onMessage={setMsg} />
           </div>
-          <PlanCard me={me} onChange={() => loadMe().then(setMe)} />
+          {plansOn() && <PlanCard me={me} onChange={() => loadMe().then(setMe)} />}
           <div className="field">
             <label id="notice-label">지하철 운행 알림</label>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>

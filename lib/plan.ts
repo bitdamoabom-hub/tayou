@@ -29,3 +29,9 @@ export const busAlertClass = (row: { kind: string; once_on: string | null }): Al
   row.kind === 'last' ? 'last' : row.once_on ? 'once' : 'regular';
 
 export const subwayAlertClass = (kind: 'arrival' | 'last'): AlertClass => (kind === 'last' ? 'last' : 'regular');
+
+/** Launch switch (docs/launch-todo.md §3): off until the Android app ships. Unset = off. A function so the Worker can import this file. */
+export const plansOn = () => process.env.NEXT_PUBLIC_PLANS_ON === '1';
+
+/** The plan whose limits apply: while the switch is off nobody can subscribe, so everyone gets the paid limits. */
+export const limitPlan = (plan: Plan, on: boolean): Plan => (on ? plan : 'paid');

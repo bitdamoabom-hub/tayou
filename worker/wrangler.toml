@@ -12,6 +12,8 @@ crons = ["* * * * *", "*/1 * * * *"]  # buses, subway (worker/src/subway.ts SUBW
 APP_URL = "https://tayou.co.kr"
 # Subway arrival alerts (worker/src/subway.ts). On since 2026-11-15 with one alert per user (1,000/day realtime key).
 SUBWAY_ALERTS = "1"
+# Launch switch for plans (docs/launch-todo.md §3). Off ("0") until the Android app ships: everyone gets 놓쳤어요. Set together with Vercel NEXT_PUBLIC_PLANS_ON.
+PLANS_ON = "0"
 
 # Supabase direct connection, pooled by Hyperdrive (Workers can't verify Supabase's own-CA TLS cert themselves).
 [[hyperdrive]]
