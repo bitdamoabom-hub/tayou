@@ -93,3 +93,11 @@ test('seoulStop falls back to getStationByUid when the route cache fails', async
   const routes = [route({ routeId: 100100118, inSeoul: true })];
   assert.deepEqual(await seoulStop(121000929, deps({ routesAt: async () => routes, station: async () => st })), st);
 });
+
+test('ggStop adds routes TAGO lacks (Seoul/Incheon routes) from their route copies', async () => {
+  const routes = [route({ routeId: 200000069 }), route({ routeId: 165000421, cityCode: null, inSeoul: true, seq: 30, toward: '신촌' })];
+  const copies: Record<number, Arrival[]> = { 165000421: [arr({ routeId: 165000421, routeName: '1302인천', stationId: '210000166', staOrder: 30, locationNo1: 4 })] };
+  const out = await ggStop(210000166, deps({ routesAt: async () => routes, tago: async () => tagoRes([tagoRow('GGB200000069', '13-1', 5, 634)]),
+    route: async id => copies[id] ?? null }));
+  assert.deepEqual(out!.map(a => [a.routeName, a.locationNo1, a.routeDestName]), [['13-1', 5, '종점'], ['1302인천', 4, '신촌']]);
+});

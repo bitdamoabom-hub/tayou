@@ -35,24 +35,30 @@ export function overlay(tago: Arrival[], gbis: Arrival[] | null): Arrival[] {
 const withDest = (arr: Arrival[], routes: RouteAt[]) =>
   arr.map(a => (a.routeDestName ? a : { ...a, routeDestName: routes.find(r => r.routeId === a.routeId)?.toward ?? '' }));
 
+/** Each route's items at this stop from its shared route-wide copy (null = that copy failed). */
+const fromCopies = (routes: RouteAt[], stationId: number, deps: StopDeps) => Promise.all(routes.map(async r => {
+  const items = await deps.route(r.routeId);
+  return items && routeItemsAt(items, String(stationId), r.seq);
+}));
+
 export async function ggStop(stationId: number, deps: StopDeps): Promise<Arrival[] | null> {
   const routes = await deps.routesAt(stationId);
   const cities = [...new Set(routes.map(r => r.cityCode).filter((c): c is number => c != null))];
-  const jsons = await Promise.all(cities.map(c => deps.tago(c)));
+  // Seoul and Incheon routes into Gyeonggi have no TAGO city: their route-wide copies cover them.
+  const [jsons, copies] = await Promise.all([Promise.all(cities.map(c => deps.tago(c))), fromCopies(routes.filter(r => r.cityCode == null && r.inSeoul), stationId, deps)]);
   const seq = new Map(routes.map(r => [r.routeId, r.seq]));
-  const tago = withDest(jsons.flatMap(j => (j ? parseTagoArrivals(j, id => seq.get(id) ?? null) : [])), routes);
-  // A stop the import doesn't know, or a city that didn't answer: GBIS has every route (partial TAGO if GBIS fails too).
-  if (!cities.length || jsons.some(j => !j)) return (await deps.gbis()) ?? (jsons.some(j => j) ? tago : null);
+  const got = withDest([...jsons.flatMap(j => (j ? parseTagoArrivals(j, id => seq.get(id) ?? null) : [])), ...copies.flatMap(p => p ?? [])], routes);
+  // A stop the import doesn't know, or a source that didn't answer: GBIS has every route (partial rows if GBIS fails too).
+  if (!routes.length || jsons.some(j => !j) || copies.some(p => !p)) {
+    return (await deps.gbis()) ?? (jsons.some(j => j) || copies.some(p => p) ? got : null);
+  }
   const tp = new Map(routes.map(r => [r.routeId, r.routeTp ?? '']));
-  return needsGbis(tago, tp) ? overlay(tago, await deps.gbis()) : tago;
+  return needsGbis(got, tp) ? overlay(got, await deps.gbis()) : got;
 }
 
 export async function seoulStop(stationId: number, deps: StopDeps): Promise<Arrival[] | null> {
   const routes = (await deps.routesAt(stationId)).filter(r => r.inSeoul);
-  const parts = await Promise.all(routes.map(async r => {
-    const items = await deps.route(r.routeId);
-    return items && routeItemsAt(items, String(stationId), r.seq);
-  }));
+  const parts = await fromCopies(routes, stationId, deps);
   if (parts.every(p => !p)) return deps.station(); // also a stop the import doesn't know
   return withDest(parts.flatMap(p => p ?? []), routes);
 }
