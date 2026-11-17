@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { kstNow, isDue, alertStatus, onceWindow, decide, markGgLast, nextIntervalMin, planStation, nextCheckAt, secondRoundDelay, fitSends, type Arrival, type AlertRow } from '../lib/alert-logic.ts';
+import { kstNow, isDue, alertStatus, onceWindow, decide, markGgLast, nextIntervalMin, planStation, nextCheckAt, secondRoundDelay, fitSends, needsConfirm, tagoFallback, withoutMissed, planTagoFallback, type Arrival, type AlertRow } from '../lib/alert-logic.ts';
 
 const alert: AlertRow = {
   id: 1, routeId: 200000120, routeName: '7770', stationName: '수원역.지하상가13번출구',
@@ -218,4 +218,47 @@ test('holidays: recurring alerts with skipHolidays rest (status rest), one-offs 
 test('fitSends keeps order and stops at the budget', () => {
   assert.deepEqual(fitSends([2, 3, 4], 6), [true, true, false]);
   assert.deepEqual(fitSends([], 5), []);
+});
+
+test('needsConfirm at threshold + 1', () => {
+  const a5 = { ...alert, threshold: 5 };
+  assert.equal(needsConfirm([a5], [arr({ locationNo1: 6, predictTimeSec1: 1200 })]), true);
+  assert.equal(needsConfirm([a5], [arr({ locationNo1: 7, predictTimeSec1: 1400 })]), false);
+  assert.equal(needsConfirm([{ ...alert, leadMin: 4 }], [arr({ locationNo1: 3, predictTimeSec1: 300 })]), true);
+  assert.equal(needsConfirm([a5], [arr({ routeId: 999, locationNo1: 1, predictTimeSec1: 60 })]), false);
+});
+
+test('needsConfirm for a 막차 alert once its route has a bus within 25 minutes', () => {
+  const last = { ...alert, kind: 'last' as const };
+  assert.equal(needsConfirm([last], [arr({ locationNo1: 9, predictTimeSec1: 1400 })]), true);
+  assert.equal(needsConfirm([last], [arr({ locationNo1: 20, predictTimeSec1: 1600 })]), false);
+});
+
+test('falls back to TAGO with threshold + 1', () => {
+  const [f] = tagoFallback([{ ...alert, threshold: 5, leadMin: 4 }]);
+  assert.equal(f.threshold, 6);
+  assert.equal(f.leadMin, 5);
+  assert.equal(tagoFallback([alert])[0].leadMin ?? null, null);
+});
+
+test('missed bus skipped by order without a plate', () => {
+  const w = withoutMissed(arr({ locationNo1: 1, predictTimeSec1: 30, locationNo2: 7, predictTimeSec2: 700 }));
+  assert.deepEqual([w.locationNo1, w.predictTimeSec1, w.locationNo2, w.predictTimeSec2], [7, 700, null, null]);
+  const far = arr({ locationNo1: 3, predictTimeSec1: 300 });
+  assert.equal(withoutMissed(far), far);
+});
+
+test('seat alert in fallback says the seat count is unknown', () => {
+  const [f] = tagoFallback([{ ...alert, minSeats: 10 }]);
+  assert.equal(f.minSeats, null);
+  const d = decide(f, arr({ locationNo1: 2, predictTimeSec1: 200 }));
+  assert.ok(d.notify && d.message.includes('빈자리 정보 없음'));
+});
+
+test('planTagoFallback judges one stop early and skips the missed bus for 놓쳤어요 alerts', () => {
+  const tago = [arr({ locationNo1: 1, predictTimeSec1: 90, locationNo2: 6, predictTimeSec2: 900 })];
+  const plain = { ...alert, id: 1, threshold: 3 }, again = { ...alert, id: 2, threshold: 3, skipPlate: '경기70사1' };
+  const p = planTagoFallback([plain, again], tago);
+  assert.deepEqual(p.sends.map(s => s.alertId), [1]); // id 2 skips the bus at the stop; the next is 6 stops away (2 past 3 + 1)
+  assert.equal(p.nextMin, 0.5);
 });

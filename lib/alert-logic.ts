@@ -176,3 +176,36 @@ export function secondRoundDelay(runStartMs: number, nowMs: number): number | nu
 export function fitSends(costs: number[], left: number): boolean[] {
   return costs.map(c => c <= left && (left -= c, true));
 }
+
+// Gyeonggi alerts watch TAGO (~500,000/day, about one stop behind GBIS, no seats/plates/막차) and confirm on GBIS (10,000/day).
+
+/** Alerts as they'd be judged on TAGO alone: one stop (a minute) early for its lag, and no seat filter (TAGO has no seats). */
+export function tagoFallback(alerts: AlertRow[]): AlertRow[] {
+  return alerts.map(a => ({ ...a, threshold: a.threshold + 1, leadMin: a.leadMin ? a.leadMin + 1 : a.leadMin, minSeats: null,
+    stationName: a.minSeats ? `${a.stationName} · 빈자리 정보 없음` : a.stationName }));
+}
+
+/** Worth a GBIS call: TAGO says an alert would go off one stop early, or a 막차 alert's route has a bus within LAST_MIN + 5 min. */
+export function needsConfirm(alerts: AlertRow[], arrivals: Arrival[]): boolean {
+  return alerts.some(a => {
+    const arr = arrivals.find(r => r.routeId === a.routeId);
+    if (!arr) return false;
+    if (a.kind === 'last') return [arr.predictTimeSec1, arr.predictTimeSec2].some(s => s !== null && s <= (LAST_MIN + 5) * 60);
+    return decide(tagoFallback([a])[0], arr).notify;
+  });
+}
+
+/** "놓쳤어요" without plates (TAGO): the bus at or a stop from the stop is the one just missed, so judge the next one. */
+export function withoutMissed(a: Arrival): Arrival {
+  if (a.locationNo1 === null || a.locationNo1 > 1) return a;
+  return { ...a, locationNo1: a.locationNo2, predictTimeSec1: a.predictTimeSec2, remainSeatCnt1: a.remainSeatCnt2, plateNo1: a.plateNo2, last1: a.last2,
+    locationNo2: null, predictTimeSec2: null, remainSeatCnt2: null, plateNo2: null, last2: null };
+}
+
+/** planStation on TAGO when GBIS can't confirm: one stop early, and "놓쳤어요" alerts skip the bus at the stop by order. */
+export function planTagoFallback(alerts: AlertRow[], tago: Arrival[]): { sends: Send[]; nextMin: number | null } {
+  const fb = tagoFallback(alerts);
+  const a = planStation(fb.filter(r => !r.skipPlate), tago), b = planStation(fb.filter(r => r.skipPlate), tago.map(withoutMissed));
+  const mins = [a.nextMin, b.nextMin].filter((m): m is number => m !== null);
+  return { sends: [...a.sends, ...b.sends], nextMin: mins.length ? Math.min(...mins) : null };
+}

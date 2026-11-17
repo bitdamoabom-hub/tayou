@@ -1,8 +1,9 @@
 // Cron every minute: check due alerts, send web push when a bus is within N stops / the walk time, or the last bus is near.
-import { kstNow, isDue, planStation, nextCheckAt, secondRoundDelay, markGgLast, fitSends, type AlertRow, type Arrival } from '../../lib/alert-logic.ts';
+import { kstNow, isDue, planStation, nextCheckAt, secondRoundDelay, markGgLast, fitSends, needsConfirm, planTagoFallback, type AlertRow, type Arrival } from '../../lib/alert-logic.ts';
 import { fetchStationArrivals, ARRIVAL_API, REGIONS, type Region } from '../../lib/arrivals.ts';
 import { fetchRouteLast } from '../../lib/gbis.ts';
 import { routeItemsAt, routeArrivalsUrl } from '../../lib/seoul.ts';
+import { fetchTagoArrivals, parseTagoArrivals } from '../../lib/tago.ts';
 import { fetchHedged } from '../../lib/http.ts';
 import { countCall, getSql } from '../../lib/db.ts';
 import { LIMITS } from '../../lib/quota.ts';
@@ -99,27 +100,67 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
     if (parts.every(p => p.length)) fromRoutes.set(k, parts.flat());
   }
 
-  // Reserve each region's quota up front in one query; drop stations that would go over that API's daily limit.
+  // Gyeonggi stops watch TAGO (one call per TAGO city of the alerts' routes, ~500,000/day). GBIS (10,000/day) only confirms
+  // an alert TAGO says is a stop from going off (needsConfirm), or stands in when TAGO can't answer.
+  const rowsOf = (k: string) => byStation.get(k)!.map(i => i.row);
+  const ggKeys = ready.filter(k => byStation.get(k)![0].region === 'gg');
+  const ggRoutes = [...new Set(ggKeys.flatMap(k => rowsOf(k).map(r => r.routeId)))];
+  const cityOf = new Map<number, number>();
+  if (ggRoutes.length) {
+    used++;
+    const rows = await sql`select route_id, city_code from bus_routes where route_id = any(${ggRoutes}::bigint[]) and city_code is not null`;
+    for (const r of rows) cityOf.set(Number(r.route_id), r.city_code);
+  }
+  const citiesOf = new Map(ggKeys.flatMap(k => {
+    const ids = rowsOf(k).map(r => r.routeId);
+    return ids.every(id => cityOf.has(id)) ? [[k, [...new Set(ids.map(id => cityOf.get(id)!))]] as const] : []; // a route the import missed: GBIS
+  }));
+  const tagoCalls = [...citiesOf.values()].reduce((n, c) => n + c.length, 0);
+  const tagoOf = new Map<string, Arrival[]>();
+  if (tagoCalls) {
+    used += 1 + tagoCalls;
+    if (await countCall(sql, 'tago_arrival', tagoCalls) <= LIMITS.tago_arrival.worker!) {
+      await Promise.all([...citiesOf].map(async ([k, cities]) => {
+        const f = byStation.get(k)![0];
+        const jsons = await Promise.all(cities.map(c => fetchTagoArrivals(c, Number(f.stationId), env.DATA_GO_KR_SERVICE_KEY)));
+        if (jsons.every(j => j)) tagoOf.set(k, jsons.flatMap(j => parseTagoArrivals(j, () => f.staOrder)));
+      }));
+    }
+  }
+
+  // The stop's own call (GBIS / getStationByUid, 10,000/day): reserve each region's quota in one query. Over the limit, a
+  // Gyeonggi stop with TAGO judges on TAGO one stop early (planTagoFallback); any other stop is skipped this round.
+  const direct: Record<Region, string[]> = {
+    gg: ggKeys.filter(k => !tagoOf.has(k) || needsConfirm(rowsOf(k), tagoOf.get(k)!)),
+    seoul: ready.filter(k => byStation.get(k)![0].region === 'seoul' && !fromRoutes.has(k)),
+  };
+  const refused = new Set<string>();
   for (const region of REGIONS) {
-    const mine = ready.filter(k => byStation.get(k)![0].region === region && !fromRoutes.has(k));
+    const mine = direct[region];
     if (!mine.length) continue;
     used++;
     const total = await countCall(sql, ARRIVAL_API[region], mine.length);
     const over = Math.max(0, total - LIMITS[ARRIVAL_API[region]].worker!);
-    if (over) { const drop = new Set(mine.slice(mine.length - over)); ready = ready.filter(k => !drop.has(k)); }
+    for (const k of mine.slice(mine.length - over)) refused.add(k);
   }
+  ready = ready.filter(k => !refused.has(k) || tagoOf.has(k));
   if (!ready.length) return;
+  const calls = new Set([...direct.gg, ...direct.seoul].filter(k => !refused.has(k)));
 
   const lastDep = await ggLastDepartures(env, sql, ready.flatMap(k => byStation.get(k)!).filter(i => i.region === 'gg' && i.row.kind === 'last'),
     now.date, n => { used += n; });
 
   const userIds = [...new Set(ready.flatMap(k => byStation.get(k)!.map(i => i.userId)))];
-  used += ready.filter(k => !fromRoutes.has(k)).length + 1;
+  used += calls.size + 1;
   const [results, subRows] = await Promise.all([
     Promise.all(ready.map(async k => {
-      const f = byStation.get(k)![0];
-      const arrivals = fromRoutes.get(k) ?? await fetchStationArrivals(f.region, f.stationId, f.mobileNo, env.DATA_GO_KR_SERVICE_KEY);
-      return { k, arrivals: arrivals && f.region === 'gg' ? markGgLast(arrivals, lastDep, now.time) : arrivals };
+      const f = byStation.get(k)![0], rows = rowsOf(k), tago = tagoOf.get(k);
+      const own = calls.has(k) ? await fetchStationArrivals(f.region, f.stationId, f.mobileNo, env.DATA_GO_KR_SERVICE_KEY) : null;
+      if (f.region === 'seoul') return { k, src: fromRoutes.has(k) ? 'route' : 'stop', plan: planStation(rows, fromRoutes.get(k) ?? own) };
+      if (own) return { k, src: 'gbis', plan: planStation(rows, markGgLast(own, lastDep, now.time)) };
+      if (!tago) return { k, src: 'fail', plan: planStation(rows, null) };
+      // GBIS wanted but refused or failed: TAGO one stop early. Otherwise TAGO only sets when to look again.
+      return needsConfirm(rows, tago) ? { k, src: 'tago-fallback', plan: planTagoFallback(rows, tago) } : { k, src: 'tago', plan: planStation(rows, tago) };
     })),
     sql`select user_id, endpoint, p256dh, auth, kind from push_subscriptions where user_id = any(${userIds}::bigint[])`,
   ]);
@@ -130,11 +171,9 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
   const pollRegions: string[] = [], pollIds: string[] = [], pollAts: string[] = [];
   const doneRegions: string[] = [], doneIds: string[] = [];
 
-  const stations = results.map(({ k, arrivals }) => {
+  const stations = results.map(({ k, src, plan }) => {
     const items = byStation.get(k)!;
-    if (!arrivals) console.error('arrival API failed', k);
-    const plan = planStation(items.map(i => i.row), arrivals as Arrival[] | null);
-    console.log(k, `arrivals=${arrivals?.length ?? 'fail'}`, `sends=${plan.sends.length}`, `next=${plan.nextMin}`);
+    console.log(k, `src=${src}`, `sends=${plan.sends.length}`, `next=${plan.nextMin}`);
     return { items, plan, sends: plan.sends.map(s => {
       const item = items.find(i => i.row.id === s.alertId)!;
       const subs = subsOf.get(item.userId) ?? [];
