@@ -49,6 +49,7 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
   let used = 0; // subrequests so far
   used++;
   // Only users with a push subscription can be told anything. 휴가 모드 silences recurring alerts, not one-offs.
+  // Today's day and window are filtered here (isDue repeats them, plus holidays): only alerts watching now leave the DB (egress).
   const rows = await sql`
     select a.id, a.user_id, a.region, a.station_id::text, a.station_name, a.route_id, a.route_name, a.threshold, a.days,
            a.start_time::text, a.end_time::text, a.active, a.last_notified_on::text, a.once_on::text, s.mobile_no,
@@ -61,7 +62,8 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
       and exists (select 1 from push_subscriptions p where p.user_id = u.id)
       and (u.paused_until is null or u.paused_until < ${now.date}::date or a.once_on is not null)
       and (a.last_notified_on is null or a.last_notified_on < ${now.date}::date)
-      and (a.once_on is null or a.once_on = ${now.date}::date)`;
+      and (a.once_on is null or a.once_on = ${now.date}::date)
+      and (a.days & ${now.dayBit}::int) <> 0 and a.start_time <= ${now.time}::time and ${now.time}::time < a.end_time`;
   const due: Due[] = rows.map(r => ({
     row: { id: Number(r.id), routeId: Number(r.route_id), routeName: r.route_name, stationName: r.station_name,
       threshold: r.threshold, days: r.days, startTime: r.start_time, endTime: r.end_time, active: r.active,
@@ -69,7 +71,7 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
       skipHolidays: r.skip_holidays, kind: r.kind, skipPlate: r.skip_plate } as AlertRow,
     userId: Number(r.user_id), paid: r.paid === true, region: r.region, stationId: r.station_id, mobileNo: r.mobile_no, staOrder: Number(r.sta_order),
   })).filter(x => isDue(x.row, now));
-  console.log(`kst=${now.date} ${now.time} day=${now.dayBit} active=${rows.length} due=${due.length}`);
+  console.log(`kst=${now.date} ${now.time} day=${now.dayBit} window=${rows.length} due=${due.length}`);
   if (!due.length) return;
 
   const byStation = new Map<string, Due[]>();

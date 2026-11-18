@@ -56,6 +56,7 @@ export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>
   const day = serviceDay(new Date(runStart)), nowTime = kstNow(new Date(runStart)).time;
   const b: Budget = { used: 1 };
   // Only users with a push subscription; 휴가 모드 silences all subway alerts (none are one-offs).
+  // Day and arrival windows are filtered here (isSubwayDue repeats them, plus holidays) so only alerts watching now leave the DB.
   const rows = await sql`
     select a.id, a.user_id, a.name, a.line_id, a.updn, a.heading, a.kind, a.threshold, a.lead_min, a.days,
            to_char(a.start_time, 'HH24:MI') as start_time, to_char(a.end_time, 'HH24:MI') as end_time,
@@ -64,7 +65,9 @@ export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>
     where a.active
       and exists (select 1 from push_subscriptions p where p.user_id = u.id)
       and (u.paused_until is null or u.paused_until < ${day.date}::date)
-      and (a.last_notified_on is null or a.last_notified_on < ${day.date}::date)`;
+      and (a.last_notified_on is null or a.last_notified_on < ${day.date}::date)
+      and (a.days & ${day.dayBit}::int) <> 0
+      and (a.kind <> 'arrival' or (a.start_time <= ${nowTime}::time and ${nowTime}::time < a.end_time))`;
   const due: Due[] = rows.map(r => ({
     userId: Number(r.user_id),
     row: { id: Number(r.id), name: r.name, lineId: r.line_id, updn: r.updn, heading: r.heading, kind: r.kind, threshold: r.threshold,
@@ -72,7 +75,7 @@ export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>
       skipHolidays: r.skip_holidays, expressOnly: r.express_only },
   })).filter(d => isSubwayDue(d.row, day, nowTime));
   const lastDue = due.filter(d => d.row.kind === 'last' || d.row.kind === 'first'), arrDue = due.filter(d => d.row.kind === 'arrival');
-  console.log(`subway kst=${day.date} ${nowTime} active=${rows.length} last=${lastDue.length} arrival=${arrDue.length}`);
+  console.log(`subway kst=${day.date} ${nowTime} window=${rows.length} last=${lastDue.length} arrival=${arrDue.length}`);
 
   const sends: Send[] = lastDue.length ? await lastTrainSends(env, sql, lastDue, day.date, nowTime, b) : [];
   const polls = new Map<string, number | null>(); // station → minutes to the next realtime check (null = nothing left today)

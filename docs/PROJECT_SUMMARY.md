@@ -1,4 +1,4 @@
-# tayou 프로젝트 정리 (2026-11-15 기준)
+# tayou 프로젝트 정리 (2026-11-19 기준)
 
 > "내가 바로 타야 하는 버스가 어디까지 왔는지"를 알려 주는 버스 도착 알림 웹앱(PWA).
 > 경기·서울 정류장을 고르면, 버스가 N정거장 전에 오거나 지금 나가야 할 때 휴대폰으로 푸시 알림을 보낸다.
@@ -6,7 +6,8 @@
 
 - 운영 주소: https://tayou.co.kr (기본 주소, 루트 도메인). 예전 주소 https://tayou-sigma.vercel.app 도 아직 열린다.
 - 저장소: GitHub `bitdamoabom-hub/tayou`, 기본 브랜치 `main` (push = 운영 배포)
-- 커밋 78개 (2026-11-14 ~ 11-15), 테스트 152개 통과
+- 커밋 169개 (2026-11-14 ~ 11-18), 테스트 399개 통과
+- 11-16 ~ 11-18에 바뀐 것: 3-14 ~ 3-24, 커밋은 10장
 
 ---
 
@@ -16,7 +17,7 @@
 |---|---|---|
 | 웹앱 | Next.js 16 (App Router), React 19, TypeScript | Vercel 프로젝트 `tayou`, GitHub push로 자동 배포 |
 | DB | Supabase Postgres | 앱은 postgres.js로 transaction pooler(6543) 접속. 모든 테이블 RLS 켜짐(정책 없음 = 서버만 접근) |
-| 알림 스케줄러 | Cloudflare Worker `tayou-bus-alert-cron` | 매분 cron 두 개: 버스(`* * * * *`), 지하철(`*/1 * * * *`). DB는 Hyperdrive `tayou-supabase`로 접속. 무료 플랜이라 한 번 실행에 외부 요청 50개까지 |
+| 알림 스케줄러 | Cloudflare Worker `tayou-bus-alert-cron` | 매분 cron 두 개: 버스(`* * * * *`), 지하철(`*/1 * * * *`). DB는 Hyperdrive `tayou-supabase`로 접속. Workers Paid(2026-11-16~)라 한 번 실행에 외부 요청 1,000개까지 |
 | 로그인 | Firebase Google 로그인 | `/__/auth`를 next.config.ts에서 프록시. 서버는 자체 세션 쿠키(jose) |
 | 알림 전송 | 웹 푸시 (VAPID, RFC 8291 직접 구현 `lib/push.ts`) | 카카오톡 전송은 v2에서 제거 |
 | 지도 | Kakao Map JS SDK | 카카오 앱 "BrainCraft" 공용 (다른 서비스와 같이 씀) |
@@ -24,7 +25,7 @@
 | 지하철 데이터 | 서울 열린데이터 실시간 도착(swopenapi)·시간표, data.go.kr 빠른하차정보·지하철알림정보, 국토부 빠른 환승 CSV | 아래 4장 참고 |
 | 테스트 | `node --test` (외부 라이브러리 없음) | `npm test` |
 
-의존성은 `next`, `react`, `firebase`, `jose`, `postgres` 다섯 개뿐이다.
+의존성은 `next`, `react`, `firebase`, `jose`, `postgres`, `lucide-react`(아이콘)와 안드로이드 앱용 Capacitor 플러그인 5개(푸시, Firebase 로그인, 결제, AdMob, core)다.
 
 ### 환경 변수 (값은 `.env`, Vercel, Worker 비밀값에만 있음)
 
@@ -53,8 +54,10 @@ app/            화면과 API (Next.js App Router)
   api/            아래 API 목록 참고
 components/     화면 조각 (MyBuses, MyBusHero, BusView, AlertForm, WhenField, Sheet ...)
 lib/            순수 로직과 서버 유틸 (eta, my-bus, alert-logic, gbis, seoul, push, poll ...)
-db/             SQL 스키마와 마이그레이션 (schema.sql, 002~013)
-worker/         Cloudflare Worker (매분 버스 알림, 지하철 막차·운행 알림)
+db/             SQL 스키마와 마이그레이션 (schema.sql, 002~027. schema.sql은 옛날 것, 마이그레이션이 기준)
+worker/         Cloudflare Worker (매분 버스 알림, 지하철 막차·첫차·도착·하차·운행 알림)
+live/           지하철 실시간 위치 푸시 Worker tayou-live (코드 완성, 출시 때 배포)
+mobile/         Capacitor 안드로이드 앱 (tayou.co.kr을 앱으로 감쌈)
 scripts/        정류장·지하철역·빠른 하차·빠른 환승 데이터 가져오기, Worker 한 번 돌려 보기
 tests/          단위 테스트
 docs/superpowers/specs, plans   설계서와 구현 계획서
@@ -78,6 +81,12 @@ docs/superpowers/specs, plans   설계서와 구현 계획서
 | `GET/POST /api/subway/alerts`, `PATCH/DELETE /api/subway/alerts/[id]` | 지하철 막차·도착 알림 |
 | `GET /api/subway/fast` | 빠른 하차·빠른 환승 칸-문 |
 | `GET /api/subway/notices` | 이 역 노선의 지연·무정차 알림 |
+| `GET /api/subway/express`, `GET /api/subway/line` | 급행 정차역, 노선 전체 열차 위치 (11-17) |
+| `GET/POST/DELETE /api/subway/rides`, `GET /api/subway/ride-stops` | 하차 알림 ("탔어요"), 내릴 역 목록 (11-18) |
+| `GET /api/weather` | 기상청 초단기 실황 (정류장 있는 463칸만, 30분 저장) (11-18) |
+| `POST /api/billing/google`, `POST /api/billing/rtdn` | Play 구독 확인, 구독 상태 알림(갱신·해지·환불) (11-16) |
+| `GET /api/routines`, `GET/POST /api/routines/sets`, `PATCH/DELETE /api/routines/sets/[no]` | 출퇴근 루틴 세트 (11-18) |
+| `DELETE /api/me` | 계정 삭제 (11-16) |
 
 ### DB 테이블
 
@@ -91,6 +100,13 @@ docs/superpowers/specs, plans   설계서와 구현 계획서
 - `subway_lines`, `subway_alerts`: 노선별 역 코드, 지하철 막차·도착 알림 (010)
 - `fast_exits`, `fast_transfers`: 빠른 하차, 빠른 환승 (011, 012)
 - `subway_notices`, `subway_notice_sends`: 지연·무정차 알림과 보낸 기록. `users.subway_notice` = 받기 설정 (013)
+- 014 즐겨찾기 순서, 015 정류장 방향, 016 검색 인덱스
+- 017 `push_subscriptions.kind` (웹 푸시 / 안드로이드 FCM)
+- 018 `subscriptions` 구독 + `trim_to_free` (구독이 끝나면 무료 한도로 줄이기)
+- 019 버스 노선 정류장 (TAGO 도시 코드, 서울 노선)
+- 020 지하철 급행만 도착 알림, 021 `subway_rides` 하차 알림, 022 `routines` 출퇴근 루틴, 023 첫차 알림
+- 024 공유 링크 → 026에서 삭제, 025 `weather_cache` 날씨 칸별 저장
+- 027 루틴 세트: `alerts.routine`, `subway_alerts.routine`, `routines.set_no/leg/alert_id/subway_alert_id/paused_on`, 새 `trim_to_free` (11-18 운영 적용)
 
 ---
 
@@ -212,6 +228,81 @@ docs/superpowers/specs, plans   설계서와 구현 계획서
 - iOS에서 역 찾기 바텀시트를 열면 화면이 계속 내려가는 문제가 있었음 (원인 확정 못 함, 키보드와 시트 높이 계산이 서로 반복되는 것으로 추정)
 - 버스 "정류장 찾기"처럼 지도 화면 검색으로 가게 바꿔서 해결. `components/SubwaySearch.tsx` 삭제
 
+### 3-14. 요금제와 안드로이드 앱 (2026-11-16, 출시 스위치로 꺼 둠)
+계획서: `docs/superpowers/plans/2026-11-16-subscription-limits-ads-plan.md`, 출시 할 일: `docs/launch-todo.md`
+- 알림은 로그인한 사람만. 무료: 버스 정기 1개 + 지하철 1개. 구독(안드로이드 월 구독): 더 많은 알림, 한 번만 알림, 막차, 놓쳤어요, 광고 없음
+- `subscriptions` 테이블, 알림을 만들거나 다시 켤 때 한도 확인, 구독이 끝나면 `trim_to_free`
+- Capacitor 안드로이드 앱(`mobile/`): FCM 푸시와 알림 소리, Firebase 구글 로그인, Play 결제(구독 확인 + RTDN), AdMob, 오프라인 화면, 아이콘
+- 개인정보 처리방침 화면, 계정 삭제
+- **출시 스위치**: Vercel `NEXT_PUBLIC_PLANS_ON`, Worker `PLANS_ON`. 꺼져 있는 동안(지금)은 모두 구독자 한도를 받음
+
+### 3-15. Worker와 지하철 한도 (2026-11-16)
+- Cloudflare Workers 유료 플랜으로 바꿔서 한 번 실행에 외부 요청 1,000개
+- 버스·열차가 알림 지점 3정거장 안에 들어오면 30초마다 확인 (cron은 1분이 최소라 한 번 더 확인)
+- 지하철 실시간 키가 하루 한도 없음으로 승인(활용사례) → 지하철 도착 알림 1개 제한, 하루 호출 상한, 역 10개 상한 없앰
+
+### 3-16. 지하철 화면 개선 (2026-11-16 ~ 11-17)
+- 방면 카드마다 승강장 그림: 실제 열차, 문 열림, 빠른 하차·환승 칸에 발자국
+- 유령 줄("정보 지연") 없애고 15초마다 새로고침, 출발한 열차·같은 열차 두 번 안 보이게
+- 노선 시트: 역 사이를 움직이는 열차(서버 메모리 5초, 열차가 뒤로 안 감), 카드의 열차 띠도 같은 방식
+- 역 카드를 노선 색으로, 전체 노선도 시트(공식 노선도 그림)
+- 급행: 9호선은 시간표로, 1호선·수인분당·경의중앙·경춘은 급행노선 API로 정차역. "급행 열차만" 보기와 급행만 도착 알림(db/020), 통과역에선 급행 숨김, 특급 안내
+
+### 3-17. 지하철 실시간 위치 푸시 `live/` (2026-11-17, 배포 안 함)
+설계: `docs/superpowers/specs/2026-11-17-subway-live-push-design.md`, 계획: `docs/superpowers/plans/2026-11-17-subway-live-push.md`, 상태: `docs/subway-live-status-2026-11-17.md`
+- 수집기 + WebSocket 허브 Worker `tayou-live`. 역 그래프, 시간표 구간 시간, 열차 상태, 학습한 구간 시간, 섀도 모드 측정
+- 앱 출시 때 배포 (위치 API 키 한도 때문에 지금은 안 씀)
+
+### 3-18. 버스 API 한도 나누기 (2026-11-17)
+설계: `docs/superpowers/specs/2026-11-17-bus-quota-design.md`, 계획: `docs/superpowers/plans/2026-11-17-bus-quota.md`
+- 하루 50만 회인 TAGO(전국)와 서울 노선 전체 도착으로 정류장 화면·지도·노선을 보여 줌. 하루 1만 회인 GBIS·서울 정류장 API는 알림 확인, 좌석, 대체용으로만
+- 경기 알림: TAGO로 지켜보다가 GBIS로 확인, TAGO가 안 되면 한 정거장 일찍
+- 정류장당 20초에 한 번 호출, 호출량은 메모리에서 세고 5초마다 DB에 반영
+- 버스 CDN 캐시는 스위치(`BUS_CDN`)로 만들어 두고 꺼 둠 → 지금은 서버 메모리. 출시 때 켬
+- 새로고침이 실패하면 마지막 도착 정보를 몇 초 전 것인지와 같이 보여 줌
+
+### 3-19. 홈 헤더 (2026-11-17 ~ 11-18)
+- "지금 나가면" 헤더: 내 버스와 내 열차 중 먼저 오는 것(자동·버스·지하철 전환, 기기에 저장), 노선 배지, 분, 4정거장 띠, 걸어서 탈 수 있는지 판정
+- 11-18: 시간과 날씨(기상청 실황)를 따라가는 서울 하늘 그림(새벽·낮·저녁·밤, 비·눈), 인사말, 하늘에 걸린 카드
+- 즐겨찾기는 이름만 있는 칩(누르면 그 정류장·역으로, 호출 없음), 아래에 바로 가기 칸과 알림 카드
+- 홈 버스 카드를 누르면 그 정류장으로 바로 감, 모르는 정류장 링크는 시작 정류장으로 (11-18)
+- 앱 아이콘 TA YOU (A3)
+
+### 3-20. 11-18 새 기능 (a9fb3f5)
+- **첫차 알림**: 막차 알림의 짝. 방면마다 🌅 버튼 (db/023)
+- **날씨 보정**: 비·눈이면 걸음 시간을 늘려서 판정. 정류장 있는 463칸만, 칸마다 30분에 한 번 저장 (db/025)
+- **하차 알림**: 열차에서 "탔어요" → 내릴 역 N정거장 전에 푸시 (Worker 위치 확인 때, db/021)
+- **급행 정차역 시트**: 급행 열차의 "급행 ›"로 정차역 목록, 확실하지 않은 역 표시. 1호선 급행은 운행별 정차역
+- 공유 링크는 만들었다가 같은 날 없앰 (보낸 사람이 링크를 끝낼 수 없어서, db/026)
+
+### 3-21. 지하철 도착 시간 정확도 (2026-11-18)
+- "약 N분": API 초가 없을 때 정거장 수 × 2분 대신 시간표의 구간·정차 시간으로 계산, 위치 피드에 열차가 보이면 그 역부터 셈 (`lib/subway-eta.ts`)
+- 1~9호선 밖 노선은 TAGO 시간표로 구간 413개
+- 지나간 열차는 "곧"으로 안 남음, 시계가 빠른 노선(신분당 +5분)이 다른 노선을 가리지 않음
+- 알림은 열차를 30초 일찍 온 것으로 봄(일찍 오는 열차 놓치지 않게), 2호선 API 초 +60
+- 정확도 기록 스크립트 `scripts/subway-accuracy.mjs`
+
+### 3-22. 버스·지하철 화면 하늘 헤더 (2026-11-18)
+- 지하철: 역 이름이 있는 하늘, 양쪽 방면 열차가 있는 선로(고른 방면이 밝게), "<방면> 상행/하행" 탭으로 한 방면씩(역·노선마다 기억), 위치 피드로 상태 줄
+- 버스: 정류장 이름, 걸음·날씨·즐겨찾기 표시, 정류장 칩, 오는 버스가 있는 도로 그림 (A안)
+- 지하철 화면 다듬기: 이모지 → 선 아이콘, 글자 굵기·크기·간격 정리, "N번째 전역" → "N정거장 전 · 역"
+
+### 3-23. 출퇴근 루틴 (2026-11-18)
+설계: `docs/superpowers/specs/2026-11-18-routine-alerts-design.md`, 계획: `docs/superpowers/plans/2026-11-18-routine-alerts.md`, 시안: `docs/design/alerts-routine.html`
+- 처음 버전(a9fb3f5): 즐겨찾기 시트에서 시간대를 정하면 그때 홈 헤더가 그 정류장·역을 먼저 보여 줌, "평일 8시쯤 자주 보시네요" 추천
+- **세트 버전(7b7b4aa)으로 바꿈**: 1세트 = 출근 + 퇴근. 다리마다 "걸어서 N분" 알림이 하나씩 붙음(`routine = true`, Worker는 보통 알림처럼 처리)
+  - 알림 탭 위 하늘 헤더(A안): 루틴 시간 안이면 "5분 뒤 나가세요"와 오늘 할 일 3줄, 밖이면 다음 루틴
+  - 만들기 시트(D안): 언제 → 어디서(즐겨찾기) → 무엇을(노선·방면, 걸음 시간) → "퇴근도 만들까요?"
+  - 세트 카드: 오늘만 쉬기(알림의 오늘 보낸 날짜를 오늘로), 삭제(알림도 같이)
+  - 지금은 누구나 2세트, 출시 스위치를 켜면 구독자만 2세트, 무료는 잠금 카드
+  - 옛 방식 루틴(홈 카드만 바꾸던 것)은 없앰. 운영 DB에 0개였음. 추천 카드는 알림 탭으로 보냄
+- 기본 알림 한도: 구독자는 버스·지하철 **합쳐서 4개**(전에는 6개), 루틴 알림은 안 셈. 무료는 그대로 종류마다 1개
+- 구독이 끝나면 루틴 알림은 꺼지고(루틴은 남음) 루틴 아닌 알림 하나씩만 남김
+
+### 3-24. 기타 (2026-11-17 ~ 11-18)
+- 홈 헤더 클래스가 버스 화면 카드와 겹치던 문제, 먼 버스는 점 띠에 ···
+- 쓰지 않는 CSS 정리 (옛 즐겨찾기 칩, 홈 상단 등)
+
 ---
 
 ## 4. 공공데이터 API와 호출량
@@ -278,10 +369,13 @@ docs/superpowers/specs, plans   설계서와 구현 계획서
 ### 개발 쪽
 - [ ] 쓰지 않는 Vercel/Worker 비밀값 정리 (`KAKAO_*`, `TOKEN_ENC_KEY`)
 - [ ] 도착 기록을 쌓아서 노선별 오차 범위로 바꾸기
-- [ ] Capacitor 안드로이드 앱 + FCM 알림 소리 (계획서 `docs/superpowers/plans/2026-11-15-android-app-fcm-sound-plan.md`, 사용자 준비물 필요)
+- [x] Capacitor 안드로이드 앱 + FCM 알림 소리 → 코드 완성, 출시 스위치로 꺼 둠 (3-14)
+- [ ] 안드로이드 홈 화면 위젯: 출시 전에 만들기 (`docs/superpowers/plans/2026-11-18-android-widget.md`, 이 PC엔 JDK·SDK 없음)
+- [ ] 출시 할 일 전체는 `docs/launch-todo.md` (버스 푸시, `live/` 배포, 스위치 켜기, `BUS_CDN=1`, 공개 API 요청 제한 검토, 출시 전 보안 점검)
+- [ ] 출퇴근 루틴: 로그인한 휴대폰에서 실제로 만들어 나갈 때 알림 확인. 남겨 둔 것: 즐겨찾기한 곳만 고를 수 있음, 고치기 = 지우고 다시 만들기, 오늘만 쉬기를 풀면 오늘 이미 울린 알림이 한 번 더 울릴 수 있음
 - [ ] 첫 실제 지연·무정차 알림이 왔을 때 DB 저장과 푸시가 잘 되는지 Worker 로그로 확인
 - [ ] 빠른 환승: 열차가 없는 방면 카드에 빈 환승 줄이 잘못 들어가면 역 순서로 방면 가리기
-- [ ] 지하철 도착 알림 켜기: 활용사례 승인 뒤. 무료는 사용자당 1개(2026-11-15 결정), 유료 플랜이 생기면 늘리기
+- [x] 지하철 도착 알림 켜기: 활용사례 승인됨, 개수 제한은 요금제 한도로 (11-16)
 - [ ] 커뮤니티 기능 (보류)
 - [ ] 유료 사용자 알림톡 (사업자등록 후)
 
@@ -307,7 +401,27 @@ docs/superpowers/specs, plans   설계서와 구현 계획서
 | `docs/superpowers/plans/2026-11-15-light-mode-plan.md` | 라이트 모드 계획 |
 | `docs/superpowers/plans/2026-11-15-subway-train-motion-plan.md` | 방면 카드 열차 위치 띠 계획 |
 | `docs/superpowers/plans/2026-11-15-subway-delay-alert-plan.md` | 지연·무정차 알림 계획 |
-| `docs/superpowers/plans/2026-11-15-android-app-fcm-sound-plan.md` | Capacitor 앱 + FCM 알림 소리 계획 (구현 전) |
+| `docs/superpowers/plans/2026-11-15-android-app-fcm-sound-plan.md` | Capacitor 앱 + FCM 알림 소리 계획 |
+| `docs/worklog-2026-11-16.md` | 11-15 저녁 ~ 11-16 작업 정리 |
+| `docs/launch-todo.md` | 정식 출시 때 할 일 (스위치, 배포, 점검) |
+| `docs/superpowers/plans/2026-11-16-subscription-limits-ads-plan.md` | 요금제 한도와 광고 |
+| `docs/superpowers/specs/2026-11-17-bus-quota-design.md`, `plans/2026-11-17-bus-quota.md` | 버스 API 한도 나누기 |
+| `docs/superpowers/plans/2026-11-17-bus-memory-cache-switch.md` | 버스 메모리 캐시와 `BUS_CDN` 스위치 |
+| `docs/superpowers/specs/2026-11-17-subway-live-push-design.md`, `plans/2026-11-17-subway-live-push.md` | 지하철 실시간 위치 푸시 (`live/`) |
+| `docs/subway-live-status-2026-11-17.md` | `live/` 진행 상태와 위치 키 한도 |
+| `docs/superpowers/plans/2026-11-17-subway-moving-trains.md` | 노선 시트 움직이는 열차 |
+| `docs/superpowers/plans/2026-11-17-subway-express.md` | 급행 정차역과 급행만 알림 |
+| `docs/superpowers/plans/2026-11-17-subway-ride-alert.md` | 하차 알림 |
+| `docs/superpowers/plans/2026-11-18-first-train-alert.md` | 첫차 알림 |
+| `docs/superpowers/plans/2026-11-18-weather-walk.md` | 날씨 보정 |
+| `docs/superpowers/specs/2026-11-18-express-stops-sheet-design.md`, `plans/2026-11-18-express-stops-sheet.md` | 급행 정차역 시트 |
+| `docs/superpowers/plans/2026-11-18-crowd-advice.md` | 혼잡도 조언 |
+| `docs/superpowers/plans/2026-11-18-share-trip.md` | 공유 링크 (만들었다가 없앰) |
+| `docs/superpowers/plans/2026-11-18-subway-scheduled-eta.md` | 시간표로 "약 N분" |
+| `docs/superpowers/plans/2026-11-18-commute-routine.md` | 출퇴근 루틴 처음 버전 |
+| `docs/superpowers/specs/2026-11-18-routine-alerts-design.md`, `plans/2026-11-18-routine-alerts.md` | 출퇴근 루틴 세트 + 기본 알림 4개 |
+| `docs/superpowers/plans/2026-11-18-android-widget.md` | 안드로이드 홈 화면 위젯 (만들기 전) |
+| `docs/design/alerts-routine.html` | 알림 탭 루틴 시안 4개 (A+D 채택) |
 
 ---
 
@@ -342,3 +456,28 @@ docs/superpowers/specs, plans   설계서와 구현 계획서
 - 지하철 지연·무정차 알림 (배너 + 푸시), 실제 데이터에 맞춰 수정
 - 지하철 역 찾기를 지도 검색으로
 - 빠른 하차·환승을 방면 카드 안으로, 칸-문을 글자로, 방면 없는 환승 줄 배치
+
+**2026-11-16**
+- 지하철 실시간 키 한도 없음 → 도착 알림 1개 제한과 호출 상한 없앰
+- 요금제 한도(무료 버스 1 + 지하철 1), 구독 테이블, `trim_to_free`, 놓쳤어요는 구독자만
+- 안드로이드 앱: FCM 푸시, Capacitor 껍데기, 앱 감지·알림 탭 주소·구글 로그인·Play 결제·AdMob, 구독 확인과 RTDN
+- 구독 카드, 한도 오류에 구독 링크, 개인정보 처리방침, 계정 삭제, 앱 안에서 알림 권한 묻기
+- Worker 외부 요청 1,000개(Workers Paid), 3정거장 안이면 30초마다 확인
+- 지하철 방면 카드 승강장 그림, 유령 줄 없애고 15초 새로고침
+
+**2026-11-17**
+- 지하철 실시간 위치 푸시 `live/` 설계·구현 (배포 안 함)
+- 버스 API 한도 나누기: TAGO·서울 노선 전체 도착으로 화면, GBIS는 확인·좌석만, 정류장당 20초, 메모리 호출량
+- 버스 노선 정류장 전체(TAGO 도시 코드), 실패 때 마지막 도착 정보 유지
+- 출시 스위치(꺼 둠), 출시 때 할 일 문서, `BUS_CDN` 스위치(꺼 둠, 서버 메모리)
+- 노선 시트 움직이는 열차, 급행 정차역(9호선, 1호선·수인분당·경의중앙·경춘), 급행만 보기·알림, 특급 안내
+- 역 카드 노선 색, 전체 노선도 시트, TA YOU 앱 아이콘
+- 홈 "지금 나가면" 헤더 (자동·버스·지하철)
+
+**2026-11-18**
+- 첫차 알림, 출퇴근 루틴(처음 버전), 날씨 보정, 하차 알림, 급행 정차역 시트, 혼잡도 조언
+- 공유 링크 없앰, 날씨 호출 상한, 지하철 화면 다듬기
+- 시간표로 "약 N분", 지나간 열차 숨김, 신분당 시계 보정, 알림 30초 일찍, 2호선 +60초
+- 홈·지하철·버스 하늘 헤더, 홈 아래 카드, 위치 피드로 지하철 상태
+- 홈 버스 카드 → 그 정류장으로
+- 출퇴근 루틴 세트(출근 + 퇴근, 2세트, 알림 탭 A+D), 기본 알림 합쳐서 4개, db/027 운영 적용
