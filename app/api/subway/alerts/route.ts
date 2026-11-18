@@ -10,7 +10,7 @@ export async function GET() {
   const alerts = await getSql()`
     select id::text, name, line_id, updn, heading, kind, threshold, lead_min, days,
            to_char(start_time, 'HH24:MI') as start_time, to_char(end_time, 'HH24:MI') as end_time,
-           active, last_notified_on::text, skip_holidays, express_only
+           active, last_notified_on::text, skip_holidays, express_only, routine
     from subway_alerts where user_id = ${uid} order by kind, start_time nulls first, id`;
   return Response.json({ alerts });
 }

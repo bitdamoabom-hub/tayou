@@ -18,10 +18,9 @@ import { previewSource } from '@/lib/nearby.ts';
 import { byDistance, formatDist, snapNear } from '@/lib/geo.ts';
 import { secondsLeft, stationTitle, type SubwayLine, type SubwayStation } from '@/lib/subway.ts';
 import { HERO_MODE_KEY, heroPick, parseMode, type HeroMode } from '@/lib/home-hero.ts';
-import { limitPlan, plansOn, ROUTINE_LIMIT } from '@/lib/plan.ts';
+import { limitPlan, plansOn } from '@/lib/plan.ts';
 import { isHoliday } from '@/lib/holidays.ts';
 import { activeRoutine, suggestRoutine, ROUTINE_LOG_KEY, ROUTINE_NO_KEY, type Routine } from '@/lib/routine.ts';
-import { loadRoutines } from './RoutineSection.tsx';
 import { useWeather } from '@/lib/use-weather.ts';
 import type { Station } from './StationSheet.tsx';
 import MyAlerts from './MyAlerts.tsx';
@@ -67,7 +66,7 @@ export default function HomePicker() {
   useEffect(() => { try { setMode(parseMode(localStorage.getItem(HERO_MODE_KEY))); } catch {} }, []);
   const chooseMode = (m: HeroMode) => { setMode(m); try { localStorage.setItem(HERO_MODE_KEY, m); } catch {} };
 
-  useEffect(() => { loadMe().then(async u => { setMe(u); if (u) { loadSubwayAlerts().then(setSubAlerts); loadRoutines().then(setRoutines); setAlerts(await loadAlerts()); } }); }, []);
+  useEffect(() => { loadMe().then(async u => { setMe(u); if (u) { loadSubwayAlerts().then(setSubAlerts); fetch('/api/routines').then(r => (r.ok ? r.json() : { routines: [] })).then(d => setRoutines(d.routines), () => setRoutines([])); setAlerts(await loadAlerts()); } }); }, []);
   useEffect(() => {
     const p = geo.pos;
     if (!p) return;
@@ -87,28 +86,21 @@ export default function HomePicker() {
   const routine = activeRoutine(routines ?? [], now, isHoliday(now.date));
   const rBus = routine?.kind === 'bus' ? busFavs?.find(f => `${f.region}:${f.id}` === routine.target) : undefined;
   const rSub = routine?.kind === 'subway' ? subFavs?.find(f => f.name === routine.target) : undefined;
-  const routineMax = ROUTINE_LIMIT[limitPlan(me?.plan ?? 'free', plansOn())];
   // "평일 8시쯤 자주 보시네요": from this device's open log (lib/routine.ts recordOpen), favorites only, once per place.
   useEffect(() => {
-    if (!me || !busFavs || !subFavs || !routines || routines.length >= routineMax) return setSuggest(null);
+    // Only before the first commute set; the button opens the 알림 tab, where sets are made.
+    if (!me || !busFavs || !subFavs || !routines || routines.length) return setSuggest(null);
     try {
       const fav = new Set([...busFavs.map(f => `bus:${f.region}:${f.id}`), ...subFavs.map(s => `subway:${s.name}`)]);
       const log = JSON.parse(localStorage.getItem(ROUTINE_LOG_KEY) ?? '[]'), no = JSON.parse(localStorage.getItem(ROUTINE_NO_KEY) ?? '[]');
       setSuggest(suggestRoutine((Array.isArray(log) ? log : []).filter(e => fav.has(e?.key)), kstNow(new Date()).date,
         [...(Array.isArray(no) ? no : []), ...routines.map(r => `${r.kind}:${r.target}`)]));
     } catch { setSuggest(null); }
-  }, [me, busFavs, subFavs, routines, routineMax]);
+  }, [me, busFavs, subFavs, routines]);
   const sayNo = (key: string) => {
     try { localStorage.setItem(ROUTINE_NO_KEY, JSON.stringify([...JSON.parse(localStorage.getItem(ROUTINE_NO_KEY) ?? '[]'), key])); } catch { /* private mode */ }
     setSuggest(null);
   };
-  async function makeSuggested(s: NonNullable<typeof suggest>) {
-    const [kind, ...rest] = s.key.split(':');
-    const r = await fetch('/api/routines', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ label: s.label, days: 31, startTime: s.startTime, endTime: s.endTime, kind, target: rest.join(':') }) }).catch(() => null);
-    sayNo(s.key); // made, or refused (e.g. overlaps a routine): either way don't ask about this place again
-    if (r?.ok) loadRoutines().then(setRoutines);
-  }
   const suggestName = suggest && (suggest.key.startsWith('bus:')
     ? (f => f && favLabel(f))(busFavs?.find(f => `bus:${f.region}:${f.id}` === suggest.key))
     : (f => f && subwayFavLabel(f))(subFavs?.find(f => `subway:${f.name}` === suggest.key)));
@@ -206,14 +198,14 @@ export default function HomePicker() {
       {suggest && suggestName && (
         <div className="card rt-suggest" role="status">
           <p><b>{suggestName}</b> · 평일 {Number(suggest.startTime.slice(0, 2)) + 1}시쯤 자주 보시네요.<br />
-            <span className="muted">{suggest.label} 루틴으로 만들면 평일 {suggest.startTime}–{suggest.endTime}엔 홈에 먼저 보여 드려요.</span></p>
+            <span className="muted">출퇴근 루틴으로 만들면 그 시간에 나갈 때를 알려 드려요.</span></p>
           <div className="rt-actions">
             <button className="btn ghost" onClick={() => sayNo(suggest.key)} style={{ flex: 1 }}>괜찮아요</button>
-            <button className="btn" onClick={() => makeSuggested(suggest)} style={{ flex: 2 }}>{suggest.label} 루틴 만들기</button>
+            <a className="btn" href="/alerts" onClick={() => sayNo(suggest.key)} style={{ flex: 2 }}>출퇴근 루틴 만들기</a>
           </div>
         </div>
       )}
-      {editFavs && <FavEditSheet onClose={() => setEditFavs(false)} routines={routines ?? []} onRoutines={() => loadRoutines().then(setRoutines)} />}
+      {editFavs && <FavEditSheet onClose={() => setEditFavs(false)} />}
 
       <div className="section-title"><span>바로 가기</span></div>
       <div className="pick-tiles">

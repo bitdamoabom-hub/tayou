@@ -3,10 +3,11 @@
 import { useEffect, useState } from 'react';
 import type { Me } from '@/lib/alerts-client.ts';
 import { isNativeApp } from '@/lib/native.ts';
-import { PAID_REGULAR, LIMITS } from '@/lib/plan.ts';
+import { PAID_REGULAR, LIMITS, ROUTINE_SETS } from '@/lib/plan.ts';
 
 const PERKS = [
-  `정기 도착 알림 버스·지하철 각 ${PAID_REGULAR}개`,
+  `출퇴근 루틴 ${ROUTINE_SETS.paid}세트 · 나갈 때 알려 드려요`,
+  `기본 도착 알림 버스·지하철 합쳐서 ${PAID_REGULAR}개`,
   `한 번만 알림 ${LIMITS.paid.once}개 · "놓쳤어요, 다음 차도 알려줘"`,
   '막차 알림',
   '광고 없음',

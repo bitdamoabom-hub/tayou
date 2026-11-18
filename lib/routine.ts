@@ -2,7 +2,8 @@
 import type { KstNow } from './alert-logic.ts';
 
 /** target = the favorite's key: bus 'region:id', subway the station name. */
-export type Routine = { id: string; label: string; days: number; startTime: string; endTime: string; skipHolidays: boolean; kind: 'bus' | 'subway'; target: string };
+export type Routine = { id: string; label: string; days: number; startTime: string; endTime: string; skipHolidays: boolean; kind: 'bus' | 'subway'; target: string;
+  pausedOn?: string | null }; // 오늘만 쉬기 (commute sets)
 /** One screen open, kept on this device only (localStorage). key = 'bus:region:id' | 'subway:name'. */
 export type OpenEntry = { key: string; date: string; hour: number; weekday: boolean };
 
@@ -12,7 +13,7 @@ export const ROUTINE_NO_KEY = 'tayou.routineNo'; // keys the user said "괜찮�
 /** The routine in effect now (start inclusive, end exclusive), else null. */
 export function activeRoutine(rs: Routine[], now: KstNow, holiday: boolean): Routine | null {
   const t = now.time.slice(0, 5);
-  return rs.find(r => (r.days & now.dayBit) !== 0 && !(holiday && r.skipHolidays) && r.startTime <= t && t < r.endTime) ?? null;
+  return rs.find(r => (r.days & now.dayBit) !== 0 && !(holiday && r.skipHolidays) && r.pausedOn !== now.date && r.startTime <= t && t < r.endTime) ?? null;
 }
 
 /** Two routines that could both be active at some moment (the API refuses the second). */

@@ -11,6 +11,7 @@ export type AlertItem = {
   id: string; region: 'gg' | 'seoul'; station_id: string; station_name: string; route_id: string; route_name: string;
   threshold: number; days: number; start_time: string; end_time: string; active: boolean; last_notified_on: string | null; once_on: string | null;
   lead_min: number | null; min_seats: number | null; skip_holidays: boolean; kind: 'arrival' | 'last';
+  routine?: boolean; // owned by a 출퇴근 루틴 set (shown in its card, not the list)
 };
 
 export const DAYS = ['월', '화', '수', '목', '금', '토', '일']; // bit i = 1 << i
@@ -44,6 +45,7 @@ export type SubwayAlertItem = {
   id: string; name: string; line_id: string; updn: string; heading: string; kind: 'arrival' | 'last' | 'first';
   threshold: number | null; lead_min: number | null; days: number; start_time: string | null; end_time: string | null;
   active: boolean; last_notified_on: string | null; skip_holidays: boolean; express_only: boolean;
+  routine?: boolean;
 };
 
 export async function loadSubwayAlerts(): Promise<SubwayAlertItem[]> {

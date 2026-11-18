@@ -682,8 +682,6 @@ details.card summary { cursor: pointer; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .sky-tw, .sky-blink, .sky-rain line, .sky-snow circle, .sky-drift, .hh-bar i.head { animation: none; } }
 
 /* 출퇴근 루틴 (components/RoutineSection.tsx, HomePicker) */
-.rt-form { display: grid; gap: 12px; margin-top: 4px; }
-.rt-form select { width: 100%; height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--card-2); color: inherit; padding: 0 10px; font-size: 16px; }
 .rt-suggest p { margin: 0 0 12px; line-height: 1.5; }
 .rt-suggest .muted { font-size: 13px; }
 .rt-actions { display: flex; gap: 8px; }
@@ -790,3 +788,45 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .bus-road .bus.off i { background: #cfd7ff; box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .bus-road .bus { transition: none; } }
 .sub-over .hero { border-radius: 22px; box-shadow: 0 16px 40px rgb(var(--shadow-rgb) / calc(.45 * var(--shadow-k))); }
+
+/* 알림 tab 출퇴근 루틴 (launch switch on): components/RoutineHero.tsx, RoutineSets.tsx, RoutineBuilder.tsx. Design: docs/design/alerts-routine.html (A + D) */
+.hh.rh { padding-bottom: 70px; }
+.rh-body { position: relative; text-shadow: 0 1px 8px rgb(0 0 0 / .3); }
+.rh-k { font-size: 13px; font-weight: 700; opacity: .85; }
+.rh-big { margin-top: 6px; font-size: 32px; font-weight: 800; letter-spacing: -0.04em; line-height: 1.15; }
+.rh-sub { margin-top: 6px; font-size: 13px; font-weight: 600; opacity: .85; }
+.rh-tl { list-style: none; margin: 16px 0 0; padding: 0; display: grid; }
+.rh-tl li { display: grid; grid-template-columns: 46px 14px 1fr; align-items: center; gap: 8px; min-height: 26px; font-size: 12.5px; }
+.rh-tl b { font-size: 12.5px; }
+.rh-tl i { width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; justify-self: center; }
+.rh-tl li.done { opacity: .55; }
+.rh-tl li.rh-now i { background: #3ddcff; border-color: #3ddcff; box-shadow: 0 0 10px #3ddcff; }
+.rs, .rs-lock { margin: 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 16px 40px rgb(var(--shadow-rgb) / calc(.45 * var(--shadow-k))); }
+.rs-lock { display: grid; gap: 12px; }
+.rs-lock-h { display: flex; align-items: center; gap: 12px; }
+.rs-lock-h .muted { font-size: 12.5px; margin-top: 2px; line-height: 1.45; }
+.rs-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.rs-h b { font-size: 16px; }
+.rs-leg { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.rs-leg:first-of-type { border-top: 0; }
+.rs-leg .muted { font-size: 12.5px; }
+.rs-e { font-size: 20px; line-height: 1.2; }
+.rs-what { margin-top: 3px; font-size: 13px; color: var(--text-2); }
+.rs-chk { list-style: none; margin: 4px 0 0; padding: 10px 0 0; border-top: 1px dashed var(--line); display: grid; gap: 4px; font-size: 12.5px; color: var(--text-2); }
+.rs-chk li::before { content: '✓ '; color: var(--accent); font-weight: 800; }
+.rs-foot { display: flex; justify-content: flex-end; margin: 4px -10px -8px 0; }
+.rs-foot .link-btn { color: var(--accent); font-weight: 600; font-size: 13px; }
+.rb-steps { display: flex; gap: 6px; margin: 2px 0 14px; }
+.rb-steps i { flex: 1; height: 4px; border-radius: 2px; background: var(--line); }
+.rb-steps i.on { background: var(--accent); }
+.rb-opts { display: grid; gap: 8px; margin: 12px 0; }
+.rb-opt { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; border: 1.5px solid var(--line); background: var(--card); color: var(--text); text-align: left; }
+.rb-opt[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); }
+.rb-opt b { display: block; font-size: 15px; }
+.rb-opt small { display: block; margin-top: 2px; font-size: 12px; color: var(--sub); }
+.rb-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.rb-chips button { height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 14px; font-weight: 700; }
+.rb-chips button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.rb-walk { display: flex; align-items: center; gap: 14px; }
+.rb-walk button { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card-2); color: var(--text); font-size: 20px; }
+.rb-walk b { min-width: 52px; text-align: center; font-size: 18px; }

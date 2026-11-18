@@ -5,8 +5,6 @@ import { favLabel, moveFavorite, toggleFavorite, useFavorites } from '@/lib/favo
 import { moveSubwayFavorite, subwayFavLabel, toggleSubwayFavorite, useSubwayFavorites } from '@/lib/subway-favorites.ts';
 import { stationTitle } from '@/lib/subway.ts';
 import { buzz } from '@/lib/haptics.ts';
-import type { Routine } from '@/lib/routine.ts';
-import RoutineSection from './RoutineSection.tsx';
 
 type Item = { key: string; label: string; sub: string; move: (d: -1 | 1) => void; remove: () => void };
 
@@ -30,7 +28,7 @@ function Group({ title, icon, items }: { title: string; icon: string; items: Ite
   );
 }
 
-export default function FavEditSheet({ onClose, routines, onRoutines }: { onClose: () => void; routines: Routine[]; onRoutines: () => void }) {
+export default function FavEditSheet({ onClose }: { onClose: () => void }) {
   const bus = useFavorites() ?? [];
   const subway = useSubwayFavorites() ?? [];
   return (
@@ -46,7 +44,6 @@ export default function FavEditSheet({ onClose, routines, onRoutines }: { onClos
         move: d => moveSubwayFavorite(s, d), remove: () => toggleSubwayFavorite(s),
       }))} />
       {!bus.length && !subway.length && <p className="muted">즐겨찾기가 없어요. 정류장·역 화면의 ☆ 즐겨찾기로 추가해 보세요.</p>}
-      <RoutineSection routines={routines} onChange={onRoutines} />
     </Sheet>
   );
 }

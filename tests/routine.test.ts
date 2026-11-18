@@ -15,6 +15,7 @@ test('activeRoutine: end is exclusive, other days and holidays are off', () => {
   assert.equal(activeRoutine(rs, { date: '2026-11-21', dayBit: SAT, time: '08:10:00' }, false), null);
   assert.equal(activeRoutine(rs, { date: '2026-11-16', dayBit: MON, time: '08:10:00' }, true), null);
   assert.equal(activeRoutine([r({ skipHolidays: false })], { date: '2026-11-16', dayBit: MON, time: '08:10:00' }, true)?.id, '1');
+  assert.equal(activeRoutine([r({ pausedOn: '2026-11-16' })], { date: '2026-11-16', dayBit: MON, time: '08:10:00' }, false), null);
 });
 
 test('overlaps: shared day and touching-or-crossing times', () => {

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { alertLimitError, busAlertClass, subwayAlertClass, PAID_REGULAR, limitPlan } from '../lib/plan.ts';
+import { alertLimitError, busAlertClass, subwayAlertClass, PAID_REGULAR, limitPlan, regularCount, ROUTINE_SETS } from '../lib/plan.ts';
 
 test('free: one regular bus alert, none of the others', () => {
   assert.equal(alertLimitError('free', 'regular', 'bus', 0), null);
@@ -38,4 +38,15 @@ test('launch switch off: everyone gets the paid limits (no way to subscribe yet)
 test('launch switch on: the real plan', () => {
   assert.equal(limitPlan('free', true), 'free');
   assert.equal(limitPlan('paid', true), 'paid');
+});
+
+test('paid regular alerts are counted across bus + subway (4 in all); free per mode', () => {
+  assert.equal(PAID_REGULAR, 4);
+  assert.equal(regularCount('paid', 1, 4), 4);
+  assert.equal(regularCount('free', 1, 4), 1);
+  assert.match(alertLimitError('paid', 'regular', 'bus', 4)!, /기본 알림은 버스·지하철 합쳐서 4개까지/);
+});
+
+test('routine sets: subscribers only, 2 sets', () => {
+  assert.deepEqual(ROUTINE_SETS, { free: 0, paid: 2 });
 });

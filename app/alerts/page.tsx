@@ -8,6 +8,10 @@ import { loadAlerts, loadMe, loadSubwayAlerts, scheduleText, statusOf, whenText,
 import { kstNow } from '@/lib/alert-logic.ts';
 import { buzz } from '@/lib/haptics.ts';
 import UpgradeLink from '@/components/UpgradeLink.tsx';
+import RoutineHero from '@/components/RoutineHero.tsx';
+import RoutineSets from '@/components/RoutineSets.tsx';
+import RoutineBuilder from '@/components/RoutineBuilder.tsx';
+import type { SetLeg } from '@/lib/routine-set.ts';
 
 const UNDO_MS = 5000;
 
@@ -20,11 +24,14 @@ export default function AlertsPage() {
   // Deleting waits UNDO_MS so it can be undone; leaving the page sends it right away.
   const [undo, setUndo] = useState<{ label: string; restore: () => void } | null>(null);
   const pending = useRef<{ url: string; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const [sets, setSets] = useState<{ legs: SetLeg[]; max: number }>({ legs: [], max: 0 });
+  const [making, setMaking] = useState(false);
+  const loadSets = () => fetch('/api/routines/sets').then(r => r.json()).then(d => setSets({ legs: d.legs ?? [], max: d.max ?? 0 }), () => {});
 
   async function load() {
     const u = await loadMe();
     setMe(u);
-    if (u) { const [b, s] = await Promise.all([loadAlerts(), loadSubwayAlerts()]); setAlerts(b); setSubAlerts(s); }
+    if (u) { const [b, s] = await Promise.all([loadAlerts(), loadSubwayAlerts(), loadSets()]); setAlerts(b); setSubAlerts(s); }
   }
   useEffect(() => { load(); }, []);
 
@@ -102,22 +109,29 @@ export default function AlertsPage() {
     </div>
   );
 
+  const list = alerts.filter(a => !a.routine), subList = subAlerts.filter(a => !a.routine); // routine alerts show in their set's card
   return (
     <div className="page">
-      <h1>알림</h1>
+      {/* 출퇴근 루틴. Design: docs/design/alerts-routine.html (A + D) */}
+      {/* lapsed: trim_to_free turned the legs' alerts off */}
+      <RoutineHero legs={sets.max ? sets.legs : []} paid={sets.max > 0} />
+      <div className="sub-over">
+        <RoutineSets legs={sets.legs} max={sets.max} onMake={() => setMaking(true)} onChange={() => { loadSets(); load(); }} onError={setMsg} />
+      </div>
       <div style={{ display: 'grid', gap: 8, marginBottom: 12 }}><PushButton quiet /></div>
       <Vacation until={me.pausedUntil} onChange={pause} />
       {msg && <p className="error">{msg}</p>}
       {msg && upgrade && <UpgradeLink />}
 
-      {alerts.length === 0 && subAlerts.length === 0 && (
+      <div className="section-title">그 밖의 알림</div>
+      {list.length === 0 && subList.length === 0 && (
         <div className="card empty">
           <div className="ico">🔔</div>
           <p>아직 알림이 없어요.<br />정류장에서 버스를 골라 알림을 만들어 보세요.</p>
           <Link className="btn" href="/map">지도에서 정류장 찾기</Link>
         </div>
       )}
-      {alerts.map(a => (
+      {list.map(a => (
         <div className="card" key={a.id}>
           <div className="row" style={{ padding: 0, border: 0, alignItems: 'flex-start' }}>
             <div className="grow">
@@ -134,7 +148,7 @@ export default function AlertsPage() {
           </div>
         </div>
       ))}
-      {subAlerts.map(a => (
+      {subList.map(a => (
         <div className="card" key={`s${a.id}`}>
           <div className="row" style={{ padding: 0, border: 0, alignItems: 'flex-start' }}>
             <div className="grow">
@@ -151,6 +165,7 @@ export default function AlertsPage() {
           </div>
         </div>
       ))}
+      {making && <RoutineBuilder onClose={() => setMaking(false)} onSaved={() => { setMaking(false); loadSets(); load(); }} />}
       {undo && (
         <div className="snackbar" role="status">
           <span className="grow">{undo.label}</span>
