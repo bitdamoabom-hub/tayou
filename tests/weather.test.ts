@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { toGrid, kmaBase, parseNcst, walkWithWeather, weatherText } from '../lib/weather.ts';
+import { readFileSync } from 'node:fs';
+import { toGrid, kmaBase, parseNcst, walkWithWeather, weatherText, WEATHER_REFRESHES_PER_DAY } from '../lib/weather.ts';
 
 test('toGrid: known KMA grid points', () => {
   assert.deepEqual(toGrid(37.5665, 126.978), { nx: 60, ny: 127 }); // 서울시청
@@ -38,4 +39,12 @@ test('weatherText: precipitation or extremes, with the temperature', () => {
   assert.equal(weatherText(w(0, 0, -12)), '🥶 한파 · -12°');
   assert.equal(weatherText(w(0, 0, 34)), '🥵 폭염 · 34°');
   assert.equal(weatherText(w(0, 0, 12)), '12°');
+});
+
+test('weather cells: only cells with our stops, few enough that a refresh every 30 min can never reach the daily limit', async () => {
+  const cells: string[] = JSON.parse(readFileSync(new URL('../lib/weather-cells.json', import.meta.url), 'utf8'));
+  const { KMA_LIMIT } = await import('../lib/db.ts');
+  assert.ok(cells.includes('60,127'), '서울시청');
+  assert.ok(!cells.includes('98,76'), '부산시청 has no stop of ours');
+  assert.ok(cells.length * WEATHER_REFRESHES_PER_DAY < KMA_LIMIT, `${cells.length} cells`);
 });

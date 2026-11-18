@@ -2,6 +2,7 @@
 // /subway: arrivals at the nearest station (or the first favorite when logged in), by line and direction. Spec §4-3.
 import { useEffect, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
+import { Footprints, Map as MapIcon, MapPin, Moon, OctagonX, Pencil, Plus, Search, Star, Sunrise, TrainFront, TriangleAlert } from 'lucide-react';
 import { useSubwayFavorites, subwayFavLabel, toggleSubwayFavorite, renameSubwayFavorite, setSubwayWalkMin } from '@/lib/subway-favorites.ts';
 import { notify, requestLogin } from '@/lib/fav-store.ts';
 import { useGeo } from '@/lib/use-geo.ts';
@@ -22,7 +23,6 @@ import SubwayAlertSheet from './SubwayAlertSheet.tsx';
 import RideSheet, { BEFORE_TEXT, type Ride } from './RideSheet.tsx';
 import ExpressStopsSheet from './ExpressStopsSheet.tsx';
 import { POSITION_LINES } from '@/lib/subway-graph.ts';
-import { shareTrip } from '@/lib/share-client.ts';
 import { clockText } from '@/lib/subway-tt.ts';
 import { matchKey } from '@/lib/subway-stations.ts';
 import { fastForCards, FACILITIES, type FastExit, type FastSet, type FastTransfer } from '@/lib/fast-info.ts';
@@ -36,6 +36,7 @@ import { cardTrack } from '@/lib/subway-motion.ts';
 import { isExpressKind, isExpressStop } from '@/lib/subway-express.ts';
 import expressJson from '@/lib/subway-express.json';
 
+const IC = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const; // line icons: one stroke everywhere, 22 in the round buttons
 const REFRESH_MS = 15_000; // the API's rows change every ~15-20 s; the server caches 10 s
 const NEAR = 'near'; // key of the "가까운 역" chip: the closest station
 const NEAR_WALK_M = 2000; // a searched station farther than this gets no walk estimate
@@ -168,17 +169,17 @@ export default function Subway() {
           <div><span className="ln-mark" aria-hidden>{lineMark(line!.name)}</span><span className="no">{d.heading} 방면</span><span className="dir">{d.updn}</span></div>
           <span style={{ display: 'flex', gap: 6 }}>
           {exHere && <button className={`pill tap-pill${exOnly ? ' on' : ''}`} aria-pressed={exOnly} onClick={toggleExpress}>급행만</button>}
-          <button className={`pill tap-pill${hasAlert(d, 'arrival') ? ' on' : ''}`} onClick={() => onArrival(d)} aria-label={`${d.heading} 방면 도착 알림`}>＋ 알림</button>
+          <button className={`pill tap-pill${hasAlert(d, 'arrival') ? ' on' : ''}`} onClick={() => onArrival(d)} aria-label={`${d.heading} 방면 도착 알림`}><Plus {...IC} />알림</button>
           </span>
         </div>
         {lasts[d.updn]?.last && (
           <div className="sub-times">
             <button className={`pill tap-pill${hasAlert(d, 'last') ? ' on' : ''}`} onClick={() => onLast(d)} aria-label={`${d.heading} 방면 막차 알림`}>
-              🌙 막차 {clockText(lasts[d.updn]!.last!.time)}
+              <Moon {...IC} /> 막차 {clockText(lasts[d.updn]!.last!.time)}
             </button>
             {lasts[d.updn]?.last?.first && (
               <button className={`pill tap-pill${hasAlert(d, 'first') ? ' on' : ''}`} onClick={() => onFirst(d)} aria-label={`${d.heading} 방면 첫차 알림`}>
-                🌅 첫차 {clockText(lasts[d.updn]!.last!.first!.time)}
+                <Sunrise {...IC} /> 첫차 {clockText(lasts[d.updn]!.last!.first!.time)}
               </button>
             )}
           </div>
@@ -223,15 +224,14 @@ export default function Subway() {
 
       {ride && (
         <div className="card ride-banner" role="status">
-          <span className="grow">🚇 <b>{ride.destName}</b>에서 내리기 <span className="muted">· {LINES[ride.lineId]?.name ?? ''} 열차 {ride.trainNo} · {BEFORE_TEXT[ride.before]} 알림</span></span>
-          <button className="pill tap-pill" onClick={async () => { const err = await shareTrip({ kind: 'subway' }, `${LINES[ride.lineId]?.name ?? '지하철'} 타고 ${ride.destName}(으)로 가는 중`); if (err) notify(err); }}>📤 공유</button>
+          <span className="grow"><TrainFront {...IC} /> <b>{ride.destName}</b>에서 내리기 <span className="muted">· {LINES[ride.lineId]?.name ?? ''} 열차 {ride.trainNo} · {BEFORE_TEXT[ride.before]} 알림</span></span>
           <button className="pill tap-pill" onClick={cancelRide}>그만</button>
         </div>
       )}
 
       <div className="favs" role="group" aria-label="역 고르기">
         <button className="fav" aria-pressed={nearMode} onClick={() => open(NEAR)}>
-          <span className="av">📍{near?.[0]?.dist !== undefined && <span className="badge">{formatDist(near[0].dist)}</span>}</span>
+          <span className="av"><MapPin {...IC} size={22} />{near?.[0]?.dist !== undefined && <span className="badge">{formatDist(near[0].dist)}</span>}</span>
           <span className="name">가까운 역</span>
         </button>
         {favs?.map(f => (
@@ -240,12 +240,12 @@ export default function Subway() {
             <span className="name">{subwayFavLabel(f)}</span>
           </button>
         ))}
-        <Link className="fav" href="/map"><span className="av">🔍</span><span className="name">역 찾기</span></Link>
-        <button className="fav" onClick={() => { setMapOpen(true); buzz(); }}><span className="av">🗺️</span><span className="name">노선도</span></button>
+        <Link className="fav" href="/map"><span className="av"><Search {...IC} size={22} /></span><span className="name">역 찾기</span></Link>
+        <button className="fav" onClick={() => { setMapOpen(true); buzz(); }}><span className="av"><MapIcon {...IC} size={22} /></span><span className="name">노선도</span></button>
       </div>
 
       {nearMode && !sel && !waitUrl && (
-        geo.state === 'prompt' ? <button className="once-cta" onClick={geo.ask}>📍 위치 허용하고 가까운 역 보기</button>
+        geo.state === 'prompt' ? <button className="once-cta" onClick={geo.ask}><MapPin {...IC} size={16} /> 위치 허용하고 가까운 역 보기</button>
         : geo.state === 'unknown' || (geo.state === 'granted' && near === null) ? <div className="skeleton card-skel" />
         : near?.length === 0 ? <div className="card empty"><p>2km 안에 지하철역이 없어요.</p><Link className="btn" href="/map">역 이름으로 찾기</Link></div>
         : <div className="card empty"><p>위치를 쓸 수 없어서 가까운 역을 못 찾았어요.</p><Link className="btn" href="/map">역 이름으로 찾기</Link></div>
@@ -274,17 +274,17 @@ export default function Subway() {
             <div className="section-title">
               <span className="ellipsis">{fav?.alias ? `${fav.alias} · ` : ''}{stationTitle(sel.name)}</span>
               <span className="title-acts">
-                {fav && <button className="title-btn" onClick={() => setAlias(fav.alias ?? '')}>✎ 별명</button>}
+                {fav && <button className="title-btn" onClick={() => setAlias(fav.alias ?? '')}><Pencil {...IC} /> 별명</button>}
                 <button className={`star-btn${fav ? ' on' : ''}`} aria-pressed={!!fav} onClick={() => {
                   if (fav && key.startsWith('fav:')) { setPicked(sel); setSelKey(`pick:${sel.name}`); } // unsaving keeps the station on screen
                   toggleSubwayFavorite(sel); buzz();
-                }}>{fav ? '★ 즐겨찾기됨' : '☆ 즐겨찾기'}</button>
+                }}><Star {...IC} />{fav ? '즐겨찾기됨' : '즐겨찾기'}</button>
               </span>
             </div>
           )}
           <button className="refresh" style={{ margin: '-6px 0 6px', padding: '0 0 8px' }}
             onClick={() => (fav ? setWalk(true) : notify('즐겨찾기한 역은 걸음 시간을 직접 정할 수 있어요.'))}>
-            {walkMin !== null ? `🚶 걸어서 ${walkGuess ? '약 ' : ''}${walkMin}분` : '🚶 걸음 시간 정하기'}
+            <Footprints {...IC} /> {walkMin !== null ? `걸어서 ${walkGuess ? '약 ' : ''}${walkMin}분` : '걸음 시간 정하기'}
           </button>
 
           {arr.lines && arr.lines.length > 1 && (
@@ -360,7 +360,7 @@ function useSubwayArrivals(name: string | null) {
   return { ...state, refresh: () => setTick(t => t + 1) };
 }
 
-/** Today's last train per direction of the shown line (null = no timetable: the 🌙 button stays hidden). Fetched once per station and line. */
+/** Today's last train per direction of the shown line (null = no timetable: the 막차 button stays hidden). Fetched once per station and line. */
 function useLastTrains(name: string | null, line: SubwayLine | undefined) {
   const [lasts, setLasts] = useState<Record<string, { last: LastTrain | null; week: 1 | 2 | 3 }>>({});
   const dirs = line?.directions.map(d => d.updn).join('|') ?? '';
@@ -445,7 +445,7 @@ function useNotices(name: string | null, tick: number | undefined): StationNotic
 }
 
 
-/** "⚠️ 2호선 신도림역 열차 지연 안내 · 08:12부터", tap for the full text. This station skipped → red, first. The selected line's go first. */
+/** "△ 2호선 신도림역 열차 지연 안내 · 08:12부터", tap for the full text. This station skipped → red, first. The selected line's go first. */
 function NoticeBanners({ notices, line }: { notices: StationNotice[]; line?: string }) {
   if (!notices.length) return null;
   const mine = (n: StationNotice) => Number(!!line && n.lines.includes(line));
@@ -455,7 +455,7 @@ function NoticeBanners({ notices, line }: { notices: StationNotice[]; line?: str
       {sorted.map(n => (
         <details key={n.id} className={`notice${n.here ? ' here' : ''}`}>
           <summary>
-            <span>{n.here ? '⛔ 이 역 무정차 · ' : '⚠️ '}{n.title}</span>
+            <span>{n.here ? <><OctagonX {...IC} /> 이 역 무정차 · </> : <><TriangleAlert {...IC} /> </>}{n.title}</span>
             <span className="muted"> · {kstClock(n.startsAt)}{n.updn ? ` · ${n.updn}` : ''}</span>
           </summary>
           {n.body && <p>{n.body}</p>}

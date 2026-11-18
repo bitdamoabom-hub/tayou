@@ -2,7 +2,7 @@
 
 상태: 1단계 만듦(2026-11-18, 배포 전): 홈 헤더 날씨 표시, 홈·버스 화면 걸음 보정(유료). 2단계(Worker 알림 보정)는 아직.
 
-만들면서 정한 것: 함수는 `lib/weather.ts` 한 파일(격자 변환·기준 시각·응답 해석·보정·표시 문구), 화면 훅은 `lib/use-weather.ts`. 할당량 카운터는 `api_usage`의 `kma_ultra`, 한도는 `lib/db.ts` `KMA_LIMIT` 90,000(하루 100,000회의 90%).
+만들면서 정한 것: 함수는 `lib/weather.ts` 한 파일(격자 변환·기준 시각·응답 해석·보정·표시 문구), 화면 훅은 `lib/use-weather.ts`. 할당량 카운터는 `api_usage`의 `kma_ultra`, 한도는 `lib/db.ts` `KMA_LIMIT` 90,000(하루 100,000회의 90%). 보안 점검(11-18): 우리 정류장·역이 있는 격자 463칸(`lib/weather-cells.json`, `npm run import-weather-cells`)만 받고, 칸마다 `weather_cache`(db/025) 한 줄을 30분마다 덮어써요. 그래서 누가 어떻게 불러도 하루 최대 463×48 = 22,224회예요. 정류장·역을 새로 가져오면 격자 목록도 다시 만들어야 해요.
 
 ## 사용자가 보는 것
 

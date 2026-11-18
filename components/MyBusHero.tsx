@@ -12,9 +12,6 @@ import { buzz } from '@/lib/haptics.ts';
 import { crowdAdvice } from '@/lib/crowd-advice.ts';
 import { walkWithWeather } from '@/lib/weather.ts';
 import { useWeather } from '@/lib/use-weather.ts';
-import { shareTrip } from '@/lib/share-client.ts';
-import { requestLogin } from '@/lib/fav-store.ts';
-import Sheet from './Sheet.tsx';
 import { pollVisible } from '@/lib/poll.ts';
 import { getJson, once } from './BusView.tsx';
 
@@ -92,8 +89,6 @@ export default function MyBusHero({ stop, pick, fetchedAt, onOpen, onAlert, onWa
 
   // One buzz + flash when it's a stop away, once per bus (the screen must be open: no background work on the web).
   const [flash, setFlash] = useState(false);
-  const [sharing, setSharing] = useState(false);
-  const [shareErr, setShareErr] = useState<string | null>(null);
   const buzzed = useRef(new Set<string>());
   useEffect(() => {
     if (a.locationNo1 === null || a.locationNo1 > 1 || buzzed.current.has(key)) return;
@@ -177,24 +172,7 @@ export default function MyBusHero({ stop, pick, fetchedAt, onOpen, onAlert, onWa
       <div className="hero-actions">
         <button className="btn ghost" onClick={onOpen}>위치 크게 ›</button>
         {onAlert && <button className="btn ghost" onClick={onAlert}>🔔 알림</button>}
-        {a.plateNo1 && stops && mySeq !== null && <button className="btn ghost" onClick={() => setSharing(true)}>📤 공유</button>}
       </div>
-      {sharing && stops && mySeq !== null && (
-        <Sheet label="내 이동 공유" onClose={() => setSharing(false)}>
-          <h2>어디서 내리세요?</h2>
-          <p className="muted">{a.routeName}번이 그 정류장에 가까워지는 걸 링크로 실시간 보여 줘요. 내 이름·위치는 담기지 않고, 도착하거나 3시간이 지나면 끝나요.</p>
-          {shareErr && <p className="error">{shareErr}</p>}
-          <ul className="share-stops">
-            {stops.filter(s => s.seq > mySeq).map(s => (
-              <li key={s.seq}><button className="link-btn" onClick={async () => {
-                const err = await shareTrip({ kind: 'bus', routeId: String(a.routeId), routeName: a.routeName, plate: a.plateNo1, destSeq: s.seq }, `${a.routeName}번 타고 ${s.name}(으)로 가는 중`);
-                if (err === 'login') { setSharing(false); return requestLogin('내 버스를 링크로 공유할 수 있어요'); }
-                setShareErr(err); if (!err) setSharing(false);
-              }}>{s.name}</button></li>
-            ))}
-          </ul>
-        </Sheet>
-      )}
     </section>
   );
 }

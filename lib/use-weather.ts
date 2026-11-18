@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { toGrid, type Weather } from './weather.ts';
 
-const FRESH_MS = 10 * 60_000; // same as the CDN
+const FRESH_MS = 5 * 60_000; // same as the CDN
 const memo = new Map<string, { at: number; w: Weather | null }>();
 
 /** 기상청 초단기실황 for the grid cell around this place (a stop or station, not the user); null while loading or on failure. */

@@ -89,7 +89,7 @@ test('row fields: express, last train, stops from [N], arriving codes, departed 
   assert.equal(t({ barvlDt: '240' }).rawSec, 240);
   assert.equal(t({}).rawSec, null);
   assert.equal(t({}).dest, '성수');
-  assert.equal(t({ arvlMsg2: '[5]번째 전역 (선릉)' }).status, '[5]번째 전역 (선릉)');
+  assert.equal(t({ arvlMsg2: '[5]번째 전역 (선릉)' }).status, '5정거장 전 · 선릉'); // not the API's raw text
   assert.equal(t({ arvlMsg2: '11분 20초 후', arvlMsg3: '사당', barvlDt: '680' }).status, '지금 사당'); // time is shown already
   assert.equal(parseSubwayResponse(ok([row({ arvlCd: '2' })]))!.length, 0);
 });

@@ -52,3 +52,7 @@ export function weatherText(w: Weather): string {
   const p = walkWithWeather(1, w).reason ?? (w.t1h <= -10 ? '🥶 한파' : w.t1h >= 33 ? '🥵 폭염' : null);
   return p ? `${p} · ${t}` : t;
 }
+
+/** Each allowed cell (lib/weather-cells.json) is fetched from 기상청 at most once per this many minutes (weather_cache, db/025). */
+export const WEATHER_REFRESH_MIN = 30;
+export const WEATHER_REFRESHES_PER_DAY = (24 * 60) / WEATHER_REFRESH_MIN;

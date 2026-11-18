@@ -39,6 +39,9 @@ export type SubwayStation = { name: string; lines: string[]; realtime: boolean; 
 type Row = Record<string, string>;
 const STATUS: Record<string, string> = { '0': '진입 중', '1': '도착', '3': '전역 출발', '4': '전역 진입', '5': '전역 도착' };
 
+/** The station in "[N]번째 전역 (역)", else arvlMsg3. */
+const atName = (r: Row) => /\(([^)]+)\)/.exec(r.arvlMsg2 ?? '')?.[1] ?? r.arvlMsg3 ?? '';
+
 const recptn = (r: Row) => Date.parse(`${(r.recptnDt ?? '').replace(' ', 'T')}+09:00`); // KST, no zone in the string
 
 function train(r: Row): SubwayTrain {
@@ -51,8 +54,8 @@ function train(r: Row): SubwayTrain {
     rawSec: sec > 0 ? sec : null,
     stops: code === '0' || code === '1' ? 0 : ['3', '4', '5'].includes(code) ? 1 : n ? Number(n[1]) : null,
     arriving: code === '0' || code === '1',
-    // 99 sends either "[N]번째 전역 (역)" or "N분 N초 후"; the time is on screen already, so say where it is instead.
-    status: STATUS[code] ?? (n || !r.arvlMsg3 ? r.arvlMsg2 ?? '' : `지금 ${r.arvlMsg3}`),
+    // 99 sends either "[N]번째 전역 (역)" (→ "N정거장 전 · 역") or "N분 N초 후" (the time is on screen already, so say where it is).
+    status: STATUS[code] ?? (n ? `${n[1]}정거장 전${atName(r) ? ` · ${atName(r)}` : ''}` : !r.arvlMsg3 ? r.arvlMsg2 ?? '' : `지금 ${r.arvlMsg3}`),
     now: r.arvlMsg3 ?? '',
     at: Number.isNaN(at) ? Date.now() : at,
   };

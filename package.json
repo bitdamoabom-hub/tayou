@@ -17,7 +17,8 @@
     "import-stop-headings": "node --env-file=.env scripts/import-stop-headings.ts",
     "import-subway-graph": "node --env-file=.env scripts/import-subway-graph.ts",
     "import-subway-segments": "node --env-file=.env scripts/import-subway-segments.ts",
-    "import-subway-express": "node --env-file=.env scripts/import-subway-express.ts"
+    "import-subway-express": "node --env-file=.env scripts/import-subway-express.ts",
+    "import-weather-cells": "node --env-file=.env scripts/import-weather-cells.ts"
   },
   "dependencies": {
     "@capacitor-community/admob": "8.3.2",
@@ -27,6 +28,7 @@
     "@capgo/native-purchases": "8.9.16",
     "firebase": "^12.19.0",
     "jose": "^6.2.17",
+    "lucide-react": "^1.74.0",
     "next": "^16.4.6",
     "postgres": "^4.1.1",
     "react": "^19.3.1",
