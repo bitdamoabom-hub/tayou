@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { heroPick, barFill, parseMode } from '../lib/home-hero.ts';
+import { heroPick, barFill, barSegs, parseMode } from '../lib/home-hero.ts';
 
 type It = { kind: string; sec: number | null };
 const bus: It = { kind: 'bus', sec: 120 }, sub: It = { kind: 'subway', sec: 240 };
@@ -30,6 +30,13 @@ test('barFill: 4 segments for the last 4 stops; arriving fills all, far fills no
   assert.equal(barFill(0), 4);
   assert.equal(barFill(7), 0);
   assert.equal(barFill(null), 0);
+});
+
+test('barSegs: filled from the left (where the bus comes from), the front segment pulses next to my stop', () => {
+  assert.deepEqual(barSegs(barFill(1)), ['on', 'on', 'on head', '']); // 1 stop away: 3 done, the bus right before mine
+  assert.deepEqual(barSegs(barFill(3)), ['on head', '', '', '']);
+  assert.deepEqual(barSegs(barFill(0)), ['on', 'on', 'on', 'on head']);
+  assert.deepEqual(barSegs(barFill(null)), ['', '', '', '']);
 });
 
 test('parseMode: stored value or auto', () => {

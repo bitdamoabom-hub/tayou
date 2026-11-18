@@ -19,3 +19,5 @@ export function heroPick<T extends { sec: number | null }>(mode: HeroMode, bus: 
 
 /** Filled segments of the BAR for a vehicle `stops` away from mine. */
 export const barFill = (stops: number | null) => (stops === null ? 0 : Math.max(0, BAR - stops));
+/** Class of each BAR segment, left (where the bus comes from) → right (my stop): done ones 'on', the bus's 'on head'. */
+export const barSegs = (fill: number) => Array.from({ length: BAR }, (_, i) => (i < fill ? (i === fill - 1 ? 'on head' : 'on') : ''));

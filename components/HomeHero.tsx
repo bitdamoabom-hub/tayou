@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import type { Arrival } from '@/lib/alert-logic.ts';
-import { BAR, barFill, type HeroMode } from '@/lib/home-hero.ts';
+import { barFill, barSegs, type HeroMode } from '@/lib/home-hero.ts';
 import { crowdAdvice } from '@/lib/crowd-advice.ts';
 import { walkWithWeather, weatherWord, type Weather } from '@/lib/weather.ts';
 import { greeting, sceneAt, skyWeather, type Scene } from '@/lib/sky-scene.ts';
@@ -104,7 +104,7 @@ export default function HomeHero({ item, mode, onMode, showSwitch, empty, sub, l
                   <span className="hh-left">{item.left}</span>
                 </div>
                 <div className="hh-bar" aria-hidden>
-                  {Array.from({ length: BAR }, (_, i) => <i key={i} className={i >= BAR - fill ? (i === BAR - fill ? 'on head' : 'on') : undefined} />)}
+                  {barSegs(fill).map((c, i) => <i key={i} className={c || undefined} />)}
                 </div>
                 {children}
               </Link>

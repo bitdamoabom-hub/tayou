@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pickMyBus, pickStartStop, stripRows, stripShape, splitNoInfo, heroBus } from '../lib/my-bus.ts';
+import { pickMyBus, pickStartStop, stripRows, stripShape, splitNoInfo, heroBus, roadBuses } from '../lib/my-bus.ts';
 import type { Arrival } from '../lib/alert-logic.ts';
 import type { AlertItem } from '../lib/alerts-client.ts';
 import type { RouteStop } from '../lib/bus-position.ts';
@@ -73,4 +73,11 @@ test("heroBus: the arrival's plate, else the bus whose stops-left matches the ar
 test('stripShape: the row kinds stripRows will draw, from the stops-left alone', () => {
   const stops: RouteStop[] = Array.from({ length: 20 }, (_, i) => ({ seq: i + 1, id: String(i + 1), name: `s${i + 1}`, x: 0, y: 0 }));
   for (const loc of [0, 1, 3, 5, 6, 9, 15]) assert.deepEqual(stripShape(loc), stripRows(stops, 20 - loc, 20).map(r => r.kind), `loc ${loc}`);
+});
+
+test('roadBuses: one chip per stop count within reach, nearest first, the picked bus fronting its group', () => {
+  const C = arr(4, 100, 2), FAR = arr(5, 900, 5), AT = arr(6, 30, 0);
+  const r = roadBuses([B, A, C, FAR, NONE, AT], 4, 4);
+  assert.deepEqual(r.map(x => [x.a.routeId, x.n, x.more]), [[6, 0, 0], [4, 2, 1]]);
+  assert.deepEqual(roadBuses([A, C], 4, null).map(x => [x.a.routeId, x.more]), [[1, 1]]);
 });

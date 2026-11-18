@@ -11,7 +11,7 @@ import { useGeo } from '@/lib/use-geo.ts';
 import { walkMinFromDist } from '@/lib/nearby.ts';
 import { byDistance, distM, formatDist, snapNear } from '@/lib/geo.ts';
 import { etaBand, verdict } from '@/lib/eta.ts';
-import { LINES, secondsLeft, stationTitle, trackPos, type SubwayDirection, type SubwayLine, type SubwayStation, type SubwayTrain } from '@/lib/subway.ts';
+import { LINES, secondsLeft, stationTitle, statusNow, trackPos, type SubwayDirection, type SubwayLine, type SubwayStation, type SubwayTrain } from '@/lib/subway.ts';
 import type { LastTrain } from '@/lib/subway-last.ts';
 import { kstNow } from '@/lib/alert-logic.ts';
 import { recordOpen } from '@/lib/routine.ts';
@@ -34,7 +34,7 @@ import LineSheet from './LineSheet.tsx';
 import RouteMapSheet from './RouteMapSheet.tsx';
 import ExpressNext from './ExpressNext.tsx';
 import { useLineView } from './useLineView.ts';
-import { cardTrack, passedMine } from '@/lib/subway-motion.ts';
+import { cardTrack, legStatus, passedMine } from '@/lib/subway-motion.ts';
 import { isExpressKind, isExpressStop } from '@/lib/subway-express.ts';
 import expressJson from '@/lib/subway-express.json';
 import { useWeather } from '@/lib/use-weather.ts';
@@ -142,6 +142,9 @@ export default function Subway() {
   useEffect(() => setScene(sceneAt(new Date(now))), [Math.floor(now / 60_000)]); // eslint-disable-line react-hooks/exhaustive-deps -- once a minute
   const wx = skyWeather(weather);
   const svg = useMemo(() => (scene ? skySvg(scene, wx) : ''), [scene, wx]);
+  // Both directions' train positions (the line sheet's feed, 5 s): the rail draws them, the board's status lines say where they are.
+  const lv0 = useLineView(line?.id ?? '', sel?.name ?? '', line?.directions[0]?.updn ?? '');
+  const lv1 = useLineView(line?.id ?? '', sel?.name ?? '', line?.directions[1]?.updn ?? '');
   const lasts = useLastTrains(sel?.name ?? null, line);
   const fast = useFastExits(sel?.name ?? null);
   const fastSplit = line ? fastForCards(line.directions.map(d => ({ heading: d.heading, dests: d.trains.map(t => t.dest) })),
@@ -198,6 +201,12 @@ export default function Subway() {
       return band && { t, v: verdict(band, walkMin * 60, t.stops) };
     }).find(x => x && x.v.kind !== 'missed');
     const i = line!.directions.indexOf(d);
+    const view = [lv0, lv1][i]?.view;
+    /** From the position feed when it has the train (the arrival row's words are as old as the row), else the row's. */
+    const where = (t: SubwayTrain, sec: number | null) => {
+      const p = view && t.no ? view.trains.find(x => x.no === t.no) : undefined;
+      return (p && legStatus(p.leg, view!.rows, view!.mine, now)) ?? statusNow(t, sec);
+    };
     const l = lasts[d.updn]?.last;
     return (
       <section className="card sub-board" style={{ '--lc': line!.color } as CSSProperties} aria-label={`${line!.name} ${d.heading} 방면`}>
@@ -233,7 +242,7 @@ export default function Subway() {
                 ? <button className="pill on tap-pill" onClick={() => { setStopsFor({ dir: d, train: t }); buzz(); }} aria-label={`${t.dest}행 ${t.kind}이 서는 역`}>{t.kind} ›</button>
                 : <span className="pill on">{t.kind}</span>)}
               {t.last && <span className="pill">막차</span>}
-              <span className="sub">{t.status}</span>
+              <span className="sub">{where(t, s.sec)}</span>
             </span>
             {t.no && POSITION_LINES[line!.id] && (
               <button className={`ride-btn${k ? '' : ' pri'}${ride?.trainNo === t.no ? ' on' : ''}`} onClick={() => onRide(d, t)} aria-label={`${t.dest}행 열차 탔어요, 하차 알림`}>탔어요</button>
@@ -302,8 +311,21 @@ export default function Subway() {
             {fav && alias === null && <button onClick={() => setAlias(fav.alias ?? '')}><Pencil {...IC} /> 별명</button>}
           </div>
         )}
+        <div className="sub-pick" role="group" aria-label="역 고르기">
+          <button aria-pressed={key === NEAR} onClick={() => open(NEAR)}>
+            <MapPin {...IC} />가까운 역{near?.[0]?.dist !== undefined && <small>{formatDist(near[0].dist)}</small>}
+          </button>
+          {nearMode && near?.slice(1).map(s => (
+            <button key={s.name} aria-pressed={key === `near:${s.name}`} onClick={() => open(`near:${s.name}`)}>{s.name}<small>{formatDist(s.dist ?? 0)}</small></button>
+          ))}
+          {favs?.map(f => (
+            <button key={f.name} aria-pressed={key === `fav:${f.name}`} onClick={() => open(`fav:${f.name}`)}><Star {...IC} />{subwayFavLabel(f)}</button>
+          ))}
+          <Link href="/map"><Search {...IC} />역 찾기</Link>
+          <button onClick={() => { setMapOpen(true); buzz(); }}><MapIcon {...IC} />노선도</button>
+        </div>
         {sel && line && (
-          <SkyRail color={line.color} lineId={line.id} station={sel.name} now={now} shown={dir?.updn}
+          <SkyRail color={line.color} views={[lv0, lv1]} station={sel.name} now={now} shown={dir?.updn}
             dirs={line.directions.slice(0, 2).map(d => ({ updn: d.updn, trains: live(d).map(r => r.t) }))}
             onPassed={(updn, nos) => setPassed(p => (p[`${line.id}|${updn}`] === nos ? p : { ...p, [`${line.id}|${updn}`]: nos }))} />
         )}
@@ -345,31 +367,6 @@ export default function Subway() {
             </button>
           )}
         </>
-      )}
-
-      <div className="section-title">다른 역</div>
-      <div className="favs" role="group" aria-label="역 고르기">
-        <button className="fav" aria-pressed={nearMode} onClick={() => open(NEAR)}>
-          <span className="av"><MapPin {...IC} size={22} />{near?.[0]?.dist !== undefined && <span className="badge">{formatDist(near[0].dist)}</span>}</span>
-          <span className="name">가까운 역</span>
-        </button>
-        {favs?.map(f => (
-          <button key={f.name} className="fav" aria-pressed={key === `fav:${f.name}`} onClick={() => open(`fav:${f.name}`)}>
-            <span className="av">{subwayFavLabel(f).slice(0, 1)}</span>
-            <span className="name">{subwayFavLabel(f)}</span>
-          </button>
-        ))}
-        <Link className="fav" href="/map"><span className="av"><Search {...IC} size={22} /></span><span className="name">역 찾기</span></Link>
-        <button className="fav" onClick={() => { setMapOpen(true); buzz(); }}><span className="av"><MapIcon {...IC} size={22} /></span><span className="name">노선도</span></button>
-      </div>
-      {nearMode && near && near.length > 1 && (
-        <div className="near-chips" role="group" aria-label="다른 가까운 역">
-          {near.map(s => (
-            <button key={s.name} className="chip" aria-pressed={sel?.name === s.name} onClick={() => open(`near:${s.name}`)}>
-              {s.name}<span className="muted"> · {formatDist(s.dist ?? 0)}</span>
-            </button>
-          ))}
-        </div>
       )}
 
       {form && sel && line && (
@@ -444,15 +441,16 @@ const railX = (pos: number, side: number) => `${50 + side * (Math.min(pos, SIDE 
 /** The rail across the sky: my station in the middle, the first direction's trains coming from the left (moving right), the
  *  second's from the right. The shown 방면's trains are lit, the other's dimmed. Positions come from the line sheet's feed
  *  (between stations, like 노선 보기); until it loads, or on lines without it, from the arrival rows. */
-function SkyRail({ color, lineId, station, now, shown, dirs, onPassed }: {
-  color: string; lineId: string; station: string; now: number; shown?: string;
+type LineFeed = ReturnType<typeof useLineView>;
+function SkyRail({ color, views, station, now, shown, dirs, onPassed }: {
+  color: string; views: LineFeed[]; station: string; now: number; shown?: string;
   dirs: { updn: string; trains: SubwayTrain[] }[]; onPassed: (updn: string, nos: string) => void;
 }) {
   return (
     <div className="sub-rail" style={{ '--lc': color } as CSSProperties} aria-hidden="true">
       <i className="bar" />
       {dirs.map((d, k) => (
-        <RailSide key={d.updn} side={k ? 1 : -1} lineId={lineId} station={station} updn={d.updn} trains={d.trains} now={now}
+        <RailSide key={d.updn} side={k ? 1 : -1} feed={views[k]} trains={d.trains} now={now}
           off={d.updn !== shown} onPassed={nos => onPassed(d.updn, nos)} />
       ))}
       <i className="st me" style={{ left: '50%' }} />
@@ -461,10 +459,9 @@ function SkyRail({ color, lineId, station, now, shown, dirs, onPassed }: {
   );
 }
 
-function RailSide({ side, lineId, station, updn, trains, now, off, onPassed }: {
-  side: -1 | 1; lineId: string; station: string; updn: string; trains: SubwayTrain[]; now: number; off: boolean; onPassed: (nos: string) => void;
+function RailSide({ side, feed: { view, place }, trains, now, off, onPassed }: {
+  side: -1 | 1; feed: LineFeed; trains: SubwayTrain[]; now: number; off: boolean; onPassed: (nos: string) => void;
 }) {
-  const { view, place } = useLineView(lineId, station, updn);
   const pts = view ? view.trains.map(t => ({ t, p: place(t, now) })) : [];
   const gone = view ? passedMine(pts, view.mine).sort().join(',') : '';
   useEffect(() => onPassed(gone), [gone]); // eslint-disable-line react-hooks/exhaustive-deps -- onPassed is a new closure every render

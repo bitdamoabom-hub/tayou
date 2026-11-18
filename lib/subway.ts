@@ -113,6 +113,10 @@ export function secondsLeft(t: SubwayTrain, now: number): { sec: number | null; 
   return { sec: null, estimated: false, stale };
 }
 
+/** The row's words are as of its receipt; its countdown keeps going. A "전역 …" row (the Korail stretch never sends 출발) would
+ *  still say 전역 도착 next to 곧, so under a minute it says 곧 도착. */
+export const statusNow = (t: SubwayTrain, sec: number | null) => (sec !== null && sec < 60 && t.status.startsWith('전역') ? '곧 도착' : t.status);
+
 /** "올림픽공원(한국체대)" → "올림픽공원역(한국체대)"; "서울역" stays. */
 export function stationTitle(name: string): string {
   const [, base, rest] = name.match(/^([^(]*)(.*)$/)!;

@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>홈 아래쪽 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<style>
+  :root { --page: #050608; --page-sub: #959ba6; --page-line: #262a31; }
+  .screen { --bg: #0b0c0f; --card: #16181d; --card-2: #1e2127; --text: #eceef1; --sub: #959ba6; --faint: #5f6570; --line: #262a31;
+    --accent: #3ddcff; --accent-ink: #00161c; --accent-soft: rgba(61, 220, 255, .14); --warn: #ffbe50; --warn-soft: rgba(255, 190, 80, .14); --text-2: #c9ccd2; --dot: #3a3e47; --tab-h: 62px; --shadow: rgba(0,0,0,.45); }
+  .light .screen { --bg: #f4f5f7; --card: #ffffff; --card-2: #eceef1; --text: #14161a; --sub: #5b616c; --faint: #8a909a; --line: #e1e4e8;
+    --accent: #0086a6; --accent-ink: #ffffff; --accent-soft: rgba(0, 134, 166, .10); --warn: #b26b00; --warn-soft: rgba(178, 107, 0, .10); --text-2: #3a3f47; --dot: #c4c8cf; --shadow: rgba(20,22,26,.10); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: #eceef1; font-family: 'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; cursor: pointer; } a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1640px; margin: 0 auto; padding: 36px 16px 80px; }
+  h1 { font-size: 26px; margin: 0 0 8px; letter-spacing: -.03em; }
+  .lead { color: var(--page-sub); font-size: 14px; line-height: 1.6; margin: 0; max-width: 880px; }
+  .ctrl { margin: 18px 0 30px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; font-size: 13px; color: var(--page-sub); }
+  .seg { display: inline-flex; background: #15171c; border: 1px solid var(--page-line); border-radius: 999px; padding: 3px; gap: 2px; margin-left: 6px; }
+  .seg button { border: 0; background: none; color: var(--page-sub); font-size: 13px; font-weight: 700; padding: 7px 13px; border-radius: 999px; }
+  .seg button[aria-pressed="true"] { background: #3ddcff; color: #00161c; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 40px 24px; justify-items: center; }
+  .col { width: 100%; max-width: 380px; }
+  .col h2 { font-size: 17px; margin: 0 0 4px; } .col p { color: var(--page-sub); font-size: 13px; margin: 0 0 14px; line-height: 1.5; min-height: 58px; }
+  .notes { max-width: 900px; margin: 44px auto 0; font-size: 14px; line-height: 1.7; color: #c9ccd2; }
+  .notes h3 { font-size: 16px; color: #eceef1; margin: 0 0 8px; } .notes ul { margin: 0; padding-left: 18px; }
+
+  .phone { width: 360px; height: 760px; border-radius: 44px; padding: 10px; background: #1a1c21; box-shadow: 0 30px 80px rgba(0,0,0,.6), inset 0 0 0 1px #2c2f36; margin: 0 auto; }
+  .screen { position: relative; width: 340px; height: 740px; border-radius: 35px; overflow: hidden; background: var(--bg); color: var(--text); }
+  .scroll { position: absolute; inset: 0 0 var(--tab-h) 0; overflow-y: auto; scrollbar-width: none; padding: 0 16px 24px; } .scroll::-webkit-scrollbar { display: none; }
+  .tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: var(--tab-h); display: flex; background: color-mix(in srgb, var(--bg) 96%, transparent); border-top: 1px solid var(--line); z-index: 6; }
+  .tabbar a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; color: var(--faint); }
+  .tabbar a.on { color: var(--accent); font-weight: 700; } .tabbar svg { width: 23px; height: 23px; }
+
+  /* the part already shipped (context): the bottom of the sky card, favorites */
+  .up { margin: 0 -16px; padding: 30px 16px 0; background: linear-gradient(180deg, #26306a 0%, #4b4382 40%, var(--bg) 100%); }
+  .up small { display: block; color: rgba(255,255,255,.7); font-size: 11px; text-align: center; margin-bottom: 8px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 10px 30px var(--shadow); }
+  .hcard { padding: 4px 16px 12px; }
+  .hrow { display: flex; align-items: center; gap: 10px; padding-top: 9px; font-size: 14px; }
+  .hrow span:last-child { margin-left: auto; color: var(--faint); font-size: 12px; }
+  .bdg { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; height: 24px; padding: 0 8px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-size: 13px; font-weight: 800; }
+  .sec { display: flex; justify-content: space-between; align-items: center; margin: 22px 2px 10px; font-size: 13px; font-weight: 700; color: var(--sub); }
+  .sec a { color: var(--accent); font-weight: 600; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 0 16px 2px; scrollbar-width: none; }
+  .chip { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-size: 14px; font-weight: 600; }
+  .new { position: relative; margin-top: 4px; }
+  .new::before { content: '여기부터 새로'; position: absolute; top: -2px; right: 0; font-size: 10px; font-weight: 700; color: var(--warn); }
+
+  .ico { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; font-size: 20px; background: var(--accent-soft); flex: none; }
+  .muted { color: var(--sub); } .grow { flex: 1; min-width: 0; }
+  .ell { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pill { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+  .pill.rest { background: var(--card-2); color: var(--sub); }
+  .lnc { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: #fff; font-size: 12px; font-weight: 900; flex: none; }
+
+  /* A: two tiles + one alerts card */
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tile { padding: 14px; display: flex; flex-direction: column; gap: 10px; min-height: 132px; }
+  .tile b { font-size: 16px; display: flex; justify-content: space-between; align-items: center; } .tile b i { font-style: normal; color: var(--faint); font-weight: 500; }
+  .tile .s { font-size: 12px; color: var(--sub); margin-top: -6px; }
+  .tile .live { margin-top: auto; font-size: 12.5px; line-height: 1.35; } .tile .live em { font-style: normal; color: var(--accent); font-weight: 800; }
+  .alist { overflow: hidden; }
+  .arow { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
+  .arow + .arow { border-top: 1px solid var(--line); }
+  .arow .t { font-weight: 800; font-size: 14.5px; } .arow .t span { font-weight: 500; color: var(--sub); font-size: 13px; }
+  .arow .m { font-size: 12.5px; color: var(--sub); margin-top: 2px; }
+  .empty { padding: 16px; }
+  .empty b { display: block; font-size: 15px; margin-bottom: 4px; } .empty p { margin: 0 0 12px; font-size: 13px; color: var(--sub); line-height: 1.5; }
+  .ctas { display: flex; gap: 8px; } .cta { flex: 1; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--card-2); color: var(--text); font-size: 13px; font-weight: 700; }
+  .cta.pri { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+  /* B: the other mode as a live card, tonight's last train */
+  .other { padding: 14px 16px; display: flex; align-items: center; gap: 12px; }
+  .other .big { font-size: 26px; font-weight: 800; letter-spacing: -.03em; } .other .big small { font-size: 14px; }
+  .last { padding: 12px 16px; display: flex; align-items: center; gap: 10px; background: linear-gradient(90deg, var(--warn-soft), transparent 80%), var(--card); }
+  .last b { margin-left: auto; color: var(--warn); font-size: 15px; }
+  .tl { position: relative; padding: 6px 16px 6px 34px; }
+  .tl::before { content: ''; position: absolute; left: 21px; top: 22px; bottom: 22px; width: 2px; background: var(--line); }
+  .tli { position: relative; padding: 9px 0; }
+  .tli::before { content: ''; position: absolute; left: -17px; top: 14px; width: 10px; height: 10px; border-radius: 50%; background: var(--card); border: 2px solid var(--accent); }
+  .tli.off::before { border-color: var(--dot); }
+  .tli .when { font-size: 12px; font-weight: 700; color: var(--accent); } .tli.off .when { color: var(--faint); }
+  .tli .t { font-size: 14.5px; font-weight: 700; margin-top: 1px; } .tli .m { font-size: 12px; color: var(--sub); }
+
+  /* C: shortcut row */
+  .short { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .sc { padding: 12px 0 10px; display: flex; flex-direction: column; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 700; }
+  .sc .ico { width: 44px; height: 44px; border-radius: 15px; font-size: 21px; }
+  .sc small { font-size: 10.5px; color: var(--sub); font-weight: 600; margin-top: -4px; }
+
+  /* D: alerts as swipe cards */
+  .swipe { display: flex; gap: 10px; overflow-x: auto; margin: 0 -16px; padding: 0 16px 4px; scrollbar-width: none; scroll-snap-type: x mandatory; }
+  .ac { flex: none; width: 236px; padding: 14px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 8px; }
+  .ac .top { display: flex; justify-content: space-between; align-items: center; }
+  .ac .next { font-size: 12px; color: var(--sub); } .ac .next b { display: block; font-size: 22px; color: var(--text); letter-spacing: -.02em; }
+  .ac .m { font-size: 12.5px; color: var(--sub); }
+  .ac.add { width: 150px; align-items: center; justify-content: center; text-align: center; border-style: dashed; box-shadow: none; color: var(--accent); font-weight: 700; font-size: 13px; }
+  .ac.add .ico { margin-bottom: 4px; }
+  .links { display: flex; gap: 8px; margin-top: 14px; }
+  .lk { flex: 1; display: flex; align-items: center; gap: 8px; padding: 10px 12px; font-size: 13.5px; font-weight: 700; border-radius: 16px; }
+  .lk span { margin-left: auto; color: var(--faint); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>홈 아래쪽 · 시안 4개</h1>
+  <p class="lead">하늘 카드와 즐겨찾기 아래(지금은 예전 디자인인 <b>버스·지하철 카드</b>와 <b>내 알림</b>)를 위쪽과 같은 카드 모양(22px 모서리, 그림자, 아이콘 칸)으로 바꾼 시안이에요.
+    휴대폰 위쪽의 하늘 카드 끝부분과 즐겨찾기는 이미 들어간 부분이라 맥락으로만 보여 드려요. 알림 있음·없음을 바꿔 볼 수 있어요.</p>
+  <div class="ctrl">
+    <span>알림<span class="seg" id="al"><button aria-pressed="true" data-v="1">있음</button><button data-v="0">없음</button></span></span>
+    <span>테마<span class="seg" id="theme"><button aria-pressed="true" data-v="light">라이트</button><button data-v="dark">다크</button></span></span>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="notes">
+    <h3>정해 둔 것</h3>
+    <ul>
+      <li>정보는 지금과 같아요: 버스·지하철로 가는 입구, 즐겨찾기 수·알림 수, 가까운 곳 한 줄 미리보기, 알림 3개까지 + 전체 보기.</li>
+      <li>위 하늘 카드가 이미 버스·지하철 탭을 갖고 있어서, B·D는 입구를 작게 줄였어요.</li>
+      <li>알림이 없을 때는 긴 문장 대신 바로 만들 수 있는 버튼 두 개(버스 알림 / 막차 알림)를 둬요.</li>
+      <li>B의 "오늘 막차" 카드는 막차 알림이 있을 때만 보여요(지금 헤더 아래 알약과 같은 정보라, 넣으면 알약은 루틴만 보여 주는 쪽으로).</li>
+    </ul>
+  </div>
+</div>
+<script>
+const ico = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const tabbar = `<nav class="tabbar">${[['홈', 'M3 11 12 4l9 7v8a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'], ['지도', 'M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z'],
+  ['알림', 'M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4'], ['내 정보', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0']].map(([l, d], i) => `<a class="${i ? '' : 'on'}">${ico(d)}${l}</a>`).join('')}</nav>`;
+
+const up = `<div class="up"><small>↑ 하늘 헤더 · 버스 카드 (이미 바뀐 부분)</small>
+  <div class="card hcard"><div class="hrow"><span class="bdg">11-2안양</span><b>곧 도착</b><span>1정거장 전</span></div><div class="hrow"><span class="bdg">103성남</span><b>2분</b><span>2정거장 전</span></div></div></div>
+  <div class="sec"><span>즐겨찾기</span><a>편집</a></div>
+  <div class="chips"><span class="chip">🚇 인덕원</span><span class="chip">🚌 찬우물</span><span class="chip">🚌 회사 앞</span></div>`;
+
+const ALERTS = [
+  { k: 'bus', t: '502', w: '출근 07:40', m: '찬우물 · 평일', s: '켜짐', next: '내일 07:30', on: 1 },
+  { k: 'sub', t: '인덕원 막차', w: '평촌 방면', m: '00:23 · 매일', s: '켜짐', next: '오늘 00:08', on: 1 },
+  { k: 'bus', t: '11-2안양', w: '퇴근 18:20', m: '회사 앞 · 평일', s: '오늘 쉼', next: '월 18:10', on: 0 },
+];
+const emptyCard = `<div class="card empty"><b>아직 알림이 없어요</b><p>버스가 오기 전이나 막차 전에 알려 드려요.</p>
+  <div class="ctas"><button class="cta pri">🚌 버스 알림</button><button class="cta">🌙 막차 알림</button></div></div>`;
+const pill = a => `<span class="pill${a.on ? '' : ' rest'}">${a.s}</span>`;
+
+const DRAFTS = [
+  { title: 'A · 타일 두 개 + 알림 한 장', desc: '버스·지하철 입구를 나란히 놓인 타일 두 개로. 타일마다 즐겨찾기 수와 가까운 곳 한 줄. 알림은 카드 한 장 안에 줄로 나눠요.',
+    body: al => `<div class="sec"><span>바로 가기</span></div>
+      <div class="tiles">
+        <a class="card tile"><span class="ico">🚌</span><b>버스 <i>›</i></b><span class="s">즐겨찾기 2곳 · 알림 ${al ? 2 : 0}개</span><span class="live">찬우물<br><em>1-1안양 곧 도착</em></span></a>
+        <a class="card tile"><span class="ico">🚇</span><b>지하철 <i>›</i></b><span class="s">즐겨찾기 1곳</span><span class="live">인덕원<br><em>4분</em> 평촌 방면</span></a>
+      </div>
+      <div class="sec"><span>내 알림</span>${al ? '<a>전체 보기</a>' : ''}</div>
+      ${al ? `<div class="card alist">${ALERTS.map(a => `<div class="arow"><span class="ico">${a.k === 'bus' ? '🚌' : '🌙'}</span><div class="grow"><div class="t ell">${a.t} <span>· ${a.w}</span></div><div class="m ell">${a.m}</div></div>${pill(a)}</div>`).join('')}</div>` : emptyCard}` },
+  { title: 'B · 다른 교통수단 + 오늘 막차', desc: '위 카드가 버스면 아래는 지하철 한 장(그 반대도). 막차 알림이 있으면 "오늘 막차" 카드. 알림은 울리는 순서대로 타임라인.',
+    body: al => `<div class="sec"><span>지하철</span><a>더보기 ›</a></div>
+      <a class="card other"><span class="lnc" style="background:#00A5DE">4</span><div class="grow"><div class="muted" style="font-size:13px">인덕원 · 평촌 방면</div><div class="big">4<small>분</small> <span class="muted" style="font-size:13px;font-weight:600">다음 14분</span></div></div><span class="muted">›</span></a>
+      ${al ? `<div class="card last" style="margin-top:10px"><span>🌙 오늘 막차 · 인덕원 평촌 방면</span><b>00:23</b></div>` : ''}
+      <div class="sec"><span>내 알림</span>${al ? '<a>전체 보기</a>' : ''}</div>
+      ${al ? `<div class="card tl">${[...ALERTS].sort((a, b) => b.on - a.on).map(a => `<div class="tli${a.on ? '' : ' off'}"><div class="when">${a.next}${a.on ? '' : ' · 오늘 쉼'}</div><div class="t">${a.t} · ${a.w}</div><div class="m">${a.m}</div></div>`).join('')}</div>` : emptyCard}` },
+  { title: 'C · 바로 가기 네 칸', desc: '버스·지하철·지도·알림을 아이콘 네 칸으로 한 줄에. 숫자는 작게. 알림은 A처럼 한 장 안에 줄로.',
+    body: al => `<div class="sec"><span>바로 가기</span></div>
+      <div class="short">
+        <a class="card sc"><span class="ico">🚌</span>버스<small>2곳</small></a>
+        <a class="card sc"><span class="ico">🚇</span>지하철<small>1곳</small></a>
+        <a class="card sc"><span class="ico">🗺</span>지도<small>주변</small></a>
+        <a class="card sc"><span class="ico">🔔</span>알림<small>${al ? 3 : 0}개</small></a>
+      </div>
+      <div class="sec"><span>내 알림</span>${al ? '<a>전체 보기</a>' : ''}</div>
+      ${al ? `<div class="card alist">${ALERTS.map(a => `<div class="arow"><div class="grow"><div class="t ell">${a.k === 'bus' ? '🚌' : '🌙'} ${a.t} <span>· ${a.w}</span></div><div class="m ell">${a.m} · 다음 ${a.next}</div></div>${pill(a)}</div>`).join('')}</div>` : emptyCard}` },
+  { title: 'D · 알림을 넘겨 보는 카드', desc: '알림마다 "다음에 울리는 시각"을 크게 보여 주는 카드를 옆으로 넘겨요. 끝에 ＋ 카드. 버스·지하철 입구는 아래 작은 두 줄.',
+    body: al => `<div class="sec"><span>내 알림</span>${al ? '<a>전체 보기</a>' : ''}</div>
+      ${al ? `<div class="swipe">${ALERTS.map(a => `<div class="card ac"><div class="top"><span class="ico" style="width:34px;height:34px;font-size:17px;border-radius:11px">${a.k === 'bus' ? '🚌' : '🌙'}</span>${pill(a)}</div>
+        <div class="next">다음 알림<b>${a.next}</b></div><div><b>${a.t}</b> <span class="muted">· ${a.w}</span></div><div class="m">${a.m}</div></div>`).join('')}
+        <div class="card ac add"><span class="ico">＋</span>알림 만들기</div></div>` : emptyCard}
+      <div class="links"><a class="card lk">🚌 버스<span>›</span></a><a class="card lk">🚇 지하철<span>›</span></a></div>` },
+];
+
+let al = 1;
+function render() {
+  document.getElementById('grid').innerHTML = DRAFTS.map(d => `<section class="col"><h2>${d.title}</h2><p>${d.desc}</p>
+    <div class="phone"><div class="screen"><div class="scroll">${up}<div class="new">${d.body(al)}</div></div>${tabbar}</div></div></section>`).join('');
+}
+function seg(id, on) {
+  const el = document.getElementById(id);
+  el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+    el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); on(b.dataset.v); });
+}
+seg('al', v => { al = Number(v); render(); });
+seg('theme', v => document.body.classList.toggle('light', v === 'light'));
+document.body.classList.add('light');
+render();
+</script>
+</body>
+</html>

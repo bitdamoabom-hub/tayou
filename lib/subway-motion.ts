@@ -76,6 +76,17 @@ export function trainLeg(tr: LiveTrain, ids: string[], g: Graph, times: Times): 
   return { a, b: b > a ? b : a + 1, t: tr.t + wait, sec: leg?.sec ?? DEFAULT_RUN_SEC }; // an express leg spans several rows
 }
 
+/** A leg in words for a train's status line, stops counted to my row: "평촌 출발", "3정거장 전 · 범계 도착", "도착".
+ *  A leaving leg still inside its dwell (t ahead) is at its station. null = past mine or outside the rows. */
+export function legStatus(l: Leg, rows: string[], mine: number, now: number): string | null {
+  const i = 'at' in l ? l.at : l.a;
+  const verb = 'at' in l || now < l.t ? '도착' : '출발';
+  const name = rows[i]?.replace(/\(.*\)$/, '');
+  const n = mine - i;
+  if (!name || n < 0 || (n === 0 && verb === '출발')) return null;
+  return n === 0 ? '도착' : n === 1 ? `${name} ${verb}` : `${n}정거장 전 · ${name} ${verb}`;
+}
+
 /** Row position of a leg now (fractions between stations). */
 export const legPoint = (l: Leg, now: number): number =>
   'at' in l ? l.at : l.a + Math.min(WAIT_AT, Math.max(0, (now - l.t) / 1000 / l.sec)) * (l.b - l.a);

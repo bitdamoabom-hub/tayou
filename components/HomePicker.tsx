@@ -158,7 +158,7 @@ export default function HomePicker() {
     if (src === 'search') return <Link className="pick-line muted" href={href}>위치가 꺼져 있어요 · {what} 찾기</Link>;
     if (src === 'wait' || label === undefined || (label && live === undefined)) return <div className="skeleton pick-skel" />;
     if (!label) return <Link className="pick-line muted" href={href}>가까운 {what}을 찾지 못했어요</Link>;
-    return <Link className="pick-line" href={href}><span className="muted">{label} · </span>{live ?? '도착정보를 불러오지 못했어요'}</Link>;
+    return <Link className="pick-line" href={href}><span>{label}</span><b>{live ?? '도착정보를 불러오지 못했어요'}</b></Link>;
   };
 
   // Header: the bus (alert → ★ pinned → soonest at a favorite; soonest nearby) or the train, per the switch.
@@ -215,25 +215,25 @@ export default function HomePicker() {
       )}
       {editFavs && <FavEditSheet onClose={() => setEditFavs(false)} routines={routines ?? []} onRoutines={() => loadRoutines().then(setRoutines)} />}
 
-      <div className="pick-card">
-        <Link className="pick-main" href="/buses">
-          <span className="pick-ico" aria-hidden>🚌</span>
-          <span className="grow"><b>버스</b><span className="muted">{busSub}</span></span>
-          <span className="pick-go" aria-hidden>›</span>
-        </Link>
-        {busSrc !== 'favorite' && preview(busSrc, busStop === undefined ? undefined : busStop ? favLabel(busStop) : null, bus, '/buses', '정류장')}
+      <div className="section-title"><span>바로 가기</span></div>
+      <div className="pick-tiles">
+        <div className="pick-tile">
+          <Link className="pick-main" href="/buses">
+            <span className="pick-ico" aria-hidden>🚌</span>
+            <b>버스<span aria-hidden>›</span></b><span className="muted">{busSub}</span>
+          </Link>
+          {busSrc !== 'favorite' && preview(busSrc, busStop === undefined ? undefined : busStop ? favLabel(busStop) : null, bus, '/buses', '정류장')}
+        </div>
+        <div className="pick-tile">
+          <Link className="pick-main" href="/subway">
+            <span className="pick-ico" aria-hidden>🚇</span>
+            <b>지하철<span aria-hidden>›</span></b><span className="muted">{subSub}</span>
+          </Link>
+          {subSrc !== 'favorite' && preview(subSrc, station === undefined ? undefined : station ? subwayFavLabel(station) : null, train, '/subway', '역')}
+        </div>
       </div>
 
-      <div className="pick-card">
-        <Link className="pick-main" href="/subway">
-          <span className="pick-ico" aria-hidden>🚇</span>
-          <span className="grow"><b>지하철</b><span className="muted">{subSub}</span></span>
-          <span className="pick-go" aria-hidden>›</span>
-        </Link>
-        {subSrc !== 'favorite' && preview(subSrc, station === undefined ? undefined : station ? subwayFavLabel(station) : null, train, '/subway', '역')}
-      </div>
-
-      {me === null ? <HomeIntro /> : <MyAlerts me={me} alerts={alerts} subway={subAlerts} />}
+      {me === null ? <HomeIntro /> : <MyAlerts me={me} alerts={alerts} subway={subAlerts} home />}
       </div>
     </div>
   );

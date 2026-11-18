@@ -62,3 +62,16 @@ export function heroBus<T extends { plate: string | null; left: number }>(coming
   if (loc === null) return coming[0] ?? null;
   return coming.reduce<T | null>((best, b) => (!best || Math.abs(b.left - loc) < Math.abs(best.left - loc) ? b : best), null);
 }
+
+/** The bus screen's road across the sky: one chip per stop count up to `max` stops away, nearest first. Buses as many stops away
+ *  share a chip ("+more"), fronted by the picked route, else the first in list order (sooner). */
+export function roadBuses(list: Arrival[], max: number, picked: number | null): { a: Arrival; n: number; more: number }[] {
+  const groups = new Map<number, Arrival[]>();
+  for (const a of list) {
+    const n = a.locationNo1;
+    if (n === null || a.predictTimeSec1 === null || n < 0 || n > max) continue;
+    groups.set(n, [...(groups.get(n) ?? []), a]);
+  }
+  return [...groups].sort(([x], [y]) => x - y)
+    .map(([n, g]) => ({ a: g.find(a => a.routeId === picked) ?? g[0], n, more: g.length - 1 }));
+}

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSubwayResponse, secondsLeft, subwayArrivalUrl, fetchSubwayArrivals, mergeLines, stationTitle, LINES, SUBWAY_PER_STOP_SEC, STALE_SEC, type SubwayTrain } from '../lib/subway.ts';
+import { parseSubwayResponse, secondsLeft, statusNow, subwayArrivalUrl, fetchSubwayArrivals, mergeLines, stationTitle, LINES, SUBWAY_PER_STOP_SEC, STALE_SEC, type SubwayTrain } from '../lib/subway.ts';
 
 // One row of realtimeStationArrival as the API sends it (only the fields we read).
 const row = (over: Record<string, string> = {}) => ({
@@ -182,4 +182,13 @@ test('2호선 API seconds run short: +60 s (measured 2026-11-18 afternoon and ev
   assert.equal(one({ subwayId: '1002', barvlDt: '240' }).rawSec, 300);
   assert.equal(one({ subwayId: '1005', barvlDt: '240' }).rawSec, 240); // 5·6호선 measured accurate: as sent
   assert.equal(one({ subwayId: '1002', barvlDt: '0' }).rawSec, null); // no time stays no time
+});
+
+test('statusNow: a "전역 …" row says 곧 도착 once its own countdown is under a minute; other rows keep their words', () => {
+  const t = (status: string) => ({ status }) as SubwayTrain;
+  assert.equal(statusNow(t('전역 도착'), 40), '곧 도착');
+  assert.equal(statusNow(t('전역 출발'), 59), '곧 도착');
+  assert.equal(statusNow(t('전역 도착'), 90), '전역 도착');
+  assert.equal(statusNow(t('전역 진입'), null), '전역 진입');
+  assert.equal(statusNow(t('3정거장 전 · 범계'), 30), '3정거장 전 · 범계');
 });

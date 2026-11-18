@@ -18,6 +18,7 @@ export function useLineView(lineId: string, station: string, updn: string, tick 
 
   useEffect(() => {
     setView(null); setError(null); shown.current.clear();
+    if (!lineId || !station || !updn) return; // nothing chosen yet
     let alive = true;
     const stop = pollVisible(async () => {
       const r = await fetch(`/api/subway/line?line=${lineId}&station=${encodeURIComponent(station)}&updn=${encodeURIComponent(updn)}`).catch(() => null);

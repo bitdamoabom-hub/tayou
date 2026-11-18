@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { cardTrack, lineView, passedMine, trainPoint } from '../lib/subway-motion.ts';
+import { cardTrack, legStatus, lineView, passedMine, trainPoint } from '../lib/subway-motion.ts';
 import type { Graph } from '../lib/subway-graph.ts';
 import type { Times } from '../lib/subway-segments.ts';
 import type { LiveTrain } from '../lib/subway-live.ts';
@@ -89,4 +89,15 @@ test('passedMine: trains a quarter row past my station have left (the 도착 row
   const tr = (no: string, p: number) => ({ t: { no }, p });
   assert.deepEqual(passedMine([tr('a', 8), tr('b', 8.2), tr('c', 8.25), tr('d', 9.4), tr('e', 6)], 8), ['c', 'd']);
   assert.deepEqual(passedMine([], 8), []);
+});
+
+test('legStatus: where the position feed has the train, in words (stops counted to my station)', () => {
+  const rows = ['산본', '금정', '범계', '평촌', '인덕원(과천)', '정부과천청사'], mine = 5, now = 1_000_000;
+  assert.equal(legStatus({ at: 2 }, rows, mine, now), '3정거장 전 · 범계 도착');
+  assert.equal(legStatus({ a: 4, b: 5, t: now - 1000, sec: 120 }, rows, mine, now), '인덕원 출발'); // left the station before mine
+  assert.equal(legStatus({ a: 4, b: 5, t: now + 20_000, sec: 120 }, rows, mine, now), '인덕원 도착'); // still in its dwell
+  assert.equal(legStatus({ a: 3, b: 4, t: now - 1000, sec: 120 }, rows, mine, now), '2정거장 전 · 평촌 출발');
+  assert.equal(legStatus({ at: 5 }, rows, mine, now), '도착');
+  assert.equal(legStatus({ a: 5, b: 6, t: now - 1000, sec: 120 }, rows, mine, now), null); // already left mine
+  assert.equal(legStatus({ at: 9 }, rows, mine, now), null);
 });
