@@ -10,6 +10,9 @@ export const STALE_SEC = 600;
 export const GHOST_GAP_SEC = 240;
 /** The API also flips a train that already left (출발) back to 도착 for a minute or two; a train seen leaving is hidden this long. */
 export const GONE_MS = 5 * 60_000;
+/** Seconds added to a line's barvlDt, measured against the position feed (scripts/subway-accuracy.mjs). 2호선 trains came 80–90 s
+ *  later than the API said at 강남·잠실·신도림·홍대입구 on 2026-11-18 (afternoon and evening); +60 keeps "1 min+ early" near 5%. */
+export const API_SEC_OFFSET: Record<string, number> = { '1002': 60 };
 
 /** tt = LINE_NUM in the Seoul timetable APIs (SearchSTNBySubwayLineInfo). */
 export const LINES: Record<string, { name: string; color: string; tt: string }> = {
@@ -24,7 +27,7 @@ export const LINES: Record<string, { name: string; color: string; tt: string }> 
 
 export type SubwayTrain = {
   no: string; dest: string; kind: string; last: boolean;
-  rawSec: number | null; // barvlDt as sent (null when the API gives 0)
+  rawSec: number | null; // barvlDt + API_SEC_OFFSET for the line (null when the API gives 0)
   stops: number | null; // stations away
   arriving: boolean; // 진입/도착
   status: string;
@@ -52,7 +55,7 @@ function train(r: Row, now = Date.now()): SubwayTrain {
   const at = recptn(r);
   return {
     no: r.btrainNo ?? '', dest: r.bstatnNm ?? '', kind: r.btrainSttus || '일반', last: r.lstcarAt === '1',
-    rawSec: sec > 0 ? sec : null,
+    rawSec: sec > 0 ? sec + (API_SEC_OFFSET[r.subwayId] ?? 0) : null,
     stops: code === '0' || code === '1' ? 0 : ['3', '4', '5'].includes(code) ? 1 : n ? Number(n[1]) : null,
     arriving: code === '0' || code === '1',
     // 99 sends either "[N]번째 전역 (역)" (→ "N정거장 전 · 역") or "N분 N초 후" (the time is on screen already, so say where it is).

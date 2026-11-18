@@ -55,6 +55,9 @@ ${stationTitle(a.name)} · ${a.heading} 방면` };
 /** Cron looks every 60 s; a train this close is already at the platform and can't be caught. */
 const ARRIVING_SEC = 30;
 const LOOKAHEAD_SEC = 120;
+/** Walk-time alerts plan as if the train came this much earlier than estimated (2026-11-18 sample: shifting 30 s took "1 min+
+ *  early" from 3% to 0%). The message still shows the estimate, the same number the screen shows. */
+export const EARLY_MARGIN_SEC = 30;
 
 /**
  * Arrival alert at one station: the first catchable train of the alert's line and direction. leadMin (walk time) wins over the
@@ -71,9 +74,10 @@ export function decideSubwayArrival(a: SubwayAlertRow, lines: SubwayLine[] | nul
 
   if (a.leadMin) {
     const lead = a.leadMin * 60;
-    const x = trains.find(y => y.s.sec! >= lead - 60);
+    const early = (y: (typeof trains)[number]) => y.s.sec! - EARLY_MARGIN_SEC;
+    const x = trains.find(y => early(y) >= lead - 60);
     if (!x) return wait(null);
-    if (x.s.sec! > lead + LOOKAHEAD_SEC) return wait(Math.ceil((x.s.sec! - lead) / 60));
+    if (early(x) > lead + LOOKAHEAD_SEC) return wait(Math.ceil((early(x) - lead) / 60));
     return { notify: true, plate: x.t.no || null, nextMin: 0, // plate = train number: the push opens the 하차 picker for it
       message: `🚇 지금 나가면 딱 맞아요 · ${line}${a.expressOnly ? ' 급행' : ''} ${mins(x.s.sec!)}분 뒤 도착
 ${stationTitle(a.name)} · ${a.heading} 방면` };

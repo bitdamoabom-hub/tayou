@@ -86,7 +86,7 @@ test('row fields: express, last train, stops from [N], arriving codes, departed 
   assert.equal(t({ arvlCd: '99', arvlMsg2: '[5]번째 전역 (선릉)' }).stops, 5);
   assert.equal(t({ arvlCd: '3' }).stops, 1);
   assert.equal(t({ arvlCd: '0' }).arriving, true);
-  assert.equal(t({ barvlDt: '240' }).rawSec, 240);
+  assert.equal(t({ subwayId: '1005', barvlDt: '240' }).rawSec, 240); // as sent (2호선 gets +60, see API_SEC_OFFSET)
   assert.equal(t({}).rawSec, null);
   assert.equal(t({}).dest, '성수');
   assert.equal(t({ arvlMsg2: '[5]번째 전역 (선릉)' }).status, '5정거장 전 · 선릉'); // not the API's raw text
@@ -175,4 +175,11 @@ test('secondsLeft: without rawSec, sched (timetable) beats stops × 120, counted
   const t: SubwayTrain = { no: '1', dest: '불암산', kind: '일반', last: false, rawSec: null, stops: 4, arriving: false, status: '', now: '금정', at: 0, sched: 400 };
   assert.deepEqual(secondsLeft(t, 100_000), { sec: 300, estimated: true, stale: false });
   assert.deepEqual(secondsLeft({ ...t, sched: null }, 100_000), { sec: 480, estimated: true, stale: false });
+});
+
+test('2호선 API seconds run short: +60 s (measured 2026-11-18 afternoon and evening, 4 stations: 1분 안 29~38% → 64~70%)', () => {
+  const one = (o: Record<string, string>) => parseSubwayResponse({ errorMessage: { code: 'INFO-000' }, realtimeArrivalList: [row(o)] })![0].directions[0].trains[0];
+  assert.equal(one({ subwayId: '1002', barvlDt: '240' }).rawSec, 300);
+  assert.equal(one({ subwayId: '1005', barvlDt: '240' }).rawSec, 240); // 5·6호선 measured accurate: as sent
+  assert.equal(one({ subwayId: '1002', barvlDt: '0' }).rawSec, null); // no time stays no time
 });

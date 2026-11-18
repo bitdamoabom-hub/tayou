@@ -5,15 +5,18 @@
 // Plan: docs/superpowers/plans/2026-11-18-subway-scheduled-eta.md Task 4. Targets for "약 N분": 80% within 1 min, 95% within 2.
 import { appendFileSync, readFileSync } from 'node:fs';
 
-const [, , cmd, file, roundsArg] = process.argv;
-if (cmd === 'collect') await collect(file, Number(roundsArg) || 120);
+const [, , cmd, file, roundsArg, stationsArg] = process.argv;
+if (cmd === 'collect') await collect(file, Number(roundsArg) || 120, stationsArg ? stationsArg.split(',') : undefined);
 else if (cmd === 'analyze') analyze(file);
-else console.log('usage: subway-accuracy.mjs collect <out> [rounds] | analyze <file>');
+else console.log('usage: subway-accuracy.mjs collect <out> [rounds] [역,역,…] | analyze <file>');
 
-async function collect(OUT, ROUNDS) {
+async function collect(OUT, ROUNDS, STATIONS = ['강남', '정부과천청사', '영등포', '공덕']) {
   const EVERY = 15_000;
-  const STATIONS = ['강남', '정부과천청사', '영등포', '공덕'];
-  const POS_LINES = { '1001': '1호선', '1002': '2호선', '1004': '4호선', '1005': '5호선', '1006': '6호선', '1063': '경의중앙선', '1065': '공항철도', '1077': '신분당선' };
+  const ALL = { '1001': '1호선', '1002': '2호선', '1003': '3호선', '1004': '4호선', '1005': '5호선', '1006': '6호선', '1007': '7호선', '1008': '8호선', '1009': '9호선',
+    '1063': '경의중앙선', '1065': '공항철도', '1067': '경춘선', '1075': '수인분당선', '1077': '신분당선', '1092': '우이신설선', '1093': '서해선', '1081': '경강선', '1032': 'GTX-A', '1094': '신림선' }; // lib/subway-graph.ts POSITION_LINES
+  const g = JSON.parse(readFileSync(new URL('../lib/subway-graph.json', import.meta.url), 'utf8'));
+  const POS_LINES = Object.fromEntries([...new Set(Object.values(g.stations).filter(st => STATIONS.includes(st.name)).map(st => st.line))].filter(l => ALL[l]).map(l => [l, ALL[l]]));
+  console.log(`stations ${STATIONS.join(',')} · position lines ${Object.values(POS_LINES).join(',')}`);
   const KEY = process.env.SEOUL_SUBWAY_ARRIVAL_KEY;
   const get = u => fetch(u, { signal: AbortSignal.timeout(8000) }).then(r => r.json()).catch(() => null);
   for (let i = 0; i < ROUNDS; i++) {

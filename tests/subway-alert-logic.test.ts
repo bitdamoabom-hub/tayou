@@ -113,3 +113,12 @@ test('isSubwayDue: first, like last, ignores the window and holidays', () => {
   assert.equal(isSubwayDue(last({ kind: 'first' }), { date: '2026-12-25', dayBit: 16 }, '05:00:00'), true);
   assert.equal(isSubwayDue(last({ kind: 'first', lastNotifiedOn: '2026-12-25' }), { date: '2026-12-25', dayBit: 16 }, '05:00:00'), false);
 });
+
+test('decideSubwayArrival: walk-time alerts assume the train may come 30 s early (measured 2026-11-18: 3% came 1 min+ early)', () => {
+  const one = (rawSec: number) => [{ id: '1002', name: '2호선', color: '', directions: [{ updn: '내선', heading: '교대', trains: [tr({ no: 'x', rawSec })] }] }];
+  // walk 5 min: a train 250 s away was "catchable" at lead − 60; 30 s early it isn't
+  assert.equal(decideSubwayArrival(arr({ threshold: null, leadMin: 5 }), one(250), NOW).notify, false);
+  // a train 450 s away: past lead + 120 before, now inside it → told to leave a round earlier
+  const d = decideSubwayArrival(arr({ threshold: null, leadMin: 5 }), one(450), NOW);
+  assert.ok(d.notify && d.message.includes('8분 뒤 도착'), d.notify ? d.message : 'no notify'); // the message keeps the estimate
+});
