@@ -3,6 +3,11 @@ import { fetchSubwayArrivals, mergeLines, GONE_MS, type SubwayLine } from '@/lib
 import { API_NAME_SEP } from '@/lib/subway-stations.ts';
 import { dropPassingExpress } from '@/lib/subway-express.ts';
 import expressJson from '@/lib/subway-express.json';
+import { withSchedule } from '@/lib/subway-eta.ts';
+import { g, times, trainsOf } from '@/lib/subway-line-source.ts';
+import expressServices from '@/lib/subway-express-services.json';
+
+const POS_WAIT_MS = 1_000;
 
 // shortcut: per-instance memory cache; several Vercel instances may each call once per 10s. Fine at this scale.
 const cache = new Map<string, { at: number; data: SubwayLine[] }>();
@@ -25,8 +30,14 @@ export async function GET(req: Request) {
     return Response.json({ error: 'quota', message: '오늘 지하철 조회 한도에 다 왔어요.' }, { status: 429 });
   }
   for (const [k, t] of gone) if (Date.now() - t > GONE_MS) gone.delete(k);
+  // Positions of this station's lines (the same 5 s memory the card tracks poll), asked alongside the arrivals.
+  const posLines = [...new Set(Object.values(g.stations).filter(s => s.name === name).map(s => s.line))];
+  const posP = Promise.all(posLines.map(l => trainsOf(l).catch(() => null))).then(xs => xs.flatMap(x => x ?? []));
   const merged = mergeLines(await Promise.all(apiNames.map(n => fetchSubwayArrivals(n, process.env.SEOUL_SUBWAY_ARRIVAL_KEY!, fetch, gone))));
-  const data = merged && dropPassingExpress(merged, name, expressJson); // express trains passing a station they skip
+  // Never hold the arrivals more than 1 s for positions: without them "약 N분" counts from the arrival feed's station.
+  const pos = merged && await Promise.race([posP, new Promise<null>(r => setTimeout(r, POS_WAIT_MS, null))]);
+  // Express trains passing a station they skip go; "약 N분" comes from the timetable where the API sends no seconds.
+  const data = merged && withSchedule(dropPassingExpress(merged, name, expressJson), name, g, times, expressJson, { svc: expressServices, pos });
   if (!data) return Response.json({ error: 'upstream', message: '도착정보를 불러오지 못했어요.' }, { status: 502 });
   cache.set(name, { at: Date.now(), data });
   return Response.json({ lines: data });

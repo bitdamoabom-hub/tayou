@@ -30,6 +30,7 @@ export type SubwayTrain = {
   status: string;
   now: string; // station the train is at (arvlMsg3), '' when not sent
   at: number; // recptnDt, epoch ms
+  sched?: number | null; // timetable seconds from `now` to the station, counted from `at` (lib/subway-eta.ts)
 };
 export type SubwayDirection = { updn: string; heading: string; trains: SubwayTrain[] };
 export type SubwayLine = { id: string; name: string; color: string; directions: SubwayDirection[] };
@@ -40,11 +41,11 @@ type Row = Record<string, string>;
 const STATUS: Record<string, string> = { '0': '진입 중', '1': '도착', '3': '전역 출발', '4': '전역 진입', '5': '전역 도착' };
 
 /** The station in "[N]번째 전역 (역)", else arvlMsg3. */
-const atName = (r: Row) => /\(([^)]+)\)/.exec(r.arvlMsg2 ?? '')?.[1] ?? r.arvlMsg3 ?? '';
+const atName = (r: Row) => /\((.+)\)/.exec(r.arvlMsg2 ?? '')?.[1] ?? r.arvlMsg3 ?? ''; // greedy: "(총신대입구(이수))"
 
 const recptn = (r: Row) => Date.parse(`${(r.recptnDt ?? '').replace(' ', 'T')}+09:00`); // KST, no zone in the string
 
-function train(r: Row): SubwayTrain {
+function train(r: Row, now = Date.now()): SubwayTrain {
   const code = r.arvlCd;
   const sec = Number(r.barvlDt);
   const n = /\[(\d+)\]/.exec(r.arvlMsg2 ?? '');
@@ -57,7 +58,7 @@ function train(r: Row): SubwayTrain {
     // 99 sends either "[N]번째 전역 (역)" (→ "N정거장 전 · 역") or "N분 N초 후" (the time is on screen already, so say where it is).
     status: STATUS[code] ?? (n ? `${n[1]}정거장 전${atName(r) ? ` · ${atName(r)}` : ''}` : !r.arvlMsg3 ? r.arvlMsg2 ?? '' : `지금 ${r.arvlMsg3}`),
     now: r.arvlMsg3 ?? '',
-    at: Number.isNaN(at) ? Date.now() : at,
+    at: Number.isNaN(at) ? now : Math.min(at, now), // 신분당 has sent times ~5 min ahead: count those from now
   };
 }
 
@@ -75,8 +76,10 @@ export function parseSubwayResponse(json: unknown, gone?: Map<string, number>, n
   if (gone) for (const r of j.realtimeArrivalList) if (r?.arvlCd === '2' && !gone.has(trainKey(r))) gone.set(trainKey(r), now);
   const left = (r: Row) => now - (gone?.get(trainKey(r)) ?? -Infinity) < GONE_MS;
   const rows = j.realtimeArrivalList.filter(r => r && r.arvlCd !== '2' && !left(r)); // 출발: already gone
-  const newest = Math.max(...rows.map(recptn).filter(t => !Number.isNaN(t)));
-  const ghost = (r: Row) => newest - recptn(r) > GHOST_GAP_SEC * 1000; // false when either time is missing
+  // Times ahead of now (신분당 ran ~5 min ahead on 2026-11-18) count as now, or that line makes every other line look 4+ min old.
+  const rc = (r: Row) => Math.min(recptn(r), now);
+  const newest = Math.max(...rows.map(rc).filter(t => !Number.isNaN(t)));
+  const ghost = (r: Row) => newest - rc(r) > GHOST_GAP_SEC * 1000; // false when either time is missing
   const byLine = new Map<string, Map<string, Row[]>>();
   for (const r of rows) {
     const dirs = byLine.get(r.subwayId) ?? byLine.set(r.subwayId, new Map()).get(r.subwayId)!;
@@ -91,7 +94,7 @@ export function parseSubwayResponse(json: unknown, gone?: Map<string, number>, n
       for (const r of rows) { if (!r.btrainNo) continue; const o = newestOf.get(r.btrainNo); if (!o || recptn(r) > recptn(o)) newestOf.set(r.btrainNo, r); }
       const unique = rows.filter(r => !r.btrainNo || newestOf.get(r.btrainNo) === r);
       const heading = (rows[0].trainLineNm?.split(' - ')[1] ?? '').replace(/\s*방면.*$/, '').trim();
-      return { updn, heading, trains: unique.filter(r => !ghost(r)).slice(0, 2).map(train) }; // a ghost-only direction keeps its card
+      return { updn, heading, trains: unique.filter(r => !ghost(r)).slice(0, 2).map(r => train(r, now)) }; // a ghost-only direction keeps its card
     }),
   }));
 }
@@ -102,6 +105,7 @@ export function secondsLeft(t: SubwayTrain, now: number): { sec: number | null; 
   const stale = elapsed > STALE_SEC;
   if (t.rawSec !== null) return { sec: Math.max(0, Math.round(t.rawSec - elapsed)), estimated: false, stale };
   if (t.arriving) return { sec: 0, estimated: false, stale };
+  if (t.sched != null) return { sec: Math.max(0, Math.round(t.sched - elapsed)), estimated: true, stale };
   if (t.stops !== null) return { sec: t.stops * SUBWAY_PER_STOP_SEC, estimated: true, stale };
   return { sec: null, estimated: false, stale };
 }

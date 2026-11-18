@@ -90,6 +90,7 @@ test('row fields: express, last train, stops from [N], arriving codes, departed 
   assert.equal(t({}).rawSec, null);
   assert.equal(t({}).dest, '성수');
   assert.equal(t({ arvlMsg2: '[5]번째 전역 (선릉)' }).status, '5정거장 전 · 선릉'); // not the API's raw text
+  assert.equal(t({ arvlMsg2: '[7]번째 전역 (총신대입구(이수))' }).status, '7정거장 전 · 총신대입구(이수)'); // a name with its own parentheses (live 2026-11-18)
   assert.equal(t({ arvlMsg2: '11분 20초 후', arvlMsg3: '사당', barvlDt: '680' }).status, '지금 사당'); // time is shown already
   assert.equal(parseSubwayResponse(ok([row({ arvlCd: '2' })]))!.length, 0);
 });
@@ -156,4 +157,22 @@ test('trackPos: 0 at my station, eases between stops by time, never ahead of the
   assert.equal(trackPos(tr({ rawSec: 300 }), at), 2.5); // time only
   assert.equal(trackPos(tr({ stops: 2, rawSec: 240 }), at + (STALE_SEC + 1) * 1000), null);
   assert.equal(trackPos(tr({}), at), null);
+});
+
+test('parseSubwayResponse: a line whose clock runs ahead does not wipe the other lines (live 강남 2026-11-18 12:53, 신분당 +5 min)', () => {
+  const now = Date.parse('2026-11-18T12:53:53+09:00');
+  const lines = parseSubwayResponse(ok([
+    row({ btrainNo: '2225', barvlDt: '260', recptnDt: '2026-11-18 12:53:13' }),
+    row({ subwayId: '1077', updnLine: '상행', trainLineNm: '신사행 - 신논현방면', btrainNo: '23', arvlCd: '5', recptnDt: '2026-11-18 12:58:35' }),
+  ]), undefined, now)!;
+  assert.deepEqual(lines.find(l => l.id === '1002')!.directions[0].trains.map(t => t.no), ['2225']);
+  const sb = lines.find(l => l.id === '1077')!.directions[0].trains[0];
+  assert.equal(sb.at, now); // a time in the future counts as now, so its countdown runs
+  assert.equal(secondsLeft(sb, now + 60_000).stale, false);
+});
+
+test('secondsLeft: without rawSec, sched (timetable) beats stops × 120, counted from at', () => {
+  const t: SubwayTrain = { no: '1', dest: '불암산', kind: '일반', last: false, rawSec: null, stops: 4, arriving: false, status: '', now: '금정', at: 0, sched: 400 };
+  assert.deepEqual(secondsLeft(t, 100_000), { sec: 300, estimated: true, stale: false });
+  assert.deepEqual(secondsLeft({ ...t, sched: null }, 100_000), { sec: 480, estimated: true, stale: false });
 });

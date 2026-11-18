@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { cardTrack, lineView, trainPoint } from '../lib/subway-motion.ts';
+import { cardTrack, lineView, passedMine, trainPoint } from '../lib/subway-motion.ts';
 import type { Graph } from '../lib/subway-graph.ts';
 import type { Times } from '../lib/subway-segments.ts';
 import type { LiveTrain } from '../lib/subway-live.ts';
@@ -83,4 +83,10 @@ test('cardTrack: stations before mine, nearest first; past me dropped; one train
   assert.deepEqual(cardTrack([at(10), at(1), at(7.5), at(3), at(12)], 10, 5).map(x => x.pos), [0, 2.5, 7]);
   assert.deepEqual(cardTrack([at(10.5), at(11)], 10, 5), []); // left my station
   assert.deepEqual(cardTrack([at(10.05)], 10, 5).map(x => x.pos), [0]); // a hair past: still drawn at my station
+});
+
+test('passedMine: trains a quarter row past my station have left (the 도착 row can stay a minute longer)', () => {
+  const tr = (no: string, p: number) => ({ t: { no }, p });
+  assert.deepEqual(passedMine([tr('a', 8), tr('b', 8.2), tr('c', 8.25), tr('d', 9.4), tr('e', 6)], 8), ['c', 'd']);
+  assert.deepEqual(passedMine([], 8), []);
 });

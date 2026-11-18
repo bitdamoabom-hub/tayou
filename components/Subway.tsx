@@ -32,7 +32,7 @@ import LineSheet from './LineSheet.tsx';
 import RouteMapSheet from './RouteMapSheet.tsx';
 import ExpressNext from './ExpressNext.tsx';
 import { useLineView } from './useLineView.ts';
-import { cardTrack } from '@/lib/subway-motion.ts';
+import { cardTrack, passedMine } from '@/lib/subway-motion.ts';
 import { isExpressKind, isExpressStop } from '@/lib/subway-express.ts';
 import expressJson from '@/lib/subway-express.json';
 
@@ -66,6 +66,7 @@ export default function Subway() {
   const [rideParam, setRideParam] = useState<string | null>(null); // ?ride=<train no> from an arrival push
   const [mapOpen, setMapOpen] = useState(false); // 전체 노선도
   const [lineSheet, setLineSheet] = useState<string | null>(null); // updn of the direction whose 노선 보기 is open
+  const [passed, setPassed] = useState<Record<string, string>>({}); // line|updn → trains the position feed saw leave this station
   const [exOnly, setExOnly] = useState(false); // "급행만", remembered on this device
   useEffect(() => { try { setExOnly(localStorage.getItem(EXPRESS_KEY) === '1'); } catch { /* private mode */ } }, []);
   const toggleExpress = () => { const v = !exOnly; setExOnly(v); buzz(); try { localStorage.setItem(EXPRESS_KEY, v ? '1' : '0'); } catch { /* private mode */ } };
@@ -154,7 +155,10 @@ export default function Subway() {
   const hasAlert = (d: SubwayDirection, kind: 'last' | 'first' | 'arrival') =>
     !!sel && !!line && subAlerts.some(a => a.kind === kind && a.name === sel.name && a.line_id === line.id && a.updn === d.updn);
   const direction = (d: SubwayLine['directions'][number], i: number) => {
-    const all = d.trains.map(t => ({ t, s: secondsLeft(t, now) })).filter(r => !r.s.stale); // stale = no refresh for 10 min
+    const pk = `${line!.id}|${d.updn}`;
+    const gone = (passed[pk] ?? '').split(','); // the 도착 row outlives the train: drop it once the position feed has it past here
+    const all = d.trains.map(t => ({ t, s: secondsLeft(t, now) }))
+      .filter(r => !r.s.stale && !(r.t.no && (r.t.arriving || (r.t.stops ?? 9) <= 1) && gone.includes(r.t.no))); // stale = no refresh for 10 min
     const exHere = !!sel && isExpressStop(expressJson, line!.id, sel.name) === true; // express trains stop here (listed lines only)
     const exView = exHere && exOnly;
     const rows = exView ? all.filter(r => isExpressKind(r.t.kind)) : all;
@@ -184,7 +188,8 @@ export default function Subway() {
             )}
           </div>
         )}
-        <Track color={line!.color} lineId={line!.id} station={sel!.name} updn={d.updn} trains={all.map(r => r.t)} now={now} />
+        <Track color={line!.color} lineId={line!.id} station={sel!.name} updn={d.updn} trains={all.map(r => r.t)} now={now}
+          onPassed={nos => setPassed(p => (p[pk] === nos ? p : { ...p, [pk]: nos }))} />
         <button className="link-btn ls-open" onClick={() => { setLineSheet(d.updn); buzz(); }}>노선 보기 ›</button>
         {!!rows.length && <div className="sub-trains">{rows.map(({ t, s }) => (
           <div className="sub-train" key={t.no + t.dest}>
@@ -382,8 +387,11 @@ type Chip = { key: string; pos: number; est: boolean; text: string; min: string 
 /** The track: TRACK_STOPS stations then mine (right), each train a line-color chip moving toward it. Trains come from the line
  *  sheet's feed (moving between stations, like 노선 보기); until it loads, or on lines without it, from the arrival rows (a chip
  *  only moves when their stop count changes). Labels are the station the train is at; one too close to the previous is left out. */
-function Track({ color, lineId, station, updn, trains, now }: { color: string; lineId: string; station: string; updn: string; trains: SubwayTrain[]; now: number }) {
+function Track({ color, lineId, station, updn, trains, now, onPassed }: { color: string; lineId: string; station: string; updn: string; trains: SubwayTrain[]; now: number; onPassed: (nos: string) => void }) {
   const { view, place } = useLineView(lineId, station, updn);
+  const pts = view ? view.trains.map(t => ({ t, p: place(t, now) })) : [];
+  const gone = view ? passedMine(pts, view.mine).sort().join(',') : '';
+  useEffect(() => onPassed(gone), [gone]); // eslint-disable-line react-hooks/exhaustive-deps -- onPassed is a new closure every render
   const arriving = new Map(trains.map(t => [t.no, t]));
   const minText = (t: SubwayTrain | undefined) => { // minutes above a chip, from its arrival row
     const s = t && secondsLeft(t, now);
@@ -391,7 +399,7 @@ function Track({ color, lineId, station, updn, trains, now }: { color: string; l
   };
   const left = (pos: number) => `${(1 - pos / TRACK_STOPS) * 100}%`;
   const placed: Chip[] = view
-    ? cardTrack(view.trains.map(t => ({ t, p: place(t, now) })), view.mine, TRACK_STOPS).map(({ t, pos }) => ({
+    ? cardTrack(pts, view.mine, TRACK_STOPS).map(({ t, pos }) => ({
       key: t.no, pos: Math.min(pos, TRACK_STOPS), est: false, min: minText(arriving.get(t.no)),
       text: pos > TRACK_STOPS ? `‹ ${Math.round(pos)}정거장` : pos >= 0.5 ? short(view.rows[Math.floor(view.mine - pos + 1e-6)] ?? '') : '',
     }))

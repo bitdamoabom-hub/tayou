@@ -12,6 +12,9 @@ import { dropPassingExpress, withExpress } from '../../lib/subway-express.ts';
 import expressJson from '../../lib/subway-express.json';
 import expressServices from '../../lib/subway-express-services.json';
 import graphJson from '../../lib/subway-graph.json';
+import segmentsJson from '../../lib/subway-segments.json';
+import type { Times } from '../../lib/subway-segments.ts';
+import { withSchedule } from '../../lib/subway-eta.ts';
 import type { Graph } from '../../lib/subway-graph.ts';
 import { parsePositions, POSITION_LINES, positionUrl, type LiveTrain } from '../../lib/subway-live.ts';
 import { rideDecision, rideMessage, type RideRow } from '../../lib/subway-ride.ts';
@@ -203,9 +206,24 @@ async function arrivalSends(key: string, sql: ReturnType<typeof getSql>, arrDue:
   if (!ready.length) { console.log('subway arrival quota spent'); return []; }
 
   b.used += ready.reduce((n, r) => n + r.apiNames.length, 0);
+  // Positions of these stations' lines make "약 N분" count from where the train really is. Optional: skipped when the subrequest
+  // budget or the position quota (shared with 하차 alerts) can't take them; then it counts from the arrival feed's station.
+  const posLines = [...new Set(ready.flatMap(r => Object.values(rideGraph.stations).filter(s => s.name === r.name).map(s => s.line)))]
+    .filter(l => POSITION_LINES[l]);
+  let posP: Promise<LiveTrain[]> = Promise.resolve([]);
+  if (posLines.length && b.used + 1 + posLines.length + FINAL_WRITES + 4 <= SUBREQUESTS) {
+    b.used++;
+    if ((await countCall(sql, 'seoul_subway_position_alert', posLines.length)) <= RIDE_POSITION_LIMIT) {
+      b.used += posLines.length;
+      posP = Promise.all(posLines.map(l => fetch(positionUrl(key, POSITION_LINES[l]), { signal: AbortSignal.timeout(5000) })
+        .then(r => r.json()).then(j => parsePositions(j, rideGraph)).catch(() => null))).then(xs => xs.flatMap(x => x ?? []));
+    }
+  }
   const results = await Promise.all(ready.map(async r => {
     const merged = mergeLines(await Promise.all(r.apiNames.map(n => fetchSubwayArrivals(n, key))));
-    return { r, lines: merged && dropPassingExpress(merged, r.name, expressJson) }; // a passing express never triggers an alert
+    const pos = await posP;
+    return { r, lines: merged && withSchedule(dropPassingExpress(merged, r.name, expressJson), r.name, rideGraph, segmentsJson as Times, expressJson,
+      { svc: expressServices, pos }) }; // a passing express never triggers an alert
   }));
   const sends: Send[] = [];
   for (const { r, lines } of results) {

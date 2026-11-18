@@ -17,6 +17,7 @@
     "import-stop-headings": "node --env-file=.env scripts/import-stop-headings.ts",
     "import-subway-graph": "node --env-file=.env scripts/import-subway-graph.ts",
     "import-subway-segments": "node --env-file=.env scripts/import-subway-segments.ts",
+    "import-subway-segments-tago": "node --env-file=.env scripts/import-subway-segments-tago.ts",
     "import-subway-express": "node --env-file=.env scripts/import-subway-express.ts",
     "import-weather-cells": "node --env-file=.env scripts/import-weather-cells.ts"
   },

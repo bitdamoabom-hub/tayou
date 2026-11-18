@@ -93,3 +93,11 @@ export function cardTrack<T>(trains: { t: T; p: number }[], mine: number, stops:
   const beyond = near.findIndex(x => x.pos > stops);
   return beyond < 0 ? near : near.slice(0, beyond + 1);
 }
+
+/** Rows past my station from which a train counts as gone. The position feed knows it left; the 도착 row of the arrival feed can stay
+ *  a minute longer (and the Korail stretch never sends 출발), so the card would say "곧" for a train that's already gone. */
+export const PASSED_AT = 0.25;
+
+/** Numbers of the trains (by position) that have left my station. */
+export const passedMine = <T extends { no: string }>(trains: { t: T; p: number }[], mine: number): string[] =>
+  trains.filter(x => x.p >= mine + PASSED_AT).map(x => x.t.no);

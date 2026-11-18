@@ -1,6 +1,7 @@
 // Builds lib/subway-segments.json: scheduled stop-to-stop and dwell times (weekday timetable) for every graph edge, the
 // start values of the live collector's ETA. ~1,500 timetable calls (counted as seoul_subway_tt). Re-run when timetables
 // change (about once or twice a year) or after import-subway-graph. Usage: npm run import-subway-segments
+// It rewrites the file with 1~9호선 only: run import-subway-segments-tago after it for the other lines.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { countCall, getSql, SUBWAY_TT_LIMIT } from '../lib/db.ts';
 import { LINES } from '../lib/subway.ts';
