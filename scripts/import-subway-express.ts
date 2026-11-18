@@ -1,4 +1,6 @@
-// Builds lib/subway-express.json: stations where express trains stop, per line. Re-run when either source changes (the API yearly).
+// Builds lib/subway-express.json: stations where express trains stop, per line, and lib/subway-express-services.json: stops per
+// express service on lines with several (1호선's 급행·특급 and 경인·경부·경원 services, 경의중앙's two branches stop at different stations).
+// Re-run when either source changes (the API yearly).
 // - 1호선, 수인분당, 경의중앙, 경춘: 국토교통부 수도권 도시철도 급행노선 (data.go.kr 15122969, api.odcloud.kr, 2026-06-17 version),
 //   one row per stop of each express service; a line's list is the union of its services.
 // - 9호선: the weekday timetable (trains that skip stations), because the API's 9호선 service lacks 석촌·올림픽공원·마곡나루.
@@ -9,7 +11,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { getSql } from '../lib/db.ts';
 import { LINES } from '../lib/subway.ts';
 import { ttUrl } from '../lib/subway-last.ts';
-import { expressStopsFromRows, expressStopsFromTrains, type ExpressStops, type TtTrain } from '../lib/subway-express.ts';
+import { expressStopsFromRows, expressStopsFromTrains, type ExpressServices, type ExpressStops, type TtTrain } from '../lib/subway-express.ts';
 import type { Graph } from '../lib/subway-graph.ts';
 
 const API = 'https://api.odcloud.kr/api/15122969/v1/uddi:1ab2c9d1-7342-455b-9b9d-bdd337b78d1b';
@@ -23,6 +25,12 @@ const SERVICES: Record<string, string> = {
   '불암산-오이도': '', // 4호선: no express in the feeds yet
   '서울역-인천공항2터미널': '', // 공항철도 직통: not in the feeds
 };
+/** Rows the 2026-06-17 data lacks (청량리-신창's 급행구성순서 skips 1–11, 20, 22–25, 37): 청량리~남영, where it stops everywhere, and
+ *  the gaps. 1–11 and 37 have exactly that many stations in between; 20 and 22–25 are the 경부선 급행 stops (코레일 정차역). */
+const MISSING: Record<string, string[]> = {
+  '청량리-신창': ['청량리(서울시립대입구)', '제기동', '신설동', '동묘앞', '동대문', '종로5가', '종로3가', '종각', '시청', '서울역', '남영',
+    '금천구청', '금정', '군포', '의왕', '성균관대', '탕정'],
+};
 const dry = process.argv.includes('--dry');
 const g: Graph = JSON.parse(readFileSync(new URL('../lib/subway-graph.json', import.meta.url), 'utf8'));
 const namesOf = (line: string) => [...new Set(Object.values(g.stations).filter(s => s.line === line).map(s => s.name))];
@@ -33,9 +41,21 @@ const res = await fetch(`${API}?page=1&perPage=1000&serviceKey=${process.env.DAT
 if (!res.ok) throw new Error(`급행노선 API ${res.status}: ${(await res.text()).slice(0, 200)}`);
 const api = (await res.json()) as { totalCount: number; data: { 급행명: string; 역명: string }[] };
 if (api.data.length !== api.totalCount) throw new Error(`got ${api.data.length} of ${api.totalCount} rows`);
-const fromApi = expressStopsFromRows(api.data, SERVICES, namesOf);
+const rows = [...api.data, ...Object.entries(MISSING).flatMap(([급행명, names]) => names.map(역명 => ({ 급행명, 역명 })))];
+const fromApi = expressStopsFromRows(rows, SERVICES, namesOf);
 if (fromApi.unknown.length) throw new Error(`SERVICES에 없는 급행명: ${fromApi.unknown.join(', ')}`);
 if (fromApi.unmatched.length) throw new Error(`역에 못 붙은 이름: ${fromApi.unmatched.join(', ')}`);
+// Lines with more than one service (1호선, 경의중앙) get their stops per service.
+const services: ExpressServices = {};
+for (const line of new Set(Object.values(SERVICES).filter(Boolean))) {
+  const names = Object.keys(SERVICES).filter(k => SERVICES[k] === line);
+  if (names.length < 2) continue;
+  services[line] = names.map(name => ({
+    name, special: name.includes('(특급)'),
+    stops: order(line, expressStopsFromRows(rows.filter(r => r.급행명 === name), SERVICES, namesOf).stops[line] ?? []),
+  }));
+}
+for (const s of Object.values(services).flat()) if (!s.stops.length) throw new Error(`${s.name}: 정차역 없음`);
 
 const out: ExpressStops = {};
 for (const [line, names] of Object.entries(fromApi.stops)) out[line] = order(line, names);
@@ -68,4 +88,6 @@ for (const line of ['1009']) {
 await sql.end();
 
 for (const [line, names] of Object.entries(out)) console.log(`${LINES[line]?.name ?? line}: 급행 정차 ${names.length}/${namesOf(line).length}\n  ${names.join(' ')}`);
+for (const [line, ss] of Object.entries(services)) for (const s of ss) console.log(`  ${LINES[line]?.name ?? line} ${s.name}: ${s.stops.join(' ')}`);
 if (!dry) writeFileSync(new URL('../lib/subway-express.json', import.meta.url), JSON.stringify(out, null, 1) + '\n');
+if (!dry) writeFileSync(new URL('../lib/subway-express-services.json', import.meta.url), JSON.stringify(services, null, 1) + '\n');

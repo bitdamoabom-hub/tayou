@@ -2,7 +2,8 @@
 import { useEffect, useState } from 'react';
 import { staleLabel } from '@/lib/stale.ts';
 import Link from 'next/link';
-import type { Arrival } from '@/lib/alert-logic.ts';
+import { kstNow, type Arrival } from '@/lib/alert-logic.ts';
+import { recordOpen } from '@/lib/routine.ts';
 import { useFavorites, useLocalFavoriteCount, sameStop, renameFavorite, favLabel, togglePin, setWalkMin, toggleFavorite, type Favorite } from '@/lib/favorites.ts';
 import { notify } from '@/lib/fav-store.ts';
 import { useGeo } from '@/lib/use-geo.ts';
@@ -15,6 +16,7 @@ const REFRESH_MS = 30_000; // same as the station sheet; only the selected stop 
 import { pickMyBus, pickStartStop, splitNoInfo } from '@/lib/my-bus.ts';
 import { buzz } from '@/lib/haptics.ts';
 import { loadAlerts, loadMe, statusOf, type AlertItem, type Me } from '@/lib/alerts-client.ts';
+import { limitPlan, plansOn } from '@/lib/plan.ts';
 import MyBusHero from './MyBusHero.tsx';
 import WalkSheet from './WalkSheet.tsx';
 import type { Station } from './StationSheet.tsx';
@@ -72,6 +74,7 @@ export default function MyBuses() {
   const isFav = !!sel && !!favorites?.some(f => sameStop(f, sel));
   const nearMode = key === NEAR || key.startsWith('near:');
   const arrivals = useArrivals(sel);
+  useEffect(() => { if (sel) recordOpen(`bus:${sel.region}:${sel.id}`, kstNow(new Date())); }, [sel?.region, sel?.id]); // eslint-disable-line react-hooks/exhaustive-deps -- once per stop
   const pick = sel && arrivals.list ? pickMyBus(arrivals.list, sel, watching) : null;
   // The hero's bus stays in the list too: its card keeps the alert status, ★ and 🌙 막차 the hero doesn't repeat.
   const { live, noInfo } = splitNoInfo(arrivals.list ?? []);
@@ -190,7 +193,7 @@ export default function MyBuses() {
           )}
           {flash && <div className="flash" role="status">✓ {flash}</div>}
           {pick && arrivals.at && (
-            <MyBusHero stop={sel} pick={pick} fetchedAt={arrivals.at} onOpen={() => setBus(pick.arrival)} onWalk={() => (isFav && !nearMode ? setWalk(true) : notify('즐겨찾기한 정류장은 걸음 시간을 직접 정할 수 있어요.'))}
+            <MyBusHero paid={limitPlan(me?.plan ?? 'free', plansOn()) === 'paid'} stop={sel} pick={pick} fetchedAt={arrivals.at} onOpen={() => setBus(pick.arrival)} onWalk={() => (isFav && !nearMode ? setWalk(true) : notify('즐겨찾기한 정류장은 걸음 시간을 직접 정할 수 있어요.'))}
               onAlert={me ? () => setForm({ arrival: pick.arrival, kind: 'arrival' }) : undefined} />
           )}
           {me ? <button className="once-cta" onClick={() => setOnce(true)} disabled={!arrivals.list?.length}>🔔 다음 버스 한 번만 알려줘</button>

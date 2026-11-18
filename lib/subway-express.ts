@@ -59,6 +59,15 @@ export const isExpressKind = (kind: string): boolean => kind === '급행' || kin
 /** Lines with 특급, which stops at fewer stations than 급행 (the list is their union). */
 export const SPECIAL_LINES = ['1001'];
 
+/** One express service (국토교통부 급행명) and its stops by name; special = 특급. lib/subway-express-services.json, 1호선 only. */
+export type ExpressService = { name: string; special: boolean; stops: string[] };
+export type ExpressServices = Record<string, ExpressService[]>;
+
+/** The services a train may be running: its kind (null = either, the position feed can't tell 특급) and stopping at every name.
+ *  null = no per-service list for this line (use the union in Graph.express). */
+export const servicesFor = (svc: ExpressServices, lineId: string, special: boolean | null, names: string[]): ExpressService[] | null =>
+  svc[lineId]?.filter(s => (special === null || s.special === special) && names.every(n => s.stops.includes(n))) ?? null;
+
 /** 국토교통부 급행노선 rows → stops per line. services: 급행명 → lineId ('' = left out). unknown = 급행명 not in services,
  *  unmatched = "급행명 역명" with no station of that name on the line (matchKey). */
 export function expressStopsFromRows(rows: { 급행명: string; 역명: string }[], services: Record<string, string>, namesOf: (lineId: string) => string[]):

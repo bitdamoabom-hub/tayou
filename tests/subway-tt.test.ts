@@ -1,3 +1,4 @@
+import { firstTrain } from '../lib/subway-tt.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { serviceDay, weekTag, inoutOf, lastTrain, minutesUntil } from '../lib/subway-tt.ts';
@@ -34,4 +35,11 @@ test('minutesUntil: 24:xx is after midnight', () => {
   assert.equal(minutesUntil('24:20:00', '00:05:00'), 15);
   assert.equal(minutesUntil('23:52:00', '23:30:00'), 22);
   assert.ok(minutesUntil('23:52:00', '23:55:00') < 0);
+});
+
+test('firstTrain: earliest LEFTTIME; terminal and empty rows ignored', () => {
+  assert.deepEqual(firstTrain([{ LEFTTIME: '05:45:00', SUBWAYENAME: '오이도' }, { LEFTTIME: '00:00:00', SUBWAYENAME: '당고개' },
+    { LEFTTIME: '05:31:00', SUBWAYENAME: '당고개' }, { LEFTTIME: '24:20:00', SUBWAYENAME: '금정' }, { LEFTTIME: '', SUBWAYENAME: 'x' }]),
+  { time: '05:31:00', dest: '당고개' });
+  assert.equal(firstTrain([]), null);
 });

@@ -1,0 +1,95 @@
+// 하차 알림: the train I'm on, one push when it reaches the stop before my destination. Plan: docs/superpowers/plans/2026-11-17-subway-ride-alert.md
+// Pure: the graph and segment times come from the caller (lib/subway-line-source.ts on Vercel, the JSON files in the Worker).
+import { route, type Graph } from './subway-graph.ts';
+import type { LiveTrain } from './subway-live.ts';
+import type { Times } from './subway-segments.ts';
+import { LINES, SUBWAY_PER_STOP_SEC } from './subway.ts';
+import { servicesFor, type ExpressService, type ExpressServices } from './subway-express.ts';
+
+export type RideRow = { trainNo: string; updn: string; trigger: string; dest: string; destName: string; seenAt: number; expiresAt: number };
+type Where = { lineId: string; updn: string; board: string; term: string; express: boolean; special?: boolean | null }; // station names as the arrival feed gives them; special = 특급
+
+const LOST_MS = 5 * 60_000;
+const SHORT_RUN_SEC = 90; // a 30 s Worker round + feed lag could land the push as the doors open
+
+/** statnId of a station on this line, by our name or the real-time feed's name. */
+const findId = (g: Graph, lineId: string, name: string) =>
+  Object.entries(g.stations).find(([, s]) => s.line === lineId && (s.name === name || s.api === name))?.[0] ?? null;
+/** Which stations this train stops at: all (local), the services that fit (lines with per-service lists), or the line's union. */
+type Stops = (id: string) => boolean;
+const ALL: Stops = () => true;
+const union = (g: Graph): Stops => id => g.express.includes(id);
+/** every = only stops all fitting services make (a push early rather than late when the feed can't say which one runs). */
+const ofServices = (g: Graph, ss: ExpressService[], every: boolean): Stops => id =>
+  ss[every ? 'every' : 'some'](s => s.stops.includes(g.stations[id].name));
+const stopsOn = (path: string[], stops: Stops) => path.filter((id, i) => i === 0 || i === path.length - 1 || stops(id));
+/** Services stopping at all of the known stops (the terminal too, when listed: 인천 tells 동두천-인천 from 용산-동인천), dropping
+ *  the terminal, then the first stop, when none does. [] = none fits; null = line not listed. */
+const fitting = (svc: ExpressServices, lineId: string, special: boolean | null, first: string | null, last: string, term: string | undefined) => {
+  const tries = [[first, last, term], [first, last], [last, term], [last]].map(t => t.filter((n): n is string => !!n));
+  for (const names of tries) { const ss = servicesFor(svc, lineId, special, names); if (!ss || ss.length) return ss; }
+  return [];
+};
+const nameOf = (g: Graph, id: string | null) => (id ? g.stations[id]?.name : undefined);
+
+/** The stops this train makes after boarding, up to its terminal; sure = every service it may be running stops there.
+ *  A boarding stop no service lists falls back to all services of that kind. null if the graph doesn't know the way. */
+export function stopsAhead(g: Graph, w: Where, svc: ExpressServices = {}): { name: string; sure: boolean }[] | null {
+  const board = findId(g, w.lineId, w.board), term = findId(g, w.lineId, w.term);
+  const path = board && term ? route(g, board, term, w.updn, term) : null;
+  if (!board || !path || path.length < 2) return null;
+  const fit = w.express ? fitting(svc, w.lineId, w.special ?? null, null, g.stations[board].name, nameOf(g, term)) : null;
+  const ss = fit && !fit.length ? servicesFor(svc, w.lineId, w.special ?? null, []) : fit;
+  const sure = !w.express ? ALL : ss?.length ? ofServices(g, ss, true) : union(g);
+  return stopsOn(path, !w.express ? ALL : ss?.length ? ofServices(g, ss, false) : union(g)).slice(1)
+    .map((id, i, a) => ({ name: g.stations[id].name, sure: i === a.length - 1 || sure(id) }));
+}
+
+/** The stop whose arrival fires the push: `before` stops ahead of dest (0 = dest itself), never before boarding. */
+export function planRide(g: Graph, times: Times, w: Where & { dest: string; before: 0 | 1 | 2 }, svc: ExpressServices = {}):
+  { board: string; dest: string; trigger: string; destName: string } | { error: string } {
+  const board = findId(g, w.lineId, w.board), dest = findId(g, w.lineId, w.dest), term = findId(g, w.lineId, w.term);
+  if (!board || !dest) return { error: '역 정보가 올바르지 않아요.' };
+  if (board === dest) return { error: '타는 역 다음 역부터 고를 수 있어요.' };
+  const path = route(g, board, dest, w.updn, term ?? dest);
+  if (!path) return { error: `이 열차는 ${w.term}까지만 가요.` };
+  const ss = w.express ? fitting(svc, w.lineId, w.special ?? null, g.stations[board].name, g.stations[dest].name, nameOf(g, term)) : null;
+  if (w.express && (ss ? !ss.length : !g.express.includes(dest))) return { error: `이 급행은 ${w.dest}에 서지 않아요.` };
+  const stops = stopsOn(path, !w.express ? ALL : ss ? ofServices(g, ss, true) : union(g));
+  let ti = Math.max(0, stops.length - 1 - w.before);
+  const runTo = (from: string) => path.slice(path.indexOf(from)).reduce((s, id, i, p) => (i ? s + (times.run[`${p[i - 1]}>${id}`] ?? SUBWAY_PER_STOP_SEC) : 0), 0);
+  if (w.before > 0 && ti > 0 && runTo(stops[ti]) < SHORT_RUN_SEC) ti--;
+  return { board, dest, trigger: stops[ti], destName: g.stations[dest].name };
+}
+
+/** One Worker round for a ride: the train (from the position feed) is at the trigger stop or past it → notify. */
+export function rideDecision(r: RideRow, tr: LiveTrain | undefined, g: Graph, now: number): 'notify' | 'lost' | 'expire' | 'wait' {
+  if (now > r.expiresAt) return 'expire'; // train numbers repeat daily
+  if (!tr) return now - r.seenAt > LOST_MS ? 'lost' : 'wait';
+  if (tr.st === r.trigger) return tr.sttus === '3' ? 'wait' : 'notify'; // '3' = left the stop before, not here yet
+  return (route(g, r.trigger, tr.st, r.updn, tr.term)?.length ?? 0) >= 2 ? 'notify' : 'wait';
+}
+
+/** The push text, counting the stops left from where the train is now. */
+export function rideMessage(r: RideRow, tr: LiveTrain | undefined, g: Graph, svc: ExpressServices = {}): string {
+  if (!tr) return `🚇 열차 위치를 놓쳤어요 · ${r.destName}에서 내리는 건 직접 확인해 주세요`;
+  const left = route(g, tr.st, r.dest, r.updn, tr.term);
+  const ss = tr.express ? fitting(svc, tr.line, null, null, nameOf(g, r.dest) ?? r.destName, nameOf(g, tr.term)) : null;
+  const ways = !tr.express ? [ALL] : ss?.length ? ss.map(s => ofServices(g, [s], true)) : [union(g)];
+  const counts = new Set(ways.map(w => (left ? stopsOn(left, w).length - 1 : 0) + (tr.sttus === '3' ? 1 : 0)));
+  if (counts.size > 1) return `🚇 곧 ${r.destName}에 도착해요 · 내릴 준비를 하세요`;
+  const [n] = counts;
+  return n <= 0 ? `🚇 지금 ${r.destName}에 도착해요 · 내리세요` : n === 1 ? `🚇 다음 역 ${r.destName}에서 내리세요` : `🚇 ${n}정거장 뒤 ${r.destName}에서 내리세요`;
+}
+
+export type RideInput = Where & { trainNo: string; dest: string; before: 0 | 1 | 2 };
+const name = (v: unknown) => typeof v === 'string' && v.trim().length > 0 && v.length <= 30;
+
+/** The POST /api/subway/rides body. */
+export function parseRideInput(b: any): { ok: true; value: RideInput } | { ok: false; error: string } {
+  if (!b || typeof b !== 'object' || !Object.hasOwn(LINES, b.lineId) || !['상행', '하행', '내선', '외선'].includes(b.updn)
+    || typeof b.trainNo !== 'string' || !/^[A-Za-z0-9]{1,12}$/.test(b.trainNo) || typeof b.express !== 'boolean'
+    || ![0, 1, 2].includes(b.before) || !name(b.board) || !name(b.dest) || !name(b.term) || ![undefined, true, false].includes(b.special)) return { ok: false, error: '잘못된 요청이에요.' };
+  const { lineId, updn, trainNo, board, dest, term, express, before } = b;
+  return { ok: true, value: { lineId, updn, trainNo, board, dest, term, express, before, special: b.special ?? null } };
+}

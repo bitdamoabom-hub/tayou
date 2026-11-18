@@ -1,6 +1,8 @@
 # 하차 알림 (탄 열차가 목적지 1정거장 전에 오면 알림) — 계획
 
-Status: plan only, not built. 2026-11-17.
+Status: built 2026-11-18 (db/021 applied to prod, not deployed).
+
+Built as: one ride per user (`subway_rides` keyed by user, row deleted when it fires/cancels/loses/expires). The trigger stop is fixed at creation (`lib/subway-ride.ts` planRide). The "push 탔어요" entry is the arrival push opening `/subway?station=…&ride=<train no>`, which opens the picker (works on iOS too; no notification action buttons). Lines without a position feed refuse rides. 1호선 express (11-18): stops come per service (`lib/subway-express-services.json`), picked by 급행/특급, boarding stop, destination and terminal; when two services still fit (청량리-신창 vs 서울역-신창 between 영등포 and 수원), only stops both make count, so the push comes early rather than late and its text says "곧 …에 도착해요" instead of a count.
 
 ## What the user gets
 

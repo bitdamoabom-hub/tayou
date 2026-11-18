@@ -1,7 +1,8 @@
 'use client';
-// 지하철 알림 만들기: 막차 (kind 'last') or 도착 (kind 'arrival'). Spec: docs/superpowers/specs/2026-11-15-subway-alerts-fast-exit-design.md §4-1, §5-1.
+// 지하철 알림 만들기: 막차 (kind 'last'), 첫차 (kind 'first') or 도착 (kind 'arrival'). Spec: docs/superpowers/specs/2026-11-15-subway-alerts-fast-exit-design.md §4-1, §5-1.
 import { useState } from 'react';
 import { LAST_MIN } from '@/lib/alert-logic.ts';
+import { FIRST_MIN } from '@/lib/subway-alert-logic.ts';
 import { DAYS } from '@/lib/alerts-client.ts';
 import { SUBWAY_MAX_STOPS, SUBWAY_MIN_STOPS } from '@/lib/subway-alert-input.ts';
 import { stationTitle, type SubwayDirection, type SubwayLine } from '@/lib/subway.ts';
@@ -17,15 +18,18 @@ const WEEK = { 1: '평일', 2: '토요일', 3: '휴일' } as const;
 
 type Props = {
   name: string; line: SubwayLine; dir: SubwayDirection; onClose: () => void; onSaved: () => void;
-} & ({ kind: 'last'; last: LastTrain; week: 1 | 2 | 3 } | { kind: 'arrival'; walkMin: number | null });
+} & ({ kind: 'last'; last: LastTrain; week: 1 | 2 | 3 }
+  | { kind: 'first'; first: { time: string; dest: string }; week: 1 | 2 | 3; walkMin: number | null }
+  | { kind: 'arrival'; walkMin: number | null });
 
 export default function SubwayAlertSheet(p: Props) {
   const { name, line, dir, onClose, onSaved } = p;
   const arrival = p.kind === 'arrival';
-  const [days, setDays] = useState(arrival ? 31 : 127); // 도착: 월–금, 막차: 매일
-  const [walkMode, setWalkMode] = useState(arrival && !!p.walkMin);
+  const title = { arrival: '도착 알림', last: '막차 알림', first: '첫차 알림' }[p.kind];
+  const [days, setDays] = useState(p.kind === 'last' ? 127 : 31); // 막차: 매일, 도착·첫차: 월–금
+  const [walkMode, setWalkMode] = useState(p.kind !== 'last' && !!p.walkMin);
   const [threshold, setThreshold] = useState(3);
-  const [leadMin, setLeadMin] = useState(arrival ? p.walkMin ?? 5 : 5);
+  const [leadMin, setLeadMin] = useState(p.kind !== 'last' ? p.walkMin ?? (p.kind === 'first' ? 10 : 5) : 5);
   const [startTime, setStart] = useState('07:30');
   const [endTime, setEnd] = useState('09:00');
   const [skipHolidays, setSkipHolidays] = useState(true);
@@ -38,7 +42,8 @@ export default function SubwayAlertSheet(p: Props) {
   async function save() {
     if (arrival && startTime >= endTime) return setError('시작 시각이 끝 시각보다 빨라야 해요.');
     setBusy(true); setError(null);
-    const when = arrival ? { threshold: walkMode ? null : threshold, leadMin: walkMode ? leadMin : null, startTime, endTime, skipHolidays, expressOnly: exHere && expressOnly } : {};
+    const when = arrival ? { threshold: walkMode ? null : threshold, leadMin: walkMode ? leadMin : null, startTime, endTime, skipHolidays, expressOnly: exHere && expressOnly }
+      : p.kind === 'first' ? { leadMin: walkMode ? leadMin : null } : {};
     const r = await fetch('/api/subway/alerts', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, lineId: line.id, updn: dir.updn, heading: dir.heading, kind: p.kind, days, ...when }),
@@ -59,14 +64,29 @@ export default function SubwayAlertSheet(p: Props) {
   );
 
   return (
-    <Sheet label={arrival ? '지하철 알림 만들기' : '막차 알림 만들기'} full onClose={onClose}>
-      <h2>{line.name} {arrival ? '도착 알림' : '막차 알림'}</h2>
+    <Sheet label={arrival ? '지하철 알림 만들기' : `${title} 만들기`} full onClose={onClose}>
+      <h2>{line.name} {title}</h2>
       <div className="muted">{stationTitle(name)} · {dir.heading} 방면</div>
 
       {p.kind === 'last' ? (
         <>
           <p>오늘 막차 <b>{clockText(p.last.time)} {p.last.dest}행</b> <span className="muted">({WEEK[p.week]} 시간표)</span></p>
           <p className="muted">막차가 떠나기 약 {LAST_MIN}분 전에 한 번 알려드려요. 요일에 맞는 시간표로 매일 다시 계산해요.</p>
+        </>
+      ) : p.kind === 'first' ? (
+        <>
+          <p>첫차 <b>{clockText(p.first.time)} {p.first.dest}행</b> <span className="muted">({WEEK[p.week]} 시간표)</span></p>
+          <div className="field">
+            <label>언제 알려드릴까요?</label>
+            <div className="seg">
+              <button aria-pressed={!walkMode} onClick={() => setWalkMode(false)}>⏰ {FIRST_MIN}분 전</button>
+              <button aria-pressed={walkMode} onClick={() => setWalkMode(true)}>🚶 나갈 시간</button>
+            </div>
+            {walkMode
+              ? <>{stepper('걷는 시간', leadMin, setLeadMin, 1, 30, '분 걸려요')}<p className="when-hint">첫차가 떠나기 {leadMin}분쯤 전에 "지금 나가세요"를 보내요.</p></>
+              : <p className="when-hint">첫차가 떠나기 약 {FIRST_MIN}분 전에 한 번 알려드려요.</p>}
+          </div>
+          <p className="muted">요일에 맞는 시간표로 매일 다시 계산해요.</p>
         </>
       ) : (
         <div className="field">

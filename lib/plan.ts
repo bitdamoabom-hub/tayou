@@ -10,6 +10,9 @@ export const LIMITS: Record<Plan, Record<AlertClass, number>> = {
   paid: { regular: PAID_REGULAR, once: 6, last: 1 },
 };
 
+/** 출퇴근 루틴 per plan (user ruling 2026-11-18). */
+export const ROUTINE_LIMIT: Record<Plan, number> = { free: 2, paid: 6 };
+
 const MODE = { bus: '버스', subway: '지하철' } as const;
 const CLASS = { regular: '정기', once: '한 번만', last: '막차' } as const;
 
@@ -28,7 +31,8 @@ export function alertLimitError(plan: Plan, cls: AlertClass, mode: AlertMode, ac
 export const busAlertClass = (row: { kind: string; once_on: string | null }): AlertClass =>
   row.kind === 'last' ? 'last' : row.once_on ? 'once' : 'regular';
 
-export const subwayAlertClass = (kind: 'arrival' | 'last'): AlertClass => (kind === 'last' ? 'last' : 'regular');
+/** 첫차 counts as a regular alert (ruling 2026-11-18: so 막차 and 첫차 can both be on). */
+export const subwayAlertClass = (kind: 'arrival' | 'last' | 'first'): AlertClass => (kind === 'last' ? 'last' : 'regular');
 
 /** Launch switch (docs/launch-todo.md §3): off until the Android app ships. Unset = off. A function so the Worker can import this file. */
 export const plansOn = () => process.env.NEXT_PUBLIC_PLANS_ON === '1';

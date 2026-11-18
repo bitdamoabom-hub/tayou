@@ -1,12 +1,13 @@
 // Subway alerts: when one is due, and whether to send it now. Spec: docs/superpowers/specs/2026-11-15-subway-alerts-fast-exit-design.md §4, §5.
 import { LAST_MIN, nextIntervalMin, type Decision } from './alert-logic.ts';
+import { WALK_SLACK_SEC } from './eta.ts';
 import { isHoliday } from './holidays.ts';
 import { clockText, minutesUntil } from './subway-tt.ts';
 import { LINES, secondsLeft, stationTitle, type SubwayLine } from './subway.ts';
 import { isExpressKind } from './subway-express.ts';
 
 export type SubwayAlertRow = {
-  id: number; name: string; lineId: string; updn: string; heading: string; kind: 'arrival' | 'last';
+  id: number; name: string; lineId: string; updn: string; heading: string; kind: 'arrival' | 'last' | 'first';
   threshold: number | null; leadMin: number | null; days: number; startTime: string | null; endTime: string | null;
   active: boolean; lastNotifiedOn: string | null; skipHolidays: boolean;
   expressOnly: boolean; // arrival: only 급행/특급 trains count
@@ -18,7 +19,7 @@ export const lineName = (id: string) => LINES[id]?.name ?? id;
 /** day = the service day (serviceDay). Last trains run on holidays too, so only arrival alerts rest then. */
 export function isSubwayDue(a: SubwayAlertRow, day: { date: string; dayBit: number }, nowTime: string): boolean {
   if (!a.active || (a.days & day.dayBit) === 0 || a.lastNotifiedOn === day.date) return false;
-  if (a.kind === 'last') return true;
+  if (a.kind === 'last' || a.kind === 'first') return true;
   if (a.skipHolidays && isHoliday(day.date)) return false;
   return !!a.startTime && !!a.endTime && hms(a.startTime) <= nowTime && nowTime < hms(a.endTime);
 }
@@ -32,6 +33,23 @@ export function decideSubwayLast(a: SubwayAlertRow, last: { time: string; dest: 
       message: `🌙 ${lineName(a.lineId)} 막차가 ${Math.round(m)}분 뒤 떠나요 · ${clockText(last.time)} ${last.dest}행\n${stationTitle(a.name)} · ${a.heading} 방면` };
   }
   return { notify: false, diff: m > 0 ? Math.ceil(m - LAST_MIN) : null };
+}
+
+/** 첫차: leadMin (walk) set → "지금 나가세요" at walk + slack before it leaves; else FIRST_MIN before. Never the evening before
+ *  (minutesUntil puts the first train in the past then). */
+export const FIRST_MIN = 15;
+export function decideSubwayFirst(a: SubwayAlertRow, first: { time: string; dest: string } | null, nowTime: string): Decision {
+  if (!first) return { notify: false, diff: null };
+  const m = minutesUntil(first.time, nowTime);
+  const target = a.leadMin ? a.leadMin + WALK_SLACK_SEC / 60 : FIRST_MIN;
+  if (m > 0 && m <= target + 2) {
+    const head = a.leadMin
+      ? `🌅 ${lineName(a.lineId)} 첫차 ${clockText(first.time)} ${first.dest}행 · 걸어서 ${a.leadMin}분, 지금 나가세요`
+      : `🌅 ${lineName(a.lineId)} 첫차가 ${Math.round(m)}분 뒤 떠나요 · ${clockText(first.time)} ${first.dest}행`;
+    return { notify: true, plate: null, message: `${head}
+${stationTitle(a.name)} · ${a.heading} 방면` };
+  }
+  return { notify: false, diff: m > 0 ? Math.ceil(m - target) : null };
 }
 
 /** Cron looks every 60 s; a train this close is already at the platform and can't be caught. */
@@ -56,14 +74,14 @@ export function decideSubwayArrival(a: SubwayAlertRow, lines: SubwayLine[] | nul
     const x = trains.find(y => y.s.sec! >= lead - 60);
     if (!x) return wait(null);
     if (x.s.sec! > lead + LOOKAHEAD_SEC) return wait(Math.ceil((x.s.sec! - lead) / 60));
-    return { notify: true, plate: null, nextMin: 0,
+    return { notify: true, plate: x.t.no || null, nextMin: 0, // plate = train number: the push opens the 하차 picker for it
       message: `🚇 지금 나가면 딱 맞아요 · ${line}${a.expressOnly ? ' 급행' : ''} ${mins(x.s.sec!)}분 뒤 도착
 ${stationTitle(a.name)} · ${a.heading} 방면` };
   }
   const x = trains.find(y => y.t.stops !== null);
   if (!x || a.threshold === null) return wait(null);
   if (x.t.stops! > a.threshold) return wait(x.t.stops! - a.threshold);
-  return { notify: true, plate: null, nextMin: 0,
+  return { notify: true, plate: x.t.no || null, nextMin: 0,
     message: `🚇 ${line} ${a.heading} 방면 ${a.expressOnly ? '급행 ' : ''}열차가 ${x.t.stops}정거장 전이에요 (${mins(x.s.sec!)}분)
 ${stationTitle(a.name)}` };
 }

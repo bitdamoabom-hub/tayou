@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decideSubwayLast, isSubwayDue, type SubwayAlertRow } from '../lib/subway-alert-logic.ts';
+import { decideSubwayFirst, decideSubwayLast, isSubwayDue, type SubwayAlertRow } from '../lib/subway-alert-logic.ts';
 
 const last = (o: Partial<SubwayAlertRow> = {}): SubwayAlertRow => ({
   id: 1, name: '강남', lineId: '1002', updn: '내선', heading: '역삼', kind: 'last', threshold: null, leadMin: null,
@@ -88,4 +88,28 @@ test('decideSubwayArrival: express only skips an ITX (separate fare)', () => {
   ] }] }];
   const d = decideSubwayArrival(arr({ name: '가평', lineId: '1067', updn: '하행', heading: '청평', expressOnly: true }), gyeongchun, NOW);
   assert.equal(d.notify, false);
+});
+
+test('decideSubwayFirst: with a walk time, says leave now at walk + 1 min slack (+2 for the cron) before the first train', () => {
+  const a = last({ kind: 'first', leadMin: 10 });
+  const d = decideSubwayFirst(a, { time: '05:32:00', dest: '당고개' }, '05:20:00'); // 12 min before = 10 walk + 1 slack + 1
+  assert.ok(d.notify && d.message.startsWith('🌅 2호선 첫차 05:32 당고개행 · 걸어서 10분, 지금 나가세요'), d.notify ? d.message : '');
+  assert.ok(d.notify && d.message.endsWith('강남역 · 역삼 방면'));
+  const early = decideSubwayFirst(a, { time: '05:32:00', dest: '당고개' }, '05:10:00');
+  assert.deepEqual(early, { notify: false, diff: 11 });
+  assert.equal(decideSubwayFirst(a, { time: '05:32:00', dest: '당고개' }, '05:33:00').notify, false);
+  assert.equal(decideSubwayFirst(a, null, '05:20:00').notify, false);
+});
+
+test('decideSubwayFirst: without a walk time, 15 minutes before; the evening before never fires', () => {
+  const a = last({ kind: 'first' });
+  const d = decideSubwayFirst(a, { time: '05:32:00', dest: '당고개' }, '05:16:00');
+  assert.ok(d.notify && d.message.startsWith('🌅 2호선 첫차가 16분 뒤 떠나요 · 05:32 당고개행'), d.notify ? d.message : '');
+  assert.equal(decideSubwayFirst(a, { time: '05:32:00', dest: '당고개' }, '23:50:00').notify, false);
+  assert.equal(decideSubwayFirst(a, { time: '05:32:00', dest: '당고개' }, '00:30:00').notify, false);
+});
+
+test('isSubwayDue: first, like last, ignores the window and holidays', () => {
+  assert.equal(isSubwayDue(last({ kind: 'first' }), { date: '2026-12-25', dayBit: 16 }, '05:00:00'), true);
+  assert.equal(isSubwayDue(last({ kind: 'first', lastNotifiedOn: '2026-12-25' }), { date: '2026-12-25', dayBit: 16 }, '05:00:00'), false);
 });

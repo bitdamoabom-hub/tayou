@@ -200,8 +200,10 @@ in the description are unknown until the first successful call.
 **Rulings:**
 - 공항철도 stays out: the dataset's 직통 isn't in the feeds and the feeds' AREX "급행" stops at stations the 직통 skips. If wrong: no 급행
   features on 공항철도.
-- One union list per line (no per-service stops). Neither the position feed (`directAt` is just 0/1) nor the arrival feed says which
-  service a train runs as. If wrong: a 특급 is drawn waiting at a 급행-only station on 노선 보기.
+- One union list per line for screens. Neither the position feed (`directAt` is just 0/1) nor the arrival feed says which
+  service a train runs as. If wrong: a 특급 is drawn waiting at a 급행-only station on 노선 보기. (11-18: 하차 알림 uses 1호선's
+  per-service stops, `lib/subway-express-services.json`; the import fills 청량리-신창 rows the 2026-06-17 data lacks, which added
+  금정·탕정 to the union.)
 - The API is the single source when it covers a line, so stops update with one re-run a year (the dataset updates yearly).
 
 ### Plan B, what was built (2026-11-17)

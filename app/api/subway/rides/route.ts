@@ -1,0 +1,45 @@
+import { getSql } from '@/lib/db.ts';
+import { getUserId } from '@/lib/session.ts';
+import { g, times } from '@/lib/subway-line-source.ts';
+import { parseRideInput, planRide } from '@/lib/subway-ride.ts';
+import { POSITION_LINES } from '@/lib/subway-graph.ts';
+import services from '@/lib/subway-express-services.json';
+
+const login = () => Response.json({ error: 'login' }, { status: 401 });
+
+// GET: the train I'm riding now (null = none).
+export async function GET() {
+  const uid = await getUserId();
+  if (!uid) return login();
+  const [ride] = await getSql()`
+    select line_id as "lineId", updn, train_no as "trainNo", dest_name as "destName", before, expires_at as "expiresAt"
+    from subway_rides where user_id = ${uid} and expires_at > now()`;
+  return Response.json({ ride: ride ?? null });
+}
+
+// POST { lineId, updn, trainNo, board, dest, term, express, special?, before }: start (or replace) my ride.
+export async function POST(req: Request) {
+  const uid = await getUserId();
+  if (!uid) return login();
+  const parsed = parseRideInput(await req.json().catch(() => null));
+  if (!parsed.ok) return Response.json({ error: parsed.error }, { status: 400 });
+  const r = parsed.value;
+  if (!POSITION_LINES[r.lineId]) return Response.json({ error: '이 노선은 열차 위치를 받을 수 없어서 하차 알림을 쓸 수 없어요.' }, { status: 400 });
+  const plan = planRide(g, times, r, services);
+  if ('error' in plan) return Response.json({ error: plan.error }, { status: 400 });
+  await getSql()`
+    insert into subway_rides (user_id, line_id, updn, train_no, board, dest, trigger, dest_name, before)
+    values (${uid}, ${r.lineId}, ${r.updn}, ${r.trainNo}, ${plan.board}, ${plan.dest}, ${plan.trigger}, ${plan.destName}, ${r.before})
+    on conflict (user_id) do update set line_id = excluded.line_id, updn = excluded.updn, train_no = excluded.train_no, board = excluded.board,
+      dest = excluded.dest, trigger = excluded.trigger, dest_name = excluded.dest_name, before = excluded.before,
+      created_at = now(), seen_at = now(), expires_at = now() + interval '3 hours'`;
+  return Response.json({ ok: true, destName: plan.destName }, { status: 201 });
+}
+
+// DELETE: stop my ride.
+export async function DELETE() {
+  const uid = await getUserId();
+  if (!uid) return login();
+  await getSql()`delete from subway_rides where user_id = ${uid}`;
+  return Response.json({ ok: true });
+}

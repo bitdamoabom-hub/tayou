@@ -8,8 +8,10 @@ import { useGeo } from '@/lib/use-geo.ts';
 import { walkMinFromDist } from '@/lib/nearby.ts';
 import { byDistance, distM, formatDist, snapNear } from '@/lib/geo.ts';
 import { etaBand, verdict } from '@/lib/eta.ts';
-import { secondsLeft, stationTitle, trackPos, TRACK_STOPS, type SubwayDirection, type SubwayLine, type SubwayStation, type SubwayTrain } from '@/lib/subway.ts';
+import { LINES, secondsLeft, stationTitle, trackPos, TRACK_STOPS, type SubwayDirection, type SubwayLine, type SubwayStation, type SubwayTrain } from '@/lib/subway.ts';
 import type { LastTrain } from '@/lib/subway-last.ts';
+import { kstNow } from '@/lib/alert-logic.ts';
+import { recordOpen } from '@/lib/routine.ts';
 import { pollVisible } from '@/lib/poll.ts';
 import { buzz } from '@/lib/haptics.ts';
 import { loadMe, loadSubwayAlerts, type Me, type SubwayAlertItem } from '@/lib/alerts-client.ts';
@@ -17,6 +19,10 @@ import { saveMode } from '@/lib/mode.ts';
 import { VERDICT } from './MyBusHero.tsx';
 import WalkSheet from './WalkSheet.tsx';
 import SubwayAlertSheet from './SubwayAlertSheet.tsx';
+import RideSheet, { BEFORE_TEXT, type Ride } from './RideSheet.tsx';
+import ExpressStopsSheet from './ExpressStopsSheet.tsx';
+import { POSITION_LINES } from '@/lib/subway-graph.ts';
+import { shareTrip } from '@/lib/share-client.ts';
 import { clockText } from '@/lib/subway-tt.ts';
 import { matchKey } from '@/lib/subway-stations.ts';
 import { fastForCards, FACILITIES, type FastExit, type FastSet, type FastTransfer } from '@/lib/fast-info.ts';
@@ -51,15 +57,26 @@ export default function Subway() {
   const [walk, setWalk] = useState(false);
   const [lineId, setLineId] = useState<string | null>(null);
   const [subAlerts, setSubAlerts] = useState<SubwayAlertItem[]>([]);
-  const [form, setForm] = useState<{ dir: SubwayDirection } & ({ kind: 'last'; last: LastTrain; week: 1 | 2 | 3 } | { kind: 'arrival' }) | null>(null);
+  const [form, setForm] = useState<{ dir: SubwayDirection } & ({ kind: 'last'; last: LastTrain; week: 1 | 2 | 3 } | { kind: 'first'; first: { time: string; dest: string }; week: 1 | 2 | 3 } | { kind: 'arrival' }) | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
+  const [ride, setRide] = useState<Ride | null>(null); // the train I'm on (하차 알림)
+  const [rideForm, setRideForm] = useState<{ dir: SubwayDirection; train: SubwayTrain } | null>(null);
+  const [stopsFor, setStopsFor] = useState<{ dir: SubwayDirection; train: SubwayTrain } | null>(null); // 급행 정차역 시트
+  const [rideParam, setRideParam] = useState<string | null>(null); // ?ride=<train no> from an arrival push
   const [mapOpen, setMapOpen] = useState(false); // 전체 노선도
   const [lineSheet, setLineSheet] = useState<string | null>(null); // updn of the direction whose 노선 보기 is open
   const [exOnly, setExOnly] = useState(false); // "급행만", remembered on this device
   useEffect(() => { try { setExOnly(localStorage.getItem(EXPRESS_KEY) === '1'); } catch { /* private mode */ } }, []);
   const toggleExpress = () => { const v = !exOnly; setExOnly(v); buzz(); try { localStorage.setItem(EXPRESS_KEY, v ? '1' : '0'); } catch { /* private mode */ } };
 
-  useEffect(() => { loadMe().then(u => { setMe(u); if (u) loadSubwayAlerts().then(setSubAlerts); }); saveMode('subway'); }, []);
+  useEffect(() => {
+    loadMe().then(u => {
+      setMe(u);
+      if (u) { loadSubwayAlerts().then(setSubAlerts); fetch('/api/subway/rides').then(r => r.json()).then(d => setRide(d.ride ?? null), () => {}); }
+    });
+    saveMode('subway');
+    setRideParam(new URLSearchParams(location.search).get('ride'));
+  }, []);
   // /subway?station=강남 (from the map): open that station; nothing else loads until it's known (saves arrival calls).
   const [urlName, setUrlName] = useState<string | null | undefined>(undefined);
   useEffect(() => {
@@ -96,7 +113,7 @@ export default function Subway() {
   const arr = useSubwayArrivals(sel?.name ?? null);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 5000); return () => clearInterval(t); }, []);
-  useEffect(() => { setLineId(null); setAlias(null); setLineSheet(null); }, [sel?.name]);
+  useEffect(() => { setLineId(null); setAlias(null); setLineSheet(null); if (sel) recordOpen(`subway:${sel.name}`, kstNow(new Date())); }, [sel?.name]); // eslint-disable-line react-hooks/exhaustive-deps -- once per station
 
   const open = (k: string) => { setSelKey(k); buzz(); };
   const line: SubwayLine | undefined = arr.lines?.find(l => l.id === lineId) ?? arr.lines?.[0];
@@ -113,9 +130,27 @@ export default function Subway() {
     if (hasAlert(d, 'last')) return notify('이미 막차 알림이 있어요 · 알림 탭에서 관리해요');
     setForm({ dir: d, kind: 'last', last: l.last, week: l.week });
   };
+  const onFirst = (d: SubwayDirection) => {
+    const l = lasts[d.updn];
+    if (!l?.last?.first || !line || !sel) return;
+    if (!me) return requestLogin('첫차 알림을 받을 수 있어요');
+    if (hasAlert(d, 'first')) return notify('이미 첫차 알림이 있어요 · 알림 탭에서 관리해요');
+    setForm({ dir: d, kind: 'first', first: l.last.first, week: l.week });
+  };
   const onArrival = (d: SubwayDirection) => (me ? setForm({ dir: d, kind: 'arrival' }) : requestLogin('열차가 가까워지면 알림을 받을 수 있어요'));
 
-  const hasAlert = (d: SubwayDirection, kind: 'last' | 'arrival') =>
+  const onRide = (d: SubwayDirection, t: SubwayTrain) => (me ? setRideForm({ dir: d, train: t }) : requestLogin('탄 열차가 내릴 역에 가까워지면 알려 드려요'));
+  // An arrival push names its train: open the 하차 picker for it once it's on screen (switching to its line).
+  useEffect(() => {
+    if (!rideParam || !me || !arr.lines) return;
+    for (const l of arr.lines) for (const d of l.directions) {
+      const t = d.trains.find(x => x.no === rideParam);
+      if (t) { setLineId(l.id); setRideForm({ dir: d, train: t }); setRideParam(null); return; }
+    }
+  }, [rideParam, me, arr.lines]);
+  const cancelRide = async () => { await fetch('/api/subway/rides', { method: 'DELETE' }).catch(() => null); setRide(null); buzz(); };
+
+  const hasAlert = (d: SubwayDirection, kind: 'last' | 'first' | 'arrival') =>
     !!sel && !!line && subAlerts.some(a => a.kind === kind && a.name === sel.name && a.line_id === line.id && a.updn === d.updn);
   const direction = (d: SubwayLine['directions'][number], i: number) => {
     const all = d.trains.map(t => ({ t, s: secondsLeft(t, now) })).filter(r => !r.s.stale); // stale = no refresh for 10 min
@@ -134,13 +169,20 @@ export default function Subway() {
           <span style={{ display: 'flex', gap: 6 }}>
           {exHere && <button className={`pill tap-pill${exOnly ? ' on' : ''}`} aria-pressed={exOnly} onClick={toggleExpress}>급행만</button>}
           <button className={`pill tap-pill${hasAlert(d, 'arrival') ? ' on' : ''}`} onClick={() => onArrival(d)} aria-label={`${d.heading} 방면 도착 알림`}>＋ 알림</button>
-          {lasts[d.updn]?.last && (
+          </span>
+        </div>
+        {lasts[d.updn]?.last && (
+          <div className="sub-times">
             <button className={`pill tap-pill${hasAlert(d, 'last') ? ' on' : ''}`} onClick={() => onLast(d)} aria-label={`${d.heading} 방면 막차 알림`}>
               🌙 막차 {clockText(lasts[d.updn]!.last!.time)}
             </button>
-          )}
-          </span>
-        </div>
+            {lasts[d.updn]?.last?.first && (
+              <button className={`pill tap-pill${hasAlert(d, 'first') ? ' on' : ''}`} onClick={() => onFirst(d)} aria-label={`${d.heading} 방면 첫차 알림`}>
+                🌅 첫차 {clockText(lasts[d.updn]!.last!.first!.time)}
+              </button>
+            )}
+          </div>
+        )}
         <Track color={line!.color} lineId={line!.id} station={sel!.name} updn={d.updn} trains={all.map(r => r.t)} now={now} />
         <button className="link-btn ls-open" onClick={() => { setLineSheet(d.updn); buzz(); }}>노선 보기 ›</button>
         {!!rows.length && <div className="sub-trains">{rows.map(({ t, s }) => (
@@ -148,10 +190,15 @@ export default function Subway() {
             <span className={`big${s.sec !== null && s.sec < 180 ? '' : ' later'}`}>{timeText(s, t)}</span>
             <span className="grow">
               <b>{t.dest}행</b>
-              {t.kind && t.kind !== '일반' && <span className="pill on">{t.kind}</span>}
+              {t.kind && t.kind !== '일반' && (isExpressKind(t.kind) && isExpressStop(expressJson, line!.id, sel!.name) !== null
+                ? <button className="pill on tap-pill" onClick={() => { setStopsFor({ dir: d, train: t }); buzz(); }} aria-label={`${t.dest}행 ${t.kind}이 서는 역`}>{t.kind} ›</button>
+                : <span className="pill on">{t.kind}</span>)}
               {t.last && <span className="pill">막차</span>}
               <span className="sub">{t.status}</span>
             </span>
+            {t.no && POSITION_LINES[line!.id] && (
+              <button className={`pill tap-pill ride-btn${ride?.trainNo === t.no ? ' on' : ''}`} onClick={() => onRide(d, t)} aria-label={`${t.dest}행 열차 탔어요, 하차 알림`}>탔어요</button>
+            )}
           </div>
         ))}</div>}
         {!rows.length && (exView ? <ExpressNext lineId={line!.id} station={sel!.name} updn={d.updn} />
@@ -173,6 +220,14 @@ export default function Subway() {
         <Link href="/" className="link-btn" style={{ marginLeft: -10 }}>‹ 홈</Link>
         <Link href="/buses" className="title-btn">버스로 전환</Link>
       </div>
+
+      {ride && (
+        <div className="card ride-banner" role="status">
+          <span className="grow">🚇 <b>{ride.destName}</b>에서 내리기 <span className="muted">· {LINES[ride.lineId]?.name ?? ''} 열차 {ride.trainNo} · {BEFORE_TEXT[ride.before]} 알림</span></span>
+          <button className="pill tap-pill" onClick={async () => { const err = await shareTrip({ kind: 'subway' }, `${LINES[ride.lineId]?.name ?? '지하철'} 타고 ${ride.destName}(으)로 가는 중`); if (err) notify(err); }}>📤 공유</button>
+          <button className="pill tap-pill" onClick={cancelRide}>그만</button>
+        </div>
+      )}
 
       <div className="favs" role="group" aria-label="역 고르기">
         <button className="fav" aria-pressed={nearMode} onClick={() => open(NEAR)}>
@@ -261,9 +316,17 @@ export default function Subway() {
       {form && sel && line && (
         <SubwayAlertSheet {...(form.kind === 'last' ? form : { ...form, walkMin })} name={sel.name} line={line} onClose={() => setForm(null)}
           onSaved={() => {
-            setFlash(form.kind === 'last' ? '막차 알림을 만들었어요' : '도착 알림을 만들었어요'); setForm(null);
+            setFlash({ last: '막차', first: '첫차', arrival: '도착' }[form.kind] + ' 알림을 만들었어요'); setForm(null);
             setTimeout(() => setFlash(null), 3000); loadSubwayAlerts().then(setSubAlerts);
           }} />
+      )}
+      {stopsFor && sel && line && (
+        <ExpressStopsSheet name={sel.name} line={line} dir={stopsFor.dir} train={stopsFor.train} onClose={() => setStopsFor(null)}
+          onRide={stopsFor.train.no && POSITION_LINES[line.id] ? () => { const f = stopsFor; setStopsFor(null); onRide(f.dir, f.train); } : undefined} />
+      )}
+      {rideForm && sel && line && (
+        <RideSheet name={sel.name} line={line} dir={rideForm.dir} train={rideForm.train} onClose={() => setRideForm(null)}
+          onSaved={r => { setRide(r); setRideForm(null); setFlash(`${r.destName}에 가까워지면 알려 드릴게요`); setTimeout(() => setFlash(null), 3000); }} />
       )}
       {flash && <div className="flash" role="status">✓ {flash}</div>}
       {mapOpen && <RouteMapSheet onClose={() => setMapOpen(false)} />}

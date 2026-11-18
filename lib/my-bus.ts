@@ -46,6 +46,11 @@ export function stripRows(stops: RouteStop[], busSeq: number, mySeq: number): St
   return [...row(busSeq), { kind: 'gap', count: mySeq - busSeq - 3 }, ...row(mySeq - 2), ...row(mySeq - 1), ...row(mySeq)];
 }
 
+/** The row kinds stripRows draws for a bus `loc` stops away: a placeholder of the same height while the strip loads. */
+export function stripShape(loc: number): StripRow['kind'][] {
+  return loc <= 5 ? Array.from({ length: loc + 1 }, () => 'stop') : ['stop', 'gap', 'stop', 'stop', 'stop'];
+}
+
 export function splitNoInfo(arrivals: Arrival[]): { live: Arrival[]; noInfo: Arrival[] } {
   return { live: arrivals.filter(hasInfo), noInfo: arrivals.filter(a => !hasInfo(a)) };
 }

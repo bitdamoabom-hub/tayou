@@ -377,6 +377,8 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .hero-dots { display: flex; align-items: center; gap: 6px; margin: 4px 0 12px; flex-wrap: wrap; }
 .hero-dots .left { margin-left: auto; }
 .hero-dots .more { color: var(--faint); font-weight: 800; letter-spacing: 1px; }
+.hero-strip .strip-skel { flex: 1; max-width: 55%; height: 12px; border-radius: 6px; }
+.hero-strip .gap .strip-skel { flex: none; width: 70px; }
 .hero-verdict { display: block; width: 100%; text-align: left; border: 0; border-radius: 12px; padding: 10px 12px; font-size: 14px;
   background: var(--card-2); color: var(--text); line-height: 1.45; }
 .hero-verdict b { font-weight: 800; }
@@ -395,6 +397,7 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .hero-verdict.missed b { color: var(--danger); }
 .hero-verdict.unset { color: var(--sub); }
 .hero-verdict .next { color: var(--sub); font-size: 12px; }
+.hero-advice { margin-top: 8px; padding: 9px 12px; border-radius: 12px; background: var(--card-2); font-size: 13px; font-weight: 600; line-height: 1.45; }
 .hero-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
 .hero-actions { display: flex; gap: 8px; margin-top: 12px; }
 .hero-actions .btn { flex: 1; padding: 10px; font-size: 14px; }
@@ -477,7 +480,10 @@ a.fav { color: var(--sub); }
 .sub-dir > .top { margin: 0 -16px; padding: 11px 16px; background: var(--lc); color: #fff; }
 .sub-dir > .top .dir { color: rgb(255 255 255 / .8); }
 .sub-dir > .top .pill { background: rgb(255 255 255 / .22); color: #fff; }
-.sub-dir > .top .pill.on { background: #fff; color: var(--lc); }
+/* 막차·첫차 pills: a second row of the line-colour band, so the direction name keeps its width */
+.sub-dir > .sub-times { display: flex; gap: 6px; margin: -4px -16px 0; padding: 0 16px 11px; background: var(--lc); }
+.sub-dir > .sub-times .pill { background: rgb(255 255 255 / .22); color: #fff; }
+.sub-dir > .top .pill.on, .sub-dir > .sub-times .pill.on { background: #fff; color: var(--lc); }
 .ln-mark { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; padding: 0 6px; margin-right: 8px; border-radius: 12px; background: #fff; color: var(--lc); font-size: 12px; font-weight: 800; vertical-align: 2px; }
 .rmap { position: relative; height: calc(var(--sheet-full) - 110px); overflow: hidden; border-radius: 12px; background: #fff; touch-action: none; cursor: grab; }
 .rmap img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; user-select: none; -webkit-user-drag: none; }
@@ -664,6 +670,7 @@ a.fav { color: var(--sub); }
 .hh-foot b { font-weight: 700; white-space: nowrap; }
 .hh-verdict { margin-top: 12px; font-size: 13.5px; font-weight: 600; }
 .hh-verdict b { font-weight: 800; }
+.hh-advice { margin-top: 6px; font-size: 12.5px; font-weight: 600; opacity: .8; }
 .hh-skel { height: 132px; margin-top: 18px; border-radius: 18px; background: rgb(11 12 15 / .08); animation: none; }
 .hh-empty { margin-top: 22px; min-height: 90px; font-size: 15px; font-weight: 700; line-height: 1.5; }
 .hh-empty a { color: inherit; }
@@ -672,3 +679,42 @@ a.fav { color: var(--sub); }
 .hh-over { position: relative; margin-top: -40px; }
 .fav-edit { display: flex; justify-content: flex-end; margin: 4px 2px 14px; }
 @media (prefers-reduced-motion: reduce) { .hh-bar i.head { animation: none; } }
+
+/* 출퇴근 루틴 (components/RoutineSection.tsx, HomePicker) */
+.hh-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 10px; font-size: 12.5px; font-weight: 700; }
+.hh-tag { padding: 3px 10px; border-radius: 999px; background: rgb(11 12 15 / .1); white-space: nowrap; }
+.hh-wx { white-space: nowrap; }
+.hh-wx small { font-size: 10.5px; font-weight: 600; opacity: .6; margin-left: 2px; }
+.rt-form { display: grid; gap: 12px; margin-top: 4px; }
+.rt-form select { width: 100%; height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--card-2); color: inherit; padding: 0 10px; font-size: 16px; }
+.rt-suggest p { margin: 0 0 12px; line-height: 1.5; }
+.rt-suggest .muted { font-size: 13px; }
+.rt-actions { display: flex; gap: 8px; }
+
+/* 하차 알림 (components/RideSheet.tsx, Subway) */
+.sub-train .ride-btn { display: block; width: 100%; margin: 8px 0 0; padding: 7px 0; background: var(--card); color: var(--accent); border: 1px solid var(--line); font-weight: 700; }
+.sub-train .ride-btn.on { background: var(--accent-soft); border-color: transparent; }
+.ride-banner { display: flex; align-items: center; gap: 10px; }
+.ride-banner .muted { font-size: 13px; }
+
+/* 공유 링크 받는 화면 (components/ShareView.tsx) */
+.share { display: grid; gap: 12px; padding-top: 24px; }
+.share-card { text-align: center; padding: 28px 18px; }
+.share-dest { margin-top: 14px; font-size: 18px; }
+.share-big { margin-top: 6px; font-size: 34px; font-weight: 800; letter-spacing: -0.02em; }
+.share-min { font-size: 20px; font-weight: 700; }
+.share-at { margin: 14px 0 0; font-size: 12.5px; }
+.share-stops { list-style: none; margin: 8px 0 0; padding: 0; max-height: 50vh; overflow-y: auto; }
+.share-stops li { border-bottom: 1px solid var(--line); }
+.share-stops .link-btn { display: block; width: 100%; text-align: left; padding: 13px 4px; }
+/* 급행 정차역 시트 */
+.xs-list { list-style: none; margin: 14px 0 6px; padding: 0; }
+.xs-list li { position: relative; display: flex; align-items: center; gap: 10px; padding: 7px 0; font-size: 15px; }
+.xs-list li::before { content: ''; position: absolute; left: 6px; top: 0; bottom: 0; width: 2px; background: var(--xs-color); }
+.xs-list li:first-child::before { top: 50%; }
+.xs-list li:last-child::before { bottom: 50%; }
+.xs-dot { position: relative; z-index: 1; flex: none; width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 3px solid var(--xs-color); background: var(--card); }
+.xs-list li.end .xs-dot { background: var(--xs-color); }
+.xs-list li.q .xs-dot { border: 2px dashed var(--sub); }
+.xs-list small { color: var(--sub); font-size: 12px; }
+.xs-list li.fold .link-btn { margin-left: 24px; font-size: 14px; }

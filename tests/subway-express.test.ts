@@ -112,3 +112,10 @@ test('passing express trains are dropped at stations they skip, kept at express 
   assert.deepEqual(dropPassingExpress(lines('1075'), '정자', exs)[0].directions[0].trains.map(x => x.kind), ['일반', '급행', 'ITX']);
   assert.deepEqual(dropPassingExpress(lines('1002'), '보정', exs)[0].directions[0].trains.map(x => x.kind), ['일반', '급행', 'ITX']);
 });
+
+test('express services: every stop is a station on its line, and 경의중앙 has both branches', () => {
+  const svc = JSON.parse(readFileSync(new URL('../lib/subway-express-services.json', import.meta.url), 'utf8'));
+  assert.deepEqual(svc['1063']?.map((s: any) => s.name).sort(), ['문산-서울역', '문산-용문']);
+  for (const [line, ss] of Object.entries<any[]>(svc)) for (const s of ss) for (const n of s.stops)
+    assert.ok(Object.values(g.stations).some(x => x.line === line && x.name === n), `${s.name} ${n}`);
+});

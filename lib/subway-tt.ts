@@ -31,6 +31,16 @@ export function lastTrain(rows: TtRow[]): { time: string; dest: string } | null 
   return best && { time: best.LEFTTIME, dest: best.SUBWAYENAME };
 }
 
+/** The earliest departure (첫차); 00:00:00 rows are trains ending here. Same timetable call as the last train. */
+export function firstTrain(rows: TtRow[]): { time: string; dest: string } | null {
+  let best: TtRow | null = null;
+  for (const r of rows) {
+    if (!r.LEFTTIME || r.LEFTTIME === '00:00:00') continue;
+    if (!best || r.LEFTTIME < best.LEFTTIME) best = r;
+  }
+  return best && { time: best.LEFTTIME, dest: best.SUBWAYENAME };
+}
+
 /** "24:20:00" → "00:20". */
 export const clockText = (t: string) => `${String(Number(t.slice(0, 2)) % 24).padStart(2, '0')}${t.slice(2, 5)}`;
 

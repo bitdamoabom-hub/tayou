@@ -26,9 +26,9 @@ export async function POST(req: Request) {
   if (limit) return limitResponse(limit);
   const [st] = await sql`select 1 from subway_stations where name = ${a.name}`;
   if (!st) return Response.json({ error: '역을 찾을 수 없어요.' }, { status: 400 });
-  if (a.kind === 'last') {
-    const [dup] = await sql`select 1 from subway_alerts where user_id = ${uid} and kind = 'last' and name = ${a.name} and line_id = ${a.lineId} and updn = ${a.updn}`;
-    if (dup) return Response.json({ error: '이미 막차 알림이 있어요.' }, { status: 400 });
+  if (a.kind === 'last' || a.kind === 'first') {
+    const [dup] = await sql`select 1 from subway_alerts where user_id = ${uid} and kind = ${a.kind} and name = ${a.name} and line_id = ${a.lineId} and updn = ${a.updn}`;
+    if (dup) return Response.json({ error: `이미 ${a.kind === 'last' ? '막차' : '첫차'} 알림이 있어요.` }, { status: 400 });
   }
   const [row] = await sql`
     insert into subway_alerts (user_id, name, line_id, updn, heading, kind, threshold, lead_min, days, start_time, end_time, skip_holidays, express_only)

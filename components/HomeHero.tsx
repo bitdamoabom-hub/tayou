@@ -4,6 +4,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import type { Arrival } from '@/lib/alert-logic.ts';
 import { BAR, barFill, type HeroMode } from '@/lib/home-hero.ts';
+import { crowdAdvice } from '@/lib/crowd-advice.ts';
+import { walkWithWeather, type Weather } from '@/lib/weather.ts';
 import { useDeparture, VERDICT } from './MyBusHero.tsx';
 
 /** sec is as of `at` (epoch ms); the header counts it down. */
@@ -23,17 +25,27 @@ function useNow(ms: number) {
 }
 
 /** "걸어서 N분 · 지금 나가세요" for a favorite stop's bus (same verdict as the bus screen). */
-export function HeroVerdict({ a, walkMin, at }: { a: Arrival; walkMin: number | null; at: Date }) {
-  const { v } = useDeparture(a, walkMin, at);
+export function HeroVerdict({ a, walkMin: baseWalk, at, paid, weather }: { a: Arrival; walkMin: number | null; at: Date; paid: boolean; weather: Weather | null }) {
+  const { min: walkMin, reason: wx } = walkWithWeather(baseWalk, paid ? weather : null);
+  const { v, band, band2 } = useDeparture(a, walkMin, at);
+  // Home has no bus positions: seats only (the bus screen also weighs crowding).
+  const advice = paid && band ? crowdAdvice({ eta: band.eta, crowd: null, seats: a.remainSeatCnt1 },
+    band2 ? { eta: band2.eta, crowd: null, seats: a.remainSeatCnt2 } : null, walkMin ? walkMin * 60 : null) : null;
   return (
-    <div className={`hh-verdict ${v?.kind ?? 'unset'}`}>
-      {walkMin && v ? <>걸어서 {walkMin}분 · <b>{VERDICT[v.kind](v)}</b></> : <>걸음 시간을 정하면 언제 나갈지 알려 드려요 ›</>}
-    </div>
+    <>
+      <div className={`hh-verdict ${v?.kind ?? 'unset'}`}>
+        {walkMin && v ? <>{wx ? <>{wx} · 걸어서 {baseWalk}→{walkMin}분</> : <>걸어서 {walkMin}분</>} · <b>{VERDICT[v.kind](v)}</b></> : <>걸음 시간을 정하면 언제 나갈지 알려 드려요 ›</>}
+      </div>
+      {advice && <div className="hh-advice">💺 {advice.text}</div>}
+    </>
   );
 }
 
-export default function HomeHero({ item, mode, onMode, showSwitch, empty, children }: {
-  item: HeroItem | null | undefined; mode: HeroMode; onMode: (m: HeroMode) => void; showSwitch: boolean; empty: ReactNode; children?: ReactNode;
+export default function HomeHero({ item, mode, onMode, showSwitch, empty, tag, weather, children }: {
+  item: HeroItem | null | undefined; mode: HeroMode; onMode: (m: HeroMode) => void; showSwitch: boolean; empty: ReactNode;
+  tag?: string; // the routine in effect, e.g. "출근 · 07:30–09:00"
+  weather?: string; // weatherText(), shown with "기상청" (공공누리 제1유형)
+  children?: ReactNode;
 }) {
   const now = useNow(10_000);
   const sec = item && item.sec !== null ? Math.max(0, item.sec - (now - item.at) / 1000) : null;
@@ -52,6 +64,12 @@ export default function HomeHero({ item, mode, onMode, showSwitch, empty, childr
           </div>
         )}
       </div>
+      {(tag || weather) && (
+        <div className="hh-meta">
+          {tag && <span className="hh-tag">⏰ {tag}</span>}
+          {weather && <span className="hh-wx">{weather} <small>날씨: 기상청</small></span>}
+        </div>
+      )}
       {item === undefined ? <div className="skeleton hh-skel" />
         : item === null ? <div className="hh-empty">{empty}</div>
         : (

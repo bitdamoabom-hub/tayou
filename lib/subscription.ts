@@ -20,7 +20,7 @@ export async function busLimitError(sql: Sql, userId: number, cls: AlertClass, e
 export async function subwayLimitError(sql: Sql, userId: number, cls: AlertClass, exceptId: number | null = null): Promise<string | null> {
   const [{ n }] = await sql`
     select count(*)::int as n from subway_alerts where user_id = ${userId} and active and id is distinct from ${exceptId}
-      and kind = ${cls === 'last' ? 'last' : 'arrival'}`;
+      and kind = any(${cls === 'last' ? ['last'] : ['arrival', 'first']}::text[])`; // 첫차 counts as regular
   return alertLimitError(limitPlan((await planOf(sql, userId)).plan, plansOn()), cls, 'subway', n);
 }
 

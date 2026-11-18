@@ -43,3 +43,10 @@ test('parseSubwayAlertInput: a last-train alert is never express only', () => {
   const r = parseSubwayAlertInput({ ...nine, kind: 'last', expressOnly: true });
   assert.ok(r.ok && r.value.expressOnly === false);
 });
+
+test('parseSubwayAlertInput: a first-train alert keeps an optional walk time only', () => {
+  const r = parseSubwayAlertInput({ ...base, kind: 'first', leadMin: 8, threshold: 3, startTime: '07:00', endTime: '08:00', expressOnly: true });
+  assert.deepEqual(r.ok && r.value, { ...base, kind: 'first', threshold: null, leadMin: 8, startTime: null, endTime: null, skipHolidays: true, expressOnly: false });
+  assert.deepEqual(parseSubwayAlertInput({ ...base, kind: 'first' }).ok, true);
+  assert.equal(parseSubwayAlertInput({ ...base, kind: 'first', leadMin: 31 }).ok, false);
+});

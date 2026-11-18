@@ -26,7 +26,8 @@ export default function Onboarding() {
   const [i, setI] = useState(0);
   const [welcome, setWelcome] = useState(false);
 
-  useEffect(() => { if (!seen()) setSteps(stepsForDevice()); }, []);
+  // A shared trip link (/s/…) is for someone following a friend: no app tour on top of it.
+  useEffect(() => { if (!seen() && !location.pathname.startsWith('/s/')) setSteps(stepsForDevice()); }, []);
 
   if (welcome) return (
     <div className="welcome-back" role="dialog" aria-label="준비 완료">

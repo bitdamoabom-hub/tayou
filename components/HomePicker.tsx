@@ -18,6 +18,12 @@ import { previewSource } from '@/lib/nearby.ts';
 import { byDistance, formatDist, snapNear } from '@/lib/geo.ts';
 import { secondsLeft, stationTitle, type SubwayLine, type SubwayStation } from '@/lib/subway.ts';
 import { HERO_MODE_KEY, heroPick, parseMode, type HeroMode } from '@/lib/home-hero.ts';
+import { limitPlan, plansOn, ROUTINE_LIMIT } from '@/lib/plan.ts';
+import { isHoliday } from '@/lib/holidays.ts';
+import { activeRoutine, suggestRoutine, ROUTINE_LOG_KEY, ROUTINE_NO_KEY, type Routine } from '@/lib/routine.ts';
+import { loadRoutines } from './RoutineSection.tsx';
+import { weatherText } from '@/lib/weather.ts';
+import { useWeather } from '@/lib/use-weather.ts';
 import type { Station } from './StationSheet.tsx';
 import MyAlerts from './MyAlerts.tsx';
 import FavRow from './FavRow.tsx';
@@ -51,6 +57,8 @@ export default function HomePicker() {
   const [editFavs, setEditFavs] = useState(false);
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [subAlerts, setSubAlerts] = useState<SubwayAlertItem[]>([]);
+  const [routines, setRoutines] = useState<Routine[] | null>(null);
+  const [suggest, setSuggest] = useState<ReturnType<typeof suggestRoutine>>(null);
   const geo = useGeo();
   const busFavs = useFavorites();
   const subFavs = useSubwayFavorites();
@@ -60,7 +68,7 @@ export default function HomePicker() {
   useEffect(() => { try { setMode(parseMode(localStorage.getItem(HERO_MODE_KEY))); } catch {} }, []);
   const chooseMode = (m: HeroMode) => { setMode(m); try { localStorage.setItem(HERO_MODE_KEY, m); } catch {} };
 
-  useEffect(() => { loadMe().then(async u => { setMe(u); if (u) { loadSubwayAlerts().then(setSubAlerts); setAlerts(await loadAlerts()); } }); }, []);
+  useEffect(() => { loadMe().then(async u => { setMe(u); if (u) { loadSubwayAlerts().then(setSubAlerts); loadRoutines().then(setRoutines); setAlerts(await loadAlerts()); } }); }, []);
   useEffect(() => {
     const p = geo.pos;
     if (!p) return;
@@ -75,12 +83,42 @@ export default function HomePicker() {
   const busSrc = me === undefined || busFavs === null ? 'wait' : previewSource({ loggedIn, favCount: busFavs.length, geo: geo.state });
   const subSrc = me === undefined || subFavs === null ? 'wait' : previewSource({ loggedIn, favCount: subFavs.length, geo: geo.state });
 
+  // 출퇴근 루틴: inside its window (and on 자동) the header shows that favorite instead of the first one.
+  const now = kstNow(new Date());
+  const routine = activeRoutine(routines ?? [], now, isHoliday(now.date));
+  const rBus = routine?.kind === 'bus' ? busFavs?.find(f => `${f.region}:${f.id}` === routine.target) : undefined;
+  const rSub = routine?.kind === 'subway' ? subFavs?.find(f => f.name === routine.target) : undefined;
+  const routineMax = ROUTINE_LIMIT[limitPlan(me?.plan ?? 'free', plansOn())];
+  // "평일 8시쯤 자주 보시네요": from this device's open log (lib/routine.ts recordOpen), favorites only, once per place.
+  useEffect(() => {
+    if (!me || !busFavs || !subFavs || !routines || routines.length >= routineMax) return setSuggest(null);
+    try {
+      const fav = new Set([...busFavs.map(f => `bus:${f.region}:${f.id}`), ...subFavs.map(s => `subway:${s.name}`)]);
+      const log = JSON.parse(localStorage.getItem(ROUTINE_LOG_KEY) ?? '[]'), no = JSON.parse(localStorage.getItem(ROUTINE_NO_KEY) ?? '[]');
+      setSuggest(suggestRoutine((Array.isArray(log) ? log : []).filter(e => fav.has(e?.key)), kstNow(new Date()).date,
+        [...(Array.isArray(no) ? no : []), ...routines.map(r => `${r.kind}:${r.target}`)]));
+    } catch { setSuggest(null); }
+  }, [me, busFavs, subFavs, routines, routineMax]);
+  const sayNo = (key: string) => {
+    try { localStorage.setItem(ROUTINE_NO_KEY, JSON.stringify([...JSON.parse(localStorage.getItem(ROUTINE_NO_KEY) ?? '[]'), key])); } catch { /* private mode */ }
+    setSuggest(null);
+  };
+  async function makeSuggested(s: NonNullable<typeof suggest>) {
+    const [kind, ...rest] = s.key.split(':');
+    const r = await fetch('/api/routines', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ label: s.label, days: 31, startTime: s.startTime, endTime: s.endTime, kind, target: rest.join(':') }) }).catch(() => null);
+    sayNo(s.key); // made, or refused (e.g. overlaps a routine): either way don't ask about this place again
+    if (r?.ok) loadRoutines().then(setRoutines);
+  }
+  const suggestName = suggest && (suggest.key.startsWith('bus:')
+    ? (f => f && favLabel(f))(busFavs?.find(f => `bus:${f.region}:${f.id}` === suggest.key))
+    : (f => f && subwayFavLabel(f))(subFavs?.find(f => `subway:${f.name}` === suggest.key)));
   const watching = me ? alerts.filter(a => statusOf(a, me.pausedUntil) === 'watching') : [];
   const startKey = busFavs?.length ? pickStartStop(busFavs, watching) : null;
   const busStop: (Favorite & { dist?: number }) | null | undefined = busSrc === 'favorite'
-    ? busFavs!.find(f => `${f.region}:${f.id}` === startKey) ?? busFavs![0]
+    ? rBus ?? busFavs!.find(f => `${f.region}:${f.id}` === startKey) ?? busFavs![0]
     : busSrc === 'nearby' ? nearStop : null;
-  const station = subSrc === 'favorite' ? subFavs![0] : subSrc === 'nearby' ? nearStation : null;
+  const station = subSrc === 'favorite' ? rSub ?? subFavs![0] : subSrc === 'nearby' ? nearStation : null;
 
   const busLive = useLive(busStop ? `/api/stations/${busStop.region}/${busStop.id}/arrivals` : null, d => ({ list: d.arrivals as Arrival[], at: new Date() }));
   const soonest = busLive?.list.filter(x => x.predictTimeSec1 !== null).sort((x, y) => x.predictTimeSec1! - y.predictTimeSec1!)[0];
@@ -99,10 +137,10 @@ export default function HomePicker() {
     : trainLive.best ? `${trainLive.best.l.name} · ${trainLive.best.heading} 방면 ${mins(trainLive.best.sec)}` : '지금 오는 열차 정보가 없어요';
 
   // "지금": a 지연·무정차 notice on my station's lines → tonight's last train (from a 막차 alert) → my bus. Spec: 2026-11-15-home-now-design.md.
-  const myStation = subSrc === 'favorite' ? subFavs![0] : null;
+  const myStation = subSrc === 'favorite' ? rSub ?? subFavs![0] : null;
   const notice = useLive(myStation ? `/api/subway/notices?name=${encodeURIComponent(myStation.name)}` : null,
     d => ((d.notices ?? []) as NoticeNow[]).sort((x, y) => Number(y.here) - Number(x.here))[0] ?? null);
-  const clock = kstNow(new Date()).time;
+  const clock = now.time;
   const lastAlert = subAlerts.find(a => a.kind === 'last' && a.active);
   const night = clock >= '21:00' || clock < '02:00'; // shortcut: fixed window; trains past 02:00 never show, fine for Seoul
   const last = useLive(lastAlert && night ? `/api/subway/last?name=${encodeURIComponent(lastAlert.name)}&line=${lastAlert.line_id}&updn=${encodeURIComponent(lastAlert.updn)}` : null,
@@ -139,7 +177,9 @@ export default function HomePicker() {
       place: `${stationTitle(station.name)} ${tb.heading} 방면`, badge: tb.l.name, color: tb.l.color, mine: '이 역',
       href: `/subway?station=${encodeURIComponent(station.name)}`, left: tb.t.now ? `${tb.t.now} · ${tb.t.dest}행` : `${tb.t.dest}행`,
     };
-  const hero = heroPick(mode, busItem, subItem);
+  const byRoutine = mode === 'auto' && (rBus || rSub) ? (rBus ? 'bus' : 'subway') : null;
+  const hero = heroPick(byRoutine ?? mode, busItem, subItem);
+  const weather = useWeather(hero?.kind === 'subway' ? station : busStop ?? station); // the shown place's grid cell
   const heroEmpty = busSrc === 'ask' || subSrc === 'ask'
     ? <button className="hh-ask" onClick={geo.ask}>📍 위치를 허용하면 가까운 정류장·역 도착을 바로 보여 드려요</button>
     : busSrc === 'search' && subSrc === 'search' ? <Link href="/buses">위치가 꺼져 있어요 · 정류장 찾기 ›</Link>
@@ -150,9 +190,10 @@ export default function HomePicker() {
 
   return (
     <div className="page">
-      <HomeHero item={hero} mode={mode} onMode={chooseMode} showSwitch={!!busStop && !!station} empty={heroEmpty}>
+      <HomeHero item={hero} mode={mode} onMode={chooseMode} showSwitch={!!busStop && !!station} empty={heroEmpty}
+        tag={byRoutine && routine ? `${routine.label} · ${routine.startTime}–${routine.endTime}` : undefined} weather={weather ? weatherText(weather) : undefined}>
         {hero?.kind === 'bus' && pick && heroBus === pick.arrival && (
-          <HeroVerdict a={pick.arrival} walkMin={(busStop as Favorite).walkMin ?? pick.alert?.lead_min ?? null} at={busLive!.at} />
+          <HeroVerdict paid={limitPlan(me?.plan ?? 'free', plansOn()) === 'paid'} weather={weather} a={pick.arrival} walkMin={(busStop as Favorite).walkMin ?? pick.alert?.lead_min ?? null} at={busLive!.at} />
         )}
       </HomeHero>
       <div className="hh-over">
@@ -163,7 +204,17 @@ export default function HomePicker() {
         </>
       )}
       {nowCard}
-      {editFavs && <FavEditSheet onClose={() => setEditFavs(false)} />}
+      {suggest && suggestName && (
+        <div className="card rt-suggest" role="status">
+          <p><b>{suggestName}</b> · 평일 {Number(suggest.startTime.slice(0, 2)) + 1}시쯤 자주 보시네요.<br />
+            <span className="muted">{suggest.label} 루틴으로 만들면 평일 {suggest.startTime}–{suggest.endTime}엔 홈에 먼저 보여 드려요.</span></p>
+          <div className="rt-actions">
+            <button className="btn ghost" onClick={() => sayNo(suggest.key)} style={{ flex: 1 }}>괜찮아요</button>
+            <button className="btn" onClick={() => makeSuggested(suggest)} style={{ flex: 2 }}>{suggest.label} 루틴 만들기</button>
+          </div>
+        </div>
+      )}
+      {editFavs && <FavEditSheet onClose={() => setEditFavs(false)} routines={routines ?? []} onRoutines={() => loadRoutines().then(setRoutines)} />}
 
       <div className="pick-card">
         <Link className="pick-main" href="/buses">
