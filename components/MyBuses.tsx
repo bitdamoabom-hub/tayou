@@ -74,7 +74,9 @@ export default function MyBuses() {
   // Alerts being watched right now: they decide which stop opens first (until the user picks one) and which bus is "내 버스".
   const watching = me ? alerts.filter(a => statusOf(a, me.pausedUntil) === 'watching') : [];
   const startKey = me && favorites?.length ? pickStartStop(favorites, watching) ?? `${favorites[0].region}:${favorites[0].id}` : NEAR;
-  const key = selKey ?? startKey;
+  // A stop key from a link that's no longer a favorite (unsaved, or never was) opens the start stop instead of an empty screen.
+  const stale = !!selKey && selKey !== NEAR && !selKey.startsWith('near:') && !!favorites && !favorites.some(f => `${f.region}:${f.id}` === selKey);
+  const key = (!stale && selKey) || startKey;
   const nearSel = key === NEAR ? near?.[0] : near?.find(s => `near:${s.region}:${s.id}` === key);
   // A nearby stop walks by distance; a favorite keeps its own walk time and ★.
   const sel: Favorite | null = (!ready || favorites === null) && !selKey ? null
