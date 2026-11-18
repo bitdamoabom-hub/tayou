@@ -1,22 +1,25 @@
 'use client';
-// Home header: the cyan "지금 나가면" block — one bus or train (lib/home-hero.ts picks which), with a 자동·버스·지하철 switch.
-import { useEffect, useState, type ReactNode } from 'react';
+// Home header: a Seoul skyline whose sky follows the time of day (lib/sky-scene.ts) and the 기상청 실황, a greeting, the
+// temperature; then a card hanging off the sky with one bus or train (lib/home-hero.ts picks which) and a 버스·지하철 switch.
+// Design: docs/design/home-a-daynight.html
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import type { Arrival } from '@/lib/alert-logic.ts';
 import { BAR, barFill, type HeroMode } from '@/lib/home-hero.ts';
 import { crowdAdvice } from '@/lib/crowd-advice.ts';
-import { walkWithWeather, type Weather } from '@/lib/weather.ts';
+import { walkWithWeather, weatherWord, type Weather } from '@/lib/weather.ts';
+import { greeting, sceneAt, skyWeather, type Scene } from '@/lib/sky-scene.ts';
+import { skySvg } from '@/lib/sky-svg.ts';
 import { useDeparture, VERDICT } from './MyBusHero.tsx';
 
-/** sec is as of `at` (epoch ms); the header counts it down. */
+/** sec is as of `at` (epoch ms); the header counts it down. color '' = a bus (brand badge). */
 export type HeroItem = {
   kind: 'bus' | 'subway'; sec: number | null; at: number; stops: number | null;
-  place: string; badge: string; color: string; left: string; mine: string; href: string;
+  place: string; badge: string; color: string; left: string; href: string;
+  next: { key: string; badge: string; color: string; t: string; s: string }[]; // the next arrivals at the same place
 };
 
-const MODES: { mode: HeroMode; label: string; ico?: string }[] = [
-  { mode: 'auto', label: '자동' }, { mode: 'bus', label: '버스', ico: '🚌' }, { mode: 'subway', label: '지하철', ico: '🚇' },
-];
+const KINDS: { kind: 'bus' | 'subway'; label: string }[] = [{ kind: 'bus', label: '🚌 버스' }, { kind: 'subway', label: '🚇 지하철' }];
 
 function useNow(ms: number) {
   const [now, setNow] = useState(() => Date.now());
@@ -41,53 +44,83 @@ export function HeroVerdict({ a, walkMin: baseWalk, at, paid, weather }: { a: Ar
   );
 }
 
-export default function HomeHero({ item, mode, onMode, showSwitch, empty, tag, weather, children }: {
+export default function HomeHero({ item, mode, onMode, showSwitch, empty, sub, lastSoon, weather, children }: {
   item: HeroItem | null | undefined; mode: HeroMode; onMode: (m: HeroMode) => void; showSwitch: boolean; empty: ReactNode;
-  tag?: string; // the routine in effect, e.g. "출근 · 07:30–09:00"
-  weather?: string; // weatherText(), shown with "기상청" (공공누리 제1유형)
+  sub?: string; // under the greeting: the routine in effect, or tonight's last train
+  lastSoon: boolean; // a 막차 alert's train is tonight: the night greeting says so
+  weather: Weather | null; // shown with "기상청" (공공누리 제1유형)
   children?: ReactNode;
 }) {
   const now = useNow(10_000);
+  // The scene is the phone's clock, set after mount: the server's render (prerendered, any hour) must not pick it.
+  const [scene, setScene] = useState<Scene | null>(null);
+  useEffect(() => setScene(sceneAt(new Date(now))), [now]);
+  const wx = skyWeather(weather);
+  const svg = useMemo(() => (scene ? skySvg(scene, wx) : ''), [scene, wx]);
+  const [hi1, hi2] = greeting(scene ?? 'night', lastSoon);
+  const word = weather && weatherWord(weather);
   const sec = item && item.sec !== null ? Math.max(0, item.sec - (now - item.at) / 1000) : null;
   const fill = item ? barFill(item.stops) : 0;
   return (
-    <header className="hh">
-      <div className="hh-top">
-        <span className="hh-logo" aria-label="TAYOU">TA Y<em>O</em>U</span>
+    <>
+      <header className={`hh${scene ? ` sky-${scene}` : ''}${wx === 'clear' ? '' : ' wet'}`}>
+        {/* our own drawing (lib/sky-svg.ts): numbers only, no outside text */}
+        {scene && <div className="hh-sky" dangerouslySetInnerHTML={{ __html: svg }} />}
+        <div className="hh-top">
+          <span className="hh-logo" aria-label="TAYOU">TA Y<em>O</em>U</span>
+          {weather && (
+            <div className="hh-wx">
+              <b>{Math.round(weather.t1h) || 0}°</b>
+              {word && <span>{word}</span>}
+              <small>날씨: 기상청</small>
+            </div>
+          )}
+        </div>
+        <div className="hh-hello">
+          <h1 style={scene ? undefined : { visibility: 'hidden' }}>{hi1}<br />{hi2}</h1>
+          {sub && <p>{sub}</p>}
+        </div>
+      </header>
+      <section className="hh-card" aria-label="지금 나가면">
         {showSwitch && (
-          <div className="hh-seg" role="group" aria-label="위에 보여 줄 교통수단">
-            {MODES.map(m => (
-              <button key={m.mode} type="button" aria-pressed={mode === m.mode} onClick={() => onMode(m.mode)}>
-                {m.ico && <span aria-hidden>{m.ico}</span>}{m.label}
-              </button>
+          <div className="hh-tabs" role="group" aria-label="위에 보여 줄 교통수단">
+            {KINDS.map(k => (
+              <button key={k.kind} type="button" aria-pressed={(item?.kind ?? (mode === 'auto' ? null : mode)) === k.kind} onClick={() => onMode(k.kind)}>{k.label}</button>
             ))}
+            {mode !== 'auto' && <button type="button" className="hh-auto" onClick={() => onMode('auto')} aria-label="자동으로 고르기">자동</button>}
           </div>
         )}
-      </div>
-      {(tag || weather) && (
-        <div className="hh-meta">
-          {tag && <span className="hh-tag">⏰ {tag}</span>}
-          {weather && <span className="hh-wx">{weather} <small>날씨: 기상청</small></span>}
-        </div>
-      )}
-      {item === undefined ? <div className="skeleton hh-skel" />
-        : item === null ? <div className="hh-empty">{empty}</div>
-        : (
-          <Link className="hh-main" href={item.href}>
-            <div className="hh-sub">지금 나가면 · {item.place}</div>
-            <div className="hh-row">
-              <span className="hh-badge" style={{ background: item.color }}>{item.badge}</span>
-              <span className="hh-num">
-                {sec === null ? <span>정보 없음</span> : sec < 60 ? <b className="soon">곧 도착</b> : <><b>{Math.round(sec / 60)}</b><span>분</span></>}
-              </span>
-            </div>
-            <div className="hh-bar" aria-hidden>
-              {Array.from({ length: BAR }, (_, i) => <i key={i} className={i >= BAR - fill ? (i === BAR - fill ? 'on head' : 'on') : undefined} />)}
-            </div>
-            <div className="hh-foot"><span>{item.left}</span><b>{item.mine}</b></div>
-            {children}
-          </Link>
-        )}
-    </header>
+        {item === undefined ? <div className="skeleton hh-skel" />
+          : item === null ? <div className="hh-empty">{empty}</div>
+          : (
+            <>
+              <Link className="hh-main" href={item.href}>
+                <div className="hh-stop"><b>{item.place}</b><span>더보기 ›</span></div>
+                <div className="hh-row">
+                  <span className={`hh-badge${item.color ? '' : ' bus'}`} style={item.color ? { background: item.color } : undefined}>{item.badge}</span>
+                  <span className="hh-num">
+                    {sec === null ? <span>정보 없음</span> : sec < 60 ? <b className="soon">곧 도착</b> : <><b>{Math.round(sec / 60)}</b><span>분</span></>}
+                  </span>
+                  <span className="hh-left">{item.left}</span>
+                </div>
+                <div className="hh-bar" aria-hidden>
+                  {Array.from({ length: BAR }, (_, i) => <i key={i} className={i >= BAR - fill ? (i === BAR - fill ? 'on head' : 'on') : undefined} />)}
+                </div>
+                {children}
+              </Link>
+              {item.next.length > 0 && (
+                <ul className="hh-next">
+                  {item.next.map(n => (
+                    <li key={n.key}>
+                      <span className={`hh-badge sm${n.color ? '' : ' bus'}`} style={n.color ? { background: n.color } : undefined}>{n.badge}</span>
+                      <b>{n.t}</b><span>{n.s}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+      </section>
+    </>
   );
 }

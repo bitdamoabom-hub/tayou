@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>지하철 화면 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<style>
+  :root { --page: #050608; --page-sub: #959ba6; --page-line: #262a31; --l4: #00A5DE; }
+  .screen { --bg: #0b0c0f; --card: #16181d; --card-2: #1e2127; --text: #eceef1; --sub: #959ba6; --faint: #5f6570; --line: #262a31;
+    --accent: #3ddcff; --accent-ink: #00161c; --accent-soft: rgba(61, 220, 255, .14); --warn: #ffbe50; --danger: #ff6b6b; --text-2: #c9ccd2; --dot: #3a3e47; --tab-h: 62px; --shadow: rgba(0,0,0,.45); }
+  .light .screen { --bg: #f4f5f7; --card: #ffffff; --card-2: #eceef1; --text: #14161a; --sub: #5b616c; --faint: #8a909a; --line: #e1e4e8;
+    --accent: #0086a6; --accent-ink: #ffffff; --accent-soft: rgba(0, 134, 166, .10); --warn: #b26b00; --danger: #d93636; --text-2: #3a3f47; --dot: #c4c8cf; --shadow: rgba(20,22,26,.12); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: #eceef1; font-family: 'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; cursor: pointer; }
+  .wrap { max-width: 1640px; margin: 0 auto; padding: 36px 16px 80px; }
+  h1 { font-size: 26px; margin: 0 0 8px; letter-spacing: -.03em; }
+  .lead { color: var(--page-sub); font-size: 14px; line-height: 1.6; margin: 0; max-width: 860px; }
+  .ctrl { margin: 18px 0 30px; display: flex; gap: 10px; align-items: center; font-size: 13px; color: var(--page-sub); }
+  .seg { display: inline-flex; background: #15171c; border: 1px solid var(--page-line); border-radius: 999px; padding: 3px; gap: 2px; }
+  .seg button { border: 0; background: none; color: var(--page-sub); font-size: 13px; font-weight: 700; padding: 7px 13px; border-radius: 999px; }
+  .seg button[aria-pressed="true"] { background: #3ddcff; color: #00161c; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 40px 24px; justify-items: center; }
+  .opt { width: 100%; max-width: 380px; }
+  .opt h2 { font-size: 18px; margin: 0 0 4px; } .opt h2 em { font-style: normal; color: #3ddcff; margin-right: 6px; }
+  .opt .one { color: var(--page-sub); font-size: 13.5px; margin: 0 0 14px; line-height: 1.5; min-height: 40px; }
+  .notes { margin-top: 16px; font-size: 13px; line-height: 1.65; color: #c9ccd2; }
+  .notes ul { margin: 6px 0 0; padding-left: 18px; } .notes .new { color: #3ddcff; font-weight: 700; } .notes .cost { color: #ffbe50; }
+
+  .phone { width: 360px; height: 760px; border-radius: 44px; padding: 10px; background: #1a1c21; box-shadow: 0 30px 80px rgba(0,0,0,.6), inset 0 0 0 1px #2c2f36; margin: 0 auto; }
+  .screen { position: relative; width: 340px; height: 740px; border-radius: 35px; overflow: hidden; background: var(--bg); color: var(--text); }
+  .scroll { position: absolute; inset: 0 0 var(--tab-h) 0; overflow-y: auto; scrollbar-width: none; } .scroll::-webkit-scrollbar { display: none; }
+  .status { position: absolute; top: 0; left: 0; right: 0; height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 6px 26px 0; font-size: 14px; font-weight: 700; z-index: 5; color: #fff; }
+  .tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: var(--tab-h); display: flex; background: color-mix(in srgb, var(--bg) 96%, transparent); border-top: 1px solid var(--line); z-index: 6; }
+  .tabbar a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; color: var(--faint); }
+  .tabbar a.on { color: var(--accent); font-weight: 700; } .tabbar svg { width: 23px; height: 23px; }
+
+  /* sky header (same as home) */
+  .sky { position: relative; overflow: hidden; color: #fff; background: linear-gradient(180deg, #060a22 0%, #101a46 38%, #26306a 68%, #4b4382 88%, #6b5390 100%); }
+  .sky > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .sky > .in { position: relative; text-shadow: 0 1px 8px rgba(0,0,0,.3); }
+  .tw { animation: tw 3.2s ease-in-out infinite; } @keyframes tw { 50% { opacity: .15; } }
+  .blink { animation: bl 1.6s steps(1) infinite; } @keyframes bl { 50% { opacity: .15; } }
+  .glide { animation: glide 6s linear infinite; } @keyframes glide { from { transform: translateX(-60px); } to { transform: translateX(420px); } }
+  @media (prefers-reduced-motion: reduce) { .tw, .blink, .glide { animation: none; } }
+  .navrow { display: flex; justify-content: space-between; align-items: center; font-size: 13px; padding: 46px 18px 0; }
+  .navrow a:last-child { color: #8fe9ff; font-weight: 700; }
+  .wx { text-align: right; } .wx b { font-size: 20px; } .wx small { display: block; font-size: 9.5px; opacity: .65; }
+  .stn { display: flex; align-items: center; gap: 8px; }
+  .stn h3 { margin: 0; font-size: 26px; letter-spacing: -.03em; }
+  .lb { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-size: 13px; font-weight: 900; color: #fff; flex: none; }
+  .meta { font-size: 12.5px; opacity: .85; margin-top: 6px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .pillg { display: inline-flex; align-items: center; height: 26px; padding: 0 12px; border-radius: 999px; background: rgba(10,16,32,.38); font-size: 12.5px; font-weight: 600; line-height: 1; text-shadow: none; }
+  .chiprow { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 0 16px; }
+  .gchip { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 13px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.16); color: #fff; backdrop-filter: blur(8px); text-shadow: none; }
+  .gchip.on { background: #fff; color: #0b1030; }
+  .gchip small { font-size: 11px; background: #3ddcff; color: #00161c; border-radius: 6px; padding: 1px 5px; font-weight: 800; }
+
+  /* cards */
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 16px 40px var(--shadow); }
+  .hang { position: relative; margin: -56px 14px 0; padding: 14px 16px; }
+  .tabs { display: flex; margin: -14px -16px 12px; border-bottom: 1px solid var(--line); }
+  .tabs button { flex: 1; border: 0; background: none; color: var(--sub); font-weight: 700; font-size: 14px; padding: 13px 0 11px; }
+  .tabs button.on { color: var(--accent); box-shadow: inset 0 -2px 0 var(--accent); }
+  .tabs button small { font-weight: 600; font-size: 11px; opacity: .8; margin-left: 3px; }
+  .muted { color: var(--sub); }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .big { font-size: 40px; font-weight: 800; letter-spacing: -.04em; line-height: 1; }
+  .big small { font-size: 18px; font-weight: 700; margin-left: 2px; }
+  .big .ap { font-size: 16px; font-weight: 700; color: var(--sub); margin-right: 3px; }
+  .verdict { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); }
+  .verdict::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); flex: none; }
+  .verdict b { color: var(--accent); }
+  .btn-ride { border: 1px solid var(--line); background: var(--card-2); color: var(--text); border-radius: 999px; font-size: 12.5px; font-weight: 700; padding: 7px 12px; white-space: nowrap; }
+  .btn-ride.pri { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .mini { font-size: 12px; color: var(--sub); display: flex; gap: 12px; flex-wrap: wrap; }
+  .mini b { color: var(--text-2); font-weight: 700; }
+  .link { font-size: 12.5px; color: var(--accent); font-weight: 600; }
+  .sec-t { font-size: 13px; font-weight: 700; color: var(--sub); margin: 20px 18px 10px; display: flex; justify-content: space-between; align-items: center; }
+  .sec-t a { color: var(--accent); font-weight: 600; }
+  .alertbtn { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); background: none; color: var(--accent); border-radius: 999px; font-size: 12px; font-weight: 700; padding: 5px 10px; }
+
+  /* track (same data as today: 7 stops, trains with minutes) */
+  .track { position: relative; height: 54px; margin: 6px 4px 0; }
+  .track .rail { position: absolute; left: 6px; right: 6px; top: 24px; height: 3px; border-radius: 2px; background: var(--dot); }
+  .track .st { position: absolute; top: 20px; width: 11px; height: 11px; border-radius: 50%; background: var(--card); border: 2px solid var(--dot); transform: translateX(-50%); }
+  .track .st.me { width: 18px; height: 18px; top: 16.5px; border: 4px solid var(--accent); }
+  .track .tr { position: absolute; top: 17px; width: 24px; height: 17px; border-radius: 6px; transform: translateX(-50%); display: grid; place-items: center; box-shadow: 0 0 0 3px var(--card); }
+  .track .tr i { position: absolute; bottom: 21px; left: 50%; transform: translateX(-50%); font-style: normal; font-size: 11.5px; font-weight: 800; white-space: nowrap; color: var(--text); }
+  .track .lab { position: absolute; top: 37px; transform: translateX(-50%); font-size: 10.5px; color: var(--faint); white-space: nowrap; }
+  .track .lab.me { color: var(--accent); font-weight: 800; }
+
+  /* ── S1 ── */
+  .s1 .sky { height: 300px; }
+  .s1 .head { padding: 14px 20px 0; }
+  .s1 .chiprow { margin-top: 14px; }
+  .s1 .next2 { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 4px; }
+  .s1 .next2 .row { padding: 9px 0 0; font-size: 14px; }
+  .s1 .next2 .row span:nth-child(3) { color: var(--faint); font-size: 12px; margin-left: auto; }
+  .s1 .other { margin: 12px 14px 0; padding: 14px 16px; }
+  .s1 .other .row b { font-size: 15px; }
+
+  /* ── S2 ── */
+  .s2 .sky { height: 214px; }
+  .s2 .head { padding: 12px 20px 0; display: flex; justify-content: space-between; align-items: flex-end; }
+  .s2 .chiprow { margin-top: 14px; padding-bottom: 0; }
+  .s2 .dir { margin: 12px 14px 0; padding: 14px 16px 12px; box-shadow: none; }
+  .s2 .dir.first { margin-top: -28px; position: relative; box-shadow: 0 16px 40px var(--shadow); }
+  .s2 .dh { display: flex; align-items: center; gap: 8px; }
+  .s2 .dh b { font-size: 16px; } .s2 .dh .ud { font-size: 11px; font-weight: 700; color: var(--sub); border: 1px solid var(--line); border-radius: 6px; padding: 1px 5px; }
+  .s2 .dh .alertbtn { margin-left: auto; }
+  .s2 .trows { margin-top: 6px; }
+  .s2 .trow { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .s2 .trow:first-child { border-top: 0; }
+  .s2 .trow .t { font-size: 22px; font-weight: 800; letter-spacing: -.03em; min-width: 66px; }
+  .s2 .trow .t small { font-size: 13px; color: var(--sub); font-weight: 700; }
+  .s2 .trow .d b { display: block; font-size: 14px; } .s2 .trow .d span { font-size: 12px; color: var(--sub); }
+  .s2 .trow .btn-ride { margin-left: auto; }
+  .s2 .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+
+  /* ── S3 ── */
+  .s3 .sky { height: 330px; }
+  .s3 .head { padding: 12px 20px 0; }
+  .s3 .board { margin: -40px 14px 0; position: relative; padding: 6px 0 4px; }
+  .s3 .bh { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px 6px; font-size: 12px; color: var(--sub); }
+  .s3 .bh .seg2 { display: inline-flex; gap: 4px; }
+  .s3 .bh .seg2 span { border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; font-weight: 700; }
+  .s3 .bh .seg2 span.on { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+  .s3 .brow { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 10px; padding: 11px 16px; border-top: 1px solid var(--line); }
+  .s3 .brow .t { font-size: 22px; font-weight: 800; letter-spacing: -.03em; }
+  .s3 .brow .t small { font-size: 12px; color: var(--sub); }
+  .s3 .brow .d b { font-size: 14px; display: flex; align-items: center; gap: 6px; } .s3 .brow .d span { font-size: 12px; color: var(--sub); }
+  .s3 .brow .dirtag { font-size: 10.5px; font-weight: 800; border-radius: 5px; padding: 1px 5px; background: var(--card-2); color: var(--sub); }
+  .s3 .brow.first { background: linear-gradient(90deg, var(--accent-soft), transparent 70%); }
+  .s3 .brow.first .t { color: var(--accent); }
+  .s3 .info { margin: 12px 14px 0; padding: 14px 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .s3 .info div { font-size: 12px; color: var(--sub); } .s3 .info b { display: block; font-size: 15px; color: var(--text); margin-top: 2px; }
+
+  .s3 .gchip { background: var(--card); color: var(--text); border-color: var(--line); }
+  .s3 .gchip.on { background: var(--accent); color: var(--accent-ink); }
+  /* ── S4 ── */
+  .s4 .sky { height: 286px; }
+  .s4 .head { padding: 12px 20px 0; }
+  .s4 .hero { position: relative; margin: -60px 14px 0; padding: 16px; }
+  .s4 .ring { width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; flex: none;
+    background: conic-gradient(var(--accent) 0 64%, var(--dot) 64% 100%); position: relative; }
+  .s4 .ring::before { content: ''; position: absolute; inset: 7px; border-radius: 50%; background: var(--card); }
+  .s4 .ring span { position: relative; text-align: center; line-height: 1; }
+  .s4 .ring b { font-size: 30px; font-weight: 800; letter-spacing: -.04em; } .s4 .ring small { display: block; font-size: 11px; color: var(--sub); margin-top: 3px; }
+  .s4 .hero .what b { font-size: 16px; display: block; } .s4 .hero .what span { font-size: 12.5px; color: var(--sub); }
+  .s4 .steps { display: flex; margin-top: 14px; border-radius: 14px; background: var(--card-2); padding: 10px 6px; }
+  .s4 .steps div { flex: 1; text-align: center; font-size: 11px; color: var(--sub); line-height: 1.4; position: relative; }
+  .s4 .steps div + div::before { content: '›'; position: absolute; left: -4px; top: 6px; color: var(--faint); }
+  .s4 .steps b { display: block; font-size: 14px; color: var(--text); }
+  .s4 .steps .go b { color: var(--accent); }
+  .s4 .door { margin: 12px 14px 0; padding: 14px 16px; display: flex; align-items: center; gap: 12px; }
+  .s4 .door .cars { display: flex; gap: 3px; }
+  .s4 .door .cars i { width: 12px; height: 18px; border-radius: 4px; background: var(--card-2); border: 1px solid var(--line); }
+  .s4 .door .cars i.on { background: var(--accent); border-color: var(--accent); }
+  .s4 .lst { margin: 12px 14px 0; padding: 4px 16px; }
+  .s4 .lst .r { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .s4 .lst .r:first-child { border-top: 0; }
+  .s4 .lst .r b { font-size: 18px; min-width: 52px; } .s4 .lst .r span { color: var(--sub); font-size: 12.5px; }
+  .s4 .lst .r .btn-ride { margin-left: auto; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>지하철 화면 · 홈과 맞춘 시안 4가지</h1>
+  <p class="lead">네 시안 모두 홈과 같은 하늘 헤더(시간대·날씨에 따라 바뀜), 같은 카드 모양과 색을 써요. 하단 탭은 그대로예요. 노선 색은 지금처럼 4호선 하늘색을 쓰지만,
+    큰 색 띠 대신 <b>작은 노선 동그라미와 기차 칸</b>에만 넣어서 홈과 톤을 맞췄어요. 지금 있는 기능(가까운 역·즐겨찾기·역 찾기·노선도, 별명·즐겨찾기, 막차·첫차, 알림, 열차 위치, 노선 보기, 탔어요)은 전부 들어가 있어요.</p>
+  <div class="ctrl">카드 <div class="seg" id="theme"><button aria-pressed="true" data-v="dark">다크</button><button data-v="light">라이트</button></div></div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<script>
+function rng(seed) { return () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+// night skyline, same drawing as the home header (lib/sky-svg.ts). rail: an elevated line with a train gliding across (S3).
+function sky(W, H, seed, opt = {}) {
+  const r = rng(seed), f = n => n.toFixed(1); let s = '';
+  for (let i = 0; i < 50; i++) s += `<circle cx="${f(r() * W)}" cy="${f(r() * H * .5)}" r="${(r() * 1.1 + .3).toFixed(2)}" fill="#fff" opacity="${(.3 + r() * .6).toFixed(2)}"${r() < .3 ? ` class="tw" style="animation-delay:${f(r() * 3)}s"` : ''}/>`;
+  if (!opt.noMoon) s += `<circle cx="${W * .5}" cy="${H * .12}" r="24" fill="#fff6d8" opacity=".08"/><circle cx="${W * .5}" cy="${H * .12}" r="10" fill="#fff4cf"/><circle cx="${W * .5 + 5}" cy="${H * .12 - 3}" r="9" fill="#141d48"/>`;
+  const px = W * (opt.tx ?? .78), py = H - Math.min(96, H * .33);
+  s += `<path d="M${W * .32} ${H} C ${W * .44} ${H - 50}, ${px - 40} ${py}, ${px} ${py} S ${W + 30} ${H - 50}, ${W + 40} ${H} Z" fill="#1a2150"/><path d="M-20 ${H} C 20 ${H - 70}, 80 ${H - 82}, 130 ${H - 64} S 210 ${H - 40}, 260 ${H} Z" fill="#1a2150" opacity=".85"/>`;
+  if (!opt.noTower) s += `<rect x="${px - 3}" y="${py - 52}" width="6" height="54" fill="#1a2150"/><rect x="${px - 1.6}" y="${py - 52}" width="3.2" height="54" fill="#cfd7ff" opacity=".6"/><rect x="${px - 10}" y="${py - 66}" width="20" height="10" rx="4" fill="#cfd7ff" opacity=".9"/><rect x="${px - 8}" y="${py - 70}" width="16" height="5" rx="2" fill="#cfd7ff" opacity=".65"/><rect x="${px - 9}" y="${py - 62.5}" width="18" height="2" fill="#ffd27a"/><rect x="${px - .8}" y="${py - 96}" width="1.6" height="27" fill="#cfd7ff" opacity=".85"/><circle cx="${px}" cy="${py - 97}" r="2.2" fill="#ff5a5a" class="blink"/>`;
+  const layer = (fill, minH, maxH, lit, step) => { let x = -6, o = ''; while (x < W + 6) { const w = 12 + r() * step, h = minH + r() * (maxH - minH), y = H - h;
+    o += `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" fill="${fill}"/>`;
+    for (let wy = y + 5; wy < H - 4; wy += 6) for (let wx = x + 3; wx < x + w - 3; wx += 4.5) if (r() < lit) o += `<rect x="${f(wx)}" y="${f(wy)}" width="2" height="2.6" fill="#ffd27a" opacity="${(.35 + r() * .6).toFixed(2)}"/>`;
+    x += w + (r() < .3 ? 2 : 0); } return o; };
+  s += layer('#121838', 34, 92, .42, 22) + layer('#090c1c', 14, 50, .3, 30);
+  if (opt.rail) { // elevated line across the city: stations as dots, my station ringed, trains as glowing capsules
+    const y = opt.rail;
+    s += `<rect x="0" y="${y}" width="${W}" height="3" fill="#00A5DE" opacity=".9"/>`;
+    for (let i = 0; i < 6; i++) { const x = 30 + i * 68; s += `<rect x="${x - 1}" y="${y + 3}" width="2" height="${H - y}" fill="#0c1230"/>`; }
+    opt.stops.forEach(([x, name, me]) => { s += me ? `<circle cx="${x}" cy="${y + 1.5}" r="8" fill="#0b1030" stroke="#3ddcff" stroke-width="4"/>` : `<circle cx="${x}" cy="${y + 1.5}" r="4.5" fill="#0b1030" stroke="#9fdcf0" stroke-width="2"/>`;
+      s += `<text x="${x}" y="${y + 22}" fill="${me ? '#8fe9ff' : 'rgba(255,255,255,.75)'}" font-size="10" font-weight="${me ? 800 : 600}" text-anchor="middle">${name}</text>`; });
+    opt.trains.forEach(([x, label, up]) => { s += `<rect x="${x - 15}" y="${y - 11}" width="30" height="12" rx="5" fill="#00A5DE"/><rect x="${x - 15}" y="${y - 11}" width="30" height="12" rx="5" fill="none" stroke="#bff3ff" stroke-width="1" opacity=".7"/><ellipse cx="${x}" cy="${y - 5}" rx="26" ry="10" fill="#3ddcff" opacity=".18"/>`;
+      s += `<text x="${x}" y="${y - 16}" fill="#fff" font-size="11" font-weight="800" text-anchor="middle">${label}</text><text x="${x + (up ? 20 : -20)}" y="${y - 2}" fill="#bff3ff" font-size="9" text-anchor="middle">${up ? '›' : '‹'}</text>`; });
+  }
+  const defs = `<defs><linearGradient id="sc${seed}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1020" stop-opacity=".22"/><stop offset=".7" stop-color="#0a1020" stop-opacity="0"/></linearGradient>
+    <linearGradient id="fd${seed}" x1="0" y1="0" x2="0" y2="1"><stop offset=".74" style="stop-color:var(--bg);stop-opacity:0"/><stop offset="1" style="stop-color:var(--bg);stop-opacity:1"/></linearGradient></defs>`;
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${defs}${s}<rect width="${W}" height="${H * .7}" fill="url(#sc${seed})"/><rect width="${W}" height="${H}" fill="url(#fd${seed})"/></svg>`;
+}
+// the track, same data the screen has today: 7 stops, trains with minutes, my station at the right
+function track(trains, labels) {
+  const xs = [4, 20, 36, 52, 68, 84, 98];
+  return `<div class="track"><div class="rail"></div>${xs.map((x, i) => `<span class="st${i === 6 ? ' me' : ''}" style="left:${x}%"></span>`).join('')}
+    ${trains.map(([x, m]) => `<span class="tr" style="left:${x}%;background:var(--l4)"><i>${m}</i></span>`).join('')}
+    ${labels.map(([x, t]) => `<span class="lab${t === '이 역' ? ' me' : ''}" style="left:${x}%">${t}</span>`).join('')}</div>`;
+}
+const ico = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const tabbar = `<nav class="tabbar">${[['홈', 'M3 11 12 4l9 7v8a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'], ['지도', 'M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z'],
+  ['알림', 'M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4'], ['내 정보', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0']].map(([l, d], i) => `<a class="${i ? '' : 'on'}">${ico(d)}${l}</a>`).join('')}</nav>`;
+const phone = (cls, body) => `<div class="phone"><div class="screen ${cls}"><div class="status"><span>21:41</span><span>▮▮▮ ▭</span></div><div class="scroll">${body}</div>${tabbar}</div></div>`;
+const chips = (extra = '') => `<div class="chiprow">${extra}<span class="gchip">📍 가까운 역 <small>1.2km</small></span><span class="gchip on">⭐ 인덕원</span><span class="gchip">⭐ 사당</span><span class="gchip">🔍 역 찾기</span><span class="gchip">🗺 노선도</span></div>`;
+const nav = `<div class="navrow"><a>‹ 홈</a><a>버스로 전환</a></div>`;
+const stn = (sub = '') => `<div class="stn"><span class="lb" style="background:var(--l4)">4</span><h3>인덕원역</h3></div>${sub}`;
+const UP = track([[36, '9분'], [68, '4분']], [[4, '‹ 7정거장'], [36, '산본'], [68, '범계'], [98, '이 역']]);
+const DN = track([[4, '16분'], [52, '6분']], [[4, '‹ 7정거장'], [52, '대공원'], [98, '이 역']]);
+
+const OPTS = [
+  { k: 'A', t: '방면 탭 카드', one: '홈과 가장 비슷해요. 하늘에 역 이름, 그 위로 걸친 카드에 방면 탭이 있고, 고른 방면의 다음 열차를 크게 보여 줘요.',
+    body: `<div class="sky" style="height:300px">${sky(340, 300, 4)}<div class="in">${nav}<div class="head">${stn(`<div class="meta"><span class="pillg">🚶 걸어서 30분 · ☾ 맑음 3°</span></div>`)}</div></div>
+      <div class="in" style="margin-top:14px">${chips()}</div></div>
+      <div class="card hang">
+        <div class="tabs"><button class="on">정부과천청사<small>상행</small></button><button>평촌<small>하행</small></button></div>
+        <div class="row" style="justify-content:space-between"><span class="mini"><span>🌙 막차 <b>00:13</b></span><span>🌅 첫차 <b>05:26</b></span></span><button class="alertbtn">＋ 알림</button></div>
+        ${UP}
+        <div class="row" style="margin-top:10px"><span class="big"><span class="ap">약</span>4<small>분</small></span><div style="font-size:13px"><b>불암산행</b><div class="muted" style="font-size:12px">2정거장 전 · 범계</div></div><button class="btn-ride pri" style="margin-left:auto">탔어요</button></div>
+        <div class="next2"><div class="row"><span class="lb" style="background:var(--l4);width:20px;height:20px;font-size:11px">4</span><b>약 9분</b><span>불암산행 · 4정거장 전 · 산본</span><button class="btn-ride">탔어요</button></div></div>
+        <div class="row" style="justify-content:flex-end;margin-top:10px"><a class="link">노선 보기 ›</a></div>
+      </div>
+      <div class="card other" style="box-shadow:none"><div class="row"><span class="lb" style="background:var(--l4)">4</span><b>평촌 방면</b><span class="muted" style="font-size:12px">하행</span><span style="margin-left:auto;font-weight:800">약 6분</span><span class="muted">›</span></div></div>
+      <div style="height:20px"></div>`,
+    notes: `<ul><li>방면 탭: 고른 방면만 크게, 다른 방면은 아래 한 줄로 접어 둬요</li><li>첫 열차는 <b>약 4분</b> 크게 + 탔어요 버튼, 다음 열차는 한 줄</li>
+      <li>역 고르기(가까운 역·즐겨찾기·역 찾기·노선도)는 하늘 위 유리 칩으로</li><li><span class="new">새로</span> 걸음 시간 옆에 날씨(홈과 같은 기상청 실황)</li></ul>
+      <p style="margin:8px 0 0">홈과 같은 구조라 <b>두 화면이 한 앱처럼 이어져요.</b></p>` },
+  { k: 'B', t: '두 방면 나란히', one: '지금 화면 구조를 그대로 두고 옷만 홈에 맞췄어요. 두 방면이 같은 크기 카드로 위아래에 있고, 열차는 목록 줄로 보여요.',
+    body: `<div class="sky" style="height:214px">${sky(340, 214, 9, { tx: .86 })}<div class="in">${nav}<div class="head"><div>${stn(`<div class="meta"><span>🚶 걸어서 30분</span><span>☾ 3°</span></div>`)}</div><span class="pillg">⭐ 즐겨찾기됨</span></div></div>
+      <div class="in" style="margin-top:14px">${chips()}</div></div>
+      ${[['정부과천청사', '상행', '00:13', '05:26', UP, [['4', '불암산행', '2정거장 전 · 범계'], ['9', '불암산행', '4정거장 전 · 산본']]], ['평촌', '하행', '00:23', '06:07', DN, [['6', '오이도행', '2정거장 전 · 대공원'], ['16', '안산행', '7정거장 전 · 사당']]]].map(([h, ud, l, f, tr, rows], di) => `
+      <div class="card dir${di ? "" : " first"}"><div class="dh"><span class="lb" style="background:var(--l4)">4</span><b>${h} 방면</b><span class="ud">${ud}</span><button class="alertbtn">＋ 알림</button></div>
+        ${tr}
+        <div class="trows">${rows.map(([m, d, s], i) => `<div class="trow"><span class="t"><small>약 </small>${m}<small>분</small></span><span class="d"><b>${d}</b><span>${s}</span></span><button class="btn-ride${i ? '' : ' pri'}">탔어요</button></div>`).join('')}</div>
+        <div class="foot"><span class="mini"><span>🌙 막차 <b>${l}</b></span><span>🌅 첫차 <b>${f}</b></span></span><a class="link">노선 보기 ›</a></div></div>`).join('')}
+      <div style="height:20px"></div>`,
+    notes: `<ul><li>지금 화면에서 큰 하늘색 띠를 없애고, 노선 색은 동그라미·기차 칸에만</li><li>열차 칸 2개를 목록 줄로 바꿔 세로 공간이 줄어요(두 방면이 한 화면에 더 들어와요)</li>
+      <li>막차·첫차는 카드 아래 한 줄로</li></ul><p style="margin:8px 0 0">바꿀 게 가장 적어서 <b>가장 빨리, 안전하게</b> 넣을 수 있어요.</p>` },
+  { k: 'C', t: '하늘 위 노선', one: '야경 위에 고가 철로를 그려서 열차가 진짜 위치에 떠 있어요. 아래는 두 방면을 섞은 출발 안내판이에요.',
+    body: `<div class="sky" style="height:330px">${sky(340, 330, 13, { noMoon: true, noTower: true, rail: 196, stops: [[24, '산본'], [96, '범계'], [168, '평촌'], [240, '인덕원', 1], [310, '정부과천']], trains: [[60, '4분', 1], [132, '', 1], [275, '6분', 0]] })}
+      <div class="in">${nav}<div class="head">${stn(`<div class="meta"><span class="pillg">🚶 걸어서 30분 · 🌙 막차 00:13</span></div>`)}</div></div></div>
+      <div class="card board">
+        <div class="bh"><span>곧 출발 · 두 방면</span><span class="seg2"><span class="on">전체</span><span>상행</span><span>하행</span></span></div>
+        ${[['4', '불암산행', '정부과천청사 방면', '2정거장 전 · 범계', '상', 1], ['6', '오이도행', '평촌 방면', '2정거장 전 · 대공원', '하'], ['9', '불암산행', '정부과천청사 방면', '4정거장 전 · 산본', '상'], ['16', '안산행', '평촌 방면', '7정거장 전 · 사당', '하']].map(([m, d, h, s, u, first]) => `
+        <div class="brow${first ? ' first' : ''}"><span class="t">${m}<small>분</small></span><span class="d"><b><span class="dirtag">${u}</span>${d}</b><span>${s}</span></span><button class="btn-ride${first ? ' pri' : ''}">탔어요</button></div>`).join('')}
+      </div>
+      <div class="card info" style="box-shadow:none"><div>🌙 막차<b>상 00:13 · 하 00:23</b></div><div>🌅 첫차<b>상 05:26 · 하 06:07</b></div><div>🔔 알림<b class="link" style="color:var(--accent)">＋ 열차 알림</b></div><div>🗺 노선<b class="link" style="color:var(--accent)">노선 보기 ›</b></div></div>
+      <div class="sec-t" style="margin-top:16px"><span>다른 역</span></div>${chips()}<div style="height:20px"></div>`,
+    notes: `<ul><li><span class="new">새로</span> 헤더 야경에 4호선 고가 철로, 열차가 실제 위치에 떠서 움직여요(지금 쓰는 열차 위치 데이터 그대로)</li>
+      <li><span class="new">새로</span> 두 방면을 섞어 시간 순으로 보여 주는 출발 안내판, 상·하행 필터</li><li>역 고르기는 아래로 내렸어요</li></ul>
+      <p class="cost" style="margin:8px 0 0">환승역(노선 여러 개)은 철로를 노선마다 그려야 해서 복잡해져요. 노선 탭을 하나 더 둬야 해요.</p>` },
+  { k: 'D', t: '나갈 시각 중심', one: '"이 열차 타려면 언제 나가야 하나"를 먼저 답해요. 남은 시간 고리, 걸음 단계, 빠른 하차 칸을 보여 줘요.',
+    body: `<div class="sky" style="height:286px">${sky(340, 286, 21)}<div class="in">${nav}<div class="head">${stn(`<div class="meta"><span class="pillg">정부과천청사 방면 · 상행</span></div>`)}</div>
+      <div style="margin-top:14px">${chips()}</div></div></div>
+      <div class="card hero">
+        <div class="row" style="gap:14px"><div class="ring"><span><b>4</b><small>분 남음</small></span></div>
+          <div class="what"><b>불암산행 · 2정거장 전</b><span>지금 범계 · 다음 9분</span></div></div><div class="verdict" style="margin-top:12px">걸어서 3분 · <b>1분 뒤 나가세요</b></div>
+        <div class="steps"><div class="go">지금<b>21:41</b></div><div>나가기<b>21:42</b></div><div>역 도착<b>21:45</b></div><div>열차<b>21:45</b></div></div>
+        <div class="row" style="margin-top:12px;justify-content:space-between"><button class="btn-ride pri">탔어요 · 하차 알림</button><button class="alertbtn">＋ 알림</button></div>
+      </div>
+      <div class="card door" style="box-shadow:none"><div class="cars">${[0,0,1,0,0,0,0,0].map(o => `<i class="${o ? 'on' : ''}"></i>`).join('')}</div><div style="font-size:12.5px"><b>3-2 칸</b>에서 타면<br><span class="muted">사당에서 빠른 환승</span></div></div>
+      <div class="sec-t"><span>평촌 방면 · 하행</span><a>바꾸기</a></div>
+      <div class="card lst" style="box-shadow:none">${[['6분', '오이도행 · 2정거장 전'], ['16분', '안산행 · 7정거장 전']].map(([m, s]) => `<div class="r"><b>${m}</b><span>${s}</span><button class="btn-ride">탔어요</button></div>`).join('')}</div>
+      <div class="mini" style="margin:12px 18px"><span>🌙 막차 <b>00:13 / 00:23</b></span><span>🌅 첫차 <b>05:26 / 06:07</b></span><a class="link" style="margin-left:auto">노선 보기 ›</a></div>`,
+    notes: `<ul><li>홈의 걸음 판정을 지하철에도: 즐겨찾기에 걸음 시간을 정해 두면 "1분 뒤 나가세요"</li><li><span class="new">새로</span> 나가기 → 역 도착 → 열차 시각을 한 줄 단계로</li>
+      <li>빠른 하차 칸(지금 있는 "가까운 문" 데이터)을 위로 올림</li></ul>
+      <p class="cost" style="margin:8px 0 0">"걸어서 30분"처럼 먼 역은 판정이 의미 없어서, 걸음 시간이 15분 넘으면 고리만 보여 줘야 해요.</p>` },
+];
+document.getElementById('grid').innerHTML = OPTS.map((o, i) => `<section class="opt"><h2><em>${o.k}</em>${o.t}</h2><p class="one">${o.one}</p>${phone('s' + (i + 1), o.body)}<div class="notes">${o.notes}</div></section>`).join('');
+document.getElementById('theme').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+  e.currentTarget.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); document.body.classList.toggle('light', b.dataset.v === 'light'); });
+</script>
+</body>
+</html>

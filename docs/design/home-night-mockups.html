@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>홈 야경 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<style>
+  /* App tokens (app/globals.css, dark) */
+  :root {
+    --bg: #0b0c0f; --card: #16181d; --card-2: #1e2127; --text: #eceef1; --sub: #959ba6; --faint: #5f6570; --line: #262a31;
+    --accent: #3ddcff; --accent-ink: #00161c; --accent-soft: rgba(61, 220, 255, .14); --warn: #ffbe50; --danger: #ff6b6b;
+    --text-2: #c9ccd2; --dot: #3a3e47; --tab-h: 62px; --win: #ffd27a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #050608; color: var(--text); font-family: 'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1640px; margin: 0 auto; padding: 40px 16px 80px; }
+  .intro h1 { font-size: 26px; margin: 0 0 8px; letter-spacing: -.03em; }
+  .intro p { color: var(--sub); margin: 0; line-height: 1.6; font-size: 14px; max-width: 760px; }
+  .scenes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 24px 0 40px; max-width: 760px; }
+  .scene { border-radius: 14px; overflow: hidden; height: 96px; position: relative; border: 1px solid var(--line); }
+  .scene span { position: absolute; left: 10px; bottom: 8px; font-size: 12px; font-weight: 700; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 40px 28px; justify-items: center; }
+  .opt { width: 100%; max-width: 380px; }
+  .opt h2 { font-size: 18px; margin: 0 0 4px; letter-spacing: -.02em; }
+  .opt h2 em { font-style: normal; color: var(--accent); margin-right: 6px; }
+  .opt .one { color: var(--sub); font-size: 13.5px; margin: 0 0 14px; line-height: 1.5; }
+  .notes { margin-top: 16px; font-size: 13px; line-height: 1.65; color: var(--text-2); }
+  .notes b { color: var(--text); }
+  .notes ul { margin: 6px 0 0; padding-left: 18px; }
+  .notes .new { color: var(--accent); font-weight: 700; }
+  .notes .cost { color: var(--warn); }
+
+  /* phone */
+  .phone { width: 360px; height: 760px; border-radius: 44px; padding: 10px; background: #1a1c21; box-shadow: 0 30px 80px rgba(0,0,0,.6), inset 0 0 0 1px #2c2f36; margin: 0 auto; }
+  .screen { position: relative; width: 340px; height: 740px; border-radius: 35px; overflow: hidden; background: var(--bg); }
+  .scroll { position: absolute; inset: 0 0 var(--tab-h) 0; overflow-y: auto; scrollbar-width: none; }
+  .scroll::-webkit-scrollbar { display: none; }
+  .status { position: absolute; top: 0; left: 0; right: 0; height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 6px 26px 0;
+    font-size: 14px; font-weight: 700; z-index: 5; color: #fff; pointer-events: none; }
+  .status i { display: inline-flex; gap: 5px; align-items: center; }
+  .status svg { width: 16px; height: 16px; }
+
+  /* tab bar: components/TabBar.tsx as is */
+  .tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: var(--tab-h); display: flex; background: color-mix(in srgb, var(--bg) 96%, transparent);
+    border-top: 1px solid var(--line); z-index: 6; }
+  .tabbar a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; color: var(--faint); }
+  .tabbar a.on { color: var(--accent); font-weight: 700; }
+  .tabbar svg { width: 23px; height: 23px; }
+
+  /* sky */
+  .sky { position: relative; overflow: hidden; }
+  .sky > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .night { background: linear-gradient(180deg, #060a22 0%, #101a46 38%, #26306a 68%, #4b4382 88%, #6b5390 100%); }
+  .dawn { background: linear-gradient(180deg, #1a1f4a 0%, #4a4a86 40%, #b77a8e 75%, #f0b38a 100%); }
+  .day { background: linear-gradient(180deg, #4b9be0 0%, #7fbdf0 50%, #bfe0f7 100%); }
+  .dusk { background: linear-gradient(180deg, #23285a 0%, #6a3f78 40%, #d0607a 72%, #ffa86b 100%); }
+  .rainy { background: linear-gradient(180deg, #0b1020 0%, #1a2238 45%, #2b3450 80%, #3b4560 100%); }
+  .twinkle { animation: tw 3.2s ease-in-out infinite; }
+  @keyframes tw { 50% { opacity: .15; } }
+  .blink { animation: bl 1.6s steps(1) infinite; }
+  @keyframes bl { 50% { opacity: .15; } }
+  .rain line { animation: rain .7s linear infinite; }
+  @keyframes rain { from { transform: translate(0, -40px); } to { transform: translate(-10px, 60px); } }
+  @media (prefers-reduced-motion: reduce) { .twinkle, .blink, .rain line { animation: none; } }
+
+  /* shared bits */
+  .logo { font-weight: 900; letter-spacing: .08em; font-size: 15px; color: #fff; }
+  .logo em { color: var(--accent); font-style: normal; }
+  .badge { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; height: 24px; padding: 0 8px; border-radius: 7px; font-size: 13px; font-weight: 800; color: #fff; }
+  .b-blue { background: #3b6fe0; } .b-green { background: #2fa84f; } .b-red { background: #e0453b; } .b-l2 { background: #00A84D; } .b-l4 { background: #00A5DE; } .b-l9 { background: #BDB092; color: #1a1a1a; }
+  .seg { display: inline-flex; background: rgba(255,255,255,.08); border-radius: 999px; padding: 3px; gap: 2px; }
+  .seg button { border: 0; background: none; color: var(--sub); font: inherit; font-size: 12px; font-weight: 700; padding: 6px 11px; border-radius: 999px; }
+  .seg button.on { background: var(--accent); color: var(--accent-ink); }
+  .bar { display: flex; gap: 4px; margin: 12px 0 8px; }
+  .bar i { flex: 1; height: 5px; border-radius: 3px; background: var(--dot); }
+  .bar i.on { background: var(--accent); }
+  .bar i.head { box-shadow: 0 0 0 3px var(--accent-soft); }
+  .verdict { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-2); }
+  .verdict b { color: var(--accent); }
+  .verdict.warn b { color: var(--warn); }
+  .dotlive { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); flex: none; }
+  .muted { color: var(--sub); }
+  .sec-t { font-size: 13px; font-weight: 700; color: var(--sub); margin: 20px 2px 10px; display: flex; justify-content: space-between; }
+  .sec-t a { color: var(--accent); font-weight: 600; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; }
+  .wx-src { font-size: 9.5px; color: rgba(255,255,255,.55); }
+
+  /* ── A ── */
+  .a .sky { height: 268px; }
+  .a .top { position: absolute; top: 46px; left: 20px; right: 20px; display: flex; justify-content: space-between; align-items: flex-start; }
+  .a .hello { position: absolute; left: 20px; top: 86px; }
+  .a .hello h3 { margin: 0; font-size: 22px; line-height: 1.35; letter-spacing: -.03em; color: #fff; }
+  .a .hello p { margin: 6px 0 0; font-size: 13px; color: rgba(255,255,255,.72); }
+  .a .wx { text-align: right; color: #fff; }
+  .a .wx b { font-size: 26px; font-weight: 800; letter-spacing: -.03em; display: block; line-height: 1; }
+  .a .wx span { font-size: 12px; color: rgba(255,255,255,.75); }
+  .a .body { padding: 0 14px 20px; margin-top: -58px; position: relative; }
+  .a .main { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 6px 16px 14px; box-shadow: 0 16px 40px rgba(0,0,0,.45); }
+  .a .tabs { display: flex; border-bottom: 1px solid var(--line); margin: 0 -16px 12px; }
+  .a .tabs button { flex: 1; border: 0; background: none; color: var(--sub); font: inherit; font-weight: 700; font-size: 14px; padding: 12px 0 11px; display: flex; gap: 6px; justify-content: center; align-items: center; }
+  .a .tabs button.on { color: var(--accent); box-shadow: inset 0 -2px 0 var(--accent); }
+  .a .stop { display: flex; justify-content: space-between; font-size: 13px; color: var(--sub); }
+  .a .stop b { color: var(--text); font-size: 15px; }
+  .a .hero { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  .a .hero .num { font-size: 40px; font-weight: 800; letter-spacing: -.04em; line-height: 1; }
+  .a .hero .num small { font-size: 18px; font-weight: 700; margin-left: 2px; }
+  .a .rows { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 4px; }
+  .a .row { display: flex; align-items: center; gap: 10px; padding: 9px 0; font-size: 14px; }
+  .a .row .t { font-weight: 700; }
+  .a .row .s { color: var(--faint); font-size: 12px; margin-left: auto; }
+  .a .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 0 14px; }
+  .a .chip { flex: none; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px; font-size: 13px; display: flex; gap: 6px; align-items: center; }
+  .a .chip b { color: var(--accent); }
+  .a .sub { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+  .a .sub .grow { flex: 1; }
+  .a .sub .grow div:first-child { font-size: 13px; color: var(--sub); }
+  .a .sub .big { font-size: 18px; font-weight: 800; }
+  .a .circle { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; color: #fff; }
+  .a .last { margin-top: 10px; display: flex; justify-content: space-between; align-items: center; border-color: rgba(255,190,80,.3); }
+  .a .last b { color: var(--warn); }
+
+  /* ── B ── */
+  .b .sky { height: 470px; }
+  .b .top { position: absolute; top: 46px; left: 18px; right: 18px; display: flex; justify-content: space-between; align-items: center; }
+  .b .seg { background: rgba(10,14,30,.45); backdrop-filter: blur(8px); }
+  .b .big { position: absolute; left: 22px; right: 22px; top: 96px; color: #fff; }
+  .b .big .where { font-size: 13px; color: rgba(255,255,255,.75); }
+  .b .big .line { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+  .b .big .num { font-size: 76px; font-weight: 800; letter-spacing: -.05em; line-height: .95; text-shadow: 0 4px 30px rgba(61,220,255,.25); }
+  .b .big .num small { font-size: 26px; margin-left: 4px; }
+  .b .big .bar i { background: rgba(255,255,255,.18); }
+  .b .big .bar i.on { background: var(--accent); }
+  .b .pill { display: inline-flex; gap: 6px; align-items: center; background: rgba(255,190,80,.14); border: 1px solid rgba(255,190,80,.35); color: #ffe2a8; border-radius: 999px; padding: 7px 12px; font-size: 13px; }
+  .b .pill b { color: var(--warn); }
+  .b .next { margin-top: 12px; font-size: 13px; color: rgba(255,255,255,.7); }
+  .b .wxrow { position: absolute; left: 16px; right: 16px; bottom: 18px; display: flex; gap: 8px; }
+  .b .wxc { flex: 1; background: rgba(8,12,26,.55); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.1); border-radius: 14px; padding: 9px 10px; color: #fff; }
+  .b .wxc div { font-size: 11px; color: rgba(255,255,255,.65); }
+  .b .wxc b { font-size: 15px; }
+  .b .body { padding: 0 14px 20px; }
+  .b .cards { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 0 14px; }
+  .b .fav { flex: none; width: 150px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 12px; }
+  .b .fav .n { font-size: 12px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .b .fav .r { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; }
+  .b .fav .r b { margin-left: auto; }
+  .b .fav .r b.soon { color: var(--accent); }
+  .b .cta { display: flex; gap: 10px; margin-top: 12px; }
+  .b .cta a { flex: 1; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; font-weight: 700; display: flex; gap: 8px; align-items: center; }
+  .b .cta a span:last-child { margin-left: auto; color: var(--faint); }
+
+  /* ── C ── */
+  .c .sky { height: 230px; }
+  .c .top { position: absolute; top: 48px; left: 20px; right: 20px; display: flex; justify-content: space-between; color: #fff; }
+  .c .clock { font-size: 34px; font-weight: 800; letter-spacing: -.04em; line-height: 1; }
+  .c .clock small { display: block; font-size: 12px; font-weight: 600; color: rgba(255,255,255,.7); letter-spacing: 0; margin-top: 6px; }
+  .c .now { text-align: right; }
+  .c .now b { font-size: 22px; }
+  .c .now div { font-size: 12px; color: rgba(255,255,255,.72); }
+  .c .hours { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; background: rgba(6,10,24,.55); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.1); border-radius: 16px; padding: 8px 4px; }
+  .c .hours div { flex: 1; text-align: center; font-size: 11px; color: rgba(255,255,255,.65); line-height: 1.5; }
+  .c .hours b { display: block; color: #fff; font-size: 14px; }
+  .c .hours .rain b { color: #8fd3ff; }
+  .c .hours .p { font-size: 10px; color: #8fd3ff; }
+  .c .tip { margin: 12px 14px 0; display: flex; gap: 8px; align-items: center; font-size: 13px; background: rgba(61,220,255,.08); border: 1px solid rgba(61,220,255,.22); border-radius: 14px; padding: 10px 12px; }
+  .c .body { padding: 0 14px 20px; }
+  .c .tl { position: relative; padding-left: 64px; }
+  .c .tl::before { content: ''; position: absolute; left: 50px; top: 14px; bottom: 14px; width: 2px; background: var(--line); }
+  .c .go { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; margin-bottom: 8px; }
+  .c .go::before { content: ''; position: absolute; left: -19px; top: 18px; width: 10px; height: 10px; border-radius: 50%; background: var(--dot); border: 2px solid var(--bg); }
+  .c .go.first { border-color: rgba(61,220,255,.4); background: linear-gradient(180deg, rgba(61,220,255,.08), var(--card)); }
+  .c .go.first::before { background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+  .c .go .when { position: absolute; left: -64px; top: 12px; width: 40px; text-align: right; font-size: 13px; font-weight: 800; }
+  .c .go .when small { display: block; font-size: 10px; color: var(--faint); font-weight: 600; }
+  .c .go .what { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+  .c .go .what b { margin-left: auto; }
+  .c .go .how { font-size: 12px; color: var(--sub); margin-top: 6px; }
+  .c .go.first .how b { color: var(--accent); }
+  .c .lastbar { margin-top: 12px; }
+  .c .lastbar .top2 { display: flex; justify-content: space-between; font-size: 13px; }
+  .c .lastbar .top2 b { color: var(--warn); }
+  .c .track { height: 8px; border-radius: 4px; background: var(--card-2); margin: 10px 0 6px; overflow: hidden; }
+  .c .track i { display: block; height: 100%; width: 38%; background: linear-gradient(90deg, var(--warn), #ff8a50); border-radius: 4px; }
+
+  /* ── D ── */
+  .d .bgsky { position: absolute; inset: 0; }
+  .d .bgsky > svg { position: absolute; top: auto; left: 0; right: 0; bottom: var(--tab-h); width: 100%; height: 520px; }
+  .d .scroll { z-index: 2; }
+  .d .lock { padding: 70px 22px 0; color: #fff; }
+  .d .lock .clock { font-size: 58px; font-weight: 300; letter-spacing: -.04em; line-height: 1; }
+  .d .lock .date { font-size: 14px; color: rgba(255,255,255,.8); margin-top: 8px; display: flex; gap: 8px; align-items: center; }
+  .d .glass { background: rgba(14,18,34,.52); backdrop-filter: blur(16px) saturate(1.3); -webkit-backdrop-filter: blur(16px) saturate(1.3);
+    border: 1px solid rgba(255,255,255,.1); border-radius: 22px; padding: 14px 16px; color: #fff; }
+  .d .body { padding: 22px 14px 24px; display: flex; flex-direction: column; gap: 10px; }
+  .d .hero .k { display: flex; justify-content: space-between; font-size: 12px; color: rgba(255,255,255,.7); }
+  .d .hero .row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  .d .hero .num { font-size: 42px; font-weight: 800; letter-spacing: -.04em; line-height: 1; margin-left: auto; }
+  .d .hero .num small { font-size: 18px; }
+  .d .hero .bar i { background: rgba(255,255,255,.16); }
+  .d .hero .bar i.on { background: var(--accent); }
+  .d .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .d .tile { padding: 12px 14px; border-radius: 20px; }
+  .d .tile .n { font-size: 12px; color: rgba(255,255,255,.7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .d .tile .v { display: flex; align-items: baseline; gap: 6px; margin-top: 10px; }
+  .d .tile .v b { font-size: 26px; font-weight: 800; letter-spacing: -.03em; }
+  .d .tile .v span { font-size: 12px; color: rgba(255,255,255,.7); }
+  .d .tile .l { margin-top: 6px; font-size: 11.5px; color: rgba(255,255,255,.6); }
+  .d .tile.add { display: grid; place-items: center; color: rgba(255,255,255,.6); font-size: 13px; border-style: dashed; }
+  .d .lastg { display: flex; align-items: center; justify-content: space-between; font-size: 13px; }
+  .d .lastg b { color: var(--warn); font-size: 15px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="intro">
+    <h1>홈 화면 · 야경 헤더 시안 4가지</h1>
+    <p>네 시안 모두 하단 탭(홈·지도·알림·내 정보)은 지금 쓰는 것 그대로예요. 헤더의 서울 야경은 이미지가 아니라 코드로 그린 그림(SVG)이라서
+      <b>시간대와 날씨에 따라 장면이 바뀌어요</b>. 남산타워 불빛이 깜빡이고, 비가 오면 빗줄기가 내려요. 날씨는 지금 받고 있는 기상청 실황 그대로 써요. 휴대폰 화면 안은 스크롤할 수 있어요.</p>
+  </div>
+  <div class="scenes" id="scenes"></div>
+
+  <div class="grid">
+    <!-- A -->
+    <section class="opt">
+      <h2><em>A</em>야경 위에 떠 있는 카드</h2>
+      <p class="one">보내 준 시안을 다듬은 버전이에요. 인사와 날씨는 하늘 위에, 버스·지하철 탭이 달린 카드가 하늘에 반쯤 걸쳐 있어요.</p>
+      <div class="phone"><div class="screen a">
+        <div class="status"><span>21:41</span><i data-ico="status"></i></div>
+        <div class="scroll">
+          <div class="sky night" data-sky="night" data-h="268" data-seed="3" data-tx=".6"></div>
+          <div class="top" style="position:absolute;top:46px;left:20px;right:20px">
+            <span class="logo">TA Y<em>O</em>U</span>
+            <div class="wx"><b>3°</b><span>맑음 · 체감 -1°</span><div class="wx-src">날씨: 기상청</div></div>
+          </div>
+          <div class="hello"><h3>오늘도 수고했어요<br>조심히 들어가세요</h3><p>퇴근 루틴 · 18:00–22:00</p></div>
+          <div class="body">
+            <div class="main">
+              <div class="tabs"><button class="on">🚌 버스</button><button>🚇 지하철</button></div>
+              <div class="stop"><b>사당역 4번 출구</b><span>더보기 ›</span></div>
+              <div class="hero"><span class="badge b-red">103</span><span class="num">3<small>분</small></span><span class="muted" style="margin-left:auto;font-size:13px">2정거장 전 · 12석</span></div>
+              <div class="bar"><i></i><i></i><i></i><i></i><i></i><i class="on head"></i><i class="on"></i></div>
+              <div class="verdict"><span class="dotlive"></span>걸어서 4분 · <b>지금 나가세요</b></div>
+              <div class="rows">
+                <div class="row"><span class="badge b-blue">4319</span><span class="t">7분</span><span class="s">5정거장 전</span></div>
+                <div class="row"><span class="badge b-green">441</span><span class="t">12분</span><span class="s">8정거장 전</span></div>
+              </div>
+            </div>
+            <div class="sec-t"><span>즐겨찾기</span><a>편집</a></div>
+            <div class="chips">
+              <span class="chip">⭐ 회사 앞 <b>5분</b></span><span class="chip">⭐ 교대역 <b>1분</b></span><span class="chip">⭐ 집 앞 정류장 <b>11분</b></span>
+            </div>
+            <div class="card sub">
+              <span class="circle b-l2">2</span>
+              <div class="grow"><div>2호선 교대역 · 잠실 방면</div><div class="big">1분 후 도착</div></div>
+              <span class="muted">›</span>
+            </div>
+            <div class="card last"><span>🌙 오늘 막차 · 교대역 23:52</span><b>2시간 11분</b></div>
+          </div>
+        </div>
+        <nav class="tabbar" data-tabbar></nav>
+      </div></div>
+      <div class="notes">
+        <b>들어간 것</b>
+        <ul>
+          <li>헤더: 인사 + 지금 기온·체감(기상청 표기 포함), 루틴 시간이면 루틴 이름</li>
+          <li>카드 탭으로 버스 ↔ 지하철 전환(지금의 자동·버스·지하철 스위치 자리)</li>
+          <li>첫 줄은 크게 + 걸음 판정, 그 아래 같은 정류장 다음 버스 2대</li>
+          <li><span class="new">새로</span> 즐겨찾기를 칩 한 줄로 보여 주고, 칩마다 가장 빠른 도착을 표시</li>
+        </ul>
+        <p style="margin:8px 0 0">지금 홈 구조와 거의 같아서 <b>바꾸기 가장 쉬워요.</b></p>
+      </div>
+    </section>
+
+    <!-- B -->
+    <section class="opt">
+      <h2><em>B</em>하늘에 크게 한 줄</h2>
+      <p class="one">하늘이 화면 위쪽 절반을 다 차지하고, 지금 탈 것 하나만 하늘 위에 크게 써요. 이 시안은 비 오는 밤 장면이에요.</p>
+      <div class="phone"><div class="screen b">
+        <div class="status"><span>21:41</span><i data-ico="status"></i></div>
+        <div class="scroll">
+          <div class="sky rainy" data-sky="rainy" data-h="470" data-seed="8" data-tx=".84" data-rain="1">
+            <div class="top"><span class="logo">TA Y<em>O</em>U</span>
+              <div class="seg"><button class="on">자동</button><button>🚌 버스</button><button>🚇 지하철</button></div></div>
+            <div class="big">
+              <div class="where">지금 나가면 · 사당역 4번 출구</div>
+              <div class="line"><span class="badge b-red" style="height:30px;font-size:15px">103</span><span class="num">3<small>분</small></span></div>
+              <div class="bar"><i></i><i></i><i></i><i></i><i></i><i class="on head"></i><i class="on"></i></div>
+              <span class="pill">☔ 비 · 걸어서 4→5분 · <b>지금 나가세요</b></span>
+              <div class="next">다음 4319 7분 · 441 12분</div>
+            </div>
+            <div class="wxrow">
+              <div class="wxc"><div>지금</div><b>🌧 4°</b></div>
+              <div class="wxc"><div>강수</div><b>2mm/h</b></div>
+              <div class="wxc"><div>바람</div><b>3m/s</b></div>
+            </div>
+          </div>
+          <div class="body">
+            <div class="sec-t"><span>즐겨찾기</span><a>편집</a></div>
+            <div class="cards">
+              <div class="fav"><div class="n">⭐ 회사 앞 · 서초역</div><div class="r"><span class="badge b-blue">4319</span><b class="soon">곧 도착</b></div><div class="r"><span class="badge b-green">441</span><b>9분</b></div></div>
+              <div class="fav"><div class="n">⭐ 교대역</div><div class="r"><span class="badge b-l2">2</span><b class="soon">1분</b></div><div class="r"><span class="badge b-l2">2</span><b>6분</b></div></div>
+              <div class="fav"><div class="n">⭐ 집 앞 정류장</div><div class="r"><span class="badge b-red">103</span><b>11분</b></div><div class="r"><span class="badge b-blue">4318</span><b>14분</b></div></div>
+            </div>
+            <div class="cta"><a>🚌 버스<span>›</span></a><a>🚇 지하철<span>›</span></a></div>
+          </div>
+        </div>
+        <nav class="tabbar" data-tabbar></nav>
+      </div></div>
+      <div class="notes">
+        <b>들어간 것</b>
+        <ul>
+          <li>숫자 하나가 주인공: 열면 바로 "몇 분 남았고 지금 나가야 하나"가 보여요</li>
+          <li>비·눈이면 걸음 시간에 날씨를 더해 판정(이미 있는 계산을 그대로 써요)</li>
+          <li><span class="new">새로</span> 하늘 아래 날씨 칸 3개(기온·강수·바람). 실황 응답에 이미 들어 있는 값이에요</li>
+          <li><span class="new">새로</span> 즐겨찾기를 옆으로 넘기는 카드로, 카드마다 2대씩 표시</li>
+        </ul>
+        <p style="margin:8px 0 0">가장 시원하지만 버스·지하철 목록은 한 번 내려야 보여요.</p>
+      </div>
+    </section>
+
+    <!-- C -->
+    <section class="opt">
+      <h2><em>C</em>나갈 시각 타임라인</h2>
+      <p class="one">하늘은 얇은 띠로 두고 시간별 날씨를 올렸어요. 본문은 "몇 시에 나가면 무엇을 타는지"를 시간 순서로 보여 줘요.</p>
+      <div class="phone"><div class="screen c">
+        <div class="status"><span>21:41</span><i data-ico="status"></i></div>
+        <div class="scroll">
+          <div class="sky night" data-sky="night" data-h="230" data-seed="5" data-tx=".58">
+            <div class="top"><div class="clock">21:41<small>11월 18일 수요일 · 서초구</small></div><div class="now"><b>3°</b><div>맑음 · 체감 -1°</div><div class="wx-src">날씨: 기상청</div></div></div>
+            <div class="hours">
+              <div>지금<b>3°</b>☾</div><div>22시<b>2°</b>☾</div><div class="rain">23시<b>1°</b><span class="p">비 30%</span></div><div class="rain">0시<b>1°</b><span class="p">비 60%</span></div><div>1시<b>0°</b>☁</div>
+            </div>
+          </div>
+          <div class="tip">☂️ <span>자정쯤 비 소식이 있어요 · <b>늦게 들어가면 우산 챙기세요</b></span></div>
+          <div class="body">
+            <div class="sec-t"><span>지금부터 나갈 수 있는 시각</span><a>전체</a></div>
+            <div class="tl">
+              <div class="go first"><div class="when">21:43<small>2분 뒤</small></div>
+                <div class="what"><span class="badge b-red">103</span>사당역 4번 출구<b>21:48 탑승</b></div>
+                <div class="how">걸어서 4분 · <b>2분 뒤 나가세요</b></div></div>
+              <div class="go"><div class="when">21:47<small>6분 뒤</small></div>
+                <div class="what"><span class="badge b-blue">4319</span>사당역 4번 출구<b>21:52</b></div>
+                <div class="how">걸어서 4분 · 5정거장 전</div></div>
+              <div class="go"><div class="when">21:50<small>9분 뒤</small></div>
+                <div class="what"><span class="badge b-l2">2</span>교대역 잠실 방면<b>21:58</b></div>
+                <div class="how">걸어서 7분 · 1분 여유</div></div>
+            </div>
+            <div class="card lastbar">
+              <div class="top2"><span>🌙 2호선 교대역 → 잠실 방면 막차</span><b>23:52</b></div>
+              <div class="track"><i></i></div>
+              <div class="muted" style="font-size:12px">2시간 11분 남음 · 23:44까지 나가면 돼요</div>
+            </div>
+          </div>
+        </div>
+        <nav class="tabbar" data-tabbar></nav>
+      </div></div>
+      <div class="notes">
+        <b>들어간 것</b>
+        <ul>
+          <li>버스와 지하철을 섞어 "나갈 시각" 순서로 정렬(즐겨찾기마다 정해 둔 걸음 시간으로 계산)</li>
+          <li>막차까지 남은 시간을 막대로 표시(오늘 막차 알림이 있을 때)</li>
+          <li><span class="new">새로</span> 시간별 날씨 띠 + "자정쯤 비" 같은 한 줄 안내</li>
+        </ul>
+        <p class="cost" style="margin:8px 0 0">시간별 날씨는 지금 안 받고 있어요. 기상청 초단기예보를 새로 호출해야 해요(같은 키, 격자당 30분에 1번이면 하루 한도 안).</p>
+      </div>
+    </section>
+
+    <!-- D -->
+    <section class="opt">
+      <h2><em>D</em>유리창 너머 야경</h2>
+      <p class="one">야경이 화면 전체 배경이고, 그 위에 반투명 유리 카드가 올라가요. 잠금화면처럼 큰 시계로 시작해요.</p>
+      <div class="phone"><div class="screen d">
+        <div class="status"><span>21:41</span><i data-ico="status"></i></div>
+        <div class="bgsky sky night" data-sky="night" data-seed="11" data-full="1" data-mx=".84"></div>
+        <div class="scroll">
+          <div class="lock"><div class="clock">21:41</div><div class="date">11월 18일 수요일 · ☾ 맑음 3° <span class="wx-src">기상청</span></div></div>
+          <div class="body">
+            <div class="glass hero">
+              <div class="k"><span>지금 나가면 · 사당역 4번 출구</span><span>🚌 자동 ▾</span></div>
+              <div class="row"><span class="badge b-red">103</span><span style="font-size:13px;color:rgba(255,255,255,.75)">2정거장 전 · 12석</span><span class="num">3<small>분</small></span></div>
+              <div class="bar"><i></i><i></i><i></i><i></i><i></i><i class="on head"></i><i class="on"></i></div>
+              <div class="verdict"><span class="dotlive"></span>걸어서 4분 · <b>지금 나가세요</b></div>
+            </div>
+            <div class="tiles">
+              <div class="glass tile"><div class="n">⭐ 교대역 · 잠실 방면</div><div class="v"><b>1</b><span>분 · 2호선</span></div><div class="l">다음 6분</div></div>
+              <div class="glass tile"><div class="n">⭐ 회사 앞 · 4319</div><div class="v"><b>5</b><span>분</span></div><div class="l">다음 441 9분</div></div>
+              <div class="glass tile"><div class="n">⭐ 집 앞 · 103</div><div class="v"><b>11</b><span>분</span></div><div class="l">다음 18분</div></div>
+              <div class="glass tile add">＋ 즐겨찾기 추가</div>
+            </div>
+            <div class="glass lastg"><span>🌙 오늘 막차 · 교대역 23:52</span><b>2시간 11분</b></div>
+          </div>
+        </div>
+        <nav class="tabbar" data-tabbar></nav>
+      </div></div>
+      <div class="notes">
+        <b>들어간 것</b>
+        <ul>
+          <li>지금 나가면 카드 + 즐겨찾기 2×2 타일 + 막차 한 줄</li>
+          <li><span class="new">새로</span> 타일 모양을 안드로이드 홈 위젯과 똑같이 맞춰서, 위젯을 만들 때 그대로 가져다 써요</li>
+          <li>배경이 전부 그림이라 가장 분위기 있지만, 낮 시간과 라이트 모드에서는 낮 하늘로 바꿔야 해요</li>
+        </ul>
+        <p class="cost" style="margin:8px 0 0">유리 효과(backdrop-filter)는 저가 안드로이드에서 스크롤이 무거울 수 있어요. 문제가 되면 반투명 단색으로 바꿀게요.</p>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+// Seoul night skyline (Namsan + N Seoul Tower), drawn per frame so the scene can follow time of day and weather.
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const PAL = {
+  night: { far: '#1a2150', mid: '#121838', front: '#090c1c', lit: .42, stars: 1, moon: 1 },
+  rainy: { far: '#1b2236', mid: '#131828', front: '#0a0d17', lit: .5, stars: 0, moon: 0 },
+  dawn:  { far: '#3a3a6e', mid: '#2a2a52', front: '#16163a', lit: .18, stars: .4, moon: 0 },
+  day:   { far: '#7aa3c8', mid: '#5f7f9f', front: '#3e566e', lit: 0, stars: 0, moon: 0 },
+  dusk:  { far: '#5a3460', mid: '#3a2448', front: '#1e1430', lit: .3, stars: .2, moon: 0 },
+};
+function skyline(kind, W, H, seed, rain, tx = .7, mx = .44) {
+  const p = PAL[kind], r = rng(seed); let s = '';
+  const base = H; // ground line
+  if (p.stars) for (let i = 0; i < 46; i++) {
+    const x = r() * W, y = r() * H * .55, rad = r() * 1.1 + .3;
+    s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rad.toFixed(2)}" fill="#fff" opacity="${(p.stars * (.35 + r() * .6)).toFixed(2)}" ${r() < .3 ? `class="twinkle" style="animation-delay:${(r() * 3).toFixed(1)}s"` : ''}/>`;
+  }
+  if (p.moon) s += `<circle cx="${W * mx}" cy="${H * .13}" r="26" fill="#fff6d8" opacity=".08"/><circle cx="${W * mx}" cy="${H * .13}" r="11" fill="#fff4cf"/><circle cx="${W * mx + 5}" cy="${H * .13 - 3}" r="10" fill="#141d48"/>`;
+  if (kind === 'day') s += `<circle cx="${W * .8}" cy="${H * .2}" r="30" fill="#fff" opacity=".25"/><circle cx="${W * .8}" cy="${H * .2}" r="15" fill="#fffbe6"/>`;
+  // Namsan + tower
+  const px = W * tx, py = base - Math.min(118, H * .36);
+  s += `<path d="M${W * .38} ${base} C ${W * .5} ${base - 60}, ${px - 40} ${py}, ${px} ${py} S ${W + 30} ${base - 50}, ${W + 40} ${base} Z" fill="${p.far}"/>`;
+  s += `<path d="M-20 ${base} C 20 ${base - 70}, 80 ${base - 82}, 130 ${base - 64} S 210 ${base - 40}, 260 ${base} Z" fill="${p.far}" opacity=".85"/>`;
+  const tw = kind === 'day' ? '#e8eef5' : '#cfd7ff';
+  s += `<rect x="${px - 3}" y="${py - 52}" width="6" height="54" fill="${p.far}"/><rect x="${px - 1.6}" y="${py - 52}" width="3.2" height="54" fill="${tw}" opacity=".55"/>`;
+  s += `<rect x="${px - 10}" y="${py - 66}" width="20" height="10" rx="4" fill="${tw}" opacity=".85"/><rect x="${px - 8}" y="${py - 70}" width="16" height="5" rx="2" fill="${tw}" opacity=".6"/>`;
+  s += `<rect x="${px - 9}" y="${py - 62.5}" width="18" height="2" fill="${kind === 'day' ? '#9fb3c8' : '#ffd27a'}" opacity=".9"/>`;
+  s += `<rect x="${px - .8}" y="${py - 96}" width="1.6" height="27" fill="${tw}" opacity=".8"/>`;
+  if (kind !== 'day') s += `<circle cx="${px}" cy="${py - 97}" r="6" fill="#ff4a4a" opacity=".25" class="blink"/><circle cx="${px}" cy="${py - 97}" r="2.2" fill="#ff5a5a" class="blink"/>`;
+  if (kind !== 'day') s += `<ellipse cx="${px}" cy="${py - 61}" rx="34" ry="14" fill="#9fb0ff" opacity=".07"/>`;
+  // buildings
+  const layer = (fill, minH, maxH, lit, step) => {
+    let x = -6, out = '';
+    while (x < W + 6) {
+      const w = 12 + r() * step, h = minH + r() * (maxH - minH), y = base - h;
+      out += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${fill}"/>`;
+      if (r() < .18) out += `<rect x="${(x + w / 2 - .6).toFixed(1)}" y="${(y - 8).toFixed(1)}" width="1.2" height="8" fill="${fill}"/>`;
+      if (lit) for (let wy = y + 5; wy < base - 4; wy += 6) for (let wx = x + 3; wx < x + w - 3; wx += 4.5)
+        if (r() < lit) out += `<rect x="${wx.toFixed(1)}" y="${wy.toFixed(1)}" width="2" height="2.6" fill="var(--win)" opacity="${(.35 + r() * .6).toFixed(2)}"/>`;
+      x += w + (r() < .3 ? 2 : 0);
+    }
+    return out;
+  };
+  s += layer(p.mid, 34, 96, p.lit, 22);
+  s += layer(p.front, 14, 52, p.lit * .7, 30);
+  if (kind !== 'day') s += `<rect x="0" y="${base - 30}" width="${W}" height="30" fill="url(#glow${seed})"/>`;
+  if (rain) { s += '<g class="rain" stroke="#9fc3ff" stroke-width="1" opacity=".35">'; for (let i = 0; i < 70; i++) { const x = r() * (W + 40), y = r() * H; s += `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x - 4).toFixed(1)}" y2="${(y + 14).toFixed(1)}" style="animation-delay:-${(r() * .7).toFixed(2)}s"/>`; } s += '</g>'; }
+  const defs = `<defs><linearGradient id="glow${seed}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb46a" stop-opacity="0"/><stop offset="1" stop-color="#ffb46a" stop-opacity=".12"/></linearGradient>
+    <linearGradient id="fade${seed}" x1="0" y1="0" x2="0" y2="1"><stop offset=".72" stop-color="#0b0c0f" stop-opacity="0"/><stop offset="1" stop-color="#0b0c0f" stop-opacity="1"/></linearGradient></defs>`;
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${defs}${s}<rect width="${W}" height="${H}" fill="url(#fade${seed})"/></svg>`;
+}
+document.querySelectorAll('[data-sky]').forEach(el => {
+  const H = el.dataset.full ? 520 : Number(el.dataset.h);
+  if (!el.dataset.full) el.style.height = H + 'px';
+  el.insertAdjacentHTML('afterbegin', skyline(el.dataset.sky, 340, H, Number(el.dataset.seed), !!el.dataset.rain, Number(el.dataset.tx || .7), Number(el.dataset.mx || .44)));
+});
+// time-of-day strip
+const scenes = [['dawn', '새벽 · 첫차 시간'], ['day', '낮'], ['dusk', '퇴근길 노을'], ['night', '밤 · 막차 시간']];
+document.getElementById('scenes').innerHTML = scenes.map(([k, t], i) =>
+  `<div class="scene sky ${k}">${skyline(k, 340, 150, 20 + i, false)}<span>${t}</span></div>`).join('');
+// tab bar: components/TabBar.tsx paths
+const ico = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const TABS = [['홈', 'M3 11 12 4l9 7v8a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'], ['지도', 'M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z'],
+  ['알림', 'M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4'], ['내 정보', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0']];
+document.querySelectorAll('[data-tabbar]').forEach(n => n.innerHTML = TABS.map(([l, d], i) => `<a class="${i ? '' : 'on'}">${ico(d)}${l}</a>`).join(''));
+document.querySelectorAll('[data-ico="status"]').forEach(n => n.innerHTML =
+  '<svg viewBox="0 0 16 16" fill="#fff"><rect x="1" y="10" width="3" height="4" rx="1"/><rect x="5" y="7" width="3" height="7" rx="1"/><rect x="9" y="4" width="3" height="10" rx="1"/></svg><svg viewBox="0 0 24 12" style="width:24px"><rect x=".5" y=".5" width="20" height="11" rx="3" fill="none" stroke="#fff" opacity=".6"/><rect x="2" y="2" width="14" height="8" rx="1.5" fill="#fff"/></svg>');
+</script>
+</body>
+</html>

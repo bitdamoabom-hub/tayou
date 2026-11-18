@@ -1,6 +1,8 @@
 'use client';
 // /subway: arrivals at the nearest station (or the first favorite when logged in), by line and direction. Spec §4-3.
-import { useEffect, useState, type CSSProperties } from 'react';
+// Layout: the home header's sky with the station and a rail of both directions' trains, then one 방면 at a time behind tabs.
+// Design: docs/design/subway-c.html
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { Footprints, Map as MapIcon, MapPin, Moon, OctagonX, Pencil, Plus, Search, Star, Sunrise, TrainFront, TriangleAlert } from 'lucide-react';
 import { useSubwayFavorites, subwayFavLabel, toggleSubwayFavorite, renameSubwayFavorite, setSubwayWalkMin } from '@/lib/subway-favorites.ts';
@@ -9,7 +11,7 @@ import { useGeo } from '@/lib/use-geo.ts';
 import { walkMinFromDist } from '@/lib/nearby.ts';
 import { byDistance, distM, formatDist, snapNear } from '@/lib/geo.ts';
 import { etaBand, verdict } from '@/lib/eta.ts';
-import { LINES, secondsLeft, stationTitle, trackPos, TRACK_STOPS, type SubwayDirection, type SubwayLine, type SubwayStation, type SubwayTrain } from '@/lib/subway.ts';
+import { LINES, secondsLeft, stationTitle, trackPos, type SubwayDirection, type SubwayLine, type SubwayStation, type SubwayTrain } from '@/lib/subway.ts';
 import type { LastTrain } from '@/lib/subway-last.ts';
 import { kstNow } from '@/lib/alert-logic.ts';
 import { recordOpen } from '@/lib/routine.ts';
@@ -35,12 +37,18 @@ import { useLineView } from './useLineView.ts';
 import { cardTrack, passedMine } from '@/lib/subway-motion.ts';
 import { isExpressKind, isExpressStop } from '@/lib/subway-express.ts';
 import expressJson from '@/lib/subway-express.json';
+import { useWeather } from '@/lib/use-weather.ts';
+import { weatherText } from '@/lib/weather.ts';
+import { sceneAt, skyWeather, type Scene } from '@/lib/sky-scene.ts';
+import { skySvg } from '@/lib/sky-svg.ts';
 
 const IC = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const; // line icons: one stroke everywhere, 22 in the round buttons
 const REFRESH_MS = 15_000; // the API's rows change every ~15-20 s; the server caches 10 s
 const NEAR = 'near'; // key of the "가까운 역" chip: the closest station
 const NEAR_WALK_M = 2000; // a searched station farther than this gets no walk estimate
 const EXPRESS_KEY = 'tayou.subway.expressOnly';
+const DIR_KEY = 'tayou.subway.dir'; // "station|line" → the 방면 (updn) last opened there
+const readDirs = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(DIR_KEY) ?? '{}'); } catch { return {}; } };
 
 const timeText = (s: ReturnType<typeof secondsLeft>, t: SubwayTrain) =>
   s.sec === null ? t.status : s.sec < 60 ? '곧' : `${s.estimated ? '약 ' : ''}${Math.round(s.sec / 60)}분`;
@@ -119,6 +127,21 @@ export default function Subway() {
 
   const open = (k: string) => { setSelKey(k); buzz(); };
   const line: SubwayLine | undefined = arr.lines?.find(l => l.id === lineId) ?? arr.lines?.[0];
+  // One 방면 on screen at a time, remembered per station and line on this device.
+  const dirKey = sel && line ? `${sel.name}|${line.id}` : '';
+  const [dirPick, setDirPick] = useState<string | null>(null);
+  useEffect(() => { setDirPick(dirKey ? readDirs()[dirKey] ?? null : null); }, [dirKey]);
+  const dir = line?.directions.find(d => d.updn === dirPick) ?? line?.directions[0];
+  const pickDir = (d: SubwayDirection) => {
+    setDirPick(d.updn); buzz();
+    try { localStorage.setItem(DIR_KEY, JSON.stringify({ ...readDirs(), [dirKey]: d.updn })); } catch { /* private mode */ }
+  };
+  // The sky follows the phone's clock, set after mount (the server render must not pick an hour), and the station's 실황.
+  const weather = useWeather(sel);
+  const [scene, setScene] = useState<Scene | null>(null);
+  useEffect(() => setScene(sceneAt(new Date(now))), [Math.floor(now / 60_000)]); // eslint-disable-line react-hooks/exhaustive-deps -- once a minute
+  const wx = skyWeather(weather);
+  const svg = useMemo(() => (scene ? skySvg(scene, wx) : ''), [scene, wx]);
   const lasts = useLastTrains(sel?.name ?? null, line);
   const fast = useFastExits(sel?.name ?? null);
   const fastSplit = line ? fastForCards(line.directions.map(d => ({ heading: d.heading, dests: d.trains.map(t => t.dest) })),
@@ -147,18 +170,25 @@ export default function Subway() {
     if (!rideParam || !me || !arr.lines) return;
     for (const l of arr.lines) for (const d of l.directions) {
       const t = d.trains.find(x => x.no === rideParam);
-      if (t) { setLineId(l.id); setRideForm({ dir: d, train: t }); setRideParam(null); return; }
+      if (t) {
+        setLineId(l.id); setDirPick(d.updn); // stored too: the line switch re-reads the remembered 방면
+        try { localStorage.setItem(DIR_KEY, JSON.stringify({ ...readDirs(), [`${sel?.name}|${l.id}`]: d.updn })); } catch { /* private mode */ }
+        setRideForm({ dir: d, train: t }); setRideParam(null); return;
+      }
     }
-  }, [rideParam, me, arr.lines]);
+  }, [rideParam, me, arr.lines]); // eslint-disable-line react-hooks/exhaustive-deps -- arr.lines changes with the station
   const cancelRide = async () => { await fetch('/api/subway/rides', { method: 'DELETE' }).catch(() => null); setRide(null); buzz(); };
 
   const hasAlert = (d: SubwayDirection, kind: 'last' | 'first' | 'arrival') =>
     !!sel && !!line && subAlerts.some(a => a.kind === kind && a.name === sel.name && a.line_id === line.id && a.updn === d.updn);
-  const direction = (d: SubwayLine['directions'][number], i: number) => {
-    const pk = `${line!.id}|${d.updn}`;
-    const gone = (passed[pk] ?? '').split(','); // the 도착 row outlives the train: drop it once the position feed has it past here
-    const all = d.trains.map(t => ({ t, s: secondsLeft(t, now) }))
-      .filter(r => !r.s.stale && !(r.t.no && (r.t.arriving || (r.t.stops ?? 9) <= 1) && gone.includes(r.t.no))); // stale = no refresh for 10 min
+  /** Rows still worth showing: no refresh for 10 min = stale; the 도착 row outlives the train, so drop it once the position feed has it past here. */
+  const live = (d: SubwayDirection) => {
+    const gone = (passed[`${line!.id}|${d.updn}`] ?? '').split(',');
+    return d.trains.map(t => ({ t, s: secondsLeft(t, now) }))
+      .filter(r => !r.s.stale && !(r.t.no && (r.t.arriving || (r.t.stops ?? 9) <= 1) && gone.includes(r.t.no)));
+  };
+  const board = (d: SubwayDirection) => {
+    const all = live(d);
     const exHere = !!sel && isExpressStop(expressJson, line!.id, sel.name) === true; // express trains stop here (listed lines only)
     const exView = exHere && exOnly;
     const rows = exView ? all.filter(r => isExpressKind(r.t.kind)) : all;
@@ -167,32 +197,35 @@ export default function Subway() {
       const band = s.sec !== null ? etaBand(s.sec, null) : null;
       return band && { t, v: verdict(band, walkMin * 60, t.stops) };
     }).find(x => x && x.v.kind !== 'missed');
+    const i = line!.directions.indexOf(d);
+    const l = lasts[d.updn]?.last;
     return (
-      <div className="bus-card sub-dir" key={d.updn + d.heading} style={{ '--lc': line!.color } as CSSProperties}>
-        <div className="top">
-          <div><span className="ln-mark" aria-hidden>{lineMark(line!.name)}</span><span className="no">{d.heading} 방면</span><span className="dir">{d.updn}</span></div>
-          <span style={{ display: 'flex', gap: 6 }}>
-          {exHere && <button className={`pill tap-pill${exOnly ? ' on' : ''}`} aria-pressed={exOnly} onClick={toggleExpress}>급행만</button>}
-          <button className={`pill tap-pill${hasAlert(d, 'arrival') ? ' on' : ''}`} onClick={() => onArrival(d)} aria-label={`${d.heading} 방면 도착 알림`}><Plus {...IC} />알림</button>
-          </span>
+      <section className="card sub-board" style={{ '--lc': line!.color } as CSSProperties} aria-label={`${line!.name} ${d.heading} 방면`}>
+        <div className="sub-tabs" role="tablist" aria-label="방면">
+          {line!.directions.map(x => (
+            <button key={x.updn + x.heading} role="tab" aria-selected={x === d} onClick={() => pickDir(x)}><b>{x.heading}</b><span>{x.updn}</span></button>
+          ))}
         </div>
-        {lasts[d.updn]?.last && (
-          <div className="sub-times">
-            <button className={`pill tap-pill${hasAlert(d, 'last') ? ' on' : ''}`} onClick={() => onLast(d)} aria-label={`${d.heading} 방면 막차 알림`}>
-              <Moon {...IC} /> 막차 {clockText(lasts[d.updn]!.last!.time)}
-            </button>
-            {lasts[d.updn]?.last?.first && (
-              <button className={`pill tap-pill${hasAlert(d, 'first') ? ' on' : ''}`} onClick={() => onFirst(d)} aria-label={`${d.heading} 방면 첫차 알림`}>
-                <Sunrise {...IC} /> 첫차 {clockText(lasts[d.updn]!.last!.first!.time)}
+        <div className="sub-bh">
+          <span className="sub-times">
+            {l && (
+              <button className={`pill tap-pill${hasAlert(d, 'last') ? ' on' : ''}`} onClick={() => onLast(d)} aria-label={`${d.heading} 방면 막차 알림`}>
+                <Moon {...IC} /> 막차 <b>{clockText(l.time)}</b>
               </button>
             )}
-          </div>
-        )}
-        <Track color={line!.color} lineId={line!.id} station={sel!.name} updn={d.updn} trains={all.map(r => r.t)} now={now}
-          onPassed={nos => setPassed(p => (p[pk] === nos ? p : { ...p, [pk]: nos }))} />
-        <button className="link-btn ls-open" onClick={() => { setLineSheet(d.updn); buzz(); }}>노선 보기 ›</button>
-        {!!rows.length && <div className="sub-trains">{rows.map(({ t, s }) => (
-          <div className="sub-train" key={t.no + t.dest}>
+            {l?.first && (
+              <button className={`pill tap-pill${hasAlert(d, 'first') ? ' on' : ''}`} onClick={() => onFirst(d)} aria-label={`${d.heading} 방면 첫차 알림`}>
+                <Sunrise {...IC} /> 첫차 <b>{clockText(l.first.time)}</b>
+              </button>
+            )}
+          </span>
+          <span className="sub-acts">
+            {exHere && <button className={`pill tap-pill${exOnly ? ' on' : ''}`} aria-pressed={exOnly} onClick={toggleExpress}>급행만</button>}
+            <button className={`pill tap-pill${hasAlert(d, 'arrival') ? ' on' : ''}`} onClick={() => onArrival(d)} aria-label={`${d.heading} 방면 도착 알림`}><Plus {...IC} />알림</button>
+          </span>
+        </div>
+        {rows.map(({ t, s }, k) => (
+          <div className={`sub-row${k ? '' : ' first'}`} key={t.no + t.dest}>
             <span className={`big${s.sec !== null && s.sec < 180 ? '' : ' later'}`}>{timeText(s, t)}</span>
             <span className="grow">
               <b>{t.dest}행</b>
@@ -203,37 +236,118 @@ export default function Subway() {
               <span className="sub">{t.status}</span>
             </span>
             {t.no && POSITION_LINES[line!.id] && (
-              <button className={`pill tap-pill ride-btn${ride?.trainNo === t.no ? ' on' : ''}`} onClick={() => onRide(d, t)} aria-label={`${t.dest}행 열차 탔어요, 하차 알림`}>탔어요</button>
+              <button className={`ride-btn${k ? '' : ' pri'}${ride?.trainNo === t.no ? ' on' : ''}`} onClick={() => onRide(d, t)} aria-label={`${t.dest}행 열차 탔어요, 하차 알림`}>탔어요</button>
             )}
           </div>
-        ))}</div>}
-        {!rows.length && (exView ? <ExpressNext lineId={line!.id} station={sel!.name} updn={d.updn} />
-          : <p className="muted" style={{ margin: '4px 0 0' }}>지금 들어오는 열차 정보가 없어요</p>)}
+        ))}
+        {!rows.length && (exView ? <div className="sub-row"><ExpressNext lineId={line!.id} station={sel!.name} updn={d.updn} /></div>
+          : <p className="muted sub-row">지금 들어오는 열차 정보가 없어요</p>)}
         {v && (
           <div className={`hero-verdict ${v.v.kind}`}>
             <b>{VERDICT[v.v.kind](v.v)}</b>{v.t !== rows[0].t && <span className="next"> · 다음 열차 기준</span>}
           </div>
         )}
-        {fastSplit && sel && <FastLines set={fastSplit.cards[i]} station={sel.name} hint={i === fastSplit.cards.findIndex(c => c.exits.length || c.transfers.length)}
-          plat={{ line: line!.name, color: line!.color, heading: d.heading }} />}
-      </div>
+        {fastSplit && sel && !!(fastSplit.cards[i]?.exits.length || fastSplit.cards[i]?.transfers.length) && (
+          <div className="sub-fast"><FastLines set={fastSplit.cards[i]} station={sel.name} hint plat={{ line: line!.name, color: line!.color, heading: d.heading }} /></div>
+        )}
+        <div className="sub-bf">
+          <span>{line!.name} · {d.heading} 방면</span>
+          <button className="link-btn" onClick={() => { setLineSheet(d.updn); buzz(); }}>노선 보기 ›</button>
+        </div>
+      </section>
     );
   };
 
   return (
     <div className="page">
-      <div className="home-top">
-        <Link href="/" className="link-btn" style={{ marginLeft: -10 }}>‹ 홈</Link>
-        <Link href="/buses" className="title-btn">버스로 전환</Link>
+      <header className={`hh sub-sky${scene ? ` sky-${scene}` : ''}${wx === 'clear' ? '' : ' wet'}`}>
+        {/* our own drawing (lib/sky-svg.ts): numbers only, no outside text */}
+        {scene && <div className="hh-sky" dangerouslySetInnerHTML={{ __html: svg }} />}
+        <div className="sub-nav">
+          <Link href="/">‹ 홈</Link>
+          <Link href="/buses">버스로 전환</Link>
+        </div>
+        {sel && alias !== null ? (
+          <form className="alias-edit" onSubmit={e => { e.preventDefault(); renameSubwayFavorite(sel, alias); setAlias(null); }}>
+            <input autoFocus value={alias} onChange={e => setAlias(e.target.value)} maxLength={12} placeholder="예: 회사 앞, 학교"
+              aria-label={`${stationTitle(sel.name)} 별명`} enterKeyHint="done" />
+            <button className="btn">저장</button>
+            <button type="button" className="btn ghost" onClick={() => setAlias(null)}>취소</button>
+          </form>
+        ) : (
+          <div className="sub-stn">
+            {line && !(arr.lines && arr.lines.length > 1) && <span className="ln-mark" style={{ '--lc': line.color } as CSSProperties} aria-hidden>{lineMark(line.name)}</span>}
+            <h1 className="ellipsis">{sel ? `${fav?.alias ? `${fav.alias} · ` : ''}${stationTitle(sel.name)}` : '지하철'}</h1>
+            {arr.lines && arr.lines.length > 1 && (
+              <span className="sub-lines" role="group" aria-label="노선">
+                {arr.lines.map(l => (
+                  <button key={l.id} aria-pressed={l === line} onClick={() => { setLineId(l.id); buzz(); }}>
+                    <span className="ln-mark" style={{ '--lc': l.color } as CSSProperties} aria-hidden>{lineMark(l.name)}</span>{l.name}
+                  </button>
+                ))}
+              </span>
+            )}
+          </div>
+        )}
+        {sel && (
+          <div className="sub-meta">
+            <button onClick={() => (fav ? setWalk(true) : notify('즐겨찾기한 역은 걸음 시간을 직접 정할 수 있어요.'))}>
+              <Footprints {...IC} /> {walkMin !== null ? `걸어서 ${walkGuess ? '약 ' : ''}${walkMin}분` : '걸음 시간 정하기'}
+            </button>
+            {weather && <span>{weatherText(weather)}<small>기상청</small></span>}
+            <button className={fav ? 'on' : ''} aria-pressed={!!fav} onClick={() => {
+              if (fav && key.startsWith('fav:')) { setPicked(sel); setSelKey(`pick:${sel.name}`); } // unsaving keeps the station on screen
+              toggleSubwayFavorite(sel); buzz();
+            }}><Star {...IC} />{fav ? '즐겨찾기됨' : '즐겨찾기'}</button>
+            {fav && alias === null && <button onClick={() => setAlias(fav.alias ?? '')}><Pencil {...IC} /> 별명</button>}
+          </div>
+        )}
+        {sel && line && (
+          <SkyRail color={line.color} lineId={line.id} station={sel.name} now={now} shown={dir?.updn}
+            dirs={line.directions.slice(0, 2).map(d => ({ updn: d.updn, trains: live(d).map(r => r.t) }))}
+            onPassed={(updn, nos) => setPassed(p => (p[`${line.id}|${updn}`] === nos ? p : { ...p, [`${line.id}|${updn}`]: nos }))} />
+        )}
+      </header>
+
+      <div className="sub-over">
+        {ride && (
+          <div className="card ride-banner" role="status">
+            <span className="grow"><TrainFront {...IC} /> <b>{ride.destName}</b>에서 내리기 <span className="muted">· {LINES[ride.lineId]?.name ?? ''} 열차 {ride.trainNo} · {BEFORE_TEXT[ride.before]} 알림</span></span>
+            <button className="pill tap-pill" onClick={cancelRide}>그만</button>
+          </div>
+        )}
+
+        {nearMode && !sel && !waitUrl && (
+          geo.state === 'prompt' ? <button className="once-cta" onClick={geo.ask}><MapPin {...IC} size={16} /> 위치 허용하고 가까운 역 보기</button>
+          : geo.state === 'unknown' || (geo.state === 'granted' && near === null) ? <div className="skeleton card-skel" />
+          : near?.length === 0 ? <div className="card empty"><p>2km 안에 지하철역이 없어요.</p><Link className="btn" href="/map">역 이름으로 찾기</Link></div>
+          : <div className="card empty"><p>위치를 쓸 수 없어서 가까운 역을 못 찾았어요.</p><Link className="btn" href="/map">역 이름으로 찾기</Link></div>
+        )}
+        {(sel === undefined || (sel && !arr.lines && !arr.error)) && !(nearMode && !sel && !waitUrl) && <div className="skeleton card-skel" />}
+
+        {sel && (
+          <>
+            {arr.error && <div className="card"><p className="error" style={{ margin: 0 }}>{arr.error}</p></div>}
+            {arr.realtime === false && <div className="card"><p className="muted" style={{ margin: 0 }}>이 역의 노선은 실시간 정보를 주지 않아요.</p></div>}
+            {arr.lines?.length === 0 && arr.realtime !== false && <div className="card"><p className="muted" style={{ margin: 0 }}>지금 이 역에 오는 열차 정보가 없어요.</p></div>}
+            {dir && board(dir)}
+          </>
+        )}
       </div>
 
-      {ride && (
-        <div className="card ride-banner" role="status">
-          <span className="grow"><TrainFront {...IC} /> <b>{ride.destName}</b>에서 내리기 <span className="muted">· {LINES[ride.lineId]?.name ?? ''} 열차 {ride.trainNo} · {BEFORE_TEXT[ride.before]} 알림</span></span>
-          <button className="pill tap-pill" onClick={cancelRide}>그만</button>
-        </div>
+      {sel && (
+        <>
+          <NoticeBanners notices={notices} line={line?.name} />
+          {fastSplit && <FastRest set={fastSplit.rest} station={sel.name} />}
+          {arr.at && (
+            <button className="refresh" onClick={() => { arr.refresh(); buzz(); }}>
+              {arr.at.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })} 기준 · ↻ 새로고침
+            </button>
+          )}
+        </>
       )}
 
+      <div className="section-title">다른 역</div>
       <div className="favs" role="group" aria-label="역 고르기">
         <button className="fav" aria-pressed={nearMode} onClick={() => open(NEAR)}>
           <span className="av"><MapPin {...IC} size={22} />{near?.[0]?.dist !== undefined && <span className="badge">{formatDist(near[0].dist)}</span>}</span>
@@ -248,14 +362,6 @@ export default function Subway() {
         <Link className="fav" href="/map"><span className="av"><Search {...IC} size={22} /></span><span className="name">역 찾기</span></Link>
         <button className="fav" onClick={() => { setMapOpen(true); buzz(); }}><span className="av"><MapIcon {...IC} size={22} /></span><span className="name">노선도</span></button>
       </div>
-
-      {nearMode && !sel && !waitUrl && (
-        geo.state === 'prompt' ? <button className="once-cta" onClick={geo.ask}><MapPin {...IC} size={16} /> 위치 허용하고 가까운 역 보기</button>
-        : geo.state === 'unknown' || (geo.state === 'granted' && near === null) ? <div className="skeleton card-skel" />
-        : near?.length === 0 ? <div className="card empty"><p>2km 안에 지하철역이 없어요.</p><Link className="btn" href="/map">역 이름으로 찾기</Link></div>
-        : <div className="card empty"><p>위치를 쓸 수 없어서 가까운 역을 못 찾았어요.</p><Link className="btn" href="/map">역 이름으로 찾기</Link></div>
-      )}
-
       {nearMode && near && near.length > 1 && (
         <div className="near-chips" role="group" aria-label="다른 가까운 역">
           {near.map(s => (
@@ -264,58 +370,6 @@ export default function Subway() {
             </button>
           ))}
         </div>
-      )}
-
-      {sel && (
-        <>
-          {alias !== null ? (
-            <form className="alias-edit" onSubmit={e => { e.preventDefault(); renameSubwayFavorite(sel, alias); setAlias(null); }}>
-              <input autoFocus value={alias} onChange={e => setAlias(e.target.value)} maxLength={12} placeholder="예: 회사 앞, 학교"
-                aria-label={`${stationTitle(sel.name)} 별명`} enterKeyHint="done" />
-              <button className="btn">저장</button>
-              <button type="button" className="btn ghost" onClick={() => setAlias(null)}>취소</button>
-            </form>
-          ) : (
-            <div className="section-title">
-              <span className="ellipsis">{fav?.alias ? `${fav.alias} · ` : ''}{stationTitle(sel.name)}</span>
-              <span className="title-acts">
-                {fav && <button className="title-btn" onClick={() => setAlias(fav.alias ?? '')}><Pencil {...IC} /> 별명</button>}
-                <button className={`star-btn${fav ? ' on' : ''}`} aria-pressed={!!fav} onClick={() => {
-                  if (fav && key.startsWith('fav:')) { setPicked(sel); setSelKey(`pick:${sel.name}`); } // unsaving keeps the station on screen
-                  toggleSubwayFavorite(sel); buzz();
-                }}><Star {...IC} />{fav ? '즐겨찾기됨' : '즐겨찾기'}</button>
-              </span>
-            </div>
-          )}
-          <button className="refresh" style={{ margin: '-6px 0 6px', padding: '0 0 8px' }}
-            onClick={() => (fav ? setWalk(true) : notify('즐겨찾기한 역은 걸음 시간을 직접 정할 수 있어요.'))}>
-            <Footprints {...IC} /> {walkMin !== null ? `걸어서 ${walkGuess ? '약 ' : ''}${walkMin}분` : '걸음 시간 정하기'}
-          </button>
-
-          {arr.lines && arr.lines.length > 1 && (
-            <div className="near-chips" role="group" aria-label="노선">
-              {arr.lines.map(l => (
-                <button key={l.id} className="chip" aria-pressed={l === line} onClick={() => setLineId(l.id)}
-                  style={l === line ? { borderColor: l.color, color: l.color } : undefined}>
-                  <i className="line-dot" style={{ background: l.color }} />{l.name}
-                </button>
-              ))}
-            </div>
-          )}
-
-          <NoticeBanners notices={notices} line={line?.name} />
-          {arr.error && <p className="error">{arr.error}</p>}
-          {!arr.lines && !arr.error && [0, 1].map(i => <div key={i} className="skeleton card-skel" />)}
-          {arr.realtime === false && <div className="card"><p className="muted" style={{ margin: 0 }}>이 역의 노선은 실시간 정보를 주지 않아요.</p></div>}
-          {arr.lines?.length === 0 && arr.realtime !== false && <div className="card"><p className="muted" style={{ margin: 0 }}>지금 이 역에 오는 열차 정보가 없어요.</p></div>}
-          {line?.directions.map(direction)}
-          {fastSplit && sel && <FastRest set={fastSplit.rest} station={sel.name} />}
-          {arr.at && (
-            <button className="refresh" onClick={() => { arr.refresh(); buzz(); }}>
-              {arr.at.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })} 기준 · ↻ 새로고침
-            </button>
-          )}
-        </>
       )}
 
       {form && sel && line && (
@@ -383,50 +437,63 @@ function useLastTrains(name: string | null, line: SubwayLine | undefined) {
   return lasts;
 }
 
-type Chip = { key: string; pos: number; est: boolean; text: string; min: string };
-/** The track: TRACK_STOPS stations then mine (right), each train a line-color chip moving toward it. Trains come from the line
- *  sheet's feed (moving between stations, like 노선 보기); until it loads, or on lines without it, from the arrival rows (a chip
- *  only moves when their stop count changes). Labels are the station the train is at; one too close to the previous is left out. */
-function Track({ color, lineId, station, updn, trains, now, onPassed }: { color: string; lineId: string; station: string; updn: string; trains: SubwayTrain[]; now: number; onPassed: (nos: string) => void }) {
+const SIDE = 2; // stations drawn on each side of mine
+/** Left offset on the rail: mine in the middle, side -1 = left half, 1 = right; trains beyond SIDE wait at the end. */
+const railX = (pos: number, side: number) => `${50 + side * (Math.min(pos, SIDE + 0.6) / (SIDE + 0.6)) * 46}%`;
+
+/** The rail across the sky: my station in the middle, the first direction's trains coming from the left (moving right), the
+ *  second's from the right. The shown 방면's trains are lit, the other's dimmed. Positions come from the line sheet's feed
+ *  (between stations, like 노선 보기); until it loads, or on lines without it, from the arrival rows. */
+function SkyRail({ color, lineId, station, now, shown, dirs, onPassed }: {
+  color: string; lineId: string; station: string; now: number; shown?: string;
+  dirs: { updn: string; trains: SubwayTrain[] }[]; onPassed: (updn: string, nos: string) => void;
+}) {
+  return (
+    <div className="sub-rail" style={{ '--lc': color } as CSSProperties} aria-hidden="true">
+      <i className="bar" />
+      {dirs.map((d, k) => (
+        <RailSide key={d.updn} side={k ? 1 : -1} lineId={lineId} station={station} updn={d.updn} trains={d.trains} now={now}
+          off={d.updn !== shown} onPassed={nos => onPassed(d.updn, nos)} />
+      ))}
+      <i className="st me" style={{ left: '50%' }} />
+      <span className="nm me" style={{ left: '50%' }}>{short(station)}</span>
+    </div>
+  );
+}
+
+function RailSide({ side, lineId, station, updn, trains, now, off, onPassed }: {
+  side: -1 | 1; lineId: string; station: string; updn: string; trains: SubwayTrain[]; now: number; off: boolean; onPassed: (nos: string) => void;
+}) {
   const { view, place } = useLineView(lineId, station, updn);
   const pts = view ? view.trains.map(t => ({ t, p: place(t, now) })) : [];
   const gone = view ? passedMine(pts, view.mine).sort().join(',') : '';
   useEffect(() => onPassed(gone), [gone]); // eslint-disable-line react-hooks/exhaustive-deps -- onPassed is a new closure every render
-  const arriving = new Map(trains.map(t => [t.no, t]));
-  const minText = (t: SubwayTrain | undefined) => { // minutes above a chip, from its arrival row
+  const byNo = new Map(trains.map(t => [t.no, t]));
+  const minText = (t: SubwayTrain | undefined) => { // minutes above a train, from its arrival row
     const s = t && secondsLeft(t, now);
     return !s || s.stale || s.sec === null ? '' : s.sec < 60 ? '곧' : `${Math.round(s.sec / 60)}분`;
   };
-  const left = (pos: number) => `${(1 - pos / TRACK_STOPS) * 100}%`;
-  const placed: Chip[] = view
-    ? cardTrack(pts, view.mine, TRACK_STOPS).map(({ t, pos }) => ({
-      key: t.no, pos: Math.min(pos, TRACK_STOPS), est: false, min: minText(arriving.get(t.no)),
-      text: pos > TRACK_STOPS ? `‹ ${Math.round(pos)}정거장` : pos >= 0.5 ? short(view.rows[Math.floor(view.mine - pos + 1e-6)] ?? '') : '',
-    }))
-    : trains.map(t => ({ t, pos: trackPos(t, now) })).filter((x): x is { t: SubwayTrain; pos: number } => x.pos !== null)
-      .sort((a, b) => a.pos - b.pos).map(({ t, pos }) => {
-        const far = t.stops !== null && t.stops > TRACK_STOPS;
-        return { key: t.no + t.dest, pos, est: t.stops === null, min: minText(t), text: far ? `‹ ${t.stops}정거장` : pos >= 0.5 && t.now ? short(t.now) : '' };
-      });
-  let lastLabel = -9;
+  const chips = view
+    ? cardTrack(pts, view.mine, SIDE).map(({ t, pos }) => ({ key: t.no, pos, min: minText(byNo.get(t.no)) }))
+    // arrival rows give stops away; as rows from the top (p = -pos, mine 0) cardTrack keeps the near ones and the next beyond
+    : cardTrack(trains.flatMap(t => { const p = trackPos(t, now); return p === null ? [] : [{ t, p: -p }]; }), 0, SIDE).map(({ t, pos }) => ({ key: t.no + t.dest, pos, min: minText(t) }));
+  const names = Array.from({ length: SIDE }, (_, i) => (view ? view.rows[view.mine - i - 1] : ''));
   return (
-    <div className={`track${placed.length ? '' : ' dim'}`} aria-hidden="true">
-      {Array.from({ length: TRACK_STOPS + 1 }, (_, i) => (
-        <i key={i} className={`stn${i === 0 ? ' here' : ''}${i === 0 && placed[0]?.pos === 0 ? ' on' : ''}`} style={{ left: left(i) }} />
+    <>
+      {names.map((n, i) => n === undefined ? null : (
+        <span key={i}>
+          <i className="st" style={{ left: railX(i + 1, side) }} />
+          {n && <span className="nm" style={{ left: railX(i + 1, side) }}>{short(n)}</span>}
+        </span>
       ))}
-      <span className="here-lbl">이 역</span>
-      {placed.map(({ key, pos, est, text, min }) => {
-        const show = !!text && pos - lastLabel >= 1.2;
-        if (show) lastLabel = pos;
-        return (
-          <span key={key} className={`tr${est ? ' est' : ''}${pos >= TRACK_STOPS - 0.5 ? ' edge' : ''}`} style={{ left: left(pos) }}>
-            {min && <b>{min}</b>}
-            <i style={{ background: color }} />
-            {show && <small>{text}</small>}
-          </span>
-        );
-      })}
-    </div>
+      {chips.map(({ key, pos, min }) => (
+        <span key={key} className={`tr${off ? ' off' : ''}`} style={{ left: railX(pos, side) }}>
+          {(min || pos > SIDE) && <b>{min || `${Math.round(pos)}정거장`}</b>}
+          <i />
+          <em>{side < 0 ? '›' : '‹'}</em>
+        </span>
+      ))}
+    </>
   );
 }
 

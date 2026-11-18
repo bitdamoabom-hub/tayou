@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>홈 A안 낮밤</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<style>
+  :root { --page: #050608; --page-text: #eceef1; --page-sub: #959ba6; --page-line: #262a31; --win: #ffd27a; }
+  /* app tokens per phone (app/globals.css) */
+  .screen { --bg: #0b0c0f; --card: #16181d; --card-2: #1e2127; --text: #eceef1; --sub: #959ba6; --faint: #5f6570; --line: #262a31;
+    --accent: #3ddcff; --accent-ink: #00161c; --accent-soft: rgba(61, 220, 255, .14); --warn: #ffbe50; --text-2: #c9ccd2; --dot: #3a3e47; --tab-h: 62px; --shadow: rgba(0,0,0,.45); }
+  .light .screen { --bg: #f4f5f7; --card: #ffffff; --card-2: #eceef1; --text: #14161a; --sub: #5b616c; --faint: #8a909a; --line: #e1e4e8;
+    --accent: #0086a6; --accent-ink: #ffffff; --accent-soft: rgba(0, 134, 166, .10); --warn: #b26b00; --text-2: #3a3f47; --dot: #c4c8cf; --shadow: rgba(20,22,26,.12); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--page-text); font-family: 'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1620px; margin: 0 auto; padding: 36px 16px 80px; }
+  h1 { font-size: 26px; margin: 0 0 8px; letter-spacing: -.03em; }
+  .lead { color: var(--page-sub); margin: 0; font-size: 14px; line-height: 1.6; max-width: 820px; }
+  .ctrl { display: flex; flex-wrap: wrap; gap: 18px; margin: 20px 0 30px; align-items: center; }
+  .ctrl span { font-size: 13px; color: var(--page-sub); margin-right: 8px; }
+  .seg { display: inline-flex; background: #15171c; border: 1px solid var(--page-line); border-radius: 999px; padding: 3px; gap: 2px; }
+  .seg button { border: 0; background: none; color: var(--page-sub); font: inherit; font-size: 13px; font-weight: 700; padding: 7px 13px; border-radius: 999px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: #3ddcff; color: #00161c; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 36px 24px; justify-items: center; }
+  .col { width: 100%; max-width: 372px; }
+  .col h2 { font-size: 17px; margin: 0 0 4px; }
+  .col h2 small { font-size: 13px; color: var(--page-sub); font-weight: 600; margin-left: 6px; }
+  .col p { font-size: 13px; color: var(--page-sub); margin: 0 0 14px; line-height: 1.5; min-height: 39px; }
+  .notes { max-width: 900px; margin: 44px auto 0; font-size: 14px; line-height: 1.7; color: #c9ccd2; }
+  .notes h3 { font-size: 16px; color: var(--page-text); margin: 0 0 8px; }
+  .notes table { border-collapse: collapse; width: 100%; margin: 8px 0 18px; font-size: 13px; }
+  .notes td, .notes th { border-bottom: 1px solid var(--page-line); padding: 8px 6px; text-align: left; vertical-align: top; }
+  .notes th { color: var(--page-sub); font-weight: 600; }
+
+  .phone { width: 360px; height: 760px; border-radius: 44px; padding: 10px; background: #1a1c21; box-shadow: 0 30px 80px rgba(0,0,0,.6), inset 0 0 0 1px #2c2f36; margin: 0 auto; }
+  .screen { position: relative; width: 340px; height: 740px; border-radius: 35px; overflow: hidden; background: var(--bg); color: var(--text); transition: background .4s; }
+  .scroll { position: absolute; inset: 0 0 var(--tab-h) 0; overflow-y: auto; scrollbar-width: none; }
+  .scroll::-webkit-scrollbar { display: none; }
+  .status { position: absolute; top: 0; left: 0; right: 0; height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 6px 26px 0; font-size: 14px; font-weight: 700; z-index: 5; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.25); }
+  .tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: var(--tab-h); display: flex; background: color-mix(in srgb, var(--bg) 96%, transparent); border-top: 1px solid var(--line); z-index: 6; }
+  .tabbar a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; color: var(--faint); }
+  .tabbar a.on { color: var(--accent); font-weight: 700; }
+  .tabbar svg { width: 23px; height: 23px; }
+
+  .sky { position: relative; height: 268px; overflow: hidden; transition: background .6s; }
+  .sky > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .twinkle { animation: tw 3.2s ease-in-out infinite; } @keyframes tw { 50% { opacity: .15; } }
+  .blink { animation: bl 1.6s steps(1) infinite; } @keyframes bl { 50% { opacity: .15; } }
+  .rain line { animation: rain .7s linear infinite; } @keyframes rain { from { transform: translate(0, -40px); } to { transform: translate(-10px, 60px); } }
+  .snow circle { animation: snow 5s linear infinite; } @keyframes snow { from { transform: translate(0, -60px); } to { transform: translate(-14px, 120px); } }
+  .drift { animation: drift 40s linear infinite alternate; } @keyframes drift { to { transform: translateX(26px); } }
+  @media (prefers-reduced-motion: reduce) { .twinkle, .blink, .rain line, .snow circle, .drift { animation: none; } }
+
+  .top { position: absolute; top: 46px; left: 20px; right: 20px; display: flex; justify-content: space-between; align-items: flex-start; color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.25); }
+  .logo { font-weight: 900; letter-spacing: .08em; font-size: 15px; }
+  .logo em { color: #3ddcff; font-style: normal; }
+  .wx { text-align: right; }
+  .wx b { font-size: 26px; font-weight: 800; letter-spacing: -.03em; display: block; line-height: 1; }
+  .wx span { font-size: 12px; opacity: .85; }
+  .wx small { display: block; font-size: 9.5px; opacity: .6; margin-top: 2px; }
+  .hello { position: absolute; left: 20px; top: 88px; color: #fff; text-shadow: 0 1px 10px rgba(0,0,0,.3); }
+  .hello h3 { margin: 0; font-size: 22px; line-height: 1.35; letter-spacing: -.03em; }
+  .hello p { display: inline-flex; align-items: center; height: 26px; margin: 10px 0 0; font-size: 12.5px; font-weight: 600; line-height: 1; padding: 0 12px; border-radius: 999px; background: rgba(10, 16, 32, .38); backdrop-filter: blur(6px); text-shadow: none; }
+
+  .body { padding: 0 14px 20px; margin-top: -58px; position: relative; }
+  .main { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 6px 16px 14px; box-shadow: 0 16px 40px var(--shadow); }
+  .tabs { display: flex; border-bottom: 1px solid var(--line); margin: 0 -16px 12px; }
+  .tabs button { flex: 1; border: 0; background: none; color: var(--sub); font: inherit; font-weight: 700; font-size: 14px; padding: 12px 0 11px; }
+  .tabs button.on { color: var(--accent); box-shadow: inset 0 -2px 0 var(--accent); }
+  .stop { display: flex; justify-content: space-between; font-size: 13px; color: var(--sub); }
+  .stop b { color: var(--text); font-size: 15px; }
+  .hero { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  .num { font-size: 40px; font-weight: 800; letter-spacing: -.04em; line-height: 1; }
+  .num small { font-size: 18px; font-weight: 700; margin-left: 2px; }
+  .badge { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; height: 24px; padding: 0 8px; border-radius: 7px; font-size: 13px; font-weight: 800; color: #fff; }
+  .b-blue { background: #3b6fe0; } .b-green { background: #2fa84f; } .b-red { background: #e0453b; } .b-l2 { background: #00A84D; }
+  .muted { color: var(--sub); }
+  .bar { display: flex; gap: 4px; margin: 12px 0 8px; }
+  .bar i { flex: 1; height: 5px; border-radius: 3px; background: var(--dot); }
+  .bar i.on { background: var(--accent); } .bar i.head { box-shadow: 0 0 0 3px var(--accent-soft); }
+  .verdict { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-2); }
+  .verdict b { color: var(--accent); }
+  .dotlive { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); flex: none; }
+  .rows { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 4px; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 9px 0; font-size: 14px; }
+  .row .t { font-weight: 700; } .row .s { color: var(--faint); font-size: 12px; margin-left: auto; }
+  .sec-t { font-size: 13px; font-weight: 700; color: var(--sub); margin: 20px 2px 10px; display: flex; justify-content: space-between; }
+  .sec-t a { color: var(--accent); font-weight: 600; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 0 14px; }
+  .chip { flex: none; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px; font-size: 13px; }
+  .chip b { color: var(--accent); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; margin-top: 10px; }
+  .sub { display: flex; align-items: center; gap: 12px; }
+  .sub .grow { flex: 1; } .sub .grow div:first-child { font-size: 13px; color: var(--sub); } .sub .big { font-size: 18px; font-weight: 800; }
+  .circle { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; color: #fff; }
+  .last { display: flex; justify-content: space-between; align-items: center; border-color: color-mix(in srgb, var(--warn) 35%, transparent); }
+  .last b { color: var(--warn); }
+  .last.hot { background: color-mix(in srgb, var(--warn) 10%, var(--card)); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>A안 · 시간대마다 바뀌는 하늘</h1>
+  <p class="lead">헤더 장면은 <b>지금 시각</b>(오늘 일출·일몰 기준)과 <b>지금 날씨</b>(기상청 실황)로 정해요. 인사말도 시간대에 맞게 바뀌어요.
+    아래 카드는 장면과 상관없이 기기 설정(라이트·다크)을 따라가요. 위 버튼으로 날씨와 모드를 바꿔 보세요.</p>
+  <div class="ctrl">
+    <div><span>날씨</span><div class="seg" id="wx"><button aria-pressed="true" data-v="clear">☀️ 맑음</button><button data-v="cloudy">☁️ 흐림</button><button data-v="rain">🌧 비</button><button data-v="snow">❄️ 눈</button></div></div>
+    <div><span>카드</span><div class="seg" id="theme"><button aria-pressed="true" data-v="dark">다크</button><button data-v="light">라이트</button></div></div>
+  </div>
+  <div class="grid" id="grid"></div>
+
+  <div class="notes">
+    <h3>장면이 바뀌는 규칙</h3>
+    <table>
+      <tr><th>장면</th><th>언제</th><th>그림</th></tr>
+      <tr><td>새벽</td><td>일출 1시간 전 ~ 일출 1시간 후</td><td>남색에서 분홍으로 넘어가는 하늘, 창문 불빛 몇 개, 남산타워 불은 꺼짐</td></tr>
+      <tr><td>낮</td><td>그 뒤 ~ 일몰 1시간 전</td><td>파란 하늘, 해, 흘러가는 구름, 유리 건물(불빛 없음)</td></tr>
+      <tr><td>노을</td><td>일몰 1시간 전 ~ 일몰 30분 후</td><td>보라·주황 하늘, 불이 하나둘 켜지는 창문, 남산타워 점등</td></tr>
+      <tr><td>밤</td><td>그 뒤 ~ 다음 새벽</td><td>별, 달, 창문 불빛, 깜빡이는 타워 경고등</td></tr>
+    </table>
+    <p>일출·일몰 시각은 날짜만으로 계산해요(서울 기준 공식). <b>API를 새로 쓰지 않아요.</b> 11월이면 일몰이 17:20쯤이라 18시면 이미 밤, 6월이면 19:55까지 낮이에요.
+      흐림·비·눈이면 같은 시간대라도 하늘이 회색으로 가라앉고 해·달·별이 사라져요. 비는 빗줄기, 눈은 눈송이가 내려요. 동작 줄이기를 켠 기기에서는 움직임이 멈춰요.</p>
+    <p>인사말 예: 새벽 "좋은 아침이에요", 낮 "오늘도 좋은 하루 보내세요", 노을·퇴근 "오늘도 수고했어요", 밤 늦게 "막차 놓치지 마세요"(막차 알림이 있으면 남은 시간도 같이 보여 줘요).</p>
+  </div>
+</div>
+
+<script>
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+// sky gradient: [time][weather]
+const SKY = {
+  dawn:  { clear: '#1a1f4a 0%, #4a4a86 40%, #b77a8e 75%, #f0b38a 100%', cloudy: '#262a42 0%, #4e4e6c 45%, #8a7a8c 80%, #b29c9c 100%' },
+  day:   { clear: '#3d8fdc 0%, #79b8ef 55%, #cfe8fa 100%',               cloudy: '#7d8fa3 0%, #a6b4c3 55%, #d0d8e0 100%' },
+  dusk:  { clear: '#23285a 0%, #6a3f78 40%, #d0607a 72%, #ffa86b 100%',  cloudy: '#2a2840 0%, #54445e 45%, #8c6676 80%, #b08080 100%' },
+  night: { clear: '#060a22 0%, #101a46 38%, #26306a 68%, #4b4382 88%, #6b5390 100%', cloudy: '#0b0e1a 0%, #171c2e 50%, #2a2f44 100%' },
+};
+const PAL = { // far hill, mid buildings, front buildings, lit window share, tower body
+  dawn:  { far: '#3a3a6e', mid: '#2a2a52', front: '#17173a', lit: .14, tower: '#d8d4ff' },
+  day:   { far: '#6f98bf', mid: '#56789a', front: '#3c5670', lit: 0, tower: '#f2f6fa' },
+  dusk:  { far: '#5a3460', mid: '#3a2448', front: '#1e1430', lit: .28, tower: '#ffe0d0' },
+  night: { far: '#1a2150', mid: '#121838', front: '#090c1c', lit: .42, tower: '#cfd7ff' },
+};
+const grey = (hex, k) => { const n = parseInt(hex.slice(1), 16), c = [n >> 16, n >> 8 & 255, n & 255], g = (c[0] + c[1] + c[2]) / 3;
+  return '#' + c.map(v => Math.round(v + (g - v) * k).toString(16).padStart(2, '0')).join(''); };
+
+function skyline(time, wx, W, H, seed) {
+  const r = rng(seed), wet = wx !== 'clear', P = { ...PAL[time] };
+  if (wet) for (const k of ['far', 'mid', 'front']) P[k] = grey(P[k], .55);
+  const night = time === 'night' || time === 'dusk', base = H; let s = '';
+  // stars + moon (clear nights only)
+  if (!wet && (time === 'night' || time === 'dawn')) for (let i = 0; i < 46; i++) {
+    const x = r() * W, y = r() * H * .5, k = time === 'dawn' ? .35 : 1;
+    s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r() * 1.1 + .3).toFixed(2)}" fill="#fff" opacity="${(k * (.3 + r() * .6)).toFixed(2)}" ${r() < .3 ? `class="twinkle" style="animation-delay:${(r() * 3).toFixed(1)}s"` : ''}/>`;
+  }
+  if (!wet && time === 'night') s += `<circle cx="${W * .44}" cy="${H * .13}" r="26" fill="#fff6d8" opacity=".08"/><circle cx="${W * .44}" cy="${H * .13}" r="11" fill="#fff4cf"/><circle cx="${W * .44 + 5}" cy="${H * .13 - 3}" r="10" fill="#141d48"/>`;
+  if (!wet && time === 'day') s += `<circle cx="${W * .45}" cy="${H * .1}" r="34" fill="#fff" opacity=".22"/><circle cx="${W * .45}" cy="${H * .1}" r="15" fill="#fffbe6"/>`;
+  if (!wet && time === 'dawn') s += `<circle cx="${W * .16}" cy="${base - 52}" r="40" fill="#ffd6a0" opacity=".25"/><circle cx="${W * .16}" cy="${base - 52}" r="14" fill="#ffe4b8" opacity=".9"/>`;
+  if (!wet && time === 'dusk') s += `<circle cx="${W * .25}" cy="${base - 60}" r="46" fill="#ffb070" opacity=".25"/><circle cx="${W * .25}" cy="${base - 60}" r="16" fill="#ffc890"/>`;
+  // clouds
+  const cloud = (cx, cy, k, fill, op) => `<g opacity="${op}" fill="${fill}"><ellipse cx="${cx}" cy="${cy}" rx="${34 * k}" ry="${10 * k}"/><ellipse cx="${cx - 12 * k}" cy="${cy - 7 * k}" rx="${16 * k}" ry="${11 * k}"/><ellipse cx="${cx + 10 * k}" cy="${cy - 9 * k}" rx="${19 * k}" ry="${13 * k}"/></g>`;
+  const cFill = time === 'day' ? '#ffffff' : time === 'night' ? '#8a93c0' : '#f3c6c0';
+  const nCloud = wet ? 7 : time === 'day' ? 3 : time === 'night' ? 1 : 2;
+  s += '<g class="drift">';
+  // clear skies keep clouds right of the greeting and under the weather text, so white text never sits on a white cloud
+  for (let i = 0; i < nCloud; i++) s += cloud(wet ? r() * W : W * (.55 + r() * .5), wet ? 30 + r() * H * .35 : H * (.42 + r() * .14), wet ? .8 + r() * .9 : .6 + r() * .5, wet ? grey(cFill, .7) : cFill, wet ? (time === 'day' ? .55 : .2) : (time === 'day' ? .85 : time === 'night' ? .12 : .35));
+  s += '</g>';
+  // Namsan + tower
+  const px = W * .6, py = base - 96;
+  s += `<path d="M${W * .32} ${base} C ${W * .44} ${base - 50}, ${px - 40} ${py}, ${px} ${py} S ${W + 30} ${base - 50}, ${W + 40} ${base} Z" fill="${P.far}"/>`;
+  s += `<path d="M-20 ${base} C 20 ${base - 70}, 80 ${base - 82}, 130 ${base - 64} S 210 ${base - 40}, 260 ${base} Z" fill="${P.far}" opacity=".85"/>`;
+  const tw = wet ? grey(P.tower, .5) : P.tower;
+  s += `<rect x="${px - 3}" y="${py - 52}" width="6" height="54" fill="${P.far}"/><rect x="${px - 1.6}" y="${py - 52}" width="3.2" height="54" fill="${tw}" opacity=".6"/>`;
+  s += `<rect x="${px - 10}" y="${py - 66}" width="20" height="10" rx="4" fill="${tw}" opacity=".9"/><rect x="${px - 8}" y="${py - 70}" width="16" height="5" rx="2" fill="${tw}" opacity=".65"/>`;
+  s += `<rect x="${px - 9}" y="${py - 62.5}" width="18" height="2" fill="${night ? '#ffd27a' : '#9fb3c8'}" opacity=".9"/>`;
+  s += `<rect x="${px - .8}" y="${py - 96}" width="1.6" height="27" fill="${tw}" opacity=".85"/>`;
+  if (night) s += `<ellipse cx="${px}" cy="${py - 61}" rx="34" ry="14" fill="#9fb0ff" opacity=".08"/><circle cx="${px}" cy="${py - 97}" r="6" fill="#ff4a4a" opacity=".25" class="blink"/><circle cx="${px}" cy="${py - 97}" r="2.2" fill="#ff5a5a" class="blink"/>`;
+  // buildings
+  const layer = (fill, minH, maxH, lit, step) => {
+    let x = -6, out = '';
+    while (x < W + 6) {
+      const w = 12 + r() * step, h = minH + r() * (maxH - minH), y = base - h;
+      out += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${fill}"/>`;
+      if (time === 'day' && !wet && r() < .5) out += `<rect x="${(x + 2).toFixed(1)}" y="${(y + 3).toFixed(1)}" width="${(w * .28).toFixed(1)}" height="${(h - 6).toFixed(1)}" fill="#ffffff" opacity=".12"/>`;
+      if (r() < .18) out += `<rect x="${(x + w / 2 - .6).toFixed(1)}" y="${(y - 8).toFixed(1)}" width="1.2" height="8" fill="${fill}"/>`;
+      if (lit) for (let wy = y + 5; wy < base - 4; wy += 6) for (let wx2 = x + 3; wx2 < x + w - 3; wx2 += 4.5)
+        if (r() < lit) out += `<rect x="${wx2.toFixed(1)}" y="${wy.toFixed(1)}" width="2" height="2.6" fill="var(--win)" opacity="${(.35 + r() * .6).toFixed(2)}"/>`;
+      x += w + (r() < .3 ? 2 : 0);
+    }
+    return out;
+  };
+  s += layer(P.mid, 34, 96, P.lit, 22);
+  s += layer(P.front, 14, 52, P.lit * .7, 30);
+  if (night) s += `<rect x="0" y="${base - 30}" width="${W}" height="30" fill="url(#glow${seed})"/>`;
+  if (wx === 'rain') { s += '<g class="rain" stroke="#a9c8ff" stroke-width="1" opacity=".4">'; for (let i = 0; i < 70; i++) { const x = r() * (W + 40), y = r() * H; s += `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x - 4).toFixed(1)}" y2="${(y + 14).toFixed(1)}" style="animation-delay:-${(r() * .7).toFixed(2)}s"/>`; } s += '</g>'; }
+  if (wx === 'snow') { s += '<g class="snow" fill="#fff">'; for (let i = 0; i < 60; i++) s += `<circle cx="${(r() * (W + 30)).toFixed(1)}" cy="${(r() * H).toFixed(1)}" r="${(1 + r() * 1.6).toFixed(1)}" opacity="${(.5 + r() * .5).toFixed(2)}" style="animation-delay:-${(r() * 5).toFixed(2)}s"/>`; s += '</g>'; }
+  if (wet) s += `<rect width="${W}" height="${H}" fill="#3a4258" opacity="${time === 'day' ? .12 : .18}"/>`;
+  const defs = `<defs><linearGradient id="glow${seed}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb46a" stop-opacity="0"/><stop offset="1" stop-color="#ffb46a" stop-opacity=".12"/></linearGradient>
+    <linearGradient id="fade${seed}" x1="0" y1="0" x2="0" y2="1"><stop offset=".72" style="stop-color:var(--bg);stop-opacity:0"/><stop offset="1" style="stop-color:var(--bg);stop-opacity:1"/></linearGradient></defs>`;
+  // top scrim: white header text stays readable on bright day and dawn skies
+  const scrim = `<linearGradient id="scrim${seed}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1020" stop-opacity="${time === 'day' ? .32 : .22}"/><stop offset=".7" stop-color="#0a1020" stop-opacity="0"/></linearGradient>`;
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${defs.replace('</defs>', scrim + '</defs>')}${s}<rect width="${W}" height="${H * .7}" fill="url(#scrim${seed})"/><rect width="${W}" height="${H}" fill="url(#fade${seed})"/></svg>`;
+}
+
+const WX = { // per weather: icon word, temp shift, verdict note
+  clear:  { word: { dawn: '맑음', day: '맑음', dusk: '맑음', night: '맑음' }, note: '' },
+  cloudy: { word: { dawn: '흐림', day: '흐림', dusk: '흐림', night: '흐림' }, note: '' },
+  rain:   { word: { dawn: '비', day: '비', dusk: '비', night: '비' }, note: '비 · ' },
+  snow:   { word: { dawn: '눈', day: '눈', dusk: '눈', night: '눈' }, note: '눈 · ' },
+};
+const SCENES = [
+  { time: 'dawn', title: '새벽', when: '06:52', desc: '해 뜨기 직전. 출근 루틴이 있으면 그 정류장을 먼저 보여 줘요.', t: -2, feel: -6,
+    hi: '좋은 아침이에요<br>오늘도 힘내세요', sub: '출근 루틴 · 07:30–09:00', stop: '집 앞 정류장', bus: ['b-blue', '4318', 6, '4정거장 전 · 21석'], walk: 3, verdict: '3분 뒤 나가세요',
+    rows: [['b-red', '103', '13분', '9정거장 전'], ['b-green', '441', '17분', '11정거장 전']], sub2: ['2호선 사당역 · 성수 방면', '3분 후 도착'], last: null },
+  { time: 'day', title: '낮', when: '13:20', desc: '한낮. 루틴이 없으면 가까운 정류장을 보여 줘요.', t: 9, feel: 7,
+    hi: '오늘도 좋은 하루<br>보내세요', sub: '가까운 정류장 · 서초역 120m', stop: '서초역 3번 출구', bus: ['b-green', '441', 4, '3정거장 전 · 8석'], walk: 2, verdict: '지금 나가세요',
+    rows: [['b-blue', '4319', '9분', '6정거장 전'], ['b-red', '103', '15분', '10정거장 전']], sub2: ['2호선 서초역 · 잠실 방면', '2분 후 도착'], last: null },
+  { time: 'dusk', title: '노을', when: '17:05', desc: '해 질 무렵. 창문 불빛이 켜지기 시작하고 퇴근 루틴이 앞에 나와요.', t: 6, feel: 3,
+    hi: '오늘도 수고했어요<br>조심히 들어가세요', sub: '퇴근 루틴 · 17:00–19:00', stop: '회사 앞 · 서초역', bus: ['b-blue', '4319', 3, '2정거장 전 · 5석'], walk: 4, verdict: '지금 나가세요',
+    rows: [['b-green', '441', '7분', '5정거장 전'], ['b-red', '103', '12분', '8정거장 전']], sub2: ['2호선 교대역 · 사당 방면', '1분 후 도착'], last: null },
+  { time: 'night', title: '밤', when: '23:10', desc: '늦은 밤. 막차 알림이 있으면 남은 시간을 인사 자리와 카드에서 같이 알려 줘요.', t: 1, feel: -3,
+    hi: '늦은 시간이에요<br>막차 놓치지 마세요', sub: '오늘 막차 · 교대역 23:52 · 42분 남음', stop: '사당역 4번 출구', bus: ['b-red', '103', 8, '5정거장 전 · 30석'], walk: 4, verdict: '4분 뒤 나가세요',
+    rows: [['b-blue', '4319', '21분', '마지막 차'], ['b-green', '441', '운행 종료', '']], sub2: ['2호선 교대역 · 잠실 방면', '6분 후 도착'], last: '23:52 · 42분 남음' },
+];
+const ico = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const TABS = [['홈', 'M3 11 12 4l9 7v8a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'], ['지도', 'M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z'],
+  ['알림', 'M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4'], ['내 정보', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0']];
+const tabbar = TABS.map(([l, d], i) => `<a class="${i ? '' : 'on'}">${ico(d)}${l}</a>`).join('');
+const barHtml = left => Array.from({ length: 7 }, (_, i) => { const on = 7 - Math.min(left, 6); return `<i class="${i >= on ? (i === on ? 'on head' : 'on') : ''}"></i>`; }).join('');
+
+let wx = 'clear';
+function render() {
+  document.getElementById('grid').innerHTML = SCENES.map((c, i) => {
+    const wet = wx !== 'clear', temp = c.t + (wx === 'snow' ? -3 : wet ? -1 : 0), walk = c.walk + (wx === 'rain' ? 1 : wx === 'snow' ? 2 : 0);
+    const verdict = wet ? `${WX[wx].note}걸어서 ${c.walk}→${walk}분 · <b>${c.verdict}</b>` : `걸어서 ${walk}분 · <b>${c.verdict}</b>`;
+    return `<section class="col"><h2>${c.title}<small>${c.when}</small></h2><p>${c.desc}</p>
+      <div class="phone"><div class="screen">
+        <div class="status"><span>${c.when}</span><span>▮▮▮ ▭</span></div>
+        <div class="scroll">
+          <div class="sky" style="background:linear-gradient(180deg, ${SKY[c.time][wet ? 'cloudy' : 'clear']})">${skyline(c.time, wx, 340, 268, 7 + i * 13)}</div>
+          <div class="top"><span class="logo">TA Y<em>O</em>U</span><div class="wx"><b>${temp}°</b><span>${WX[wx].word[c.time]} · 체감 ${c.feel + (temp - c.t)}°</span><small>날씨: 기상청</small></div></div>
+          <div class="hello"><h3>${c.hi}</h3><p>${c.sub}</p></div>
+          <div class="body">
+            <div class="main">
+              <div class="tabs"><button class="on">🚌 버스</button><button>🚇 지하철</button></div>
+              <div class="stop"><b>${c.stop}</b><span>더보기 ›</span></div>
+              <div class="hero"><span class="badge ${c.bus[0]}">${c.bus[1]}</span><span class="num">${c.bus[2]}<small>분</small></span><span class="muted" style="margin-left:auto;font-size:13px">${c.bus[3]}</span></div>
+              <div class="bar">${barHtml(parseInt(c.bus[3]))}</div>
+              <div class="verdict"><span class="dotlive"></span>${verdict}</div>
+              <div class="rows">${c.rows.map(r => `<div class="row"><span class="badge ${r[0]}">${r[1]}</span><span class="t">${r[2]}</span><span class="s">${r[3]}</span></div>`).join('')}</div>
+            </div>
+            <div class="sec-t"><span>즐겨찾기</span><a>편집</a></div>
+            <div class="chips"><span class="chip">⭐ 회사 앞 <b>5분</b></span><span class="chip">⭐ 교대역 <b>1분</b></span><span class="chip">⭐ 집 앞 정류장 <b>11분</b></span></div>
+            <div class="card sub"><span class="circle b-l2">2</span><div class="grow"><div>${c.sub2[0]}</div><div class="big">${c.sub2[1]}</div></div><span class="muted">›</span></div>
+            ${c.last ? `<div class="card last hot"><span>🌙 오늘 막차 · 교대역</span><b>${c.last}</b></div>` : ''}
+          </div>
+        </div>
+        <nav class="tabbar">${tabbar}</nav>
+      </div></div></section>`;
+  }).join('');
+}
+function seg(id, on) {
+  const el = document.getElementById(id);
+  el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+    el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); on(b.dataset.v); });
+}
+seg('wx', v => { wx = v; render(); });
+seg('theme', v => document.body.classList.toggle('light', v === 'light'));
+render();
+</script>
+</body>
+</html>

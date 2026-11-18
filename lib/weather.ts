@@ -49,9 +49,13 @@ export function walkWithWeather(walkMin: number | null, w: Weather | null): { mi
 /** Header text: precipitation or an extreme, then the temperature. */
 export function weatherText(w: Weather): string {
   const t = `${Math.round(w.t1h) || 0}°`;
-  const p = walkWithWeather(1, w).reason ?? (w.t1h <= -10 ? '🥶 한파' : w.t1h >= 33 ? '🥵 폭염' : null);
+  const p = weatherWord(w);
   return p ? `${p} · ${t}` : t;
 }
+
+/** Precipitation or an extreme ("☔ 비", "🥶 한파"); null on a dry, mild hour (실황 says nothing about clouds). */
+export const weatherWord = (w: Weather): string | null =>
+  walkWithWeather(1, w).reason ?? (w.t1h <= -10 ? '🥶 한파' : w.t1h >= 33 ? '🥵 폭염' : null);
 
 /** Each allowed cell (lib/weather-cells.json) is fetched from 기상청 at most once per this many minutes (weather_cache, db/025). */
 export const WEATHER_REFRESH_MIN = 30;
