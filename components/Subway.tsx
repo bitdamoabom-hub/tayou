@@ -25,6 +25,10 @@ import SubwayAlertSheet from './SubwayAlertSheet.tsx';
 import RideSheet, { BEFORE_TEXT, type Ride } from './RideSheet.tsx';
 import PlaceTicker, { usePlace } from './PlaceTicker.tsx';
 import ReportSheet, { ReportList } from './ReportSheet.tsx';
+import PostList from './PostList.tsx';
+import WriteSheet from './WriteSheet.tsx';
+import { AfterRideAsk, rememberRide } from './RideAsk.tsx';
+import { useMyPlaces } from '@/lib/community-client.ts';
 import { chipsFor } from '@/lib/community.ts';
 import ExpressStopsSheet from './ExpressStopsSheet.tsx';
 import { POSITION_LINES } from '@/lib/subway-graph.ts';
@@ -76,7 +80,7 @@ export default function Subway() {
   const [subAlerts, setSubAlerts] = useState<SubwayAlertItem[]>([]);
   const [form, setForm] = useState<{ dir: SubwayDirection } & ({ kind: 'last'; last: LastTrain; week: 1 | 2 | 3 } | { kind: 'first'; first: { time: string; dest: string }; week: 1 | 2 | 3 } | { kind: 'arrival' }) | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
-  const [ride, setRide] = useState<Ride | null>(null); // the train I'm on (하차 알림)
+  const [ride, setRide] = useState<Ride | null | undefined>(undefined); // the train I'm on (하차 알림; undefined = not known yet)
   const [rideForm, setRideForm] = useState<{ dir: SubwayDirection; train: SubwayTrain; from?: string } | null>(null); // from: where a train that already left is now
   const [stopsFor, setStopsFor] = useState<{ dir: SubwayDirection; train: SubwayTrain } | null>(null); // 급행 정차역 시트
   const [rideParam, setRideParam] = useState<{ no: string; line: string | null; updn: string | null } | null>(null); // ?ride=<train no>&line&updn from an arrival push
@@ -131,7 +135,9 @@ export default function Subway() {
 
   const arr = useSubwayArrivals(sel?.name ?? null);
   const placeKey = sel ? `subway_station:${sel.name}` : null;
-  const place = usePlace(placeKey); // 길 위 제보: the ticker, chips and this station's list
+  const place = usePlace(placeKey); // 길 위 제보·이야기: the ticker, chips and this station's lists
+  const [writing, setWriting] = useState(false);
+  const my = useMyPlaces(writing); // only for the write sheet
   const [report, setReport] = useState<string | null | undefined>(undefined); // 📣 제보 sheet: the direction's target id
   const storyRef = useRef<HTMLDivElement>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -352,7 +358,7 @@ export default function Subway() {
             {fav && alias === null && <button onClick={() => setAlias(fav.alias ?? '')}><Pencil {...IC} /> 별명</button>}
           </div>
         )}
-        {sel && <PlaceTicker groups={place.groups} onOpen={() => storyRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })} onReport={() => openReport(line && dir ? `${line.id}:${dir.updn}` : null)} />}
+        {sel && <PlaceTicker groups={place.groups} posts={place.posts} onOpen={() => storyRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })} onReport={() => openReport(line && dir ? `${line.id}:${dir.updn}` : null)} />}
         <div className="sub-pick" role="group" aria-label="역 고르기">
           <button aria-pressed={key === NEAR} onClick={() => open(NEAR)}>
             <MapPin {...IC} />가까운 역{near?.[0]?.dist !== undefined && <small>{formatDist(near[0].dist)}</small>}
@@ -374,6 +380,7 @@ export default function Subway() {
       </header>
 
       <div className="sub-over">
+        {ride === null && <AfterRideAsk mode="subway" riding={false} />}
         {ride && (
           <div className="card ride-banner" role="status">
             <span className="grow"><TrainFront {...IC} /> <b>{ride.destName}</b>에서 내리기 <span className="muted">· {LINES[ride.lineId]?.name ?? ''} 열차 {ride.trainNo} · {BEFORE_TEXT[ride.before]} 알림</span></span>
@@ -398,6 +405,10 @@ export default function Subway() {
             <div className="section-title" ref={storyRef}><span>{stationTitle(sel.name)} 제보 · 1시간</span>
               <button className="link-btn" onClick={() => openReport(line && dir ? `${line.id}:${dir.updn}` : null)}>📣 제보</button></div>
             {place.groups ? <ReportList groups={place.groups} onChange={() => place.reload(true)} /> : <div className="skeleton card-skel" />}
+            <div className="section-title"><span>{stationTitle(sel.name)} 이야기{place.posts?.length ? ` · ${place.posts.length}` : ''}</span>
+              <button className="link-btn" onClick={() => (me === null ? requestLogin('글은 로그인하고 쓸 수 있어요') : setWriting(true))}>✏️ 글쓰기</button></div>
+            {place.posts ? <PostList posts={place.posts} showPlace={false} more={!!place.posts.length && <a className="cm-more" href="/town">동네 탭에서 더 보기</a>} />
+              : <div className="skeleton card-skel" />}
           </>
         )}
       </div>
@@ -427,13 +438,17 @@ export default function Subway() {
       )}
       {rideForm && sel && line && (
         <RideSheet name={sel.name} line={line} dir={rideForm.dir} train={rideForm.train} from={rideForm.from} onClose={() => setRideForm(null)}
-          onSaved={r => { setRide(r); setRideForm(null); setFlash(`${r.destName}에 가까워지면 알려 드릴게요`); setTimeout(() => setFlash(null), 3000); }} />
+          onSaved={r => { setRide(r); if (placeKey) rememberRide('subway', { place: placeKey, placeName: stationTitle(sel.name), targetId: `${r.lineId}:${r.updn}`, targetName: `${line.name} ${rideForm.dir.heading}`.slice(0, 20) }); setRideForm(null); setFlash(`${r.destName}에 가까워지면 알려 드릴게요`); setTimeout(() => setFlash(null), 3000); }} />
       )}
       {report !== undefined && sel && placeKey && (
         <ReportSheet place={placeKey} placeName={stationTitle(sel.name)} mode="subway" target={report}
           targets={(arr.lines ?? []).flatMap(l => l.directions.map(d => ({ id: `${l.id}:${d.updn}`, name: `${l.name} ${d.heading}`.slice(0, 20) })))}
           onClose={() => setReport(undefined)}
           onSaved={() => { setReport(undefined); setFlash('제보를 보냈어요. 1시간쯤 보여요'); setTimeout(() => setFlash(null), 3000); place.reload(true); }} />
+      )}
+      {writing && sel && placeKey && (
+        <WriteSheet places={[{ key: placeKey, name: stationTitle(sel.name), mode: 'subway' }, ...(my ?? []).filter(x => x.key !== placeKey)]} place={placeKey}
+          onClose={() => setWriting(false)} onSaved={() => { setWriting(false); setFlash('글을 올렸어요'); setTimeout(() => setFlash(null), 3000); place.reload(true); }} />
       )}
       {flash && <div className="flash" role="status">✓ {flash}</div>}
       {mapOpen && <RouteMapSheet onClose={() => setMapOpen(false)} />}

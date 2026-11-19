@@ -234,7 +234,7 @@ async function fetchRouteArrivals(app: string, routeId: number): Promise<Arrival
 
 /** Tapping the alert opens where that bus is now (app/bus/page.tsx); with its plate, 탔어요 opens by itself once it's at my stop. */
 export function busUrl(app: string, d: Due, plate: string | null): string {
-  const q = new URLSearchParams({ route: String(d.row.routeId), name: d.row.routeName, s: d.stationId, o: String(d.staOrder) });
+  const q = new URLSearchParams({ route: String(d.row.routeId), name: d.row.routeName, s: d.stationId, o: String(d.staOrder), rg: d.region });
   if (plate) { q.set('p', plate); q.set('ride', '1'); }
   return `${app}/bus?${q}`;
 }

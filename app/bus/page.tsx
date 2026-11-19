@@ -2,7 +2,7 @@ import Link from 'next/link';
 import BusView from '@/components/BusView.tsx';
 import AgainButton from '@/components/AgainButton.tsx';
 
-// Opened from a bus alert: /bus?route=…&name=…&s=<stationId>&o=<stop order>&p=<plate>[&ride=1 arrival push][&again=<alert id> from the Android app]
+// Opened from a bus alert: /bus?route=…&name=…&s=<stationId>&o=<stop order>&p=<plate>[&ride=1 arrival push][&rg=<seoul|gg> the stop's region][&again=<alert id> from the Android app]
 export default async function BusPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const q = await searchParams;
   const one = (k: string) => (typeof q[k] === 'string' ? (q[k] as string) : null);
@@ -14,7 +14,8 @@ export default async function BusPage({ searchParams }: { searchParams: Promise<
       <Link href="/buses" className="link-btn" style={{ display: 'inline-block', marginLeft: -10 }}>‹ 버스</Link>
       {valid && again && /^\d{1,12}$/.test(again) && <AgainButton alertId={again} plate={one('p')} />}
       {valid ? (
-        <BusView target={{ routeId: route!, routeName: (one('name') ?? '').slice(0, 20), stationId: s!, staOrder: Number(one('o')) || null, plate: one('p'), ride: one('ride') === '1' }} />
+        <BusView target={{ routeId: route!, routeName: (one('name') ?? '').slice(0, 20), stationId: s!, staOrder: Number(one('o')) || null, plate: one('p'), ride: one('ride') === '1',
+          region: one('rg') === 'seoul' || one('rg') === 'gg' ? (one('rg') as 'seoul' | 'gg') : null }} />
       ) : <p className="muted">버스 정보를 찾을 수 없어요.</p>}
     </div>
   );

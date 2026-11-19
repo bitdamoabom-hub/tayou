@@ -25,6 +25,10 @@ import { chipsFor } from '@/lib/community.ts';
 import { requestLogin } from '@/lib/fav-store.ts';
 import PlaceTicker, { usePlace } from './PlaceTicker.tsx';
 import ReportSheet, { ReportList } from './ReportSheet.tsx';
+import PostList from './PostList.tsx';
+import WriteSheet from './WriteSheet.tsx';
+import { AfterRideAsk, rememberRide } from './RideAsk.tsx';
+import { useMyPlaces } from '@/lib/community-client.ts';
 import { buzz } from '@/lib/haptics.ts';
 import { loadAlerts, loadMe, statusOf, type AlertItem, type Me } from '@/lib/alerts-client.ts';
 import { limitPlan, plansOn } from '@/lib/plan.ts';
@@ -54,17 +58,19 @@ export default function MyBuses() {
   const favorites = useFavorites();
   const [selKey, setSelKey] = useState<string | null>(null);
   // /buses?stop=gg:200000078 (a home favorite card): open that stop.
-  useEffect(() => { const s = new URLSearchParams(location.search).get('stop'); if (s) setSelKey(s); }, []);
+  useEffect(() => { const q = new URLSearchParams(location.search), s = q.get('stop'); if (s) setSelKey(s); if (q.get('tab') === 'story') setTab('story'); }, []); // tab=story: home's 제보 line
   const [me, setMe] = useState<Me | undefined>(undefined);
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [form, setForm] = useState<{ arrival: Arrival; kind: 'arrival' | 'last' } | null>(null);
   const [once, setOnce] = useState(false);
   const [bus, setBus] = useState<Arrival | null>(null); // 버스 위치 보기
-  const [ride, setRide] = useState<BusRide | null>(null); // 하차 알림 in progress
+  const [ride, setRide] = useState<BusRide | null | undefined>(undefined); // 하차 알림 in progress (undefined = not known yet)
   const [riding, setRiding] = useState<Arrival | null>(null); // 탔어요 → BusRideSheet
   const [tab, setTab] = useState<'soon' | 'all' | 'story'>('soon'); // remembered only while on this stop
   const [report, setReport] = useState<{ target: string | null } | null>(null); // 📣 제보 sheet
   const tabsRef = useRef<HTMLDivElement>(null);
+  const [writing, setWriting] = useState(false); // ✏️ 글쓰기 sheet
+  const my = useMyPlaces(writing); // only for the write sheet
   const [flash, setFlash] = useState<string | null>(null);
   const [alias, setAlias] = useState<string | null>(null); // non-null = editing the selected stop's alias
   const [walk, setWalk] = useState(false);
@@ -195,7 +201,7 @@ export default function MyBuses() {
             {isFav && !nearMode && alias === null && <button onClick={() => setAlias(sel.alias ?? '')}><Pencil {...IC} /> 별명</button>}
           </div>
         )}
-        {sel && <PlaceTicker groups={place.groups} onOpen={openStory} onReport={() => openReport(null)} />}
+        {sel && <PlaceTicker groups={place.groups} posts={place.posts} onOpen={openStory} onReport={() => openReport(null)} />}
         <div className="sub-pick" role="group" aria-label="정류장 고르기">
           <button aria-pressed={key === NEAR} onClick={() => choose(NEAR)}>
             <MapPin {...IC} />가까운 정류장{near?.[0] && <small>{formatDist(near[0].dist)}</small>}
@@ -242,6 +248,7 @@ export default function MyBuses() {
         {sel && (
           <>
             {flash && <div className="flash" role="status">✓ {flash}</div>}
+            {ride === null && <AfterRideAsk mode="bus" riding={false} />}
             {ride && <BusRideBanner ride={ride} onCancel={() => { cancelBusRide(); setRide(null); buzz(); }} />}
             {/* 방금 떠난 버스: got on, then opened the app as it pulled out */}
             {me && arrivals.left.filter(l => l.a.plateNo1 !== ride?.plate).map(({ a }) => (
@@ -271,7 +278,7 @@ export default function MyBuses() {
                 <div className="sub-tabs" role="tablist" aria-label="버스 목록">
                   <button role="tab" aria-selected={tab === 'soon'} onClick={() => setTab('soon')}><b>곧 오는</b><span>{Math.min(SOON_COUNT, live.length)}대</span></button>
                   <button role="tab" aria-selected={tab === 'all'} onClick={() => setTab('all')}><b>전체 버스</b><span>{live.length + noInfo.length}대</span></button>
-                  <button role="tab" aria-selected={tab === 'story'} onClick={() => setTab('story')}><b>이야기</b><span>{groups.length ? `제보 ${groups.length}` : '제보 남기기'}</span></button>
+                  <button role="tab" aria-selected={tab === 'story'} onClick={() => setTab('story')}><b>이야기</b><span>{groups.length + (place.posts?.length ?? 0) ? `소식 ${groups.length + (place.posts?.length ?? 0)}` : '제보 남기기'}</span></button>
                 </div>
               </div>
             )}
@@ -288,9 +295,14 @@ export default function MyBuses() {
             {tab === 'all' && showNoInfo && noInfo.map(card)}
             {tab === 'story' && (
               <>
-                <div className="rp-acts"><button className="btn" onClick={() => openReport(pick ? String(pick.arrival.routeId) : null)}>📣 제보</button></div>
+                <div className="rp-acts">
+                  <button className="btn" onClick={() => openReport(pick ? String(pick.arrival.routeId) : null)}>📣 제보</button>
+                  <button className="btn ghost" onClick={() => (me === null ? requestLogin('글은 로그인하고 쓸 수 있어요') : setWriting(true))}>✏️ 글쓰기</button>
+                </div>
                 <div className="section-title"><span>지금 이 정류장 · 1시간</span></div>
                 {place.groups ? <ReportList groups={groups} onChange={() => place.reload(true)} /> : <div className="skeleton card-skel" />}
+                <div className="section-title"><span>이야기{place.posts?.length ? ` · ${place.posts.length}` : ''}</span><a href="/town">동네 탭 ›</a></div>
+                {place.posts ? <PostList posts={place.posts} showPlace={false} /> : <div className="skeleton card-skel" />}
               </>
             )}
           </>
@@ -305,18 +317,22 @@ export default function MyBuses() {
       )}
       {bus && sel && (
         <Sheet label={`${bus.routeName}번 버스 위치`} full onClose={() => setBus(null)}>
-          <BusView target={{ routeId: String(bus.routeId), routeName: bus.routeName, dest: bus.routeDestName, stationId: sel.id, staOrder: bus.staOrder, plate: bus.plateNo1 }}
+          <BusView target={{ routeId: String(bus.routeId), routeName: bus.routeName, dest: bus.routeDestName, stationId: sel.id, staOrder: bus.staOrder, plate: bus.plateNo1, region: sel.region, stopName: favLabel(sel) }}
             onAlert={me ? () => { setBus(null); setForm({ arrival: bus, kind: 'arrival' }); } : undefined} />
         </Sheet>
       )}
       {riding && sel && (
         <BusRideSheet bus={{ routeId: String(riding.routeId), routeName: riding.routeName, stationId: sel.id, staOrder: riding.staOrder, plate: riding.plateNo1 }}
           onClose={() => setRiding(null)}
-          onSaved={r => { setRide(r); setRiding(null); setFlash(`${r.destName}에 가까워지면 알려 드릴게요`); buzz(); }} />
+          onSaved={r => { setRide(r); setRiding(null); if (placeKey) rememberRide('bus', { place: placeKey, placeName: favLabel(sel), targetId: r.routeId, targetName: r.routeName }); setFlash(`${r.destName}에 가까워지면 알려 드릴게요`); buzz(); }} />
       )}
       {report && sel && placeKey && (
         <ReportSheet place={placeKey} placeName={favLabel(sel)} mode="bus" targets={targets} target={report.target}
           onClose={() => setReport(null)} onSaved={() => { setReport(null); setFlash('제보를 보냈어요. 1시간쯤 보여요'); place.reload(true); }} />
+      )}
+      {writing && sel && placeKey && (
+        <WriteSheet places={[{ key: placeKey, name: favLabel(sel), mode: 'bus' }, ...(my ?? []).filter(x => x.key !== placeKey)]} place={placeKey}
+          onClose={() => setWriting(false)} onSaved={() => { setWriting(false); setFlash('글을 올렸어요'); place.reload(true); }} />
       )}
       {walk && sel && <WalkSheet label={favLabel(sel)} initial={sel.walkMin ?? null} onSave={m => setWalkMin(sel, m)} onClose={() => setWalk(false)} />}
       {form && sel && (

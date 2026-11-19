@@ -1,6 +1,7 @@
 import { getSql } from '@/lib/db.ts';
 import { getUserId } from '@/lib/session.ts';
 import { HOURLY_LIMIT, parseReportInput, ttlMin } from '@/lib/community.ts';
+import { writeBlock } from '@/lib/community-server.ts';
 
 // POST { place, placeName, targetId, targetName, kind, car?, note? }: one anonymous report (10 an hour per user).
 export async function POST(req: Request) {
@@ -9,6 +10,8 @@ export async function POST(req: Request) {
   const parsed = parseReportInput(await req.json().catch(() => null));
   if (!parsed.ok) return Response.json({ error: parsed.error }, { status: 400 });
   const r = parsed.value, sql = getSql();
+  const stop = await writeBlock(sql, uid);
+  if (stop) return stop;
   const [{ n }] = await sql`select count(*)::int as n from reports where user_id = ${uid} and created_at > now() - interval '1 hour'`;
   if (n >= HOURLY_LIMIT) return Response.json({ error: '제보는 한 시간에 10개까지 보낼 수 있어요.' }, { status: 429 });
   const [row] = await sql`

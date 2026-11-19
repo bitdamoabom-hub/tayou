@@ -1,4 +1,4 @@
-// 길 위 제보 (커뮤니티 1단계): kinds, lifetimes, input checks, and the lines the screens show. Pure.
+// 길 위 제보 (1단계) and 길 위 이야기 (2단계): kinds, lifetimes, input checks, 닉네임, 내 장소, and the lines the screens show. Pure.
 // Spec: docs/superpowers/specs/2026-11-19-community-plan.md §2, §9. No pushes: reports are only read on screen.
 
 export type Mode = 'bus' | 'subway';
@@ -33,11 +33,14 @@ export function parsePlace(key: unknown): { kind: 'bus_stop' | 'subway_station';
   return null;
 }
 
-/** Phone numbers, links and account numbers are refused (spam and personal data). */
+// shortcut: a short swear list, not a real filter; flags (3 = hidden) and the operator screen catch the rest.
+const SWEAR = /시발|씨발|ㅅㅂ|병신|ㅄ|좆|개새끼|지랄|존나|씹|느금|니미/;
+
+/** Phone numbers, links, account numbers and swear words are refused (spam, personal data, abuse). */
 export function blockedText(s: string): boolean {
   const digits = s.replace(/[\s.-]/g, '');
   return /01[016789]\d{7,8}/.test(digits) || /\d{10,}/.test(digits)
-    || /https?:|www\.|[a-z0-9-]+\.(com|net|kr|co|io|me|ly|gl)\b/i.test(s);
+    || /https?:|www\.|[a-z0-9-]+\.(com|net|kr|co|io|me|ly|gl)\b/i.test(s) || SWEAR.test(s.replace(/\s/g, ''));
 }
 
 export type ReportInput = { place: string; placeName: string; targetId: string | null; targetName: string | null; kind: string; car: string | null; note: string | null };
@@ -65,6 +68,14 @@ export type ReportRow = { id: number; targetId: string | null; targetName: strin
 /** Reports of one kind about one target: one line. id = the newest (저도요 goes there); count = reports + 저도요. */
 export type ReportGroup = { id: number; targetId: string | null; targetName: string | null; kind: string; car: string | null; note: string | null; count: number; at: string };
 
+/** 동네 tab and home's 내 길 소식: each place's reports grouped on their own, the place's name leading the note line, newest first. */
+export function groupByPlace(rows: (ReportRow & { place: string; placeName: string })[]): ReportGroup[] {
+  const by = new Map<string, typeof rows>();
+  for (const r of rows) by.set(r.place, [...(by.get(r.place) ?? []), r]);
+  return [...by.values()].flatMap(rs => groupReports(rs).map(g => ({ ...g, note: [rs[0].placeName, g.note].filter(Boolean).join(' · ') })))
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+}
+
 export function groupReports(rows: ReportRow[]): ReportGroup[] {
   const by = new Map<string, ReportGroup>();
   for (const r of [...rows].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))) {
@@ -77,24 +88,112 @@ export function groupReports(rows: ReportRow[]): ReportGroup[] {
 
 export function agoText(t: number, now: number): string {
   const m = Math.floor((now - t) / 60_000);
-  return m < 1 ? '방금' : m < 60 ? `${m}분 전` : `${Math.floor(m / 60)}시간 전`;
+  const d = Math.floor(m / 1440);
+  return m < 1 ? '방금' : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.floor(m / 60)}시간 전` : d === 1 ? '어제' : `${d}일 전`;
 }
 
 export type TickerItem = { emoji: string; text: string; meta: string };
-/** The live line under the stop's header: newest first, at most 6. */
-export function tickerItems(groups: ReportGroup[], now: number): TickerItem[] {
-  return groups.slice(0, 6).map(g => {
+const POST_TICK_MS = 24 * 3600_000;
+/** The live line under the stop's header: active reports and the last day's posts, newest first, at most 6. */
+export function tickerItems(groups: ReportGroup[], posts: PostRow[], now: number): TickerItem[] {
+  const reps = groups.map(g => {
     const k = KINDS[g.kind];
-    return {
+    return { t: Date.parse(g.at), item: {
       emoji: k?.emoji ?? '📣',
       text: [g.targetName, k?.label ?? '제보'].filter(Boolean).join(' ') + (g.car ? ` · ${g.car}칸` : ''),
       meta: [g.count > 1 ? `${g.count}명` : null, agoText(Date.parse(g.at), now)].filter(Boolean).join(' · '),
-    };
+    } };
   });
+  const ps = posts.filter(p => now - Date.parse(p.createdAt) < POST_TICK_MS)
+    .map(p => ({ t: Date.parse(p.createdAt), item: { emoji: CATEGORIES[p.category]?.emoji ?? '💬', text: snippet(p.body, 40), meta: agoText(Date.parse(p.createdAt), now) } }));
+  return [...reps, ...ps].sort((a, b) => b.t - a.t).slice(0, 6).map(x => x.item);
 }
+
+/** First line of a text, cut to n characters. */
+export const snippet = (s: string, n: number) => { const l = s.trim().split('\n')[0]; return l.length > n ? `${l.slice(0, n)}…` : l; };
 
 /** Chips on a bus card or a subway direction: "만차 3", "자리 1". */
 export function chipsFor(groups: ReportGroup[], targetId: string): { text: string; tone: Tone }[] {
   return groups.filter(g => g.targetId === targetId && KINDS[g.kind])
     .map(g => ({ text: `${KINDS[g.kind].short} ${g.count}`, tone: KINDS[g.kind].tone }));
+}
+
+// ── 2단계: 길 위 이야기 ──────────────────────────────────────────────────────────────────────────
+
+export const CATEGORIES: Record<string, { label: string; emoji: string }> = {
+  question: { label: '질문', emoji: '❓' },
+  lost: { label: '분실물', emoji: '🔎' },
+  safety: { label: '안전', emoji: '⚠️' },
+  news: { label: '동네 소식', emoji: '📢' },
+  food: { label: '맛집·카페', emoji: '🍙' },
+};
+export const POST_MAX = 500;
+export const COMMENT_MAX = 300;
+export const DAILY_POSTS = 5;
+export const NEW_USER_POSTS = 1; // first 24 hours after sign-up
+export const DAILY_COMMENTS = 30;
+export const FEED_PAGE = 20;
+
+/** A post as the place, feed and post APIs return it. author = an opaque key for hiding blocked people (never the user id). */
+export type PostRow = { id: number; place: string; placeName: string; category: string; body: string; routeName: string | null; happenedAt: string | null;
+  walkMin: number | null; helpful: number; comments: number; createdAt: string; handle: string; author: string };
+export type PostInput = { place: string; placeName: string; category: string; body: string; routeName: string | null; happenedAt: string | null; walkMin: number | null };
+
+const BLOCKED = '전화번호·링크·계좌번호와 욕설은 쓸 수 없어요.';
+const given = (v: unknown) => v != null && v !== '';
+
+/** The POST /api/community/posts body. 분실물 keeps a route and an HH:MM; 맛집·카페 a walk in minutes. */
+export function parsePostInput(b: any): { ok: true; value: PostInput } | { ok: false; error: string } {
+  const bad = { ok: false as const, error: '잘못된 요청이에요.' };
+  if (!b || typeof b !== 'object' || !parsePlace(b.place) || !short(b.placeName, 40) || !CATEGORIES[b.category] || typeof b.body !== 'string') return bad;
+  const body = b.body.trim();
+  if (!body) return bad;
+  if (body.length > POST_MAX) return { ok: false, error: '글은 500자까지 쓸 수 있어요.' };
+  const lost = b.category === 'lost', food = b.category === 'food';
+  const routeName = lost && given(b.routeName) ? b.routeName : null;
+  const happenedAt = lost && given(b.happenedAt) ? b.happenedAt : null;
+  const walkMin = food && given(b.walkMin) ? b.walkMin : null;
+  if (routeName !== null && !short(routeName, 20)) return bad;
+  if (happenedAt !== null && (typeof happenedAt !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(happenedAt))) return bad;
+  if (walkMin !== null && (!Number.isInteger(walkMin) || walkMin < 0 || walkMin > 60)) return bad;
+  if (blockedText(body) || (routeName && blockedText(routeName))) return { ok: false, error: BLOCKED };
+  return { ok: true, value: { place: b.place, placeName: b.placeName.trim(), category: b.category, body, routeName: routeName?.trim() ?? null, happenedAt, walkMin } };
+}
+
+export function parseCommentInput(b: any): { ok: true; value: { body: string } } | { ok: false; error: string } {
+  if (!b || typeof b.body !== 'string' || !b.body.trim()) return { ok: false, error: '잘못된 요청이에요.' };
+  const body = b.body.trim();
+  if (body.length > COMMENT_MAX) return { ok: false, error: '댓글은 300자까지 쓸 수 있어요.' };
+  if (blockedText(body)) return { ok: false, error: BLOCKED };
+  return { ok: true, value: { body } };
+}
+
+/** 닉네임: 2–12 Korean letters, Latin letters or digits, single spaces inside. null = not allowed. */
+export function parseHandle(v: unknown): string | null {
+  if (typeof v !== 'string') return null;
+  const h = v.trim().replace(/\s+/g, ' ');
+  return /^[가-힣A-Za-z0-9 ]{2,12}$/.test(h) && !blockedText(h) ? h : null;
+}
+
+const COLORS = ['파란', '초록', '노란', '빨간', '하얀', '보라', '주황', '하늘'];
+const THINGS = ['버스', '열차', '정류장', '역'];
+/** The name a first post gets: "파란버스 4821". The server retries on a clash. */
+export const autoHandle = (rand: () => number) =>
+  `${COLORS[Math.floor(rand() * COLORS.length)]}${THINGS[Math.floor(rand() * THINGS.length)]} ${1000 + Math.floor(rand() * 9000)}`;
+
+export type MyPlace = { key: string; name: string; mode: Mode };
+const MY_PLACES_MAX = 12;
+/** 내 장소: favorites, then stops and stations with alerts. Nothing to register; the 동네 tab and home read these. */
+export function myPlaces(
+  busFavs: { region: string; id: string; name: string; alias?: string }[], subFavs: { name: string; alias?: string }[],
+  alerts: { region: string; station_id: string; station_name: string }[], subAlerts: { name: string }[],
+): MyPlace[] {
+  const out = new Map<string, MyPlace>();
+  const stationName = (n: string) => (n.endsWith('역') ? n : `${n}역`);
+  const add = (p: MyPlace) => { if (!out.has(p.key) && parsePlace(p.key)) out.set(p.key, p); };
+  for (const f of busFavs) add({ key: `bus_stop:${f.region}:${f.id}`, name: f.alias || f.name, mode: 'bus' });
+  for (const f of subFavs) add({ key: `subway_station:${f.name}`, name: f.alias || stationName(f.name), mode: 'subway' });
+  for (const a of alerts) add({ key: `bus_stop:${a.region}:${a.station_id}`, name: a.station_name, mode: 'bus' });
+  for (const a of subAlerts) add({ key: `subway_station:${a.name}`, name: stationName(a.name), mode: 'subway' });
+  return [...out.values()].slice(0, MY_PLACES_MAX);
 }

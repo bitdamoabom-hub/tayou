@@ -4,6 +4,7 @@ import type { Arrival } from '@/lib/alert-logic.ts';
 import AlertForm from './AlertForm.tsx';
 import BusView from './BusView.tsx';
 import Sheet from './Sheet.tsx';
+import { usePlace } from './PlaceTicker.tsx';
 import { sameStop, toggleFavorite, useFavorites } from '@/lib/favorites.ts';
 import { buzz } from '@/lib/haptics.ts';
 import { pollVisible } from '@/lib/poll.ts';
@@ -24,6 +25,8 @@ export default function StationSheet({ station, onClose }: { station: Station; o
   const [bus, setBus] = useState<Arrival | null>(null); // 버스 위치 보기
   const [saved, setSaved] = useState(false);
   const fav = !!useFavorites()?.some(f => sameStop(f, station));
+  const place = usePlace(`bus_stop:${station.region}:${station.id}`); // 길 위 제보·이야기 counts
+  const news = (place.groups?.length ?? 0) + (place.posts?.length ?? 0);
 
   useEffect(() => {
     let alive = true;
@@ -44,7 +47,7 @@ export default function StationSheet({ station, onClose }: { station: Station; o
       {form ? (
         <AlertForm station={station} arrival={form} onCancel={() => setForm(null)} onSaved={() => { setForm(null); setBus(null); setSaved(true); }} />
       ) : bus ? (
-        <BusView target={{ routeId: String(bus.routeId), routeName: bus.routeName, dest: bus.routeDestName, stationId: station.id, staOrder: bus.staOrder, plate: bus.plateNo1 }}
+        <BusView target={{ routeId: String(bus.routeId), routeName: bus.routeName, dest: bus.routeDestName, stationId: station.id, staOrder: bus.staOrder, plate: bus.plateNo1, region: station.region, stopName: station.name }}
           onBack={() => setBus(null)} onAlert={loggedIn ? () => setForm(bus) : undefined} />
       ) : (
         <>
@@ -57,6 +60,13 @@ export default function StationSheet({ station, onClose }: { station: Station; o
             </div>
             <button className="star" aria-pressed={fav} onClick={() => { toggleFavorite(station); buzz(); }}>{fav ? '★ 저장됨' : '☆ 즐겨찾기'}</button>
           </div>
+          {news > 0 && (
+            // the stop screen opens favorites only, so others are asked to save the stop first
+            <a className="cm-hint" href={fav ? `/buses?stop=${station.region}:${station.id}&tab=story` : undefined} style={{ marginTop: 12 }}>
+              <span aria-hidden>📣</span><span>{[place.groups?.length ? `제보 ${place.groups.length}` : null, place.posts?.length ? `이야기 ${place.posts.length}` : null].filter(Boolean).join(' · ')}</span>
+              <span className="me2">{fav ? '보기 ›' : '즐겨찾기하면 볼 수 있어요'}</span>
+            </a>
+          )}
           {saved && <div className="banner" style={{ marginTop: 12 }}>알림을 만들었어요. <a href="/alerts"><b>알림</b></a> 탭에서 확인할 수 있어요.</div>}
           {loggedIn === false && (
             <div className="banner" style={{ marginTop: 12 }}>알림을 만들려면 <a href="/login?go=1"><b>로그인</b></a>해 주세요.</div>

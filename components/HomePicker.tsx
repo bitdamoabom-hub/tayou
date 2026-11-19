@@ -29,6 +29,9 @@ import FavEditSheet from './FavEditSheet.tsx';
 import HomeIntro from './HomeIntro.tsx';
 import { NowLast, NowNotice, type NoticeNow } from './HomeNow.tsx';
 import HomeHero, { HeroVerdict, type HeroItem } from './HomeHero.tsx';
+import { usePlace } from './PlaceTicker.tsx';
+import { MyRoadNews } from './MyRoadNews.tsx';
+import { agoText, KINDS, myPlaces } from '@/lib/community.ts';
 
 const REFRESH_MS = 30_000;
 const mins = (sec: number) => (sec < 60 ? '곧 도착' : `${Math.round(sec / 60)}분`);
@@ -174,6 +177,9 @@ export default function HomePicker() {
     };
   const byRoutine = mode === 'auto' && (rBus || rSub) ? (rBus ? 'bus' : 'subway') : null;
   const hero = heroPick(byRoutine ?? mode, busItem, subItem);
+  // 길 위 제보 for the hero bus's route at this stop (the same CDN-cached place read as the stop screen)
+  const place = usePlace(hero?.kind === 'bus' && busStop ? `bus_stop:${busStop.region}:${busStop.id}` : null);
+  const heroReport = heroBus ? (place.groups ?? []).find(g => g.targetId === String(heroBus.routeId)) : undefined;
   const weather = useWeather(hero?.kind === 'subway' ? station : busStop ?? station); // the shown place's grid cell
   const heroEmpty = busSrc === 'ask' || subSrc === 'ask'
     ? <button className="hh-ask" onClick={geo.ask}>📍 위치를 허용하면 가까운 정류장·역 도착을 바로 보여 드려요</button>
@@ -191,9 +197,15 @@ export default function HomePicker() {
         {hero?.kind === 'bus' && pick && heroBus === pick.arrival && (
           <HeroVerdict paid={limitPlan(me?.plan ?? 'free', plansOn()) === 'paid'} weather={weather} a={pick.arrival} walkMin={(busStop as Favorite).walkMin ?? pick.alert?.lead_min ?? null} at={busLive!.at} />
         )}
+        {heroReport && KINDS[heroReport.kind] && (
+          <Link className={`cm-hint ${KINDS[heroReport.kind].tone}`} href={`${hero!.href}${hero!.href.includes('?') ? '&' : '?'}tab=story`}>
+            <span aria-hidden>📣</span><span><b>{KINDS[heroReport.kind].short} 제보 {heroReport.count}</b> · {heroReport.targetName} · {agoText(Date.parse(heroReport.at), Date.now())}</span>
+          </Link>
+        )}
       </HomeHero>
       <div className="hh-over">
       {me && <FavRow bus={busFavs ?? []} subway={subFavs ?? []} onEdit={() => setEditFavs(true)} />}
+      {me && busFavs && subFavs && <MyRoadNews places={myPlaces(busFavs, subFavs, alerts, subAlerts)} />}
       {nowCard}
       {suggest && suggestName && (
         <div className="card rt-suggest" role="status">

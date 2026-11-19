@@ -10,6 +10,7 @@ import { IosGeoSteps } from '@/components/IosGeoTip.tsx';
 import PlanCard from '@/components/PlanCard.tsx';
 import { plansOn } from '@/lib/plan.ts';
 import { isNativeApp, nativeSignOut } from '@/lib/native.ts';
+import CommunityCard from '@/components/CommunityCard.tsx';
 
 const THEMES: [Theme, string][] = [['system', '휴대폰 설정'], ['light', '라이트'], ['dark', '다크']];
 
@@ -72,6 +73,7 @@ export default function MePage() {
               <button className="switch" role="switch" aria-checked={me.subwayNotice !== false} aria-labelledby="notice-label" onClick={toggleNotice} />
             </div>
           </div>
+          <CommunityCard />
         </>
       ) : (
         <div className="card">
@@ -99,6 +101,7 @@ export default function MePage() {
 
       <div className="menu">
         <button onClick={replayOnboarding}>사용법 다시 보기<span className="chev">›</span></button>
+        <a href="/community-rules">동네 이용규칙<span className="chev">›</span></a>
         <a href="/privacy">개인정보처리방침<span className="chev">›</span></a>
         {me && <button onClick={logout}>로그아웃<span className="chev">›</span></button>}
         {me && <button onClick={deleteAccount} style={{ color: 'var(--danger)' }}>계정 삭제<span className="chev">›</span></button>}

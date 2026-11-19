@@ -56,17 +56,17 @@ test('groupReports: same target and kind make one line, counting reports and 저
 
 test('tickerItems: up to 6 lines, newest first, with who and when', () => {
   const g = groupReports([row({ votes: 2 }), row({ id: 3, targetName: null, targetId: null, kind: 'closed', createdAt: ago(40) })]);
-  assert.deepEqual(tickerItems(g, now), [
+  assert.deepEqual(tickerItems(g, [], now), [
     { emoji: '🚫', text: '721 만차라 지나갔어요', meta: '3명 · 5분 전' },
     { emoji: '⛔', text: '정류장 이용 불가', meta: '40분 전' },
   ]);
   const many = groupReports(Array.from({ length: 9 }, (_, i) => row({ id: i, targetId: String(i), targetName: String(i), createdAt: ago(i) })));
-  assert.equal(tickerItems(many, now).length, 6);
+  assert.equal(tickerItems(many, [], now).length, 6);
 });
 
 test('tickerItems: a subway report names its car', () => {
   const g = groupReports([row({ targetId: '1002:내선', targetName: '2호선 내선', kind: 'roomy', car: '4-2' })]);
-  assert.equal(tickerItems(g, now)[0].text, '2호선 내선 여유 있어요 · 4-2칸');
+  assert.equal(tickerItems(g, [], now)[0].text, '2호선 내선 여유 있어요 · 4-2칸');
 });
 
 test('chipsFor: short chips for one route or direction', () => {
@@ -79,4 +79,6 @@ test('agoText', () => {
   assert.equal(agoText(now - 20_000, now), '방금');
   assert.equal(agoText(now - 5 * 60_000, now), '5분 전');
   assert.equal(agoText(now - 70 * 60_000, now), '1시간 전');
+  assert.equal(agoText(now - 30 * 3600_000, now), '어제'); // posts stay: days, not 30시간
+  assert.equal(agoText(now - 3 * 86400_000, now), '3일 전');
 });

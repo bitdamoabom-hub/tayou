@@ -1,37 +1,42 @@
 'use client';
-// 실시간 소식 한 줄: under a stop's / station's header, its reports rolling up every 3 s. Tapping it opens the 이야기 list.
+// 실시간 소식 한 줄: under a stop's / station's header, its reports and posts rolling up every 3 s. Tapping it opens the 이야기 list.
 // Spec: docs/superpowers/specs/2026-11-19-community-plan.md §9 (ticker rules). Design: docs/design/community-on-app.html
 import { useCallback, useEffect, useState } from 'react';
-import { groupReports, tickerItems, type ReportGroup, type ReportRow } from '@/lib/community.ts';
+import { groupReports, tickerItems, type PostRow, type ReportGroup, type ReportRow } from '@/lib/community.ts';
+import { loadCommunityMe } from '@/lib/community-client.ts';
 import { pollVisible } from '@/lib/poll.ts';
 
 const POLL_MS = 30_000; // slower than arrivals is fine; the CDN shares each place for 20 s
 const ROLL_MS = 3000;
 
-/** A place's active reports, grouped; reload(true) skips the CDN once (after my own report). */
+/** A place's active reports (grouped) and posts; people I blocked are left out. reload(true) skips the CDN once (after I wrote). */
 export function usePlace(key: string | null) {
-  const [groups, setGroups] = useState<ReportGroup[] | null>(null);
+  const [data, setData] = useState<{ groups: ReportGroup[]; posts: PostRow[] } | null>(null);
   const load = useCallback(async (fresh = false) => {
     if (!key) return;
-    const r = await fetch(`/api/community/place?key=${encodeURIComponent(key)}${fresh ? `&fresh=${Date.now()}` : ''}`).catch(() => null);
+    const [r, me] = await Promise.all([
+      fetch(`/api/community/place?key=${encodeURIComponent(key)}${fresh ? `&fresh=${Date.now()}` : ''}`).catch(() => null),
+      loadCommunityMe(),
+    ]);
     const d = await r?.json().catch(() => null);
-    if (d?.reports) setGroups(groupReports(d.reports as ReportRow[]));
+    const blocked = new Set(me?.blocked ?? []);
+    if (d?.reports) setData({ groups: groupReports(d.reports as ReportRow[]), posts: ((d.posts ?? []) as PostRow[]).filter(p => !blocked.has(p.author)) });
   }, [key]);
   useEffect(() => {
-    setGroups(null);
+    setData(null);
     if (!key) return;
     return pollVisible(async () => { await load(); return POLL_MS; });
   }, [key, load]);
-  return { groups, reload: load };
+  return { groups: data?.groups ?? null, posts: data?.posts ?? null, reload: load };
 }
 
-type Props = { groups: ReportGroup[] | null; onOpen: () => void; onReport: () => void };
+type Props = { groups: ReportGroup[] | null; posts?: PostRow[] | null; onOpen: () => void; onReport: () => void };
 
-export default function PlaceTicker({ groups, onOpen, onReport }: Props) {
+export default function PlaceTicker({ groups, posts, onOpen, onReport }: Props) {
   const [now, setNow] = useState(() => Date.now());
   const [i, setI] = useState(0);
   const [held, setHeld] = useState(false);
-  const items = groups ? tickerItems(groups, now) : [];
+  const items = groups ? tickerItems(groups, posts ?? [], now) : [];
   useEffect(() => {
     if (items.length < 2 || held || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const t = setInterval(() => { setI(x => x + 1); setNow(Date.now()); }, ROLL_MS);

@@ -5,11 +5,18 @@ import { KAKAO_KEY, loadKakao } from '@/lib/kakao.ts';
 import { buzz } from '@/lib/haptics.ts';
 import { pollVisible } from '@/lib/poll.ts';
 import { LATE_STOPS } from '@/lib/bus-ride.ts';
+import { chipsFor } from '@/lib/community.ts';
+import type { Region } from '@/lib/arrivals.ts';
+import { requestLogin } from '@/lib/fav-store.ts';
+import { usePlace } from './PlaceTicker.tsx';
+import ReportSheet from './ReportSheet.tsx';
+import RideAsk, { rememberRide } from './RideAsk.tsx';
 import BusRideSheet, { BusRideBanner, cancelBusRide, loadBusRide, type BusRide } from './BusRideSheet.tsx';
 
 /** Which bus to show: the route, my stop on it, and (optionally) the bus the user tapped. */
 export type BusTarget = { routeId: string; routeName: string; dest?: string | null; stationId: string; staOrder: number | null; plate?: string | null;
-  ride?: boolean }; // ride: opened from an arrival push, so offer 탔어요 for that plate straight away
+  ride?: boolean; // ride: opened from an arrival push, so offer 탔어요 for that plate straight away
+  region?: Region | null; stopName?: string | null }; // region: the stop's, for its reports (none = no 제보 here)
 type Coming = BusPos & { left: number };
 
 const ROW = 52; // px per stop in the strip; keep in sync with .bv-stop height
@@ -52,6 +59,9 @@ export default function BusView({ target, onBack, onAlert }: Props) {
   const noPoll = useRef(false); // route without position info: don't spend the quota
   const [ride, setRide] = useState<BusRide | null | undefined>(undefined); // 하차 알림 (undefined = logged out)
   const [riding, setRiding] = useState<string | null>(null); // plate → BusRideSheet
+  const [reporting, setReporting] = useState(false);
+  const placeKey = target.region ? `bus_stop:${target.region}:${target.stationId}` : null;
+  const place = usePlace(placeKey);
   useEffect(() => { loadBusRide().then(setRide); }, []);
 
   useEffect(() => { setStopsError(null); once<RouteStop[]>(`${base}/stops`).then(setStops, e => setStopsError(e.message)); }, [base, tick]);
@@ -132,6 +142,17 @@ export default function BusView({ target, onBack, onAlert }: Props) {
       </div>
 
       {summary && <div className="bv-summary"><b>{tail(chosen!.plate)}</b> {summary}{badges(chosen!) ? <span className="muted"> · {badges(chosen!)}</span> : null}</div>}
+      {placeKey && (
+        <div className="bv-reports">
+          {chipsFor(place.groups ?? [], target.routeId).map(c => <span key={c.text} className={`rp-chip ${c.tone}`} style={{ marginLeft: 0 }}>📣 {c.text}</span>)}
+          <button className="pill tap-pill" onClick={() => (ride === undefined ? requestLogin('제보는 로그인하고 남길 수 있어요') : setReporting(true))}>📣 제보</button>
+        </div>
+      )}
+      {/* 화면 안에서 묻기: opened from an arrival push */}
+      {target.ride && placeKey && ride !== undefined && (
+        <RideAsk askKey={`bus-${target.routeId}`} question="탔어요? 어땠나요?" place={placeKey} placeName={target.stopName || myName || ''} mode="bus"
+          targetId={target.routeId} targetName={target.routeName} onDone={() => place.reload(true)} />
+      )}
       {ride && ride.routeId === target.routeId && <BusRideBanner ride={ride} onCancel={() => { cancelBusRide(); setRide(null); buzz(); }} />}
       {/* 탔어요: the chosen bus is at my stop or one away, and I'm not already riding it */}
       {ride !== undefined && chosen && chosen.left <= 1 && ride?.plate !== chosen.plate && (
@@ -140,9 +161,14 @@ export default function BusView({ target, onBack, onAlert }: Props) {
       {ride !== undefined && passed && ride?.plate !== passed.plate && (
         <button className="btn block late-ride" onClick={() => setRiding(passed.plate)}>🚌 방금 지나간 {tail(passed.plate)} 탔어요 · 내릴 때 알려 줘</button>
       )}
+      {reporting && placeKey && (
+        <ReportSheet place={placeKey} placeName={target.stopName || myName || ''} mode="bus" targets={[{ id: target.routeId, name: target.routeName }]} target={target.routeId}
+          onClose={() => setReporting(false)} onSaved={() => { setReporting(false); place.reload(true); }} />
+      )}
       {riding && (
         <BusRideSheet bus={{ routeId: target.routeId, routeName: target.routeName, stationId: target.stationId, staOrder: target.staOrder, plate: riding }}
-          onClose={() => setRiding(null)} onSaved={r => { setRide(r); setRiding(null); buzz(); }} />
+          onClose={() => setRiding(null)} onSaved={r => { setRide(r); setRiding(null); buzz();
+            if (placeKey) rememberRide('bus', { place: placeKey, placeName: target.stopName || '', targetId: r.routeId, targetName: r.routeName }); }} />
       )}
       {(stopsError ?? error) && !unsupported && (
         <p className="error">{stopsError ?? error} <button className="link-btn" onClick={() => setTick(t => t + 1)}>다시 시도</button></p>
