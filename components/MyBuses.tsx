@@ -19,6 +19,7 @@ import { sceneAt, skyWeather, type Scene } from '@/lib/sky-scene.ts';
 import { skySvg } from '@/lib/sky-svg.ts';
 
 const REFRESH_MS = 30_000; // same as the station sheet; only the selected stop is polled (daily API quota)
+import { busesJustLeft, type LeftBus } from '@/lib/just-left.ts';
 import { pickMyBus, pickStartStop, roadBuses, soonBuses, splitNoInfo, SOON_COUNT } from '@/lib/my-bus.ts';
 import { chipsFor } from '@/lib/community.ts';
 import { requestLogin } from '@/lib/fav-store.ts';
@@ -242,6 +243,12 @@ export default function MyBuses() {
           <>
             {flash && <div className="flash" role="status">✓ {flash}</div>}
             {ride && <BusRideBanner ride={ride} onCancel={() => { cancelBusRide(); setRide(null); buzz(); }} />}
+            {/* 방금 떠난 버스: got on, then opened the app as it pulled out */}
+            {me && arrivals.left.filter(l => l.a.plateNo1 !== ride?.plate).map(({ a }) => (
+              <button key={a.routeId} className="btn block late-ride" onClick={() => setRiding(a)}>
+                🚌 방금 떠난 {a.routeName}번 · {a.plateNo1!.slice(-4)} 탔어요 · 내릴 때 알려 줘
+              </button>
+            ))}
             {pick && arrivals.at && (
               <MyBusHero paid={limitPlan(me?.plan ?? 'free', plansOn()) === 'paid'} stop={sel} pick={pick} fetchedAt={arrivals.at} onOpen={() => setBus(pick.arrival)} onWalk={() => (isFav && !nearMode ? setWalk(true) : notify('즐겨찾기한 정류장은 걸음 시간을 직접 정할 수 있어요.'))}
                 onAlert={me ? () => setForm({ arrival: pick.arrival, kind: 'arrival' }) : undefined}
@@ -343,10 +350,10 @@ function BusRoad({ list, picked, name }: { list: Arrival[]; picked: number | nul
 
 /** Arrivals at one stop, refreshed while the page is visible. */
 function useArrivals(stop: Station | null) {
-  const [state, setState] = useState<{ list: Arrival[] | null; error: string | null; at: Date | null }>({ list: null, error: null, at: null });
+  const [state, setState] = useState<{ list: Arrival[] | null; error: string | null; at: Date | null; left: LeftBus[] }>({ list: null, error: null, at: null, left: [] });
   const [tick, setTick] = useState(0); // bump = refresh now
   const region = stop?.region, id = stop?.id;
-  useEffect(() => setState({ list: null, error: null, at: null }), [region, id]); // a different stop starts from the skeleton
+  useEffect(() => setState({ list: null, error: null, at: null, left: [] }), [region, id]); // a different stop starts from the skeleton
   useEffect(() => {
     if (!region || !id) return;
     let alive = true;
@@ -355,7 +362,8 @@ function useArrivals(stop: Station | null) {
       const d = await r?.json().catch(() => null);
       if (!alive) return null;
       if (!r?.ok) { setState(s => ({ ...s, error: d?.message ?? '도착정보를 불러오지 못했어요.' })); return REFRESH_MS; }
-      setState({ list: [...d.arrivals].sort((a: Arrival, b: Arrival) => order(a) - order(b)), error: null, at: new Date() });
+      const list = [...d.arrivals].sort((a: Arrival, b: Arrival) => order(a) - order(b)), now = Date.now();
+      setState(s => ({ list, error: null, at: new Date(now), left: s.list && s.at ? busesJustLeft(s.left, s.list, s.at.getTime(), list, now) : s.left }));
       return REFRESH_MS;
     });
     return () => { alive = false; stop(); };

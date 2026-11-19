@@ -97,7 +97,7 @@ export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>
       let ok = false;
       if (b.used + cost + FINAL_WRITES <= SUBREQUESTS) {
         b.used += cost;
-        ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(message, subwayUrl(env.APP_URL, d.row.name) + (train ? `&ride=${encodeURIComponent(train)}` : '')), env.FCM_SERVICE_ACCOUNT);
+        ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(message, subwayUrl(env.APP_URL, d.row.name) + (train ? `&ride=${encodeURIComponent(train)}&line=${d.row.lineId}&updn=${encodeURIComponent(d.row.updn)}` : '')), env.FCM_SERVICE_ACCOUNT);
       }
       console.log('subway send', d.row.id, ok ? 'ok' : 'FAILED', message.split('\n')[0]);
       if (ok) notified.push(d.row.id);

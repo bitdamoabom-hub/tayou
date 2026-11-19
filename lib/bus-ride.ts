@@ -7,10 +7,13 @@ export type BusRideInput = { routeId: string; routeName: string; boardSeq: numbe
 
 const LOST_MS = 10 * 60_000; // a Seoul bus just out of the depot can drop out of the feed for a round or two
 
-/** The bus I just got on: the given plate if it is at most a stop from my stop, else the bus nearest my stop (±1). */
+/** How far past my stop a known plate may already be: 탔어요 tapped after the bus left (방금 떠난 버스, the alert push). */
+export const LATE_STOPS = 3;
+
+/** The bus I just got on: the given plate from a stop before mine to LATE_STOPS past it, else the bus nearest my stop (±1). */
 export function pickBoardedBus(buses: BusPos[], boardSeq: number, plate?: string | null): BusPos | null {
+  if (plate) return buses.find(b => b.plate === plate && b.seq >= boardSeq - 1 && b.seq <= boardSeq + LATE_STOPS) ?? null;
   const near = buses.filter(b => Math.abs(b.seq - boardSeq) <= 1);
-  if (plate) return near.find(b => b.plate === plate) ?? null;
   // same stop first; then the one still coming (I may tap as it pulls in) over the one already gone
   const rank = (b: BusPos) => (b.seq === boardSeq ? 0 : b.seq < boardSeq ? 1 : 2);
   return near.sort((a, b) => rank(a) - rank(b))[0] ?? null;

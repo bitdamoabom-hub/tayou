@@ -9,9 +9,9 @@ import PushButton from './PushButton.tsx';
 export type Ride = { lineId: string; updn: string; trainNo: string; destName: string; before: 0 | 1 | 2 };
 export const BEFORE_TEXT = { 2: '2정거장 전', 1: '1정거장 전', 0: '도착할 때' } as const;
 
-type Props = { name: string; line: SubwayLine; dir: SubwayDirection; train: SubwayTrain; onClose: () => void; onSaved: (r: Ride) => void };
+type Props = { name: string; line: SubwayLine; dir: SubwayDirection; train: SubwayTrain; from?: string; onClose: () => void; onSaved: (r: Ride) => void };
 
-export default function RideSheet({ name, line, dir, train, onClose, onSaved }: Props) {
+export default function RideSheet({ name, line, dir, train, from, onClose, onSaved }: Props) {
   const express = isExpressKind(train.kind);
   const [stops, setStops] = useState<string[] | null | undefined>(undefined);
   const [dest, setDest] = useState('');
@@ -21,8 +21,10 @@ export default function RideSheet({ name, line, dir, train, onClose, onSaved }: 
 
   useEffect(() => {
     const q = new URLSearchParams({ line: line.id, updn: dir.updn, board: name, term: train.dest, express: express ? '1' : '0', special: train.kind === '특급' ? '1' : '0' });
-    fetch(`/api/subway/ride-stops?${q}`).then(r => r.json()).then(d => setStops(d.stops ?? null), () => setStops(null));
-  }, [line.id, dir.updn, name, train.dest, express, train.kind]);
+    // A train that already left (from = where it is now): only the stations still ahead of it.
+    const ahead = (xs: string[]) => (from && xs.includes(from) ? xs.slice(xs.indexOf(from) + 1) : xs);
+    fetch(`/api/subway/ride-stops?${q}`).then(r => r.json()).then(d => setStops(d.stops ? ahead(d.stops) : null), () => setStops(null));
+  }, [line.id, dir.updn, name, train.dest, express, train.kind, from]);
 
   async function save() {
     if (!dest) return setError('내릴 역을 골라 주세요.');

@@ -36,8 +36,8 @@ import PlatformView from './PlatformView.tsx';
 import LineSheet from './LineSheet.tsx';
 import RouteMapSheet from './RouteMapSheet.tsx';
 import ExpressNext from './ExpressNext.tsx';
-import { useLineView } from './useLineView.ts';
-import { cardTrack, legStatus, passedMine } from '@/lib/subway-motion.ts';
+import { useLineView, type LineTrain } from './useLineView.ts';
+import { cardTrack, justPassed, legStatus, passedMine, PASSED_AT } from '@/lib/subway-motion.ts';
 import { isExpressKind, isExpressStop } from '@/lib/subway-express.ts';
 import expressJson from '@/lib/subway-express.json';
 import { useWeather } from '@/lib/use-weather.ts';
@@ -52,6 +52,11 @@ const NEAR_WALK_M = 2000; // a searched station farther than this gets no walk e
 const EXPRESS_KEY = 'tayou.subway.expressOnly';
 const DIR_KEY = 'tayou.subway.dir'; // "station|line" → the 방면 (updn) last opened there
 const readDirs = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(DIR_KEY) ?? '{}'); } catch { return {}; } };
+
+/** A train from the position feed as an arrival row, for RideSheet (방금 떠난 열차, an arrival push after it left). */
+const asTrain = (t: LineTrain, at: string): SubwayTrain => ({
+  no: t.no, dest: t.dest, kind: t.itx ? 'ITX' : t.express ? '급행' : '일반', last: t.last, rawSec: null, stops: null, arriving: false, status: '', now: at, at: Date.now(),
+});
 
 const timeText = (s: ReturnType<typeof secondsLeft>, t: SubwayTrain) =>
   s.sec === null ? t.status : s.sec < 60 ? '곧' : `${s.estimated ? '약 ' : ''}${Math.round(s.sec / 60)}분`;
@@ -72,9 +77,9 @@ export default function Subway() {
   const [form, setForm] = useState<{ dir: SubwayDirection } & ({ kind: 'last'; last: LastTrain; week: 1 | 2 | 3 } | { kind: 'first'; first: { time: string; dest: string }; week: 1 | 2 | 3 } | { kind: 'arrival' }) | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
   const [ride, setRide] = useState<Ride | null>(null); // the train I'm on (하차 알림)
-  const [rideForm, setRideForm] = useState<{ dir: SubwayDirection; train: SubwayTrain } | null>(null);
+  const [rideForm, setRideForm] = useState<{ dir: SubwayDirection; train: SubwayTrain; from?: string } | null>(null); // from: where a train that already left is now
   const [stopsFor, setStopsFor] = useState<{ dir: SubwayDirection; train: SubwayTrain } | null>(null); // 급행 정차역 시트
-  const [rideParam, setRideParam] = useState<string | null>(null); // ?ride=<train no> from an arrival push
+  const [rideParam, setRideParam] = useState<{ no: string; line: string | null; updn: string | null } | null>(null); // ?ride=<train no>&line&updn from an arrival push
   const [mapOpen, setMapOpen] = useState(false); // 전체 노선도
   const [lineSheet, setLineSheet] = useState<string | null>(null); // updn of the direction whose 노선 보기 is open
   const [passed, setPassed] = useState<Record<string, string>>({}); // line|updn → trains the position feed saw leave this station
@@ -88,7 +93,8 @@ export default function Subway() {
       if (u) { loadSubwayAlerts().then(setSubAlerts); fetch('/api/subway/rides').then(r => r.json()).then(d => setRide(d.ride ?? null), () => {}); }
     });
     saveMode('subway');
-    setRideParam(new URLSearchParams(location.search).get('ride'));
+    const q = new URLSearchParams(location.search), no = q.get('ride');
+    setRideParam(no ? { no, line: q.get('line'), updn: q.get('updn') } : null);
   }, []);
   // /subway?station=강남 (from the map): open that station; nothing else loads until it's known (saves arrival calls).
   const [urlName, setUrlName] = useState<string | null | undefined>(undefined);
@@ -180,14 +186,30 @@ export default function Subway() {
   useEffect(() => {
     if (!rideParam || !me || !arr.lines) return;
     for (const l of arr.lines) for (const d of l.directions) {
-      const t = d.trains.find(x => x.no === rideParam);
+      const t = d.trains.find(x => x.no === rideParam.no);
       if (t) {
         setLineId(l.id); setDirPick(d.updn); // stored too: the line switch re-reads the remembered 방면
         try { localStorage.setItem(DIR_KEY, JSON.stringify({ ...readDirs(), [`${sel?.name}|${l.id}`]: d.updn })); } catch { /* private mode */ }
         setRideForm({ dir: d, train: t }); setRideParam(null); return;
       }
     }
-  }, [rideParam, me, arr.lines]); // eslint-disable-line react-hooks/exhaustive-deps -- arr.lines changes with the station
+    // Already left (tapped after boarding): its line's position feed still has it. Newer pushes name the line and direction.
+    const l = arr.lines.find(x => x.id === rideParam.line), d = l?.directions.find(x => x.updn === rideParam.updn);
+    if (!l || !d || !POSITION_LINES[l.id]) return setRideParam(null);
+    if (line?.id !== l.id || dir?.updn !== d.updn) {
+      setLineId(l.id); setDirPick(d.updn);
+      try { localStorage.setItem(DIR_KEY, JSON.stringify({ ...readDirs(), [`${sel?.name}|${l.id}`]: d.updn })); } catch { /* private mode */ }
+      return; // runs again once that line's feed is in
+    }
+    const feed = [lv0, lv1][l.directions.indexOf(d)], view = feed?.view;
+    if (!view) return;
+    const lt = view.trains.find(x => x.no === rideParam.no);
+    if (lt) {
+      const p = feed.place(lt, Date.now()), at = view.rows[Math.floor(p)] ?? '';
+      setRideForm({ dir: d, train: asTrain(lt, at), from: p >= view.mine + PASSED_AT ? at : undefined });
+    }
+    setRideParam(null);
+  }, [rideParam, me, arr.lines, line?.id, dir?.updn, lv0.view, lv1.view]); // eslint-disable-line react-hooks/exhaustive-deps -- arr.lines changes with the station
   const cancelRide = async () => { await fetch('/api/subway/rides', { method: 'DELETE' }).catch(() => null); setRide(null); buzz(); };
 
   const hasAlert = (d: SubwayDirection, kind: 'last' | 'first' | 'arrival') =>
@@ -209,7 +231,11 @@ export default function Subway() {
       return band && { t, v: verdict(band, walkMin * 60, t.stops) };
     }).find(x => x && x.v.kind !== 'missed');
     const i = line!.directions.indexOf(d);
-    const view = [lv0, lv1][i]?.view;
+    const feed = [lv0, lv1][i], view = feed?.view;
+    // 방금 떠난 열차: the position feed has it 1–2 stations on; 탔어요 still works by its number.
+    const jp = view && POSITION_LINES[line!.id] ? justPassed(view.trains.map(t => ({ t, p: feed!.place(t, now) })), view.mine) : null;
+    const left = jp && ride?.trainNo !== jp.t.no
+      ? { t: asTrain(jp.t, view!.rows[Math.floor(jp.p)] ?? ''), at: view!.rows[Math.floor(jp.p)] ?? '', next: view!.rows[Math.floor(jp.p) + 1] ?? '' } : null; // next: what the train's own screen shows
     /** From the position feed when it has the train (the arrival row's words are as old as the row), else the row's. */
     const where = (t: SubwayTrain, sec: number | null) => {
       const p = view && t.no ? view.trains.find(x => x.no === t.no) : undefined;
@@ -259,6 +285,11 @@ export default function Subway() {
             )}
           </div>
         ))}
+        {left && (
+          <button className="btn block late-ride sub-late" onClick={() => (me ? setRideForm({ dir: d, train: left.t, from: left.at }) : requestLogin('탄 열차가 내릴 역에 가까워지면 알려 드려요'))}>
+            🚇 방금 떠난 {left.t.dest}행 탔어요{left.next ? ` · 다음 ${left.next}` : ''}
+          </button>
+        )}
         {!rows.length && (exView ? <div className="sub-row"><ExpressNext lineId={line!.id} station={sel!.name} updn={d.updn} /></div>
           : <p className="muted sub-row">지금 들어오는 열차 정보가 없어요</p>)}
         {v && (
@@ -395,7 +426,7 @@ export default function Subway() {
           onRide={stopsFor.train.no && POSITION_LINES[line.id] ? () => { const f = stopsFor; setStopsFor(null); onRide(f.dir, f.train); } : undefined} />
       )}
       {rideForm && sel && line && (
-        <RideSheet name={sel.name} line={line} dir={rideForm.dir} train={rideForm.train} onClose={() => setRideForm(null)}
+        <RideSheet name={sel.name} line={line} dir={rideForm.dir} train={rideForm.train} from={rideForm.from} onClose={() => setRideForm(null)}
           onSaved={r => { setRide(r); setRideForm(null); setFlash(`${r.destName}에 가까워지면 알려 드릴게요`); setTimeout(() => setFlash(null), 3000); }} />
       )}
       {report !== undefined && sel && placeKey && (

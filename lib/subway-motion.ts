@@ -112,3 +112,7 @@ export const PASSED_AT = 0.25;
 /** Numbers of the trains (by position) that have left my station. */
 export const passedMine = <T extends { no: string }>(trains: { t: T; p: number }[], mine: number): string[] =>
   trains.filter(x => x.p >= mine + PASSED_AT).map(x => x.t.no);
+
+/** The train that left my station last, while it is at most 2 rows on: 탔어요 for it after it pulled out (방금 떠난 열차). */
+export const justPassed = <T extends { no: string }>(trains: { t: T; p: number }[], mine: number): { t: T; p: number } | null =>
+  trains.filter(x => x.p >= mine + PASSED_AT && x.p <= mine + 2).sort((a, b) => a.p - b.p)[0] ?? null;

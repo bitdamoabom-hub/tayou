@@ -861,3 +861,7 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .rp-acts { display: flex; gap: 8px; } .rp-acts .btn { flex: 1; }
 .bus-tabs { padding: 0; overflow: hidden; } .bus-tabs .sub-tabs { border-bottom: 0; }
 .bus-rest { display: block; width: 100%; border: 0; background: none; text-align: center; color: var(--accent); font: inherit; font-size: 13px; font-weight: 700; padding: 10px; }
+
+/* 방금 떠난 버스·열차: 탔어요 after it pulled out (docs/superpowers/plans/2026-11-19-late-ride.md) */
+.late-ride { margin: 4px 0 8px; background: var(--card); color: var(--text); border: 1px dashed var(--accent); font-weight: 600; }
+.sub-late { width: calc(100% - 24px); margin: 6px 12px 4px; }

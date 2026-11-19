@@ -192,3 +192,14 @@ test('statusNow: a "전역 …" row says 곧 도착 once its own countdown is un
   assert.equal(statusNow(t('전역 진입'), null), '전역 진입');
   assert.equal(statusNow(t('3정거장 전 · 범계'), 30), '3정거장 전 · 범계');
 });
+
+test('parseSubwayResponse: trains go by stops left, not by the per-destination order in ordkey (live 시청 2026-11-19 1호선 상행)', () => {
+  const up = { subwayId: '1001', updnLine: '상행' };
+  const lines = parseSubwayResponse(ok([
+    row({ ...up, btrainNo: '0680', ordkey: '01002광운대0' }),
+    row({ ...up, btrainNo: '1944', ordkey: '01033청량리0' }),
+    row({ ...up, btrainNo: '0486', ordkey: '02004광운대0' }),
+    row({ ...up, btrainNo: '1946', ordkey: '02036청량리0' }),
+  ]))!;
+  assert.deepEqual(lines[0].directions[0].trains.map(t => t.no), ['0680', '0486']); // not the 33-stop 청량리 train second
+});

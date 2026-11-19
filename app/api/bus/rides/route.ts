@@ -36,6 +36,7 @@ export async function POST(req: Request) {
   if (!dest || !stops.some(s => s.seq === r.boardSeq)) return Response.json({ error: '정류장 정보가 올바르지 않아요.' }, { status: 400 });
   const bus = pickBoardedBus(buses, r.boardSeq, r.plate);
   if (!bus) return Response.json({ error: '탄 버스를 아직 못 찾았어요. 버스가 출발한 뒤 다시 눌러 주세요.' }, { status: 409 });
+  if (bus.seq >= r.destSeq) return Response.json({ error: `버스가 벌써 ${dest.name} 근처예요. 더 뒤의 정류장을 골라 주세요.` }, { status: 409 });
   const sql = getSql();
   await sql`delete from subway_rides where user_id = ${uid}`;
   await sql`

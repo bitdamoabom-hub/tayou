@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { cardTrack, legStatus, lineView, passedMine, trainPoint } from '../lib/subway-motion.ts';
+import { cardTrack, justPassed, legStatus, lineView, passedMine, trainPoint } from '../lib/subway-motion.ts';
 import type { Graph } from '../lib/subway-graph.ts';
 import type { Times } from '../lib/subway-segments.ts';
 import type { LiveTrain } from '../lib/subway-live.ts';
@@ -89,6 +89,13 @@ test('passedMine: trains a quarter row past my station have left (the 도착 row
   const tr = (no: string, p: number) => ({ t: { no }, p });
   assert.deepEqual(passedMine([tr('a', 8), tr('b', 8.2), tr('c', 8.25), tr('d', 9.4), tr('e', 6)], 8), ['c', 'd']);
   assert.deepEqual(passedMine([], 8), []);
+});
+
+test('justPassed: the nearest train that has left my station, up to 2 rows on (방금 떠난 열차)', () => {
+  const tr = (no: string, p: number) => ({ t: { no }, p });
+  assert.equal(justPassed([tr('far', 9.9), tr('near', 8.6), tr('coming', 7.5)], 8)?.t.no, 'near');
+  assert.equal(justPassed([tr('at', 8.1)], 8), null); // still at my station
+  assert.equal(justPassed([tr('gone', 10.5)], 8), null); // too far: not "just"
 });
 
 test('legStatus: where the position feed has the train, in words (stops counted to my station)', () => {

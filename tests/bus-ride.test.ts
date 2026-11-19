@@ -20,6 +20,12 @@ test('pickBoardedBus: a given plate must be near my stop and before the destinat
   assert.equal(pickBoardedBus(buses, 10, 'ZZ'), null);
 });
 
+test('pickBoardedBus: a known plate is found up to 3 stops past my stop (탔어요 tapped after it left); without one only ±1', () => {
+  assert.equal(pickBoardedBus([bus('P', 13)], 10, 'P')?.plate, 'P');
+  assert.equal(pickBoardedBus([bus('P', 14)], 10, 'P'), null); // 4 past: more likely a stale plate than my bus
+  assert.equal(pickBoardedBus([bus('P', 12)], 10), null); // no plate: could be any bus that went by
+});
+
 const row = (o: Partial<BusRideRow> = {}): BusRideRow =>
   ({ routeName: '721', plate: 'B2', destSeq: 15, destName: '광화문', before: 1, seenAt: 0, expiresAt: 10_000_000, ...o });
 

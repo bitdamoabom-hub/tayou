@@ -91,7 +91,9 @@ export function parseSubwayResponse(json: unknown, gone?: Map<string, number>, n
   return [...byLine].sort(([a], [b]) => Number(a) - Number(b)).map(([id, dirs]) => ({
     id, name: LINES[id]?.name ?? id, color: LINES[id]?.color ?? '#5f6570',
     directions: [...dirs].map(([updn, rows]) => {
-      rows.sort((a, b) => (a.ordkey ?? '').localeCompare(b.ordkey ?? ''));
+      // ordkey = updn(1) + order per destination(1) + stops left(3) + destination: by stops first, or a far 청량리 train beats a near 광운대 one.
+      const byStops = (r: Row) => { const k = r.ordkey ?? ''; return k.slice(2, 5) + k.slice(1, 2) + k.slice(5); };
+      rows.sort((a, b) => byStops(a).localeCompare(byStops(b)));
       // The API sometimes lists one train twice (an older and a newer row): keep its newest, the nearer one on a tie.
       const newestOf = new Map<string, Row>();
       for (const r of rows) { if (!r.btrainNo) continue; const o = newestOf.get(r.btrainNo); if (!o || recptn(r) > recptn(o)) newestOf.set(r.btrainNo, r); }

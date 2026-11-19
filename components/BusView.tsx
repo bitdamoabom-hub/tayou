@@ -4,10 +4,12 @@ import { approaching, findMySeq, isSeoulRoute, stopWindow, withSeats, type BusPo
 import { KAKAO_KEY, loadKakao } from '@/lib/kakao.ts';
 import { buzz } from '@/lib/haptics.ts';
 import { pollVisible } from '@/lib/poll.ts';
+import { LATE_STOPS } from '@/lib/bus-ride.ts';
 import BusRideSheet, { BusRideBanner, cancelBusRide, loadBusRide, type BusRide } from './BusRideSheet.tsx';
 
 /** Which bus to show: the route, my stop on it, and (optionally) the bus the user tapped. */
-export type BusTarget = { routeId: string; routeName: string; dest?: string | null; stationId: string; staOrder: number | null; plate?: string | null };
+export type BusTarget = { routeId: string; routeName: string; dest?: string | null; stationId: string; staOrder: number | null; plate?: string | null;
+  ride?: boolean }; // ride: opened from an arrival push, so offer 탔어요 for that plate straight away
 type Coming = BusPos & { left: number };
 
 const ROW = 52; // px per stop in the strip; keep in sync with .bv-stop height
@@ -49,7 +51,7 @@ export default function BusView({ target, onBack, onAlert }: Props) {
   const idle = useRef(false);
   const noPoll = useRef(false); // route without position info: don't spend the quota
   const [ride, setRide] = useState<BusRide | null | undefined>(undefined); // 하차 알림 (undefined = logged out)
-  const [riding, setRiding] = useState(false);
+  const [riding, setRiding] = useState<string | null>(null); // plate → BusRideSheet
   useEffect(() => { loadBusRide().then(setRide); }, []);
 
   useEffect(() => { setStopsError(null); once<RouteStop[]>(`${base}/stops`).then(setStops, e => setStopsError(e.message)); }, [base, tick]);
@@ -71,6 +73,17 @@ export default function BusView({ target, onBack, onAlert }: Props) {
   const coming = buses && mySeq !== null ? approaching(withSeats(buses, seats), mySeq) : null;
   idle.current = coming?.length === 0;
   const chosen = coming?.find(b => b.plate === target.plate) ?? coming?.[0] ?? null;
+  // 방금 지나간 버스: the pushed plate if it left my stop (up to what the server takes), else the nearest one 1–2 stops past.
+  const past = buses && mySeq !== null ? buses.filter(b => b.seq > mySeq && b.seq <= mySeq + LATE_STOPS).sort((a, b) => a.seq - b.seq) : [];
+  const passed = past.find(b => b.plate === target.plate) ?? past.find(b => b.seq <= mySeq! + 2) ?? null;
+  // From an arrival push: open the sheet once for that plate if it's at my stop or just past it.
+  const pushAsked = useRef(false);
+  useEffect(() => {
+    if (!target.ride || !target.plate || pushAsked.current || ride === undefined || !buses || mySeq === null) return;
+    pushAsked.current = true;
+    const b = buses.find(x => x.plate === target.plate);
+    if (b && b.seq >= mySeq - 1 && b.seq <= mySeq + LATE_STOPS && ride?.plate !== b.plate) setRiding(b.plate);
+  }, [target.ride, target.plate, ride, buses, mySeq]);
   const win = stops && mySeq !== null ? stopWindow(stops, mySeq, chosen?.seq) : [];
   const first = win[0]?.seq ?? 0;
   const farther = coming?.filter(b => b.seq < first).length ?? 0;
@@ -122,11 +135,14 @@ export default function BusView({ target, onBack, onAlert }: Props) {
       {ride && ride.routeId === target.routeId && <BusRideBanner ride={ride} onCancel={() => { cancelBusRide(); setRide(null); buzz(); }} />}
       {/* 탔어요: the chosen bus is at my stop or one away, and I'm not already riding it */}
       {ride !== undefined && chosen && chosen.left <= 1 && ride?.plate !== chosen.plate && (
-        <button className="btn block" onClick={() => setRiding(true)}>🚌 {tail(chosen.plate)} 탔어요 · 내릴 때 알려 줘</button>
+        <button className="btn block" onClick={() => setRiding(chosen.plate)}>🚌 {tail(chosen.plate)} 탔어요 · 내릴 때 알려 줘</button>
       )}
-      {riding && chosen && (
-        <BusRideSheet bus={{ routeId: target.routeId, routeName: target.routeName, stationId: target.stationId, staOrder: target.staOrder, plate: chosen.plate }}
-          onClose={() => setRiding(false)} onSaved={r => { setRide(r); setRiding(false); buzz(); }} />
+      {ride !== undefined && passed && ride?.plate !== passed.plate && (
+        <button className="btn block late-ride" onClick={() => setRiding(passed.plate)}>🚌 방금 지나간 {tail(passed.plate)} 탔어요 · 내릴 때 알려 줘</button>
+      )}
+      {riding && (
+        <BusRideSheet bus={{ routeId: target.routeId, routeName: target.routeName, stationId: target.stationId, staOrder: target.staOrder, plate: riding }}
+          onClose={() => setRiding(null)} onSaved={r => { setRide(r); setRiding(null); buzz(); }} />
       )}
       {(stopsError ?? error) && !unsupported && (
         <p className="error">{stopsError ?? error} <button className="link-btn" onClick={() => setTick(t => t + 1)}>다시 시도</button></p>
