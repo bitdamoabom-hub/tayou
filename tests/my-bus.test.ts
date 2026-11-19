@@ -81,3 +81,12 @@ test('roadBuses: one chip per stop count within reach, nearest first, the picked
   assert.deepEqual(r.map(x => [x.a.routeId, x.n, x.more]), [[6, 0, 0], [4, 2, 1]]);
   assert.deepEqual(roadBuses([A, C], 4, null).map(x => [x.a.routeId, x.more]), [[1, 1]]);
 });
+
+test('soonBuses: the 5 soonest, ★ route first, alert routes kept even past 5', async () => {
+  const { soonBuses } = await import('../lib/my-bus.ts');
+  const list = [arr(10, 900, 9), arr(11, 60, 1), arr(12, 300, 3), arr(13, 120, 2), arr(14, 500, 5), arr(15, 700, 7), arr(16, 800, 8)];
+  assert.deepEqual(soonBuses(list, undefined, new Set()).map(a => a.routeId), [11, 13, 12, 14, 15]);
+  assert.deepEqual(soonBuses(list, 16, new Set()).map(a => a.routeId), [16, 11, 13, 12, 14]);
+  assert.deepEqual(soonBuses(list, undefined, new Set([10])).map(a => a.routeId), [11, 13, 12, 14, 15, 10]);
+  assert.deepEqual(soonBuses(list.slice(0, 2), undefined, new Set()).map(a => a.routeId), [11, 10]);
+});

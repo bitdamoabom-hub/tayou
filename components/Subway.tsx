@@ -2,7 +2,7 @@
 // /subway: arrivals at the nearest station (or the first favorite when logged in), by line and direction. Spec §4-3.
 // Layout: the home header's sky with the station and a rail of both directions' trains, then one 방면 at a time behind tabs.
 // Design: docs/design/subway-c.html
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { Footprints, Map as MapIcon, MapPin, Moon, OctagonX, Pencil, Plus, Search, Star, Sunrise, TrainFront, TriangleAlert } from 'lucide-react';
 import { useSubwayFavorites, subwayFavLabel, toggleSubwayFavorite, renameSubwayFavorite, setSubwayWalkMin } from '@/lib/subway-favorites.ts';
@@ -23,6 +23,9 @@ import { VERDICT } from './MyBusHero.tsx';
 import WalkSheet from './WalkSheet.tsx';
 import SubwayAlertSheet from './SubwayAlertSheet.tsx';
 import RideSheet, { BEFORE_TEXT, type Ride } from './RideSheet.tsx';
+import PlaceTicker, { usePlace } from './PlaceTicker.tsx';
+import ReportSheet, { ReportList } from './ReportSheet.tsx';
+import { chipsFor } from '@/lib/community.ts';
 import ExpressStopsSheet from './ExpressStopsSheet.tsx';
 import { POSITION_LINES } from '@/lib/subway-graph.ts';
 import { clockText } from '@/lib/subway-tt.ts';
@@ -121,11 +124,16 @@ export default function Subway() {
   const walkGuess = !fav?.walkMin && walkMin !== null;
 
   const arr = useSubwayArrivals(sel?.name ?? null);
+  const placeKey = sel ? `subway_station:${sel.name}` : null;
+  const place = usePlace(placeKey); // 길 위 제보: the ticker, chips and this station's list
+  const [report, setReport] = useState<string | null | undefined>(undefined); // 📣 제보 sheet: the direction's target id
+  const storyRef = useRef<HTMLDivElement>(null);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 5000); return () => clearInterval(t); }, []);
   useEffect(() => { setLineId(null); setAlias(null); setLineSheet(null); if (sel) recordOpen(`subway:${sel.name}`, kstNow(new Date())); }, [sel?.name]); // eslint-disable-line react-hooks/exhaustive-deps -- once per station
 
   const open = (k: string) => { setSelKey(k); buzz(); };
+  const openReport = (target: string | null) => (me === null ? requestLogin('제보는 로그인하고 남길 수 있어요') : setReport(target));
   const line: SubwayLine | undefined = arr.lines?.find(l => l.id === lineId) ?? arr.lines?.[0];
   // One 방면 on screen at a time, remembered per station and line on this device.
   const dirKey = sel && line ? `${sel.name}|${line.id}` : '';
@@ -229,6 +237,7 @@ export default function Subway() {
             )}
           </span>
           <span className="sub-acts">
+            <button className="pill tap-pill" onClick={() => openReport(`${line!.id}:${d.updn}`)} aria-label={`${d.heading} 방면 제보`}>📣 제보</button>
             {exHere && <button className={`pill tap-pill${exOnly ? ' on' : ''}`} aria-pressed={exOnly} onClick={toggleExpress}>급행만</button>}
             <button className={`pill tap-pill${hasAlert(d, 'arrival') ? ' on' : ''}`} onClick={() => onArrival(d)} aria-label={`${d.heading} 방면 도착 알림`}><Plus {...IC} />알림</button>
           </span>
@@ -238,6 +247,7 @@ export default function Subway() {
             <span className={`big${s.sec !== null && s.sec < 180 ? '' : ' later'}`}>{timeText(s, t)}</span>
             <span className="grow">
               <b>{t.dest}행</b>
+              {!k && chipsFor(place.groups ?? [], `${line!.id}:${d.updn}`).map(c => <span key={c.text} className={`rp-chip ${c.tone}`}>{c.text}</span>)}
               {t.kind && t.kind !== '일반' && (isExpressKind(t.kind) && isExpressStop(expressJson, line!.id, sel!.name) !== null
                 ? <button className="pill on tap-pill" onClick={() => { setStopsFor({ dir: d, train: t }); buzz(); }} aria-label={`${t.dest}행 ${t.kind}이 서는 역`}>{t.kind} ›</button>
                 : <span className="pill on">{t.kind}</span>)}
@@ -311,6 +321,7 @@ export default function Subway() {
             {fav && alias === null && <button onClick={() => setAlias(fav.alias ?? '')}><Pencil {...IC} /> 별명</button>}
           </div>
         )}
+        {sel && <PlaceTicker groups={place.groups} onOpen={() => storyRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })} onReport={() => openReport(line && dir ? `${line.id}:${dir.updn}` : null)} />}
         <div className="sub-pick" role="group" aria-label="역 고르기">
           <button aria-pressed={key === NEAR} onClick={() => open(NEAR)}>
             <MapPin {...IC} />가까운 역{near?.[0]?.dist !== undefined && <small>{formatDist(near[0].dist)}</small>}
@@ -353,6 +364,9 @@ export default function Subway() {
             {arr.realtime === false && <div className="card"><p className="muted" style={{ margin: 0 }}>이 역의 노선은 실시간 정보를 주지 않아요.</p></div>}
             {arr.lines?.length === 0 && arr.realtime !== false && <div className="card"><p className="muted" style={{ margin: 0 }}>지금 이 역에 오는 열차 정보가 없어요.</p></div>}
             {dir && board(dir)}
+            <div className="section-title" ref={storyRef}><span>{stationTitle(sel.name)} 제보 · 1시간</span>
+              <button className="link-btn" onClick={() => openReport(line && dir ? `${line.id}:${dir.updn}` : null)}>📣 제보</button></div>
+            {place.groups ? <ReportList groups={place.groups} onChange={() => place.reload(true)} /> : <div className="skeleton card-skel" />}
           </>
         )}
       </div>
@@ -383,6 +397,12 @@ export default function Subway() {
       {rideForm && sel && line && (
         <RideSheet name={sel.name} line={line} dir={rideForm.dir} train={rideForm.train} onClose={() => setRideForm(null)}
           onSaved={r => { setRide(r); setRideForm(null); setFlash(`${r.destName}에 가까워지면 알려 드릴게요`); setTimeout(() => setFlash(null), 3000); }} />
+      )}
+      {report !== undefined && sel && placeKey && (
+        <ReportSheet place={placeKey} placeName={stationTitle(sel.name)} mode="subway" target={report}
+          targets={(arr.lines ?? []).flatMap(l => l.directions.map(d => ({ id: `${l.id}:${d.updn}`, name: `${l.name} ${d.heading}`.slice(0, 20) })))}
+          onClose={() => setReport(undefined)}
+          onSaved={() => { setReport(undefined); setFlash('제보를 보냈어요. 1시간쯤 보여요'); setTimeout(() => setFlash(null), 3000); place.reload(true); }} />
       )}
       {flash && <div className="flash" role="status">✓ {flash}</div>}
       {mapOpen && <RouteMapSheet onClose={() => setMapOpen(false)} />}

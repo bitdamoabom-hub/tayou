@@ -1,0 +1,53 @@
+// 버스 하차 알림: the bus I'm on (by plate, from the route's position feed), one push near my stop. The subway's lib/subway-ride.ts
+// for buses. Plan: docs/superpowers/plans/2026-11-19-alerts-hub-and-bus-ride.md §3. Pure.
+import type { BusPos } from './bus-position.ts';
+
+export type BusRideRow = { routeName: string; plate: string; destSeq: number; destName: string; before: 0 | 1 | 2; seenAt: number; expiresAt: number };
+export type BusRideInput = { routeId: string; routeName: string; boardSeq: number; destSeq: number; before: 0 | 1 | 2; plate: string | null };
+
+const LOST_MS = 10 * 60_000; // a Seoul bus just out of the depot can drop out of the feed for a round or two
+
+/** The bus I just got on: the given plate if it is at most a stop from my stop, else the bus nearest my stop (±1). */
+export function pickBoardedBus(buses: BusPos[], boardSeq: number, plate?: string | null): BusPos | null {
+  const near = buses.filter(b => Math.abs(b.seq - boardSeq) <= 1);
+  if (plate) return near.find(b => b.plate === plate) ?? null;
+  // same stop first; then the one still coming (I may tap as it pulls in) over the one already gone
+  const rank = (b: BusPos) => (b.seq === boardSeq ? 0 : b.seq < boardSeq ? 1 : 2);
+  return near.sort((a, b) => rank(a) - rank(b))[0] ?? null;
+}
+
+/** Stops until my stop: 0 = at it (TAGO never says "at": its seq is the stop the bus is at or just left), 1 = it's the next stop.
+ *  Negative = gone past. */
+const stopsLeft = (r: BusRideRow, b: BusPos) => r.destSeq - b.seq;
+
+/** One Worker round for a ride. A bus past the destination still notifies: it slipped between two rounds. */
+export function busRideDecision(r: BusRideRow, b: BusPos | undefined, now: number): 'notify' | 'lost' | 'expire' | 'wait' {
+  if (now > r.expiresAt) return 'expire';
+  if (!b) return now - r.seenAt > LOST_MS ? 'lost' : 'wait';
+  const n = stopsLeft(r, b);
+  return n <= r.before ? 'notify' : 'wait';
+}
+
+export function busRideMessage(r: BusRideRow, b: BusPos | undefined): string {
+  if (!b) return `🚌 버스 위치를 놓쳤어요 · ${r.destName}에서 내리는 건 직접 확인해 주세요`;
+  const n = stopsLeft(r, b);
+  if (n < 0) return `🚌 ${r.destName}${josa(r.destName)} 지났을 수 있어요 · 위치를 확인해 주세요`;
+  if (n === 0) return `🚌 지금 ${r.destName}에 도착했어요 · 내리세요`;
+  return n === 1 ? `🚌 다음 정류장 ${r.destName}에서 내리세요 · ${r.routeName}` : `🚌 ${n}정거장 뒤 ${r.destName}에서 내리세요 · ${r.routeName}`;
+}
+
+/** 을/를 by the last syllable's final consonant (non-Hangul: 를). */
+const josa = (w: string) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 ? '을' : '를'; };
+
+const seq = (v: unknown) => Number.isInteger(v) && (v as number) > 0 && (v as number) < 1000;
+
+/** The POST /api/bus/rides body. */
+export function parseBusRideInput(b: any): { ok: true; value: BusRideInput } | { ok: false; error: string } {
+  const bad = { ok: false as const, error: '잘못된 요청이에요.' };
+  if (!b || typeof b !== 'object' || typeof b.routeId !== 'string' || !/^\d{6,12}$/.test(b.routeId)) return bad;
+  if (typeof b.routeName !== 'string' || !b.routeName.trim() || b.routeName.length > 20) return bad;
+  if (!seq(b.boardSeq) || !seq(b.destSeq) || b.destSeq <= b.boardSeq || ![0, 1, 2].includes(b.before)) return bad;
+  if (b.plate != null && (typeof b.plate !== 'string' || !b.plate || b.plate.length > 20)) return bad;
+  const { routeId, routeName, boardSeq, destSeq, before } = b;
+  return { ok: true, value: { routeId, routeName, boardSeq, destSeq, before, plate: b.plate ?? null } };
+}

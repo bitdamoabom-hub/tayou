@@ -1,6 +1,6 @@
 'use client';
 // The bus screen: the home sky with the stop, a road of the buses coming, and the cards hanging off it. Design: docs/design/bus-mockups.html (A)
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Footprints, MapPin, Pencil, Search, Star } from 'lucide-react';
 import { staleLabel } from '@/lib/stale.ts';
 import Link from 'next/link';
@@ -19,7 +19,11 @@ import { sceneAt, skyWeather, type Scene } from '@/lib/sky-scene.ts';
 import { skySvg } from '@/lib/sky-svg.ts';
 
 const REFRESH_MS = 30_000; // same as the station sheet; only the selected stop is polled (daily API quota)
-import { pickMyBus, pickStartStop, roadBuses, splitNoInfo } from '@/lib/my-bus.ts';
+import { pickMyBus, pickStartStop, roadBuses, soonBuses, splitNoInfo, SOON_COUNT } from '@/lib/my-bus.ts';
+import { chipsFor } from '@/lib/community.ts';
+import { requestLogin } from '@/lib/fav-store.ts';
+import PlaceTicker, { usePlace } from './PlaceTicker.tsx';
+import ReportSheet, { ReportList } from './ReportSheet.tsx';
 import { buzz } from '@/lib/haptics.ts';
 import { loadAlerts, loadMe, statusOf, type AlertItem, type Me } from '@/lib/alerts-client.ts';
 import { limitPlan, plansOn } from '@/lib/plan.ts';
@@ -31,6 +35,7 @@ import MyAlerts from './MyAlerts.tsx';
 import OnceSheet from './OnceSheet.tsx';
 import Sheet from './Sheet.tsx';
 import BusView from './BusView.tsx';
+import BusRideSheet, { BusRideBanner, cancelBusRide, loadBusRide, type BusRide } from './BusRideSheet.tsx';
 
 const SOON_SEC = 180;
 const NEAR_COUNT = 5;
@@ -54,6 +59,11 @@ export default function MyBuses() {
   const [form, setForm] = useState<{ arrival: Arrival; kind: 'arrival' | 'last' } | null>(null);
   const [once, setOnce] = useState(false);
   const [bus, setBus] = useState<Arrival | null>(null); // 버스 위치 보기
+  const [ride, setRide] = useState<BusRide | null>(null); // 하차 알림 in progress
+  const [riding, setRiding] = useState<Arrival | null>(null); // 탔어요 → BusRideSheet
+  const [tab, setTab] = useState<'soon' | 'all' | 'story'>('soon'); // remembered only while on this stop
+  const [report, setReport] = useState<{ target: string | null } | null>(null); // 📣 제보 sheet
+  const tabsRef = useRef<HTMLDivElement>(null);
   const [flash, setFlash] = useState<string | null>(null);
   const [alias, setAlias] = useState<string | null>(null); // non-null = editing the selected stop's alias
   const [walk, setWalk] = useState(false);
@@ -89,13 +99,24 @@ export default function MyBuses() {
   const pick = sel && arrivals.list ? pickMyBus(arrivals.list, sel, watching) : null;
   // The hero's bus stays in the list too: its card keeps the alert status, ★ and 🌙 막차 the hero doesn't repeat.
   const { live, noInfo } = splitNoInfo(arrivals.list ?? []);
+  const placeKey = sel ? `bus_stop:${sel.region}:${sel.id}` : null;
+  const place = usePlace(placeKey);
+  const groups = place.groups ?? [];
 
   const reloadAlerts = () => loadAlerts().then(setAlerts);
-  useEffect(() => { saveMode('bus'); loadMe().then(async u => { setMe(u); if (u) await reloadAlerts(); setReady(true); }); }, []);
+  useEffect(() => { saveMode('bus'); loadMe().then(async u => { setMe(u); if (u) { loadBusRide().then(r => setRide(r ?? null)); await reloadAlerts(); } setReady(true); }); }, []);
 
   const alertFor = (a: Arrival) => sel && alerts.find(x => sameStop({ region: x.region, id: x.station_id }, sel) && x.route_id === String(a.routeId) && x.kind !== 'last');
+  // 탔어요 once the bus is at my stop or one away (the server finds which bus by plate, ±1 stop). Cards only when it's about to
+  // arrive: at a busy stop most routes are "1정거장 전", and the button would replace 🌙 막차 on every card.
+  const canRide = (a: Arrival) => !!me && a.locationNo1 !== null && a.locationNo1 <= 1 && a.predictTimeSec1 !== null;
+  const rideOnCard = (a: Arrival) => canRide(a) && a.predictTimeSec1! < 60; // "곧 도착"
   const soon = arrivals.list?.some(a => a.predictTimeSec1 !== null && a.predictTimeSec1 < SOON_SEC);
-  const choose = (k: string) => { setSelKey(k); setShowNoInfo(false); };
+  const choose = (k: string) => { setSelKey(k); setShowNoInfo(false); setTab('soon'); };
+  const openReport = (target: string | null) => (me === null ? requestLogin('제보는 로그인하고 남길 수 있어요') : setReport({ target }));
+  const openStory = () => { setTab('story'); setTimeout(() => tabsRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 0); };
+  const soonList = soonBuses(live, isFav ? sel?.pinned : undefined, new Set(alerts.filter(x => sel && sameStop({ region: x.region, id: x.station_id }, sel)).map(x => Number(x.route_id))));
+  const targets = [...new Map(live.map(a => [String(a.routeId), { id: String(a.routeId), name: a.routeName }])).values()];
 
   const weather = useWeather(sel);
   const [scene, setScene] = useState<Scene | null>(null); // after mount: server and phone clocks differ
@@ -123,6 +144,7 @@ export default function MyBuses() {
             </div>
             <div className="sub">
               {[a.locationNo1 !== null ? `${a.locationNo1}정거장 전` : null, a.predictTimeSec2 !== null ? `다음 ${mins(a.predictTimeSec2)}` : null].filter(Boolean).join(' · ')}
+              {chipsFor(groups, String(a.routeId)).map(c => <span key={c.text} className={`rp-chip ${c.tone}`}>{c.text}</span>)}
             </div>
           </div>
           <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
@@ -130,7 +152,8 @@ export default function MyBuses() {
             {seats !== null && <span className="pill">잔여 {seats}석</span>}
             {sel && isFav && <button className="pill tap-pill pin" aria-pressed={sel.pinned === a.routeId} onClick={() => togglePin(sel, a.routeId)}
               aria-label={`${a.routeName}번 내 버스로 고정`}>★</button>}
-            {me && <button className="pill tap-pill" onClick={() => setForm({ arrival: a, kind: 'last' })} aria-label={`${a.routeName}번 막차 알림`}>🌙 막차</button>}
+            {rideOnCard(a) ? <button className="pill tap-pill on" onClick={() => setRiding(a)} aria-label={`${a.routeName}번 탔어요, 하차 알림`}>🚌 탔어요</button>
+              : me && <button className="pill tap-pill" onClick={() => setForm({ arrival: a, kind: 'last' })} aria-label={`${a.routeName}번 막차 알림`}>🌙 막차</button>}
           </div>
         </div>
       </div>
@@ -171,6 +194,7 @@ export default function MyBuses() {
             {isFav && !nearMode && alias === null && <button onClick={() => setAlias(sel.alias ?? '')}><Pencil {...IC} /> 별명</button>}
           </div>
         )}
+        {sel && <PlaceTicker groups={place.groups} onOpen={openStory} onReport={() => openReport(null)} />}
         <div className="sub-pick" role="group" aria-label="정류장 고르기">
           <button aria-pressed={key === NEAR} onClick={() => choose(NEAR)}>
             <MapPin {...IC} />가까운 정류장{near?.[0] && <small>{formatDist(near[0].dist)}</small>}
@@ -217,9 +241,12 @@ export default function MyBuses() {
         {sel && (
           <>
             {flash && <div className="flash" role="status">✓ {flash}</div>}
+            {ride && <BusRideBanner ride={ride} onCancel={() => { cancelBusRide(); setRide(null); buzz(); }} />}
             {pick && arrivals.at && (
               <MyBusHero paid={limitPlan(me?.plan ?? 'free', plansOn()) === 'paid'} stop={sel} pick={pick} fetchedAt={arrivals.at} onOpen={() => setBus(pick.arrival)} onWalk={() => (isFav && !nearMode ? setWalk(true) : notify('즐겨찾기한 정류장은 걸음 시간을 직접 정할 수 있어요.'))}
-                onAlert={me ? () => setForm({ arrival: pick.arrival, kind: 'arrival' }) : undefined} />
+                onAlert={me ? () => setForm({ arrival: pick.arrival, kind: 'arrival' }) : undefined}
+                onRide={canRide(pick.arrival) ? () => setRiding(pick.arrival) : undefined}
+                reports={chipsFor(groups, String(pick.arrival.routeId))} onReport={() => openReport(String(pick.arrival.routeId))} />
             )}
             {me ? <button className="once-cta" onClick={() => setOnce(true)} disabled={!arrivals.list?.length}>🔔 다음 버스 한 번만 알려줘</button>
               : me === null ? <a className="once-cta" href="/login?go=1">🔔 다음 버스 한 번만 알려줘</a> : null}
@@ -232,13 +259,33 @@ export default function MyBuses() {
               </button>
             )}
             {arrivals.list?.length === 0 && <div className="card"><p className="muted" style={{ margin: 0 }}>지금 이 정류장에 오는 버스 정보가 없어요.</p></div>}
-            {live.map(card)}
-            {!!noInfo.length && (
+            {!!arrivals.list?.length && (
+              <div className="card bus-tabs" ref={tabsRef}>
+                <div className="sub-tabs" role="tablist" aria-label="버스 목록">
+                  <button role="tab" aria-selected={tab === 'soon'} onClick={() => setTab('soon')}><b>곧 오는</b><span>{Math.min(SOON_COUNT, live.length)}대</span></button>
+                  <button role="tab" aria-selected={tab === 'all'} onClick={() => setTab('all')}><b>전체 버스</b><span>{live.length + noInfo.length}대</span></button>
+                  <button role="tab" aria-selected={tab === 'story'} onClick={() => setTab('story')}><b>이야기</b><span>{groups.length ? `제보 ${groups.length}` : '제보 남기기'}</span></button>
+                </div>
+              </div>
+            )}
+            {tab === 'soon' && soonList.map(card)}
+            {tab === 'soon' && live.length + noInfo.length > soonList.length && (
+              <button className="bus-rest" onClick={() => setTab('all')}>나머지 {live.length + noInfo.length - soonList.length}대는 전체 버스에서 ›</button>
+            )}
+            {tab === 'all' && live.map(card)}
+            {tab === 'all' && !!noInfo.length && (
               <button className="noinfo-toggle" aria-expanded={showNoInfo} onClick={() => setShowNoInfo(!showNoInfo)}>
                 운행 정보 없는 버스 {noInfo.length}개 {showNoInfo ? '⌃' : '⌄'}
               </button>
             )}
-            {showNoInfo && noInfo.map(card)}
+            {tab === 'all' && showNoInfo && noInfo.map(card)}
+            {tab === 'story' && (
+              <>
+                <div className="rp-acts"><button className="btn" onClick={() => openReport(pick ? String(pick.arrival.routeId) : null)}>📣 제보</button></div>
+                <div className="section-title"><span>지금 이 정류장 · 1시간</span></div>
+                {place.groups ? <ReportList groups={groups} onChange={() => place.reload(true)} /> : <div className="skeleton card-skel" />}
+              </>
+            )}
           </>
         )}
       </div>
@@ -254,6 +301,15 @@ export default function MyBuses() {
           <BusView target={{ routeId: String(bus.routeId), routeName: bus.routeName, dest: bus.routeDestName, stationId: sel.id, staOrder: bus.staOrder, plate: bus.plateNo1 }}
             onAlert={me ? () => { setBus(null); setForm({ arrival: bus, kind: 'arrival' }); } : undefined} />
         </Sheet>
+      )}
+      {riding && sel && (
+        <BusRideSheet bus={{ routeId: String(riding.routeId), routeName: riding.routeName, stationId: sel.id, staOrder: riding.staOrder, plate: riding.plateNo1 }}
+          onClose={() => setRiding(null)}
+          onSaved={r => { setRide(r); setRiding(null); setFlash(`${r.destName}에 가까워지면 알려 드릴게요`); buzz(); }} />
+      )}
+      {report && sel && placeKey && (
+        <ReportSheet place={placeKey} placeName={favLabel(sel)} mode="bus" targets={targets} target={report.target}
+          onClose={() => setReport(null)} onSaved={() => { setReport(null); setFlash('제보를 보냈어요. 1시간쯤 보여요'); place.reload(true); }} />
       )}
       {walk && sel && <WalkSheet label={favLabel(sel)} initial={sel.walkMin ?? null} onSave={m => setWalkMin(sel, m)} onClose={() => setWalk(false)} />}
       {form && sel && (

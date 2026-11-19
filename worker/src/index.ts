@@ -10,6 +10,7 @@ import { LIMITS } from '../../lib/quota.ts';
 import { pushAll, pushCost, toPayload, type PushSub } from '../../lib/push.ts';
 import { limitPlan } from '../../lib/plan.ts';
 import { runSubway, SUBWAY_CRON, type SubwayEnv } from './subway.ts';
+import { busRideRound } from './bus-ride.ts';
 
 // HYPERDRIVE on Cloudflare (Workers verify TLS and Supabase's pooler cert is from its own CA); DATABASE_URL in run-worker-once.
 type Env = { HYPERDRIVE?: { connectionString: string }; DATABASE_URL?: string; DATA_GO_KR_SERVICE_KEY: string; APP_URL: string; VAPID_PRIVATE_KEY: string; FCM_SERVICE_ACCOUNT?: string; PLANS_ON?: string };
@@ -38,6 +39,8 @@ export async function run(env: Env) {
   try {
     const start = Date.now();
     await round(env, sql);
+    // 버스 하차 after the alerts, every minute (its failure must not look like a failed alert run)
+    await busRideRound(env, sql).catch(e => console.error('bus ride round failed', (e as Error).message));
     const wait = secondRoundDelay(start, Date.now()); // stations within 3 stops of their alert point are due again (nextIntervalMin 0.5)
     if (wait !== null) { await new Promise(r => setTimeout(r, wait)); await round(env, sql); }
   } finally { await sql.end(); }

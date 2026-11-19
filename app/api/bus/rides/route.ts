@@ -1,0 +1,56 @@
+import { getSql } from '@/lib/db.ts';
+import { getUserId } from '@/lib/session.ts';
+import { parseBusRideInput, pickBoardedBus } from '@/lib/bus-ride.ts';
+import type { BusPos, RouteStop } from '@/lib/bus-position.ts';
+
+const login = () => Response.json({ error: 'login' }, { status: 401 });
+
+// GET: the bus I'm riding now (null = none).
+export async function GET() {
+  const uid = await getUserId();
+  if (!uid) return login();
+  const [ride] = await getSql()`
+    select route_id::text as "routeId", route_name as "routeName", plate, board_seq as "boardSeq", dest_seq as "destSeq",
+           dest_name as "destName", dest_station::text as "destStation", before, expires_at as "expiresAt"
+    from bus_rides where user_id = ${uid} and expires_at > now()`;
+  return Response.json({ ride: ride ?? null });
+}
+
+/** The route's stops / live buses through our own route API (its cache and quota), null when it can't answer. */
+async function routeData<T>(origin: string, routeId: string, kind: 'stops' | 'positions'): Promise<T | null> {
+  const r = await fetch(`${origin}/api/routes/${routeId}/${kind}`, { signal: AbortSignal.timeout(8000) }).catch(() => null);
+  return r?.ok ? ((await r.json()) as { data: T }).data : null;
+}
+
+// POST { routeId, routeName, boardSeq, destSeq, before, plate? }: start (or replace) my ride. Without a plate (stop arrivals from
+// TAGO have none) the bus nearest my stop is taken. Starting a bus ride ends a subway ride: one vehicle at a time.
+export async function POST(req: Request) {
+  const uid = await getUserId();
+  if (!uid) return login();
+  const parsed = parseBusRideInput(await req.json().catch(() => null));
+  if (!parsed.ok) return Response.json({ error: parsed.error }, { status: 400 });
+  const r = parsed.value, origin = new URL(req.url).origin;
+  const [stops, buses] = await Promise.all([routeData<RouteStop[]>(origin, r.routeId, 'stops'), routeData<BusPos[]>(origin, r.routeId, 'positions')]);
+  if (!stops || !buses) return Response.json({ error: '버스 위치를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.' }, { status: 502 });
+  const dest = stops.find(s => s.seq === r.destSeq);
+  if (!dest || !stops.some(s => s.seq === r.boardSeq)) return Response.json({ error: '정류장 정보가 올바르지 않아요.' }, { status: 400 });
+  const bus = pickBoardedBus(buses, r.boardSeq, r.plate);
+  if (!bus) return Response.json({ error: '탄 버스를 아직 못 찾았어요. 버스가 출발한 뒤 다시 눌러 주세요.' }, { status: 409 });
+  const sql = getSql();
+  await sql`delete from subway_rides where user_id = ${uid}`;
+  await sql`
+    insert into bus_rides (user_id, route_id, route_name, plate, board_seq, dest_seq, dest_name, dest_station, before)
+    values (${uid}, ${r.routeId}, ${r.routeName}, ${bus.plate}, ${r.boardSeq}, ${r.destSeq}, ${dest.name}, ${dest.id}, ${r.before})
+    on conflict (user_id) do update set route_id = excluded.route_id, route_name = excluded.route_name, plate = excluded.plate,
+      board_seq = excluded.board_seq, dest_seq = excluded.dest_seq, dest_name = excluded.dest_name, dest_station = excluded.dest_station, before = excluded.before,
+      created_at = now(), seen_at = now(), expires_at = now() + interval '3 hours'`;
+  return Response.json({ ok: true, destName: dest.name, plate: bus.plate }, { status: 201 });
+}
+
+// DELETE: stop my ride.
+export async function DELETE() {
+  const uid = await getUserId();
+  if (!uid) return login();
+  await getSql()`delete from bus_rides where user_id = ${uid}`;
+  return Response.json({ ok: true });
+}

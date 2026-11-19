@@ -1,0 +1,56 @@
+// 버스 하차 알림 in the bus cron: one positions read per route someone is riding (the web app's cached copy, shared with screens),
+// then fire, lose or expire each ride. The subway's rideRound (worker/src/subway.ts) for buses.
+import type { getSql } from '../../lib/db.ts';
+import type { BusPos } from '../../lib/bus-position.ts';
+import { busRideDecision, busRideMessage, type BusRideRow } from '../../lib/bus-ride.ts';
+import { pushAll, pushCost, toPayload, type PushSub } from '../../lib/push.ts';
+import { fetchHedged } from '../../lib/http.ts';
+
+type Env = { APP_URL: string; VAPID_PRIVATE_KEY: string; FCM_SERVICE_ACCOUNT?: string };
+const BUDGET = 300; // subrequests for this part of a round (the round itself stops at 1,000 of the run's 10,000)
+
+async function positions(app: string, routeId: string): Promise<BusPos[] | null> {
+  try {
+    const r = await fetchHedged(`${app}/api/routes/${routeId}/positions`);
+    return r.ok ? ((await r.json()) as { data: BusPos[] }).data : null;
+  } catch { return null; }
+}
+
+/** The page the push opens: that bus on its way to my stop (app/bus/page.tsx). */
+const rideUrl = (app: string, r: { route_id: string; route_name: string; plate: string; dest_station: string; dest_seq: number }) =>
+  `${app}/bus?${new URLSearchParams({ route: r.route_id, name: r.route_name, s: r.dest_station, o: String(r.dest_seq), p: r.plate })}`;
+
+export async function busRideRound(env: Env, sql: ReturnType<typeof getSql>, now = Date.now()) {
+  let used = 1;
+  const rides = await sql`select user_id, route_id::text, route_name, plate, dest_seq, dest_name, dest_station::text, before, seen_at, expires_at from bus_rides`;
+  if (!rides.length) return;
+  const routes = [...new Set(rides.map(r => r.route_id as string))].slice(0, BUDGET - 50);
+  used += routes.length;
+  const feeds = new Map(await Promise.all(routes.map(async id => [id, await positions(env.APP_URL, id)] as const)));
+
+  const sends: { userId: number; message: string; url: string }[] = [], done: number[] = [], seen: number[] = [];
+  for (const r of rides) {
+    const feed = feeds.get(r.route_id);
+    if (!feed) continue; // not read or failed this round: neither found nor lost
+    const row: BusRideRow = { routeName: r.route_name, plate: r.plate, destSeq: r.dest_seq, destName: r.dest_name, before: r.before,
+      seenAt: new Date(r.seen_at).getTime(), expiresAt: new Date(r.expires_at).getTime() };
+    const bus = feed.find(b => b.plate === row.plate);
+    const dec = busRideDecision(row, bus, now), uid = Number(r.user_id);
+    if (dec === 'notify' || dec === 'lost') sends.push({ userId: uid, message: busRideMessage(row, bus), url: rideUrl(env.APP_URL, r as any) });
+    if (dec === 'wait') { if (bus) seen.push(uid); } else done.push(uid);
+  }
+  if (sends.length) {
+    used++;
+    const subRows = await sql`select user_id, endpoint, p256dh, auth, kind from push_subscriptions where user_id = any(${sends.map(x => x.userId)}::bigint[])`;
+    for (const x of sends) {
+      const subs = subRows.filter(r => Number(r.user_id) === x.userId) as unknown as PushSub[];
+      const cost = pushCost(subs);
+      if (used + cost + 2 > BUDGET) { done.splice(done.indexOf(x.userId), 1); continue; } // no budget: keep the ride for the next round
+      used += cost;
+      const ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(x.message, x.url), env.FCM_SERVICE_ACCOUNT);
+      console.log('bus ride send', x.userId, ok ? 'ok' : 'FAILED', x.message);
+    }
+  }
+  if (done.length) await sql`delete from bus_rides where user_id = any(${done}::bigint[])`;
+  if (seen.length) await sql`update bus_rides set seen_at = now() where user_id = any(${seen}::bigint[])`;
+}

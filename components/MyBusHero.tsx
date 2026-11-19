@@ -52,9 +52,10 @@ export function useDeparture(a: Arrival, walkMin: number | null, fetchedAt: Date
   return { band, v, band2, v2, key };
 }
 
-type Props = { stop: Favorite; pick: MyBusPick; fetchedAt: Date; onOpen: () => void; onAlert?: () => void; onWalk: () => void; paid?: boolean };
+type Props = { stop: Favorite; pick: MyBusPick; fetchedAt: Date; onOpen: () => void; onAlert?: () => void; onRide?: () => void; onWalk: () => void; paid?: boolean;
+  reports?: { text: string; tone: string }[]; onReport?: () => void };
 
-export default function MyBusHero({ stop, pick, fetchedAt, onOpen, onAlert, onWalk, paid }: Props) {
+export default function MyBusHero({ stop, pick, fetchedAt, onOpen, onAlert, onRide, onWalk, paid, reports = [], onReport }: Props) {
   const a = pick.arrival;
 
   // Strip data: stops once per route, positions every 15s while visible; any failure (429 quota, 502) → dots only.
@@ -168,10 +169,16 @@ export default function MyBusHero({ stop, pick, fetchedAt, onOpen, onAlert, onWa
       )}
 
       {advice && <div className="hero-advice">{advice.kind === 'crowd' ? '👥' : '💺'} {advice.text}</div>}
-      {!!chips.length && <div className="hero-chips">{chips.map(c => <span key={c} className="pill">{c}</span>)}</div>}
+      {!!(chips.length || reports.length) && (
+        <div className="hero-chips">
+          {reports.map(r => <span key={r.text} className={`rp-chip ${r.tone}`} style={{ marginLeft: 0 }}>📣 {r.text}</span>)}
+          {chips.map(c => <span key={c} className="pill">{c}</span>)}
+        </div>
+      )}
       <div className="hero-actions">
         <button className="btn ghost" onClick={onOpen}>위치 크게 ›</button>
-        {onAlert && <button className="btn ghost" onClick={onAlert}>🔔 알림</button>}
+        {onRide ? <button className="btn" onClick={onRide}>탔어요</button> : onAlert && <button className="btn ghost" onClick={onAlert}>🔔 알림</button>}
+        {onReport && <button className="btn ghost" onClick={onReport}>📣 제보</button>}
       </div>
     </section>
   );

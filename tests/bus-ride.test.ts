@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { pickBoardedBus, busRideDecision, busRideMessage, parseBusRideInput, type BusRideRow } from '../lib/bus-ride.ts';
+import type { BusPos } from '../lib/bus-position.ts';
+
+const bus = (plate: string, seq: number, at = false): BusPos => ({ plate, seq, at, seats: null, crowd: null, low: false });
+
+test('pickBoardedBus: the bus at or just around my stop, nearest first', () => {
+  const buses = [bus('A1', 3), bus('B2', 9), bus('C3', 11), bus('D4', 20)];
+  assert.equal(pickBoardedBus(buses, 10)?.plate, 'B2'); // 9 and 11 tie: the one still coming wins
+  assert.equal(pickBoardedBus([bus('X', 10), bus('Y', 9)], 10)?.plate, 'X');
+  assert.equal(pickBoardedBus([bus('X', 11)], 10)?.plate, 'X'); // already left my stop with me on it
+  assert.equal(pickBoardedBus([bus('X', 7), bus('Y', 13)], 10), null); // nothing near
+});
+
+test('pickBoardedBus: a given plate must be near my stop and before the destination', () => {
+  const buses = [bus('A1', 6), bus('B2', 10)];
+  assert.equal(pickBoardedBus(buses, 10, 'B2')?.plate, 'B2');
+  assert.equal(pickBoardedBus(buses, 10, 'A1'), null); // 4 stops away: not on it yet
+  assert.equal(pickBoardedBus(buses, 10, 'ZZ'), null);
+});
+
+const row = (o: Partial<BusRideRow> = {}): BusRideRow =>
+  ({ routeName: '721', plate: 'B2', destSeq: 15, destName: '광화문', before: 1, seenAt: 0, expiresAt: 10_000_000, ...o });
+
+test('busRideDecision: notify once the destination is `before` stops away or closer', () => {
+  assert.equal(busRideDecision(row(), bus('B2', 12), 1000), 'wait'); // 3 to go
+  assert.equal(busRideDecision(row(), bus('B2', 14), 1000), 'notify'); // next stop
+  assert.equal(busRideDecision(row({ before: 2 }), bus('B2', 13), 1000), 'notify');
+  assert.equal(busRideDecision(row({ before: 0 }), bus('B2', 14), 1000), 'wait');
+  assert.equal(busRideDecision(row({ before: 0 }), bus('B2', 15, true), 1000), 'notify');
+  assert.equal(busRideDecision(row({ before: 2 }), bus('B2', 17), 1000), 'notify'); // went past between rounds: tell anyway
+});
+
+test('busRideDecision: lost after 10 minutes unseen, expired after 3 hours', () => {
+  assert.equal(busRideDecision(row(), undefined, 9 * 60_000), 'wait');
+  assert.equal(busRideDecision(row(), undefined, 11 * 60_000), 'lost');
+  assert.equal(busRideDecision(row(), bus('B2', 12), 10_000_001), 'expire');
+});
+
+test('busRideMessage: stops left, arrived, passed, lost', () => {
+  assert.equal(busRideMessage(row(), bus('B2', 14)), '🚌 다음 정류장 광화문에서 내리세요 · 721');
+  assert.equal(busRideMessage(row(), bus('B2', 13)), '🚌 2정거장 뒤 광화문에서 내리세요 · 721');
+  assert.equal(busRideMessage(row(), bus('B2', 15, true)), '🚌 지금 광화문에 도착했어요 · 내리세요');
+  assert.equal(busRideMessage(row(), bus('B2', 16)), '🚌 광화문을 지났을 수 있어요 · 위치를 확인해 주세요');
+  assert.equal(busRideMessage(row(), undefined), '🚌 버스 위치를 놓쳤어요 · 광화문에서 내리는 건 직접 확인해 주세요');
+});
+
+test('parseBusRideInput', () => {
+  const ok = { routeId: '100100118', routeName: '721', boardSeq: 10, destSeq: 15, before: 1 };
+  assert.deepEqual(parseBusRideInput(ok), { ok: true, value: { ...ok, plate: null } });
+  assert.deepEqual(parseBusRideInput({ ...ok, plate: '서울74사1234' }), { ok: true, value: { ...ok, plate: '서울74사1234' } });
+  for (const bad of [null, { ...ok, routeId: 'x' }, { ...ok, destSeq: 10 }, { ...ok, before: 3 }, { ...ok, boardSeq: 0 }, { ...ok, plate: 'a'.repeat(30) }, { ...ok, routeName: '' }])
+    assert.equal(parseBusRideInput(bad).ok, false);
+});

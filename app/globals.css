@@ -830,3 +830,34 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .rb-walk { display: flex; align-items: center; gap: 14px; }
 .rb-walk button { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card-2); color: var(--text); font-size: 20px; }
 .rb-walk b { min-width: 52px; text-align: center; font-size: 18px; }
+
+/* 길 위 제보 (커뮤니티 1단계). Design: docs/design/community-on-app.html */
+.tick { display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; margin-top: 8px; padding: 0 4px 0 12px; border: 0; border-radius: 999px;
+  background: rgb(10 16 32 / .38); color: #fff; font: inherit; font-size: 12.5px; font-weight: 600; text-align: left; }
+.tick.empty { padding-right: 12px; } .tick.empty b { text-decoration: underline; text-underline-offset: 2px; }
+.tick .live { width: 7px; height: 7px; border-radius: 50%; background: #ff7a7a; flex: none; box-shadow: 0 0 0 3px rgb(255 122 122 / .28); }
+.tick-win { flex: 1; min-width: 0; height: 32px; overflow: hidden; }
+.tick-line { display: block; height: 32px; line-height: 32px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: tick-in .45s cubic-bezier(.2, .8, .2, 1); }
+.tick-line small { font-size: inherit; font-weight: 500; opacity: .7; }
+.tick > b { flex: none; height: 24px; display: inline-flex; align-items: center; padding: 0 9px; border-radius: 999px; background: rgb(255 255 255 / .16); font-size: 11.5px; }
+@keyframes tick-in { from { transform: translateY(100%); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tick-line { animation: none; } }
+.rp-chip { display: inline-flex; align-items: center; font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 999px; white-space: nowrap; margin-left: 6px; vertical-align: 1px; }
+.rp-chip.bad { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
+.rp-chip.warn { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); }
+.rp-chip.ok { background: var(--accent-soft); color: var(--accent); }
+.rp-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rp-kinds button { display: flex; align-items: center; gap: 8px; padding: 13px 12px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--text); font: inherit; font-weight: 600; font-size: 14px; text-align: left; }
+.rp-kinds button[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.rp-targets { flex-wrap: nowrap; overflow-x: auto; margin: 0 -18px; padding: 0 18px 2px; scrollbar-width: none; } .rp-targets button { flex: none; padding-left: 14px; padding-right: 14px; }
+.rp-input { width: 100%; height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--card-2); color: var(--text); padding: 0 12px; font: inherit; font-size: 16px; }
+.rp-list { padding: 0; overflow: hidden; }
+.rp-row { display: flex; align-items: center; gap: 10px; padding: 12px 8px 12px 16px; border-top: 1px solid var(--line); }
+.rp-row:first-child { border-top: 0; }
+.rp-row .t { font-size: 14px; font-weight: 700; } .rp-row .m { font-size: 12px; color: var(--sub); margin-top: 2px; }
+.rp-target { flex: none; min-width: 40px; padding: 4px 8px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-size: 13px; font-weight: 800; text-align: center; }
+.rp-target.all { background: var(--card-2); color: var(--sub); }
+.rp-flag { padding: 4px 8px; color: var(--faint); font-size: 18px; }
+.rp-acts { display: flex; gap: 8px; } .rp-acts .btn { flex: 1; }
+.bus-tabs { padding: 0; overflow: hidden; } .bus-tabs .sub-tabs { border-bottom: 0; }
+.bus-rest { display: block; width: 100%; border: 0; background: none; text-align: center; color: var(--accent); font: inherit; font-size: 13px; font-weight: 700; padding: 10px; }

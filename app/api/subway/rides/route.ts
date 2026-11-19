@@ -27,6 +27,7 @@ export async function POST(req: Request) {
   if (!POSITION_LINES[r.lineId]) return Response.json({ error: '이 노선은 열차 위치를 받을 수 없어서 하차 알림을 쓸 수 없어요.' }, { status: 400 });
   const plan = planRide(g, times, r, services);
   if ('error' in plan) return Response.json({ error: plan.error }, { status: 400 });
+  await getSql()`delete from bus_rides where user_id = ${uid}`; // one vehicle at a time
   await getSql()`
     insert into subway_rides (user_id, line_id, updn, train_no, board, dest, trigger, dest_name, before)
     values (${uid}, ${r.lineId}, ${r.updn}, ${r.trainNo}, ${plan.board}, ${plan.dest}, ${plan.trigger}, ${plan.destName}, ${r.before})

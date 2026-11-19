@@ -75,3 +75,12 @@ export function roadBuses(list: Arrival[], max: number, picked: number | null): 
   return [...groups].sort(([x], [y]) => x - y)
     .map(([n, g]) => ({ a: g.find(a => a.routeId === picked) ?? g[0], n, more: g.length - 1 }));
 }
+
+export const SOON_COUNT = 5;
+
+/** "곧 오는 5" on the stop screen: the ★ route first, then the soonest; routes with an alert stay even past 5 (their status shows on the card). */
+export function soonBuses(live: Arrival[], pinned: number | undefined, alertRoutes: Set<number>, n = SOON_COUNT): Arrival[] {
+  const sorted = [...live].sort((a, b) => Number(b.routeId === pinned) - Number(a.routeId === pinned) || (a.predictTimeSec1 ?? Infinity) - (b.predictTimeSec1 ?? Infinity));
+  const top = sorted.slice(0, n);
+  return [...top, ...sorted.slice(n).filter(a => alertRoutes.has(a.routeId))];
+}
