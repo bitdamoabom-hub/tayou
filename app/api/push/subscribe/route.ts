@@ -14,6 +14,7 @@ function parse(b: any): { endpoint: string; p256dh: string; auth: string } | nul
 
 // POST PushSubscription.toJSON() → save this browser for the logged-in user.
 // POST { fcmToken } → save this Android app install (FCM); the token is stored as the endpoint.
+// only: true → 이 기기만 남기기: also forget my other devices (the same alert rang once per device, e.g. two iPhone installs).
 export async function POST(req: Request) {
   const uid = await getUserId();
   if (!uid) return Response.json({ error: 'login' }, { status: 401 });
@@ -27,7 +28,16 @@ export async function POST(req: Request) {
   // Keep the newest few devices so one user can't blow the Worker's per-run request budget.
   await sql`delete from push_subscriptions where user_id = ${uid} and id not in
     (select id from push_subscriptions where user_id = ${uid} order by created_at desc limit ${MAX_DEVICES})`;
+  if (body?.only === true) await sql`delete from push_subscriptions where user_id = ${uid} and endpoint <> ${s.endpoint}`;
   return Response.json({ ok: true });
+}
+
+// GET → { count }: how many devices get my alerts (내 정보 offers 이 기기만 남기기 when more than one).
+export async function GET() {
+  const uid = await getUserId();
+  if (!uid) return Response.json({ error: 'login' }, { status: 401 });
+  const [r] = await getSql()`select count(*)::int as n from push_subscriptions where user_id = ${uid}`;
+  return Response.json({ count: r.n });
 }
 
 // DELETE { endpoint }

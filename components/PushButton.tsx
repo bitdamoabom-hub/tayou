@@ -15,15 +15,19 @@ function detect(): State {
   return 'off';
 }
 
-const save = (sub: PushSubscription) =>
-  fetch('/api/push/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sub.toJSON()) });
+const save = (sub: PushSubscription, only = false) =>
+  fetch('/api/push/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...sub.toJSON(), only }) });
 
 /** "휴대폰 알림 켜기": registers the service worker and saves this device's push subscription.
  * quiet (alert forms): renders nothing once push is on, and shows its own messages. */
 export default function PushButton({ onMessage, quiet = false }: { onMessage?: (m: string) => void; quiet?: boolean }) {
   const [state, setState] = useState<State>('loading');
   const [ownMsg, setOwnMsg] = useState<string | null>(null);
+  const [devices, setDevices] = useState(0); // devices getting my alerts: more than one = each alert rings on each
   const say = onMessage ?? setOwnMsg;
+  useEffect(() => {
+    if (state === 'on' && !quiet) fetch('/api/push/subscribe').then(r => (r.ok ? r.json() : null)).then(d => setDevices(d?.count ?? 0), () => {});
+  }, [state, quiet]);
 
   useEffect(() => {
     if (isNativeApp()) { // Android app: FCM (NativeBridge re-saves the token on start)
@@ -65,6 +69,16 @@ export default function PushButton({ onMessage, quiet = false }: { onMessage?: (
     }
   }
 
+  async function keepOnly() {
+    if (!confirm(`알림 받는 곳이 ${devices}곳이에요. 이 기기만 남기고 다른 곳은 알림을 끌까요?`)) return;
+    const ok = isNativeApp()
+      ? await import('@/lib/native-push.ts').then(p => p.keepOnlyNativePush()).catch(() => false)
+      : await navigator.serviceWorker.getRegistration('/').then(r => r?.pushManager.getSubscription())
+        .then(async sub => !!sub && (await save(sub, true)).ok).catch(() => false);
+    if (ok) { setDevices(1); say('이 기기만 남겼어요. 이제 알림이 한 번만 와요.'); }
+    else say('정리하지 못했어요. 잠시 후 다시 시도해 주세요.');
+  }
+
   async function disable() {
     if (isNativeApp()) {
       await import('@/lib/native-push.ts').then(p => p.disableNativePush()).catch(() => null);
@@ -87,7 +101,18 @@ export default function PushButton({ onMessage, quiet = false }: { onMessage?: (
   if (state === 'denied') return isNativeApp()
     ? <div className="banner">알림이 차단되어 있어요. 휴대폰 <b>설정 → 앱 → 타유 → 알림</b>에서 허용해 주세요.</div>
     : <div className="banner">알림이 차단되어 있어요. 브라우저 설정에서 이 사이트의 <b>알림 허용</b>을 켜 주세요.</div>;
-  if (state === 'on') return <button className="btn ghost block" onClick={disable}>🔔 휴대폰 알림 켜짐 (끄기)</button>;
+  if (state === 'on') return (
+    <>
+      <button className="btn ghost block" onClick={disable}>🔔 휴대폰 알림 켜짐 (끄기)</button>
+      {devices > 1 && (
+        <div className="banner" style={{ margin: 0 }}>
+          알림 받는 곳이 <b>{devices}곳</b>이에요. 같은 알림이 여러 번 온다면{' '}
+          <button className="link-btn" style={{ padding: 0, fontWeight: 700 }} onClick={keepOnly}>이 기기만 남기기 ›</button>
+        </div>
+      )}
+      {ownMsg && <p className="muted">{ownMsg}</p>}
+    </>
+  );
   return (
     <>
       {quiet && <div className="banner">휴대폰 알림이 꺼져 있어서 알림이 오지 않아요. 아래 버튼으로 켜 주세요.</div>}
