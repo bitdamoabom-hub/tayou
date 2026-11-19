@@ -66,3 +66,18 @@ test('a small daily limit syncs every few calls, so a dying instance loses littl
   for (let i = 0; i < 3; i++) await q.spend('t5', 'screen');
   assert.deepEqual(db.calls, [3]);
 });
+
+test('requests arriving while a sync is still writing are counted once, never flushed twice or negative', async () => {
+  LIMITS.t9 = { screen: 1_000_000 };
+  const flushed: number[] = [];
+  let total = 0, now = 0;
+  const q = createQuota(async (_api, n) => { flushed.push(n); await new Promise(r => setTimeout(r, 20)); return (total += n); }, () => now);
+  let allowed = 0;
+  for (let round = 0; round < 3; round++) {
+    allowed += (await Promise.all(Array.from({ length: 200 }, () => q.spend('t9', 'screen')))).filter(Boolean).length;
+    now += 5000; // the next batch is due to sync
+  }
+  await q.spend('t9', 'screen'); allowed++; // sends what's left
+  assert.equal(flushed.some(n => n < 0), false, `negative flush: ${flushed}`);
+  assert.equal(total, allowed - 1); // every call but the last (still pending) is in the DB exactly once
+});

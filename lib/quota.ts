@@ -24,22 +24,23 @@ const SYNC_MS = 5000, SYNC_CALLS = 50;
 const syncCalls = (api: string) => Math.min(SYNC_CALLS, Math.max(1, Math.floor(LIMITS[api].screen / 1000)));
 
 export function createQuota(flush: (api: string, n: number) => Promise<number>, now: () => number = Date.now) {
-  const state = new Map<string, { total: number; pending: number; syncedAt: number }>();
+  const state = new Map<string, { total: number; pending: number; syncedAt: number; syncing: Promise<void> | null }>();
   return {
     /** Counts n calls and says whether they're allowed. The total can run over by what other instances spent since their last sync. */
     async spend(api: string, who: 'screen' | 'worker', n = 1): Promise<boolean> {
       const limit = LIMITS[api]?.[who];
       if (limit === undefined) return false;
       let s = state.get(api);
-      if (!s) state.set(api, s = { total: 0, pending: 0, syncedAt: -Infinity });
-      if (now() - s.syncedAt >= SYNC_MS || s.pending >= syncCalls(api)) {
-        try {
-          const sent = s.pending;
-          s.total = await flush(api, sent);
-          s.pending -= sent;
-          s.syncedAt = now();
-        } catch { /* keep counting; the next sync sends it */ }
+      if (!s) state.set(api, s = { total: 0, pending: 0, syncedAt: -Infinity, syncing: null });
+      // One sync at a time: requests arriving while it writes wait for it instead of sending the same pending calls again
+      // (that counted 600 calls as 40,000 and later pushed negative totals into api_usage).
+      if (!s.syncing && (now() - s.syncedAt >= SYNC_MS || s.pending >= syncCalls(api))) {
+        const st = s, sent = s.pending;
+        st.syncing = flush(api, sent)
+          .then(total => { st.total = total; st.pending -= sent; st.syncedAt = now(); }, () => { /* keep counting; the next sync sends it */ })
+          .finally(() => { st.syncing = null; });
       }
+      if (s.syncing) await s.syncing;
       if (s.total + s.pending + n > limit) return false;
       s.pending += n;
       return true;
