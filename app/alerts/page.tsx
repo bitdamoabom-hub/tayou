@@ -123,11 +123,11 @@ export default function AlertsPage() {
       {msg && <p className="error">{msg}</p>}
       {msg && upgrade && <UpgradeLink />}
 
-      <div className="section-title">그 밖의 알림</div>
-      {list.length === 0 && subList.length === 0 && (
+      {/* empty sections show a big button instead of the header link */}
+      <div className="section-title"><span>🚌 버스 알림</span>{list.length > 0 && <Link href="/map">＋ 추가</Link>}</div>
+      {list.length === 0 && (
         <div className="card empty">
-          <div className="ico">🔔</div>
-          <p>아직 알림이 없어요.<br />정류장에서 버스를 골라 알림을 만들어 보세요.</p>
+          <p>정류장에서 버스를 골라 알림을 만들어 보세요.</p>
           <Link className="btn" href="/map">지도에서 정류장 찾기</Link>
         </div>
       )}
@@ -148,6 +148,13 @@ export default function AlertsPage() {
           </div>
         </div>
       ))}
+      <div className="section-title"><span>🚇 지하철 알림</span>{subList.length > 0 && <Link href="/subway">＋ 추가</Link>}</div>
+      {subList.length === 0 && (
+        <div className="card empty">
+          <p>역을 골라 도착·막차·첫차 알림을 만들어 보세요.</p>
+          <Link className="btn" href="/subway">지하철 역 고르기</Link>
+        </div>
+      )}
       {subList.map(a => (
         <div className="card" key={`s${a.id}`}>
           <div className="row" style={{ padding: 0, border: 0, alignItems: 'flex-start' }}>

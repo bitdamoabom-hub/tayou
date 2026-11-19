@@ -16,7 +16,7 @@
 | 부분 | 쓰는 것 | 비고 |
 |---|---|---|
 | 웹앱 | Next.js 16 (App Router), React 19, TypeScript | Vercel 프로젝트 `tayou`, GitHub push로 자동 배포 |
-| DB | Supabase Postgres | 앱은 postgres.js로 transaction pooler(6543) 접속. 모든 테이블 RLS 켜짐(정책 없음 = 서버만 접근) |
+| DB | Supabase Postgres (서울 `ap-northeast-2`, 프로젝트 `tayou-seoul`) | 앱은 postgres.js로 transaction pooler(6543)에 `tayou_app` 역할로 접속. 이 역할이 모든 테이블의 소유자라 RLS를 거치지 않음. 모든 테이블 RLS 켜짐(정책 없음 = 서버만 접근) |
 | 알림 스케줄러 | Cloudflare Worker `tayou-bus-alert-cron` | 매분 cron 두 개: 버스(`* * * * *`), 지하철(`*/1 * * * *`). DB는 Hyperdrive `tayou-supabase`로 접속. Workers Paid(2026-11-16~)라 한 번 실행에 외부 요청 1,000개까지 |
 | 로그인 | Firebase Google 로그인 | `/__/auth`를 next.config.ts에서 프록시. 서버는 자체 세션 쿠키(jose) |
 | 알림 전송 | 웹 푸시 (VAPID, RFC 8291 직접 구현 `lib/push.ts`) | 카카오톡 전송은 v2에서 제거 |
@@ -303,6 +303,17 @@ docs/superpowers/specs, plans   설계서와 구현 계획서
 - 홈 헤더 클래스가 버스 화면 카드와 겹치던 문제, 먼 버스는 점 띠에 ···
 - 쓰지 않는 CSS 정리 (옛 즐겨찾기 칩, 홈 상단 등)
 
+### 3-25. DB 전송량 줄이기와 서울 이전 (2026-11-19)
+- Worker가 지금 요일·시간대에 걸린 알림만 DB에서 가져옴 (전엔 켜진 알림 전부). 알림 전송량 약 10분의 1
+- DB를 싱가포르(`ap-southeast-1`)에서 서울(`ap-northeast-2`) 새 프로젝트 `tayou-seoul`로 옮김. Vercel(icn1)과 Worker 모두 서울에서 접속
+  - 스키마는 `db/schema.sql` + `002`~`027`로 다시 만들고 옛 DB와 열·인덱스·함수·제약 318개가 같음을 확인, 데이터는 COPY로 옮기고 테이블별 행 수 확인
+  - Supabase가 `postgres` 비밀번호 변경을 막아 앱 전용 역할 `tayou_app`을 만들어 씀 (`search_path = public, extensions`, PostGIS·pg_trgm은 `extensions` 스키마)
+  - 바꾼 곳: Vercel `DATABASE_URL`(Vercel CLI `env update` 후 운영 재배포), Hyperdrive `tayou-supabase` 원본(wrangler), 로컬 `.env`
+  - 전환 뒤 확인: 사이트·정류장 근처 조회(PostGIS)·검색 200, Worker 버스·지하철 알림 조회가 새 DB에서 실행, 회원 관련 11개 테이블을 옛 DB와 내용 해시로 비교해 같음
+  - 옛 싱가포르 프로젝트 `tayou`는 일시정지(데이터는 남아 있음). 무료 2개 제한 때문에 damoabom도 일시정지했고, 지금 켜진 건 `tayou-seoul` 하나
+  - 새 비밀번호는 Vercel·Hyperdrive·로컬 `.env`에만 있음. 잃어버리면 Supabase에서 `tayou_app` 비밀번호를 새로 정하고 세 곳을 함께 바꿀 것
+- 같은 알림이 두 번 가지 않는지 확인: Hyperdrive 캐시는 이 쿼리들에 쓰이지 않음(`prepare: false` + `now()`), 한 번 실행 안의 두 번째 라운드는 첫 라운드가 쓴 `last_notified_on`을 봄
+
 ---
 
 ## 4. 공공데이터 API와 호출량
@@ -337,6 +348,7 @@ docs/superpowers/specs, plans   설계서와 구현 계획서
 | 앱 대신 PWA + 웹 푸시 | 앱스토어 없이 아이폰 사용자까지 빨리 닿기 위해. Capacitor 앱은 2단계 |
 | cron은 Cloudflare Worker | Vercel Hobby cron은 하루 한 번만 됨 |
 | Neon → Supabase | 매분 cron이 Neon 컴퓨트를 계속 깨워 무료 한도 초과 (월 100 CU-시간 중 약 180 사용) |
+| Supabase 싱가포르 → 서울 | 앱 서버(Vercel icn1)와 사용자가 한국이라 왕복 지연을 줄이려고 (2026-11-19) |
 | 카카오톡 전송 → 웹 푸시만 | "나에게 보내기"는 휴대폰 팝업이 안 뜸 |
 | 카카오 로그인 → 구글 로그인 | 카카오 앱이 다른 서비스와 공용이라 client secret을 재발급할 수 없음 |
 | 걸음 시간은 직접 입력 | GPS 도보 계산보다 단순하고 사용자가 원함 |
@@ -373,6 +385,7 @@ docs/superpowers/specs, plans   설계서와 구현 계획서
 - [ ] 안드로이드 홈 화면 위젯: 출시 전에 만들기 (`docs/superpowers/plans/2026-11-18-android-widget.md`, 이 PC엔 JDK·SDK 없음)
 - [ ] 출시 할 일 전체는 `docs/launch-todo.md` (버스 푸시, `live/` 배포, 스위치 켜기, `BUS_CDN=1`, 공개 API 요청 제한 검토, 출시 전 보안 점검)
 - [ ] 출퇴근 루틴: 로그인한 휴대폰에서 실제로 만들어 나갈 때 알림 확인. 남겨 둔 것: 즐겨찾기한 곳만 고를 수 있음, 고치기 = 지우고 다시 만들기, 오늘만 쉬기를 풀면 오늘 이미 울린 알림이 한 번 더 울릴 수 있음
+- [ ] 서울 DB에서 실제 푸시 확인: 지금 켜진 알림이 0개라 아직 못 봄. 알림 하나를 시간대 안으로 만들어 받아 보기
 - [ ] 첫 실제 지연·무정차 알림이 왔을 때 DB 저장과 푸시가 잘 되는지 Worker 로그로 확인
 - [ ] 빠른 환승: 열차가 없는 방면 카드에 빈 환승 줄이 잘못 들어가면 역 순서로 방면 가리기
 - [x] 지하철 도착 알림 켜기: 활용사례 승인됨, 개수 제한은 요금제 한도로 (11-16)
@@ -481,3 +494,7 @@ docs/superpowers/specs, plans   설계서와 구현 계획서
 - 홈·지하철·버스 하늘 헤더, 홈 아래 카드, 위치 피드로 지하철 상태
 - 홈 버스 카드 → 그 정류장으로
 - 출퇴근 루틴 세트(출근 + 퇴근, 2세트, 알림 탭 A+D), 기본 알림 합쳐서 4개, db/027 운영 적용
+
+**2026-11-19**
+- Worker는 지금 시간대 알림만 DB에서 가져옴(전송량), Supabase Pro 출시 조건 문서화
+- DB 서울 이전(`tayou-seoul`, 역할 `tayou_app`), 옛 싱가포르 프로젝트 일시정지
