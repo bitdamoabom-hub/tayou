@@ -1,0 +1,37 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { alertCounts, countsText, legWhat, legWhere, routineCard } from '../lib/alerts-summary.ts';
+import type { SetLeg } from '../lib/routine-set.ts';
+
+const leg = (over: Partial<SetLeg> = {}): SetLeg => ({
+  id: '1', setNo: 1, leg: 'go', label: '출근', skipHolidays: false, kind: 'bus', target: 'seoul:1', pausedOn: null, walkMin: 5,
+  region: 'seoul', stationId: '1', stationName: '염창역.서울도시가스', routeId: '100', routeName: '6716', lineId: null, updn: null, heading: null,
+  days: 127, startTime: '08:00', endTime: '09:00', ...over,
+});
+const go = leg(), back = leg({ id: '2', leg: 'back', label: '퇴근', startTime: '18:00', endTime: '19:30', routeName: '146' });
+const kst = (s: string) => new Date(`${s}+09:00`);
+
+test('counts: 출퇴근 alerts are not counted again as bus or subway', () => {
+  const c = alertCounts([{ active: true }, { active: true, routine: true }, { active: false }], [{ active: true }], [go, back]);
+  assert.deepEqual(c, { bus: 1, subway: 1, routine: 2 });
+  assert.equal(countsText(c), '버스 1 · 지하철 1 · 출퇴근 2');
+  assert.equal(countsText({ bus: 0, subway: 0, routine: 0 }), null);
+});
+
+test('legWhat / legWhere for bus and subway legs', () => {
+  assert.equal(legWhat(go), '버스 6716번');
+  assert.equal(legWhere(go), '염창역.서울도시가스');
+  const sub = leg({ kind: 'subway', target: '사당', lineId: '1004', heading: '총신대입구', routeName: null });
+  assert.equal(legWhat(sub), '지하철 4호선');
+  assert.equal(legWhere(sub), '사당역 · 총신대입구 방면');
+});
+
+test('routineCard: the leg running now, else the next one (today, tomorrow), with its set in 출근·퇴근 order', () => {
+  const now = routineCard([back, go], kst('2026-11-20T08:30:00'))!;
+  assert.deepEqual([now.state, now.leg.id, now.when, now.legs.map(l => l.leg)], ['now', '1', '09:00까지', ['go', 'back']]);
+  const evening = routineCard([go, back], kst('2026-11-20T12:00:00'))!;
+  assert.deepEqual([evening.state, evening.leg.id, evening.when], ['next', '2', '오늘 18:00']);
+  const night = routineCard([go, back], kst('2026-11-20T22:00:00'))!;
+  assert.deepEqual([night.leg.id, night.when], ['1', '내일 08:00']);
+  assert.equal(routineCard([], new Date()), null);
+});

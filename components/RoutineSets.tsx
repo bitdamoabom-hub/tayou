@@ -6,7 +6,7 @@ import { kstNow } from '@/lib/alert-logic.ts';
 import { ROUTINE_SETS } from '@/lib/plan.ts';
 import { buzz } from '@/lib/haptics.ts';
 import UpgradeLink from './UpgradeLink.tsx';
-import { legEmoji, legPlace } from './RoutineHero.tsx';
+import { legEmoji, legPlace } from '@/lib/alerts-summary.ts';
 
 type Props = { legs: SetLeg[]; max: number; onMake: () => void; onChange: () => void; onError: (m: string) => void };
 

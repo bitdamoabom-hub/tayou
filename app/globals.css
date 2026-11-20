@@ -8,6 +8,7 @@
   --shadow-rgb: 0 0 0; --shadow-k: 1; /* shadows: rgb(var(--shadow-rgb) / calc(alpha * k)), lighter on light */
   --tab-h: 62px; --radius: 18px;
   --now-bg: #171a20; --now-edge: rgba(61, 220, 255, .26); /* home "지금" ink card */
+  --c-subway: #5b9dff; --c-bus: #34d27b; --c-routine: #9d8cff; --c-ride: #ff9a52; --c-notice: #ff6b7a; /* 받은 알림 categories */
   color-scheme: dark;
 }
 /* Light: same tokens. Kept in two blocks because a media query can't share a selector list with an attribute match. */
@@ -18,6 +19,7 @@
   --text-2: #3a3f47; --dot: #c4c8cf; --warn: #b26b00; --snack: #ffffff;
   --shadow-rgb: 20 22 26; --shadow-k: .3;
   --now-bg: #101216; --now-edge: #101216;
+  --c-subway: #2f6fe0; --c-bus: #16a34a; --c-routine: #6d5df6; --c-ride: #e2681d; --c-notice: #d93a4a;
   color-scheme: light;
 }
 @media (prefers-color-scheme: light) {
@@ -28,6 +30,7 @@
     --text-2: #3a3f47; --dot: #c4c8cf; --warn: #b26b00; --snack: #ffffff;
     --shadow-rgb: 20 22 26; --shadow-k: .3;
   --now-bg: #101216; --now-edge: #101216;
+  --c-subway: #2f6fe0; --c-bus: #16a34a; --c-routine: #6d5df6; --c-ride: #e2681d; --c-notice: #d93a4a;
     color-scheme: light;
   }
 }
@@ -802,17 +805,9 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .sub-over .hero { border-radius: 22px; box-shadow: 0 16px 40px rgb(var(--shadow-rgb) / calc(.45 * var(--shadow-k))); }
 
 /* 알림 tab 출퇴근 루틴 (launch switch on): components/RoutineHero.tsx, RoutineSets.tsx, RoutineBuilder.tsx. Design: docs/design/alerts-routine.html (A + D) */
-.hh.rh { padding-bottom: 70px; }
 .rh-body { position: relative; text-shadow: 0 1px 8px rgb(0 0 0 / .3); }
-.rh-k { font-size: 13px; font-weight: 700; opacity: .85; }
 .rh-big { margin-top: 6px; font-size: 32px; font-weight: 800; letter-spacing: -0.04em; line-height: 1.15; }
 .rh-sub { margin-top: 6px; font-size: 13px; font-weight: 600; opacity: .85; }
-.rh-tl { list-style: none; margin: 16px 0 0; padding: 0; display: grid; }
-.rh-tl li { display: grid; grid-template-columns: 46px 14px 1fr; align-items: center; gap: 8px; min-height: 26px; font-size: 12.5px; }
-.rh-tl b { font-size: 12.5px; }
-.rh-tl i { width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; justify-self: center; }
-.rh-tl li.done { opacity: .55; }
-.rh-tl li.rh-now i { background: #3ddcff; border-color: #3ddcff; box-shadow: 0 0 10px #3ddcff; }
 .rs, .rs-lock { margin: 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 16px 40px rgb(var(--shadow-rgb) / calc(.45 * var(--shadow-k))); }
 .rs-lock { display: grid; gap: 12px; }
 .rs-lock-h { display: flex; align-items: center; gap: 12px; }
@@ -1153,3 +1148,63 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .as-head { display: flex; align-items: center; gap: 4px; margin: 0 0 12px -8px; }
 .as-head h1 { margin: 0; }
 .as-back { width: 40px; height: 40px; display: grid; place-items: center; color: var(--text); }
+
+/* 받은 알림 (app/alerts): sky header, the 출퇴근 or summary card hanging off it, filter chips, cards. Design: docs/design/alerts-feed.html */
+.af-hero { padding-bottom: 72px; }
+.af-hero-tx { position: relative; text-shadow: 0 1px 8px rgb(0 0 0 / .3); }
+.af-eyebrow { font-size: 13px; font-weight: 700; opacity: .8; }
+.af-hero-tx h1 { margin: 6px 0 6px; font-size: 28px; line-height: 1.22; letter-spacing: -.035em; }
+.af-hero-tx p { margin: 0; font-size: 13px; font-weight: 600; opacity: .85; }
+.af-over { position: relative; margin: -56px 0 12px; }
+.af-card-skel { height: 132px; border-radius: 22px; }
+.af-set { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+  background: var(--card-2); color: var(--text); text-decoration: none; white-space: nowrap; }
+.af-set.light { background: rgba(255,255,255,.18); color: #fff; }
+.af-routine { border-radius: 22px; padding: 14px 14px 12px; color: #fff; background: linear-gradient(135deg, #5b4bd8 0%, #7a63ff 55%, #3a8dff 120%);
+  box-shadow: 0 18px 36px -18px #6d5df6; }
+.af-routine-h { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; }
+.af-routine-big { margin: 6px 0 2px; font-size: 21px; font-weight: 800; letter-spacing: -.03em; }
+.af-routine-big span { font-size: 15px; font-weight: 700; opacity: .9; margin-left: 4px; }
+.af-routine-sub { font-size: 12.5px; opacity: .88; }
+.af-legs { display: flex; gap: 6px; margin-top: 10px; }
+.af-leg { flex: 1; min-width: 0; background: rgba(255,255,255,.14); border-radius: 12px; padding: 7px 10px; font-size: 11.5px; }
+.af-leg.on { background: rgba(255,255,255,.27); }
+.af-leg b { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.af-on { margin-top: 9px; font-size: 11.5px; opacity: .82; }
+.af-sum { display: flex; align-items: center; gap: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 14px;
+  box-shadow: 0 16px 34px rgb(var(--shadow-rgb) / calc(.4 * var(--shadow-k))); }
+.af-sum b { display: block; font-size: 15px; letter-spacing: -.02em; }
+.af-sum small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--sub); }
+.af-sum-ic { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--accent-soft); color: var(--accent); }
+.af-login { display: block; } .af-login p { margin: 0 0 12px; line-height: 1.6; }
+.af-feed { margin-top: 4px; }
+.af-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px 2px; }
+.af-chip { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 8px 13px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--card); color: var(--sub); font-size: 13px; font-weight: 700; }
+.af-chip[aria-pressed='true'] { background: var(--text); border-color: var(--text); color: var(--bg); }
+.af-list { display: flex; flex-direction: column; gap: 9px; margin-top: 12px; }
+.af-skel { height: 84px; border-radius: 18px; }
+.af-item { display: flex; align-items: center; gap: 12px; padding: 13px 12px 13px 13px; border-radius: 18px; border: 1px solid var(--line);
+  background: var(--card); color: var(--text); text-decoration: none; }
+.af-item.unread { background: linear-gradient(0deg, color-mix(in srgb, var(--accent) 6%, transparent), color-mix(in srgb, var(--accent) 6%, transparent)), var(--card);
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--line)); }
+.af-ic { position: relative; width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; flex: none; }
+.af-ic.subway { color: var(--c-subway); background: color-mix(in srgb, var(--c-subway) 16%, transparent); }
+.af-ic.bus { color: var(--c-bus); background: color-mix(in srgb, var(--c-bus) 16%, transparent); }
+.af-ic.routine { color: var(--c-routine); background: color-mix(in srgb, var(--c-routine) 18%, transparent); }
+.af-ic.ride { color: var(--c-ride); background: color-mix(in srgb, var(--c-ride) 16%, transparent); }
+.af-ic.notice { color: var(--c-notice); background: color-mix(in srgb, var(--c-notice) 15%, transparent); }
+.af-dot { position: absolute; top: -2px; right: -2px; width: 11px; height: 11px; border-radius: 50%; background: var(--accent); border: 2px solid var(--card); }
+.af-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.af-t { display: flex; align-items: center; gap: 6px; }
+.af-t b { flex: 1; min-width: 0; font-size: 14.5px; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.af-ago { flex: none; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: var(--card-2); color: var(--sub); }
+.af-ago.now { background: var(--accent-soft); color: var(--accent); }
+.af-m { font-size: 13px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.af-meta { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--faint); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.af-meta svg { flex: none; }
+.af-go { flex: none; color: var(--faint); }
+.af-empty { margin-top: 12px; padding: 28px 16px; border-radius: 18px; border: 1px dashed var(--line); text-align: center; display: grid; gap: 4px; }
+.af-empty span { font-size: 13px; color: var(--sub); }
+.af-more { margin-top: 10px; }
+.af-foot { text-align: center; font-size: 12px; color: var(--faint); margin: 12px 0 0; }

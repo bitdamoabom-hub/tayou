@@ -11,7 +11,6 @@ import { loadAlerts, loadMe, loadSubwayAlerts, scheduleText, statusOf, whenText,
   type AlertItem, type Me, type SubwayAlertItem } from '@/lib/alerts-client.ts';
 import { buzz } from '@/lib/haptics.ts';
 import UpgradeLink from '@/components/UpgradeLink.tsx';
-import RoutineHero from '@/components/RoutineHero.tsx';
 import RoutineSets from '@/components/RoutineSets.tsx';
 import RoutineBuilder from '@/components/RoutineBuilder.tsx';
 import type { SetLeg } from '@/lib/routine-set.ts';
@@ -123,9 +122,8 @@ export default function AlertSettingsPage() {
     <div className="page">
       {head}
       {/* 출퇴근 루틴. Design: docs/design/alerts-routine.html (A + D) */}
-      {/* lapsed: trim_to_free turned the legs' alerts off */}
-      <RoutineHero legs={sets.max ? sets.legs : []} paid={sets.max > 0} />
-      <div className="sub-over">
+      {/* the sky header with the next leg moved to 받은 알림 (app/alerts/page.tsx); the sets are managed here */}
+      <div style={{ display: 'grid', gap: 10, marginBottom: 12 }}>
         <RoutineSets legs={sets.legs} max={sets.max} onMake={() => setMaking(true)} onChange={() => { loadSets(); load(); }} onError={setMsg} />
       </div>
       <div style={{ display: 'grid', gap: 8, marginBottom: 12 }}><PushButton quiet /></div>
