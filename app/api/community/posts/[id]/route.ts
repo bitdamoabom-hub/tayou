@@ -1,6 +1,7 @@
 import { getSql } from '@/lib/db.ts';
 import { getUserId } from '@/lib/session.ts';
-import { authorKey, blockedKeys, isAdmin, json, login, postCols, toPost } from '@/lib/community-server.ts';
+import { authorKey, blockedKeys, isAdmin, json, login, photoKeys, postCols, toPost } from '@/lib/community-server.ts';
+import { deletePhotos } from '@/lib/photos-server.ts';
 
 const badId = (id: string) => !/^\d{1,15}$/.test(id);
 
@@ -30,6 +31,9 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   if (badId(id)) return json({ error: 'bad request' }, 400);
   const uid = await getUserId();
   if (!uid) return login();
-  const gone = await getSql()`delete from posts where id = ${id} and (user_id = ${uid} or ${isAdmin(uid)}) returning 1`;
-  return gone.length ? json({ ok: true }) : json({ error: '지울 수 없는 글이에요.' }, 404);
+  const sql = getSql();
+  const [gone] = await sql`delete from posts where id = ${id} and (user_id = ${uid} or ${isAdmin(uid)}) returning ${photoKeys(sql)}`;
+  if (!gone) return json({ error: '지울 수 없는 글이에요.' }, 404);
+  await deletePhotos(gone.keys);
+  return json({ ok: true });
 }

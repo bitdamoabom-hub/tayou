@@ -1,6 +1,7 @@
 import { getSql } from '@/lib/db.ts';
 import { getUserId, clearSession } from '@/lib/session.ts';
 import { planOf } from '@/lib/subscription.ts';
+import { deletePhotos } from '@/lib/photos-server.ts';
 
 export async function GET() {
   const uid = await getUserId();
@@ -36,7 +37,9 @@ export async function PATCH(req: Request) {
 export async function DELETE() {
   const uid = await getUserId();
   if (!uid) return Response.json({ error: 'login' }, { status: 401 });
-  await getSql()`delete from users where id = ${uid}`;
+  const [gone] = await getSql()`delete from users where id = ${uid} returning
+    (select coalesce(array_agg(f.key), '{}') from post_photos f join posts p on p.id = f.post_id where p.user_id = users.id) as keys`;
+  if (gone) await deletePhotos(gone.keys); // their posts go by cascade; their photos go here
   await clearSession();
   return Response.json({ ok: true });
 }

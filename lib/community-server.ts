@@ -47,6 +47,10 @@ export const postCols = (sql: Sql) => sql`p.id::int, p.user_id, p.place, p.place
   p.title, p.spot, p.ends_at as "endsAt", st_y(p.geom::geometry) as lat, st_x(p.geom::geometry) as lng,
   (select coalesce(array_agg(f.key order by f.idx), '{}') from post_photos f where f.post_id = p.id) as photos`;
 
+/** RETURNING column `keys`: the photo keys of the `posts` row a statement changes or deletes (its snapshot still has them).
+ * shortcut: if the Worker call after it fails, photos stay where they were; add a daily re-sync of hidden posts' photos after launch. */
+export const photoKeys = (sql: Sql) => sql`(select coalesce(array_agg(f.key), '{}') from post_photos f where f.post_id = posts.id) as keys`;
+
 /** The places' active reports (first page, cat all/report) and their posts, newest first, FEED_PAGE a page (feed and near). */
 export async function feedRows(sql: Sql, keys: string[], cat: string, before: string | null, uid: number | null) {
   const [reports, rows] = await Promise.all([

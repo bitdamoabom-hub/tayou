@@ -1,6 +1,7 @@
 import { getSql } from '@/lib/db.ts';
 import { getUserId } from '@/lib/session.ts';
-import { ensureHandle, isAdmin, json } from '@/lib/community-server.ts';
+import { ensureHandle, isAdmin, json, photoKeys } from '@/lib/community-server.ts';
+import { deletePhotos, movePhotos } from '@/lib/photos-server.ts';
 
 const TABLE = { report: 'reports', post: 'posts', comment: 'comments' } as const;
 type T = keyof typeof TABLE;
@@ -41,13 +42,17 @@ export async function PATCH(req: Request) {
     return json({ ok: true });
   }
   if (!(b?.type in TABLE) || !Number.isSafeInteger(b.id) || !['hide', 'show', 'delete'].includes(b.action)) return json({ error: 'bad request' }, 400);
-  const t = sql(TABLE[b.type as T]);
+  const t = sql(TABLE[b.type as T]), post = b.type === 'post';
   if (b.action === 'delete') {
-    const [gone] = await sql`delete from ${t} where id = ${b.id} returning ${b.type === 'comment' ? sql`post_id` : sql`id`} as ref`;
+    const [gone] = await sql`delete from ${t} where id = ${b.id}
+      returning ${b.type === 'comment' ? sql`post_id` : sql`id`} as ref ${post ? sql`, ${photoKeys(sql)}` : sql``}`;
     if (gone && b.type === 'comment') await sql`update posts set comment_count = greatest(comment_count - 1, 0) where id = ${gone.ref}`;
+    if (gone && post) await deletePhotos(gone.keys);
     await sql`delete from flags where target_type = ${b.type} and target_id = ${b.id}`;
   } else {
-    await sql`update ${t} set hidden = ${b.action === 'hide'} where id = ${b.id}`;
+    const hide = b.action === 'hide'; // only a real change moves photos
+    const [changed] = await sql`update ${t} set hidden = ${hide} where id = ${b.id} ${post ? sql`and hidden = ${!hide} returning ${photoKeys(sql)}` : sql``}`;
+    if (changed && post) await movePhotos(changed.keys, hide ? 'held' : 'p');
     if (b.action === 'show') await sql`delete from flags where target_type = ${b.type} and target_id = ${b.id}`; // looked at: clear
   }
   return json({ ok: true });
