@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pickBoardedBus, busRideDecision, busRideMessage, parseBusRideInput, type BusRideRow } from '../lib/bus-ride.ts';
+import { pickBoardedBus, busRideDecision, busRideMessage, parseBusRideInput, alertStopName, stopMatches, type BusRideRow } from '../lib/bus-ride.ts';
 import type { BusPos } from '../lib/bus-position.ts';
 
 const bus = (plate: string, seq: number, at = false): BusPos => ({ plate, seq, at, seats: null, crowd: null, low: false });
@@ -58,4 +58,20 @@ test('parseBusRideInput', () => {
   assert.deepEqual(parseBusRideInput({ ...ok, plate: '서울74사1234' }), { ok: true, value: { ...ok, plate: '서울74사1234' } });
   for (const bad of [null, { ...ok, routeId: 'x' }, { ...ok, destSeq: 10 }, { ...ok, before: 3 }, { ...ok, boardSeq: 0 }, { ...ok, plate: 'a'.repeat(30) }, { ...ok, routeName: '' }])
     assert.equal(parseBusRideInput(bad).ok, false);
+});
+
+test('alertStopName: the stop where the push goes out, null when it would go out as soon as I get on', () => {
+  const ahead = [{ name: '과천경찰서' }, { name: '정부과천청사역' }, { name: '과천시청' }];
+  assert.equal(alertStopName(ahead, 2, 1), '정부과천청사역');
+  assert.equal(alertStopName(ahead, 2, 2), '과천경찰서');
+  assert.equal(alertStopName(ahead, 2, 0), '과천시청');
+  assert.equal(alertStopName(ahead, 0, 1), null); // next stop, 1 before = where I got on
+  assert.equal(alertStopName(ahead, 1, 2), null);
+});
+
+test('stopMatches: ignores spaces and case, empty query matches nothing', () => {
+  assert.equal(stopMatches('정부과천청사역', '과천 청사'), true);
+  assert.equal(stopMatches('KT과천지사', 'kt'), true);
+  assert.equal(stopMatches('사당역', '강남'), false);
+  assert.equal(stopMatches('사당역', '  '), false);
 });

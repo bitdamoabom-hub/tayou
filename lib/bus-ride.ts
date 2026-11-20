@@ -54,3 +54,13 @@ export function parseBusRideInput(b: any): { ok: true; value: BusRideInput } | {
   const { routeId, routeName, boardSeq, destSeq, before } = b;
   return { ok: true, value: { routeId, routeName, boardSeq, destSeq, before, plate: b.plate ?? null } };
 }
+
+/** The stop the push goes out at, for the sheet's "○○에 오면 알려요" (busRideDecision: stops left <= before). ahead = stops after
+ *  where I got on, destIdx = my stop in it. null = it goes out as soon as I get on. */
+export function alertStopName(ahead: { name: string }[], destIdx: number, before: 0 | 1 | 2): string | null {
+  return ahead[destIdx - before]?.name ?? null;
+}
+
+const norm = (s: string) => s.replace(/\s+/g, '').toLowerCase();
+/** The sheet's stop search: "과천 청사" finds 정부과천청사역. */
+export const stopMatches = (name: string, q: string) => !!norm(q) && norm(name).includes(norm(q));
