@@ -70,6 +70,7 @@ export function decideSubwayArrival(a: SubwayAlertRow, lines: SubwayLine[] | nul
     .filter(x => !x.t.arriving && !x.s.stale && x.s.sec !== null && x.s.sec > ARRIVING_SEC);
   if (!trains.length) return { notify: false, diff: null, nextMin: 10 };
   const line = lineName(a.lineId), mins = (sec: number) => Math.max(1, Math.round(sec / 60));
+  const tt = lines.find(l => l.id === a.lineId)?.timetable ? ' (시간표 기준)' : ''; // no real-time feed: no delays
   const wait = (diff: number | null) => ({ notify: false as const, diff, nextMin: nextIntervalMin(diff) });
 
   if (a.leadMin) {
@@ -79,7 +80,7 @@ export function decideSubwayArrival(a: SubwayAlertRow, lines: SubwayLine[] | nul
     if (!x) return wait(null);
     if (early(x) > lead + LOOKAHEAD_SEC) return wait(Math.ceil((early(x) - lead) / 60));
     return { notify: true, plate: x.t.no || null, nextMin: 0, // plate = train number: the push opens the 하차 picker for it
-      message: `🚇 지금 나가면 딱 맞아요 · ${line}${a.expressOnly ? ' 급행' : ''} ${mins(x.s.sec!)}분 뒤 도착
+      message: `🚇 지금 나가면 딱 맞아요 · ${line}${a.expressOnly ? ' 급행' : ''} ${mins(x.s.sec!)}분 뒤 도착${tt}
 ${stationTitle(a.name)} · ${a.heading} 방면` };
   }
   const x = trains.find(y => y.t.stops !== null);

@@ -50,3 +50,12 @@ test('parseSubwayAlertInput: a first-train alert keeps an optional walk time onl
   assert.deepEqual(parseSubwayAlertInput({ ...base, kind: 'first' }).ok, true);
   assert.equal(parseSubwayAlertInput({ ...base, kind: 'first', leadMin: 31 }).ok, false);
 });
+
+const inc = { name: '인천시청', lineId: 'I1', updn: '하행', heading: '송도달빛축제공원', days: 31 };
+test('parseSubwayAlertInput: timetable lines — 인천 only, arrival by walk time only (no stops count without real-time)', () => {
+  assert.ok(parseSubwayAlertInput({ ...inc, kind: 'last' }).ok);
+  assert.ok(parseSubwayAlertInput({ ...inc, kind: 'first', leadMin: 8 }).ok);
+  assert.ok(parseSubwayAlertInput({ ...inc, kind: 'arrival', leadMin: 5, startTime: '07:30', endTime: '09:00' }).ok);
+  assert.equal(parseSubwayAlertInput({ ...inc, kind: 'arrival', threshold: 3, startTime: '07:30', endTime: '09:00' }).ok, false);
+  assert.equal(parseSubwayAlertInput({ ...inc, lineId: 'EV', kind: 'last' }).ok, false); // 에버라인: timetable on screen, no alerts
+});

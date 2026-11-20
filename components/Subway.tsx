@@ -257,23 +257,24 @@ export default function Subway() {
         </div>
         <div className="sub-bh">
           <span className="sub-times">
-            {l && (
+            {l && (line!.noAlerts ? <span className="pill"><Moon {...IC} /> 막차 <b>{clockText(l.time)}</b></span> : (
               <button className={`pill tap-pill${hasAlert(d, 'last') ? ' on' : ''}`} onClick={() => onLast(d)} aria-label={`${d.heading} 방면 막차 알림`}>
                 <Moon {...IC} /> 막차 <b>{clockText(l.time)}</b>
               </button>
-            )}
-            {l?.first && (
+            ))}
+            {l?.first && (line!.noAlerts ? <span className="pill"><Sunrise {...IC} /> 첫차 <b>{clockText(l.first.time)}</b></span> : (
               <button className={`pill tap-pill${hasAlert(d, 'first') ? ' on' : ''}`} onClick={() => onFirst(d)} aria-label={`${d.heading} 방면 첫차 알림`}>
                 <Sunrise {...IC} /> 첫차 <b>{clockText(l.first.time)}</b>
               </button>
-            )}
+            ))}
           </span>
           <span className="sub-acts">
             <button className="pill tap-pill" onClick={() => openReport(`${line!.id}:${d.updn}`)} aria-label={`${d.heading} 방면 제보`}><Megaphone size={14} aria-hidden /> 제보</button>
             {exHere && <button className={`pill tap-pill${exOnly ? ' on' : ''}`} aria-pressed={exOnly} onClick={toggleExpress}>급행만</button>}
-            <button className={`pill tap-pill${hasAlert(d, 'arrival') ? ' on' : ''}`} onClick={() => onArrival(d)} aria-label={`${d.heading} 방면 도착 알림`}><Plus {...IC} />알림</button>
+            {!line!.noAlerts && <button className={`pill tap-pill${hasAlert(d, 'arrival') ? ' on' : ''}`} onClick={() => onArrival(d)} aria-label={`${d.heading} 방면 도착 알림`}><Plus {...IC} />알림</button>}
           </span>
         </div>
+        {line!.timetable && <p className="muted sub-row sub-tt">실시간 정보가 없는 노선이라 시간표로 보여드려요 · 지연은 반영 안 돼요</p>}
         {rows.map(({ t, s }, k) => (
           <div className={`sub-row${k ? '' : ' first'}`} key={t.no + t.dest}>
             <span className={`big${s.sec !== null && s.sec < 180 ? '' : ' later'}`}>{timeText(s, t)}</span>

@@ -122,3 +122,12 @@ test('decideSubwayArrival: walk-time alerts assume the train may come 30 s early
   const d = decideSubwayArrival(arr({ threshold: null, leadMin: 5 }), one(450), NOW);
   assert.ok(d.notify && d.message.includes('8분 뒤 도착'), d.notify ? d.message : 'no notify'); // the message keeps the estimate
 });
+
+test('decideSubwayArrival: a timetable line says 시간표 기준 and has no train number', () => {
+  const tt: SubwayLine[] = [{ id: 'I1', name: '인천1호선', color: '#7CA8D5', timetable: true, directions: [{ updn: '하행', heading: '송도달빛축제공원', trains: [
+    tr({ no: '', dest: '송도달빛축제공원', rawSec: 330 }),
+  ] }] }];
+  const d = decideSubwayArrival(arr({ name: '인천시청', lineId: 'I1', updn: '하행', heading: '송도달빛축제공원', threshold: null, leadMin: 5 }), tt, NOW);
+  assert.ok(d.notify && d.message.includes('6분 뒤 도착 (시간표 기준)'), d.notify ? d.message : '');
+  assert.ok(d.notify && d.plate === null);
+});

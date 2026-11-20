@@ -19,6 +19,8 @@ export const SUBWAY_SCREEN_LIMIT = 90_000;
 export const SUBWAY_TT_LIMIT = 90_000; // timetable calls (counter seoul_subway_tt); cached 7 days per station and direction
 export const SUBWAY_WORKER_LIMIT = 95_000; // arrival alerts share seoul_subway_arrival with the screens, which stop first
 export const SUBWAY_POSITION_LIMIT = 90_000; // line sheet position feed (counter seoul_subway_position), until live/ takes over at launch
+/** TAGO subway timetables (counter tago_subway_tt, 2 calls per station and day type, cached 7 days): only a runaway guard. */
+export const TAGO_SUBWAY_TT_LIMIT = 20_000;
 /** 기상청 초단기실황: 100,000 calls/day on our key; stop at 90% like the other guards. */
 export const KMA_LIMIT = 90_000;
 /** 하차 알림 position calls (Worker, counter seoul_subway_position_alert): its own guard so 노선 보기 can't use up riders' calls. */

@@ -263,7 +263,7 @@ export default function BusMap() {
             {subResults.map(s => (
               <button key={s.name} onClick={() => openStation(s.name)}>
                 <div>{s.name}</div>
-                <div className="muted">{[s.lines.join(', '), s.realtime ? null : '실시간 정보 없음'].filter(Boolean).join(' · ')}</div>
+                <div className="muted">{[s.lines.join(', '), s.realtime ? null : '시간표 기준'].filter(Boolean).join(' · ')}</div>
               </button>
             ))}
           </div>

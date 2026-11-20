@@ -1,7 +1,8 @@
 // Second cron trigger: subway alerts — last train, and arrival alerts behind SUBWAY_ALERTS=1. Own run, own subrequest budget.
 // Spec: docs/superpowers/specs/2026-11-15-subway-alerts-fast-exit-design.md §4, §5, §8.
 import { kstNow, nextCheckAt, secondRoundDelay } from '../../lib/alert-logic.ts';
-import { countCall, getSql, RIDE_POSITION_LIMIT, SUBWAY_TT_LIMIT, SUBWAY_WORKER_LIMIT } from '../../lib/db.ts';
+import { countCall, getSql, RIDE_POSITION_LIMIT, SUBWAY_TT_LIMIT, SUBWAY_WORKER_LIMIT, TAGO_SUBWAY_TT_LIMIT } from '../../lib/db.ts';
+import { getTagoTt, TT_LINES, ttDirections, ttLastTrain, ttStationId } from '../../lib/subway-tago.ts';
 import { pushAll, pushCost, toPayload, type PushSub } from '../../lib/push.ts';
 import { decideSubwayArrival, decideSubwayFirst, decideSubwayLast, isSubwayDue, type SubwayAlertRow } from '../../lib/subway-alert-logic.ts';
 import { cachedTrain, getLastTrain, type LastTrain } from '../../lib/subway-last.ts';
@@ -25,6 +26,7 @@ export const SUBWAY_CRON = '*/1 * * * *';
 export type SubwayEnv = NoticeEnv & {
   HYPERDRIVE?: { connectionString: string }; DATABASE_URL?: string; APP_URL: string; VAPID_PRIVATE_KEY: string;
   SEOUL_SUBWAY_ARRIVAL_KEY?: string; SUBWAY_ALERTS?: string;
+  DATA_GO_KR_SERVICE_KEY?: string; // TAGO timetables of the lines without real-time arrivals (인천1·2)
 };
 
 const SUBREQUESTS = 1000; // Workers Paid allows 10,000; see worker/src/index.ts
@@ -74,7 +76,9 @@ export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>
       leadMin: r.lead_min, days: r.days, startTime: r.start_time, endTime: r.end_time, active: r.active, lastNotifiedOn: r.last_notified_on,
       skipHolidays: r.skip_holidays, expressOnly: r.express_only },
   })).filter(d => isSubwayDue(d.row, day, nowTime));
-  const lastDue = due.filter(d => d.row.kind === 'last' || d.row.kind === 'first'), arrDue = due.filter(d => d.row.kind === 'arrival');
+  const lastDue = due.filter(d => d.row.kind === 'last' || d.row.kind === 'first');
+  const arrDue = due.filter(d => d.row.kind === 'arrival' && !TT_LINES[d.row.lineId]);
+  const ttArrDue = due.filter(d => d.row.kind === 'arrival' && TT_LINES[d.row.lineId]);
   console.log(`subway kst=${day.date} ${nowTime} window=${rows.length} last=${lastDue.length} arrival=${arrDue.length}`);
 
   const sends: Send[] = lastDue.length ? await lastTrainSends(env, sql, lastDue, day.date, nowTime, b) : [];
@@ -82,6 +86,9 @@ export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>
   if (arrDue.length && env.SUBWAY_ALERTS !== '1') console.log('arrival skipped (flag off)');
   if (arrDue.length && env.SUBWAY_ALERTS === '1' && env.SEOUL_SUBWAY_ARRIVAL_KEY) {
     sends.push(...await arrivalSends(env.SEOUL_SUBWAY_ARRIVAL_KEY, sql, arrDue, runStart, b, polls));
+  }
+  if (ttArrDue.length && env.SUBWAY_ALERTS === '1' && env.DATA_GO_KR_SERVICE_KEY) {
+    sends.push(...await ttArrivalSends(env.DATA_GO_KR_SERVICE_KEY, sql, ttArrDue, runStart, b));
   }
 
   const notified: number[] = [];
@@ -160,14 +167,21 @@ async function rideRound(env: SubwayEnv, key: string, sql: ReturnType<typeof get
 
 /** Today's last trains for every due group in one query; only missing or stale ones go to the timetable API (≤ 4 per run). */
 async function lastTrainSends(env: SubwayEnv, sql: ReturnType<typeof getSql>, lastDue: Due[], date: string, nowTime: string, b: Budget): Promise<Send[]> {
-  const groups = [...new Map(lastDue.map(d => [groupOf(d.row), d.row])).values()];
+  const all = [...new Map(lastDue.map(d => [groupOf(d.row), d.row])).values()];
+  const groups = all.filter(g => !TT_LINES[g.lineId]);
+  const lastOf = new Map<string, LastTrain | null>();
+  let fetches = 0;
+  for (const g of all.filter(x => TT_LINES[x.lineId])) { // 인천1·2: TAGO timetable, ~5 subrequests at most
+    if (!env.DATA_GO_KR_SERVICE_KEY || b.used + 5 + FINAL_WRITES > SUBREQUESTS) { lastOf.set(groupOf(g), null); continue; }
+    b.used += 5;
+    lastOf.set(groupOf(g), await ttLastTrain(sql, env.DATA_GO_KR_SERVICE_KEY, g.lineId, g.name, g.updn, date,
+      async () => fetches++ < MAX_TT_FETCHES && (await countCall(sql, 'tago_subway_tt', 2)) <= TAGO_SUBWAY_TT_LIMIT));
+  }
   b.used++;
   const cached = await sql`
     select l.name, l.line, s.inout_tag, s.last_time, s.dest, s.first_time, s.first_dest, to_char(s.fetched_on, 'YYYY-MM-DD') as fetched_on
     from subway_lines l left join subway_last s on s.station_cd = l.station_cd and s.week_tag = ${weekTag(date)}
     where (l.name, l.line) in (select * from unnest(${groups.map(g => g.name)}::text[], ${groups.map(g => LINES[g.lineId]?.tt ?? '')}::text[]))`;
-  const lastOf = new Map<string, LastTrain | null>();
-  let fetches = 0;
   for (const g of groups) {
     const rowsOf = cached.filter(c => c.name === g.name && c.line === LINES[g.lineId]?.tt);
     if (!rowsOf.length) { lastOf.set(groupOf(g), null); continue; } // no station code: no timetable
@@ -238,6 +252,28 @@ async function arrivalSends(key: string, sql: ReturnType<typeof getSql>, arrDue:
     }
     console.log('subway station', r.name, lines ? `lines=${lines.length}` : 'fail', `next=${next}`);
     polls.set(r.name, next);
+  }
+  return sends;
+}
+
+/** Arrival alerts on timetable lines (인천1·2): the stored timetable (refreshed weekly, ≤ MAX_TT_FETCHES per run) read as an arrival
+ *  board, then the same decision as real-time lines, said as 시간표 기준. No subway_polls: a DB read per station is cheap. */
+async function ttArrivalSends(key: string, sql: ReturnType<typeof getSql>, ttDue: Due[], runStart: number, b: Budget): Promise<Send[]> {
+  const { date } = serviceDay(new Date(runStart)), nowTime = kstNow(new Date(runStart)).time;
+  const sends: Send[] = [];
+  let fetches = 0;
+  for (const [k, ds] of Map.groupBy(ttDue, d => `${d.row.lineId}|${d.row.name}`)) {
+    const [lineId, name] = k.split('|'), st = ttStationId(lineId, name);
+    if (!st) continue;
+    if (b.used + 5 + FINAL_WRITES + 4 > SUBREQUESTS) break;
+    b.used += 5;
+    const rows = await getTagoTt(sql, key, st, date, async () => fetches++ < MAX_TT_FETCHES && (await countCall(sql, 'tago_subway_tt', 2)) <= TAGO_SUBWAY_TT_LIMIT);
+    if (!rows) { console.log('subway tt none', k); continue; }
+    const line = { id: lineId, name: LINES[lineId].name, color: LINES[lineId].color, timetable: true, directions: ttDirections(lineId, st, rows, nowTime, runStart) };
+    for (const d of ds) {
+      const dec = decideSubwayArrival(d.row, [line], runStart);
+      if (dec.notify) sends.push({ d, message: dec.message, train: null });
+    }
   }
   return sends;
 }

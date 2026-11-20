@@ -28,7 +28,8 @@ export default function SubwayAlertSheet(p: Props) {
   const arrival = p.kind === 'arrival';
   const title = { arrival: '도착 알림', last: '막차 알림', first: '첫차 알림' }[p.kind];
   const [days, setDays] = useState(p.kind === 'last' ? 127 : 31); // 막차: 매일, 도착·첫차: 월–금
-  const [walkMode, setWalkMode] = useState(p.kind !== 'last' && !!p.walkMin);
+  const tt = !!line.timetable; // no real-time feed: times from the timetable, arrival only by walk time
+  const [walkMode, setWalkMode] = useState(p.kind !== 'last' && (!!p.walkMin || (arrival && tt)));
   const [threshold, setThreshold] = useState(3);
   const [leadMin, setLeadMin] = useState(p.kind !== 'last' ? p.walkMin ?? (p.kind === 'first' ? 10 : 5) : 5);
   const [startTime, setStart] = useState('07:30');
@@ -68,6 +69,7 @@ export default function SubwayAlertSheet(p: Props) {
     <Sheet label={arrival ? '지하철 알림 만들기' : `${title} 만들기`} full onClose={onClose}>
       <h2>{line.name} {title}</h2>
       <div className="muted">{stationTitle(name)} · {dir.heading} 방면</div>
+      {tt && <p className="muted">이 노선은 실시간 정보가 없어서 <b>시간표 기준</b>으로 알려드려요. 열차가 늦으면 실제와 다를 수 있어요.</p>}
 
       {p.kind === 'last' ? (
         <>
@@ -92,10 +94,10 @@ export default function SubwayAlertSheet(p: Props) {
       ) : (
         <div className="field">
           <label>언제 알려드릴까요?</label>
-          <div className="seg">
+          {!tt && <div className="seg">
             <button aria-pressed={!walkMode} onClick={() => setWalkMode(false)}><TrainFront size={15} aria-hidden /> 정거장 전</button>
             <button aria-pressed={walkMode} onClick={() => setWalkMode(true)}><Footprints size={15} aria-hidden /> 나갈 시간</button>
-          </div>
+          </div>}
           {walkMode
             ? <>{stepper('걷는 시간', leadMin, setLeadMin, 1, 30, '분 걸려요')}<p className="when-hint">열차가 역에 오기 {leadMin}분쯤 전에 "지금 나가세요"를 보내요.</p></>
             : <>{stepper('몇 정거장 전', threshold, setThreshold, SUBWAY_MIN_STOPS, SUBWAY_MAX_STOPS, '정거장 전')}<p className="when-hint">한 정거장은 보통 2분쯤이에요.</p></>}

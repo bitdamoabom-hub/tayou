@@ -23,6 +23,10 @@ export const LINES: Record<string, { name: string; color: string; tt: string }> 
   '1067': { name: '경춘', color: '#0C8E72', tt: '경춘선' }, '1075': { name: '수인분당', color: '#FABE00', tt: '수인분당선' }, '1077': { name: '신분당', color: '#D4003B', tt: '신분당선' },
   '1081': { name: '경강', color: '#003DA5', tt: '경강선' }, '1092': { name: '우이신설', color: '#B0CE18', tt: '우이신설경전철' }, '1093': { name: '서해', color: '#81A914', tt: '서해선' },
   '1094': { name: '신림', color: '#6789CA', tt: '신림선' },
+  // No real-time arrivals: TAGO timetables instead, shown as 시간표 기준 (lib/subway-tago.ts TT_LINES). tt '' = not in Seoul's timetable.
+  I1: { name: '인천1호선', color: '#7CA8D5', tt: '' }, I2: { name: '인천2호선', color: '#ED8B00', tt: '' },
+  EV: { name: '에버라인', color: '#56AD2D', tt: '' }, UJ: { name: '의정부경전철', color: '#FDA600', tt: '' },
+  GG: { name: '김포골드', color: '#A17800', tt: '' }, JJ: { name: '진접선', color: '#00A5DE', tt: '' },
 };
 
 export type SubwayTrain = {
@@ -36,7 +40,8 @@ export type SubwayTrain = {
   sched?: number | null; // timetable seconds from `now` to the station, counted from `at` (lib/subway-eta.ts)
 };
 export type SubwayDirection = { updn: string; heading: string; trains: SubwayTrain[] };
-export type SubwayLine = { id: string; name: string; color: string; directions: SubwayDirection[] };
+/** timetable: no real-time feed, trains from the timetable (lib/subway-tago.ts); noAlerts: no alerts on it. */
+export type SubwayLine = { id: string; name: string; color: string; directions: SubwayDirection[]; timetable?: boolean; noAlerts?: boolean };
 /** A row of /api/subway/stations (dist in metres when searched by location). */
 export type SubwayStation = { name: string; lines: string[]; realtime: boolean; lng: number; lat: number; dist?: number };
 

@@ -1,4 +1,5 @@
-import { getSql, countCall, SUBWAY_SCREEN_LIMIT } from '@/lib/db.ts';
+import { getSql, countCall, SUBWAY_SCREEN_LIMIT, TAGO_SUBWAY_TT_LIMIT } from '@/lib/db.ts';
+import { ttLinesAt } from '@/lib/subway-tago.ts';
 import { fetchSubwayArrivals, mergeLines, GONE_MS, type SubwayLine } from '@/lib/subway.ts';
 import { API_NAME_SEP } from '@/lib/subway-stations.ts';
 import { dropPassingExpress } from '@/lib/subway-express.ts';
@@ -15,16 +16,23 @@ const TTL = 10_000; // the screen asks every 15 s
 // shortcut: trains seen leaving, per instance; another instance may still show one as 도착 for a poll. Move to the DB if that shows.
 const gone = new Map<string, number>();
 
-// GET /api/subway/arrivals?name=역삼 — one call per station per 10 s, no hedged second request.
+// GET /api/subway/arrivals?name=역삼 — one call per station per 10 s, no hedged second request. Lines without real-time arrivals
+// (인천1·2 …) come from their timetable, after the real-time ones.
 export async function GET(req: Request) {
   const name = new URL(req.url).searchParams.get('name')?.trim();
   if (!name || name.length > 30) return Response.json({ error: 'name' }, { status: 400 });
   const hit = cache.get(name);
   if (hit && Date.now() - hit.at < TTL) return Response.json({ lines: hit.data });
   const sql = getSql();
-  const [st] = await sql`select api_name, realtime from subway_stations where name = ${name}`;
+  const [st] = await sql`select api_name, realtime, lines from subway_stations where name = ${name}`;
   if (!st) return Response.json({ error: 'name' }, { status: 404 });
-  if (!st.realtime) return Response.json({ lines: [], realtime: false });
+  const tt = await ttLinesAt(sql, process.env.DATA_GO_KR_SERVICE_KEY!, name, st.lines, new Date(),
+    async () => (await countCall(sql, 'tago_subway_tt', 2)) <= TAGO_SUBWAY_TT_LIMIT).catch(() => []);
+  if (!st.realtime) {
+    if (!tt.length) return Response.json({ lines: [], realtime: false });
+    cache.set(name, { at: Date.now(), data: tt });
+    return Response.json({ lines: tt });
+  }
   const apiNames: string[] = st.api_name.split(API_NAME_SEP); // a few stations are split by line in the API (lib/subway-stations.ts)
   if ((await countCall(sql, 'seoul_subway_arrival', apiNames.length)) > SUBWAY_SCREEN_LIMIT) {
     return Response.json({ error: 'quota', message: '오늘 지하철 조회 한도에 다 왔어요.' }, { status: 429 });
@@ -39,6 +47,7 @@ export async function GET(req: Request) {
   // Express trains passing a station they skip go; "약 N분" comes from the timetable where the API sends no seconds.
   const data = merged && withSchedule(dropPassingExpress(merged, name, expressJson), name, g, times, expressJson, { svc: expressServices, pos });
   if (!data) return Response.json({ error: 'upstream', message: '도착정보를 불러오지 못했어요.' }, { status: 502 });
-  cache.set(name, { at: Date.now(), data });
-  return Response.json({ lines: data });
+  const all = [...data, ...tt];
+  cache.set(name, { at: Date.now(), data: all });
+  return Response.json({ lines: all });
 }
