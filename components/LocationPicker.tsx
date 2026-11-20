@@ -59,7 +59,7 @@ export default function LocationPicker({ kakao, start, onPick }: { kakao: any | 
   return (
     <div className="lp">
       {kakao && (
-        <div className="lp-map">
+        <div className="lp-map" data-sheet-nodrag>
           <div ref={box} className="tw-map-box" />
           <MapPin className="lp-pin" size={34} aria-hidden />
         </div>
