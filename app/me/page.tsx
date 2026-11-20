@@ -1,27 +1,42 @@
 'use client';
-import { useEffect, useState } from 'react';
-import PushButton from '@/components/PushButton.tsx';
+// 내 정보: profile, 휴대폰 알림, 교통 알림 설정 (내 알림 관리 → 알림 설정, 지하철 운행 알림), 동네, 화면 테마, 도움말·계정.
+// Design: docs/design/me-tab.html (A–D). 문의·건의 goes to the 타유 운영 board (app/town/board).
+import { useEffect, useState, type ReactNode } from 'react';
+import { BookOpen, CircleHelp, FileText, ListChecks, LogOut, MapPin, MessageSquare, TrainFront, Trash2 } from 'lucide-react';
 import { ONBOARDED_KEY } from '@/components/Onboarding.tsx';
 import { loadMe, type Me } from '@/lib/alerts-client.ts';
+import { kstNow } from '@/lib/alert-logic.ts';
+import { countsText } from '@/lib/alerts-summary.ts';
 import { firebaseSignOut } from '@/lib/firebase-client.ts';
-import { applyTheme, readTheme, type Theme } from '@/lib/theme.ts';
 import { isIos } from '@/lib/ios.ts';
 import { IosGeoSteps } from '@/components/IosGeoTip.tsx';
 import PlanCard from '@/components/PlanCard.tsx';
 import { plansOn } from '@/lib/plan.ts';
 import { isNativeApp, nativeSignOut } from '@/lib/native.ts';
-import CommunityCard from '@/components/CommunityCard.tsx';
+import SkyHeader from '@/components/SkyHeader.tsx';
+import { useAlertSummary } from '@/components/alerts/useAlertSummary.ts';
+import ProfileCard from '@/components/me/ProfileCard.tsx';
+import PushCard from '@/components/me/PushCard.tsx';
+import SettingRow from '@/components/me/SettingRow.tsx';
+import TownCard from '@/components/me/TownCard.tsx';
+import ThemePicker from '@/components/me/ThemePicker.tsx';
 
-const THEMES: [Theme, string][] = [['system', '휴대폰 설정'], ['light', '라이트'], ['dark', '다크']];
+const Section = ({ title, children }: { title: string; children: ReactNode }) => <section><h2 className="me-sec">{title}</h2>{children}</section>;
+
+/** "11월 24일까지 쉬는 중" while 휴가 모드 is on. */
+function vacationText(until: string | null | undefined): string | undefined {
+  if (!until || until < kstNow(new Date()).date) return undefined;
+  return `${Number(until.slice(5, 7))}월 ${Number(until.slice(8))}일까지 쉬는 중`;
+}
 
 export default function MePage() {
   const [me, setMe] = useState<Me | undefined>(undefined);
   const [msg, setMsg] = useState<string | null>(null);
   const [welcome, setWelcome] = useState(false);
-  const [theme, setTheme] = useState<Theme>('system');
   const [ios, setIos] = useState(false);
-
-  useEffect(() => { setWelcome(new URLSearchParams(location.search).has('welcome')); setTheme(readTheme()); setIos(isIos()); loadMe().then(setMe); }, []);
+  const [geoOpen, setGeoOpen] = useState(false);
+  useEffect(() => { setWelcome(new URLSearchParams(location.search).has('welcome')); setIos(isIos()); loadMe().then(setMe); }, []);
+  const sum = useAlertSummary(!!me);
 
   async function logout() {
     await Promise.all([fetch('/api/auth/logout', { method: 'POST' }), isNativeApp() ? nativeSignOut() : firebaseSignOut()]);
@@ -52,60 +67,57 @@ export default function MePage() {
   }
 
   return (
-    <div className="page">
-      <h1>내 정보</h1>
-      {me === undefined ? <p className="muted">불러오는 중…</p> : me ? (
+    <div className="page me">
+      <SkyHeader className="me-hero">
+        <div className="me-brand"><MapPin size={18} aria-hidden /> Tayou</div>
+        <h1>내 정보</h1>
+      </SkyHeader>
+      <div className="me-over">
+        {me === undefined ? <div className="skeleton me-card-skel" /> : me ? <ProfileCard name={me.nickname} email={me.email} /> : (
+          <section className="me-card me-login">
+            <b>로그인하고 알림 받기</b>
+            <p>버스·지하철이 다가오면 휴대폰 알림으로 알려 드려요. 알림과 즐겨찾기는 어느 기기에서나 그대로예요.</p>
+            <a className="btn block google" href="/login?go=1">Google로 시작하기</a>
+          </section>
+        )}
+      </div>
+      {welcome && me && <div className="banner">로그인했어요! 아래에서 <b>휴대폰 알림</b>을 켜 주세요.</div>}
+      {msg && <p className="muted me-msg" role="status">{msg}</p>}
+      {me && (
         <>
-          <div className="profile">
-            <div className="av">{(me.nickname ?? '나').slice(0, 1)}</div>
-            <div><b>{me.nickname ?? '사용자'}</b><span className="muted">{me.email ?? 'Google 로그인'}</span></div>
-          </div>
-          {welcome && <div className="banner">로그인했어요! 아래 <b>휴대폰 알림 켜기</b>를 눌러 주세요.</div>}
-          {msg && <p className="muted">{msg}</p>}
-          <div style={{ display: 'grid', gap: 8, marginBottom: 12 }}>
-            <PushButton onMessage={setMsg} />
-          </div>
+          <PushCard onMessage={setMsg} />
           {plansOn() && <PlanCard me={me} onChange={() => loadMe().then(setMe)} />}
-          <div className="field">
-            <label id="notice-label">지하철 운행 알림</label>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-              <span className="muted">즐겨찾기·알림한 노선에 지연이나 무정차가 생기면 알려 드려요 (1~8호선)</span>
-              <button className="switch" role="switch" aria-checked={me.subwayNotice !== false} aria-labelledby="notice-label" onClick={toggleNotice} />
+          <Section title="교통 알림 설정">
+            <div className="me-card me-list">
+              <SettingRow icon={ListChecks} title="내 알림 관리" pill={vacationText(me.pausedUntil)} pillWarn href="/alerts/settings"
+                sub={sum ? countsText(sum.counts) ?? '아직 만든 알림이 없어요' : '불러오는 중…'} />
+              <SettingRow icon={TrainFront} tone="subway" title={<span id="notice-label">지하철 운행 알림</span>}
+                sub="즐겨찾기·알림한 노선에 지연이나 무정차가 생기면 알려 드려요 (1~8호선)"
+                right={<button className="switch" role="switch" aria-checked={me.subwayNotice !== false} aria-labelledby="notice-label" onClick={toggleNotice} />} />
             </div>
-          </div>
-          <CommunityCard />
+          </Section>
+          <Section title="동네 (길 위 이야기)"><TownCard /></Section>
         </>
-      ) : (
-        <div className="card">
-          <p className="muted" style={{ marginTop: 0 }}>로그인하면 알림을 만들고 휴대폰으로 받을 수 있어요.</p>
-          <a className="btn block google" href="/login?go=1">Google로 시작하기</a>
-        </div>
       )}
-
-      <div className="field">
-        <label id="theme-label">화면 테마</label>
-        <div className="seg" role="group" aria-labelledby="theme-label">
-          {THEMES.map(([t, label]) => (
-            <button key={t} aria-pressed={theme === t} onClick={() => { applyTheme(t); setTheme(t); }}>{label}</button>
-          ))}
+      <Section title="화면 테마"><ThemePicker /></Section>
+      <Section title={me ? '도움말 · 계정' : '도움말'}>
+        <div className="me-card me-list">
+          <SettingRow icon={CircleHelp} tone="plain" title="사용법 다시 보기" onClick={replayOnboarding} />
+          <SettingRow icon={MessageSquare} tone="plain" title="문의·건의하기" pill="타유 운영 게시판" href="/town/board" />
+          {ios && <SettingRow icon={MapPin} tone="plain" title="위치를 매번 다시 묻는다면" onClick={() => setGeoOpen(o => !o)} />}
+          {ios && geoOpen && (
+            <div className="me-geo">
+              <p className="muted">아이폰은 앱을 닫으면 위치 허용을 잊을 때가 있어요. 아래 두 가지를 바꾸면 덜 물어봐요.</p>
+              <IosGeoSteps />
+            </div>
+          )}
+          <SettingRow icon={BookOpen} tone="plain" title="동네 이용규칙" href="/community-rules" />
+          <SettingRow icon={FileText} tone="plain" title="개인정보처리방침" href="/privacy" />
+          {me && <SettingRow icon={LogOut} tone="plain" title="로그아웃" onClick={logout} />}
+          {me && <SettingRow icon={Trash2} tone="danger" title="계정 삭제" onClick={deleteAccount} />}
         </div>
-      </div>
-
-      {ios && (
-        <details className="card">
-          <summary>📍 위치를 매번 다시 묻는다면</summary>
-          <p className="muted">아이폰은 앱을 닫으면 위치 허용을 잊을 때가 있어요. 아래 두 가지를 바꾸면 덜 물어봐요.</p>
-          <IosGeoSteps />
-        </details>
-      )}
-
-      <div className="menu">
-        <button onClick={replayOnboarding}>사용법 다시 보기<span className="chev">›</span></button>
-        <a href="/community-rules">동네 이용규칙<span className="chev">›</span></a>
-        <a href="/privacy">개인정보처리방침<span className="chev">›</span></a>
-        {me && <button onClick={logout}>로그아웃<span className="chev">›</span></button>}
-        {me && <button onClick={deleteAccount} style={{ color: 'var(--danger)' }}>계정 삭제<span className="chev">›</span></button>}
-      </div>
+      </Section>
+      <p className="me-ver">tayou 버전 {process.env.NEXT_PUBLIC_BUILD}</p>
     </div>
   );
 }

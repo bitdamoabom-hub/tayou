@@ -7,23 +7,14 @@ import AlertsHero from '@/components/alerts/AlertsHero.tsx';
 import RoutineCard from '@/components/alerts/RoutineCard.tsx';
 import SummaryCard from '@/components/alerts/SummaryCard.tsx';
 import NotificationFeed from '@/components/alerts/NotificationFeed.tsx';
-import { loadAlerts, loadMe, loadSubwayAlerts, type Me } from '@/lib/alerts-client.ts';
-import { alertCounts, countsText, routineCard, type Counts } from '@/lib/alerts-summary.ts';
-import type { SetLeg } from '@/lib/routine-set.ts';
-
-type Summary = { counts: Counts; legs: SetLeg[] };
-
-async function loadSummary(): Promise<Summary> {
-  const [bus, subway, sets] = await Promise.all([loadAlerts(), loadSubwayAlerts(),
-    fetch('/api/routines/sets').then(r => r.json()).catch(() => ({}))]);
-  const legs: SetLeg[] = sets.max ? sets.legs ?? [] : []; // lapsed: the sets stay saved but their alerts are off
-  return { counts: alertCounts(bus, subway, legs), legs };
-}
+import { useAlertSummary } from '@/components/alerts/useAlertSummary.ts';
+import { loadMe, type Me } from '@/lib/alerts-client.ts';
+import { countsText, routineCard } from '@/lib/alerts-summary.ts';
 
 export default function AlertsPage() {
   const [me, setMe] = useState<Me | undefined>(undefined);
-  const [sum, setSum] = useState<Summary | null>(null);
-  useEffect(() => { loadMe().then(u => { setMe(u); if (u) loadSummary().then(setSum); }); }, []);
+  useEffect(() => { loadMe().then(setMe); }, []);
+  const sum = useAlertSummary(!!me);
   const card = sum ? routineCard(sum.legs, new Date()) : null;
   const counts = sum ? countsText(sum.counts) : null;
 
