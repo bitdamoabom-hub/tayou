@@ -1,0 +1,10 @@
+# Photos for 지도에서 바로 제보 (R2, no egress fee). Spec: docs/superpowers/specs/2026-11-20-map-report-design.md.
+# Separate from worker/ (alerts) so a deploy here can't touch alerts. Secret: npx wrangler secret put PHOTO_SECRET (same value as Vercel's).
+name = "tayou-photos"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+workers_dev = true  # https://tayou-photos.<account>.workers.dev (tayou.co.kr DNS is at Gabia, not Cloudflare)
+
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "tayou-photos"
