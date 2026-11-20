@@ -2,10 +2,12 @@
 // 길 위 이야기: a list of posts — who (닉네임), when · where, the first line bold and two more, category · 도움됐어요 · 댓글, and a
 // the first photo (or a category tile). Map reports past their time get 지난 제보. A tap opens /town/<id>.
 import Link from 'next/link';
-import { agoText, kindEmoji, kindLabel, photoUrl, spotPast, SPOTS, type PostRow } from '@/lib/community.ts';
-import { CircleHelp, Megaphone, MessageCircle, Search, ShieldAlert, ThumbsUp, Utensils, type LucideIcon } from 'lucide-react';
+import { agoText, kindLabel, photoUrl, spotPast, type PostRow } from '@/lib/community.ts';
+import { BusFront, CircleHelp, Construction, Dog, Megaphone, MessageCircle, Search, ShieldAlert, Siren, ThumbsUp, Utensils, Wallet,
+  type LucideIcon } from 'lucide-react';
 
-export const CAT_ICON: Record<string, LucideIcon> = { food: Utensils, news: Megaphone, question: CircleHelp, lost: Search, safety: ShieldAlert };
+export const CAT_ICON: Record<string, LucideIcon> = { food: Utensils, news: Megaphone, question: CircleHelp, lost: Search, safety: ShieldAlert,
+  parking: Siren, hazard: Construction, animal: Dog, found: Wallet, stop_issue: BusFront };
 
 /** The extra line a 분실물 or 맛집·카페 post carries. */
 export function postTag(p: PostRow): string | null {
@@ -41,7 +43,7 @@ export default function PostList({ posts, showPlace = true, empty, more }: { pos
               </div>
             </div>
             {photo ? <img className="tw-thumb" src={photoUrl(photo)} loading="lazy" alt="" />
-              : <span className={`tw-thumb ${p.category}`} aria-hidden>{SPOTS[p.category] ? <span className="tw-emo">{kindEmoji(p.category)}</span> : <Icon size={24} />}</span>}
+              : <span className={`tw-thumb ${p.category}`} aria-hidden><Icon size={24} /></span>}
           </Link>
         );
       })}

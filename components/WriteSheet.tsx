@@ -3,7 +3,7 @@
 // Map reports (SPOTS) need a map location; other kinds pick a place as before and may add one. Posted under my 닉네임.
 // Spec: docs/superpowers/specs/2026-11-20-map-report-design.md (and 2026-11-19-community-plan.md §3).
 import { useEffect, useState } from 'react';
-import { CATEGORIES, kindEmoji, kindLabel, POST_MAX, SPOTS, TITLE_MAX, type MyPlace } from '@/lib/community.ts';
+import { CATEGORIES, kindLabel, POST_MAX, SPOTS, TITLE_MAX, type MyPlace } from '@/lib/community.ts';
 import { useCommunityMe } from '@/lib/community-client.ts';
 import { requestLogin } from '@/lib/fav-store.ts';
 import { buzz } from '@/lib/haptics.ts';
@@ -11,11 +11,14 @@ import { shrinkPhoto } from '@/lib/photo-client.ts';
 import type { LatLng } from '@/lib/geo.ts';
 import Sheet from './Sheet.tsx';
 import LocationPicker, { type Picked } from './LocationPicker.tsx';
-import { Bus, ImagePlus, MapPin, TrainFront, X } from 'lucide-react';
+import { CAT_ICON } from './PostList.tsx';
+import { Bus, ChevronRight, ImagePlus, MapPin, Megaphone, PenLine, Send, TrainFront, X } from 'lucide-react';
 
 const PlaceIcon = ({ mode }: { mode: MyPlace['mode'] }) => (mode === 'bus' ? <Bus size={14} aria-hidden /> : mode === 'dong' ? <MapPin size={14} aria-hidden /> : <TrainFront size={14} aria-hidden />);
 const STEPS = ['무엇을 올릴까요?', '어디예요?', '사진 (선택)', '제목과 내용', '이렇게 올라가요'];
 const MAX_PHOTOS = 2, MAX_BYTES = 600 * 1024;
+const KIND_SUB: Record<string, string> = { parking: '단속 요청', hazard: '도로 위험', animal: '발견·보호', found: '주인 찾기',
+  stop_issue: '시설 불편', question: '궁금해요', lost: '잃어버림', safety: '위험·사고', news: '지역 정보', food: '맛집 추천' };
 type Shot = { blob: Blob; w: number; h: number; url: string };
 
 type Props = { places: MyPlace[]; place?: string | null; category?: string; kakao?: any | false; me?: LatLng | null;
@@ -96,6 +99,17 @@ export default function WriteSheet({ places, place, category, kakao = false, me:
     setError(d?.error ?? '올리지 못했어요. 잠시 후 다시 시도해 주세요.');
   }
 
+  const area = places.find(x => x.mode === 'dong')?.name;
+  const kindTile = (k: string) => {
+    const Icon = CAT_ICON[k];
+    return (
+      <button key={k} className="ws-kind" aria-pressed={cat === k} onClick={() => setCat(k)}>
+        <span className={`ws-ic ${k}`}><Icon size={20} aria-hidden /></span>
+        <b>{kindLabel(k)}</b><small>{KIND_SUB[k]}</small>
+      </button>
+    );
+  };
+
   const placeChooser = (
     places.length ? (
       <div className="seg rp-targets">
@@ -106,25 +120,32 @@ export default function WriteSheet({ places, place, category, kakao = false, me:
 
   return (
     <Sheet label="글쓰기" full onClose={onClose}>
-      <div className="ws-head">
-        <h2>{STEPS[step]}</h2>
-        <span className="muted">{step + 1}/{STEPS.length}</span>
-      </div>
+      {step === 0 ? (
+        <div className="ws-hero">
+          {area && <span className="ws-area"><MapPin size={13} aria-hidden /> {area}</span>}
+          <h2>무엇을 <em>올릴까요?</em></h2>
+          <p>우리 동네에 소식을 전해 보세요</p>
+        </div>
+      ) : (
+        <div className="ws-head">
+          <h2>{STEPS[step]}</h2>
+          <span className="muted">{step + 1}/{STEPS.length}</span>
+        </div>
+      )}
 
       {step === 0 && (
         <>
-          <div className="field">
-            <label>지도에 제보하기</label>
-            <div className="ws-grid">
-              {Object.entries(SPOTS).map(([k, s]) => <button key={k} aria-pressed={cat === k} onClick={() => setCat(k)}><span>{s.emoji}</span>{s.label}</button>)}
-            </div>
+          <div className="ws-card">
+            <div className="ws-card-h"><Megaphone size={16} aria-hidden /> <b>지도에 제보하기</b><span className="ws-badge"><MapPin size={11} aria-hidden /> 지도에 핀으로 보여요</span></div>
+            <div className="ws-grid">{Object.keys(SPOTS).map(kindTile)}</div>
+            <div className="ws-card-h sub"><b>동네 이야기</b></div>
+            <div className="ws-grid">{Object.keys(CATEGORIES).map(kindTile)}</div>
           </div>
-          <div className="field">
-            <label>동네 이야기</label>
-            <div className="ws-grid">
-              {Object.entries(CATEGORIES).map(([k, c]) => <button key={k} aria-pressed={cat === k} onClick={() => setCat(k)}><span>{c.emoji}</span>{c.label}</button>)}
-            </div>
-          </div>
+          <button className="ws-free" onClick={() => { setCat('news'); setError(null); setStep(1); }}>
+            <span className="ws-ic free"><PenLine size={18} aria-hidden /></span>
+            <span className="grow"><b>자유로운 글쓰기</b><small>자유롭게 이야기를 나눠 보세요</small></span>
+            <ChevronRight size={18} aria-hidden />
+          </button>
         </>
       )}
 
@@ -207,7 +228,7 @@ export default function WriteSheet({ places, place, category, kakao = false, me:
       {step === 4 && (
         <>
           <div className="card ws-preview">
-            <div className="muted" style={{ fontSize: 13 }}>{kindEmoji(cat)} {kindLabel(cat)} · {where?.name}</div>
+            <div className="ws-pv-kind"><span className={`ws-ic sm ${cat}`}>{(() => { const I = CAT_ICON[cat]; return <I size={13} aria-hidden />; })()}</span> {kindLabel(cat)} · {where?.name}</div>
             <b>{title}</b>
             {withMap && picked && <div className="muted" style={{ fontSize: 13 }}><MapPin size={13} aria-hidden /> {picked.spot}</div>}
             {body && <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{body}</p>}
@@ -222,8 +243,9 @@ export default function WriteSheet({ places, place, category, kakao = false, me:
 
       {error && <p className="error">{error}</p>}
       <div className="sheet-actions">
-        <button className="btn ghost" onClick={() => (step ? (setError(null), setStep(step - 1)) : onClose())} style={{ flex: 1 }}>{step ? '이전' : '취소'}</button>
-        {step < STEPS.length - 1
+        {step > 0 && <button className="btn ghost" onClick={() => { setError(null); setStep(step - 1); }} style={{ flex: 1 }}>이전</button>}
+        {step === 0 ? <button className="btn ws-go" onClick={next} style={{ flex: 1 }}><Send size={16} aria-hidden /> 다음 단계로 <ChevronRight size={16} aria-hidden /></button>
+          : step < STEPS.length - 1
           ? <button className="btn" onClick={next} style={{ flex: 2 }}>다음</button>
           : <button className="btn" onClick={send} disabled={busy} style={{ flex: 2 }}>{busy ? '올리는 중…' : '올리기'}</button>}
       </div>
