@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { agoText, CATEGORIES, COMMENT_MAX, type PostRow } from '@/lib/community.ts';
+import { agoText, COMMENT_MAX, kindEmoji, kindLabel, photoUrl, spotPast, type PostRow } from '@/lib/community.ts';
 import { loadCommunityMe, markTownSeen } from '@/lib/community-client.ts';
 import { requestLogin } from '@/lib/fav-store.ts';
 import { buzz } from '@/lib/haptics.ts';
@@ -16,7 +16,7 @@ type Post = PostRow & { hidden: boolean; mine: boolean };
 type Comment = { id: number; body: string; createdAt: string; handle: string | null; hidden: boolean; author: string; mine: boolean };
 type Data = { post: Post; comments: Comment[]; helped: boolean; admin: boolean };
 type Target = { type: 'post' | 'comment'; id: number };
-const REASONS: [string, string][] = [['spam', '광고·도배'], ['abuse', '욕설·혐오'], ['privacy', '개인정보 노출'], ['false', '거짓 정보'], ['etc', '기타']];
+const REASONS: [string, string][] = [['spam', '광고·도배'], ['abuse', '욕설·혐오'], ['privacy', '개인정보 노출 (얼굴·차량번호 포함)'], ['false', '거짓 정보'], ['etc', '기타']];
 
 export default function PostView({ id }: { id: string }) {
   const router = useRouter();
@@ -27,6 +27,7 @@ export default function PostView({ id }: { id: string }) {
   const [busy, setBusy] = useState(false);
   const [flagging, setFlagging] = useState<Target | null>(null);
   const [menu, setMenu] = useState<Target | null>(null); // ⋯ for a post or comment
+  const [big, setBig] = useState<string | null>(null); // a photo shown full screen
 
   async function load() {
     const r = await fetch(`/api/community/posts/${id}`).catch(() => null);
@@ -90,10 +91,26 @@ export default function PostView({ id }: { id: string }) {
       </div>
       <div className="card">
         <div className="cm-pm">
-          <b>{post.place.startsWith('bus_stop:') ? <Bus size={14} aria-hidden /> : post.place.startsWith('dong:') ? <MapPin size={14} aria-hidden /> : <TrainFront size={14} aria-hidden />} {post.placeName}</b> · <span className={`cm-cat ${post.category}`}>{CATEGORIES[post.category]?.label ?? '이야기'}</span>
-          {' · '}{post.handle ?? '익명'} · {agoText(Date.parse(post.createdAt), now)}{post.hidden ? ' · 숨김' : ''}
+          <b>{post.place.startsWith('bus_stop:') ? <Bus size={14} aria-hidden /> : post.place.startsWith('dong:') ? <MapPin size={14} aria-hidden /> : <TrainFront size={14} aria-hidden />} {post.placeName}</b> · <span className={`cm-cat ${post.category}`}>{kindEmoji(post.category)} {kindLabel(post.category)}</span>
+          {' · '}{post.handle ?? '익명'} · {agoText(Date.parse(post.createdAt), now)}{post.hidden ? ' · 숨김' : ''}{spotPast(post, now) ? ' · 지난 제보' : ''}
         </div>
-        <div className="cm-pt cm-body">{post.body}</div>
+        {post.title && <h2 className="pv-title">{post.title}</h2>}
+        {post.at && (
+          <div className="pv-at">
+            <MapPin size={14} aria-hidden /> <span className="grow">{post.spot ?? '고른 위치'}</span>
+            <a href={`https://map.kakao.com/link/map/${encodeURIComponent(post.title ?? post.placeName)},${post.at.lat},${post.at.lng}`} target="_blank" rel="noopener noreferrer">카카오맵에서 보기</a>
+          </div>
+        )}
+        {post.photos.length > 0 && (
+          <div className="pv-photos">
+            {post.photos.map((k, i) => (
+              <button key={k} onClick={() => setBig(k)} aria-label={`사진 ${i + 1} 크게 보기`}>
+                <img src={data.admin && post.hidden ? `/api/admin/community/photo?key=${k}` : photoUrl(k)} alt={`사진 ${i + 1}`} />
+              </button>
+            ))}
+          </div>
+        )}
+        {post.body && <div className="cm-pt cm-body">{post.body}</div>}
         {tag && <div className="cm-pf"><span className="pill">{tag}</span></div>}
         <div className="rp-acts" style={{ marginTop: 14 }}>
           <button className="btn ghost" aria-pressed={data.helped} onClick={helpful}><ThumbsUp size={16} aria-hidden /> 도움됐어요 {post.helpful}</button>
@@ -132,6 +149,11 @@ export default function PostView({ id }: { id: string }) {
             <button className="btn block" onClick={() => setMenu(null)}>닫기</button>
           </div>
         </Sheet>
+      )}
+      {big && (
+        <button className="pv-big" onClick={() => setBig(null)} aria-label="사진 닫기">
+          <img src={data.admin && post.hidden ? `/api/admin/community/photo?key=${big}` : photoUrl(big)} alt="" />
+        </button>
       )}
       {flagging && (
         <Sheet label="신고" onClose={() => setFlagging(null)}>

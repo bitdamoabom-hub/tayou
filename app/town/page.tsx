@@ -5,8 +5,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { CATEGORIES, dongPlace, groupByPlace, TOWN_RADII, TOWN_RADIUS, type MyPlace, type PostRow, type ReportGroup, type ReportRow,
-  type TownPin } from '@/lib/community.ts';
+import { agoText, CATEGORIES, dongPlace, groupByPlace, kindEmoji, kindLabel, photoUrl, TOWN_RADII, TOWN_RADIUS, type MyPlace, type PostRow,
+  type ReportGroup, type ReportRow, type SpotPin, type TownPin } from '@/lib/community.ts';
 import { markTownSeen, useCommunityMe, useMyPlaces } from '@/lib/community-client.ts';
 import { requestLogin } from '@/lib/fav-store.ts';
 import { KAKAO_KEY, loadKakao } from '@/lib/kakao.ts';
@@ -61,6 +61,7 @@ export default function TownPage() {
   const [dong, setDong] = useState<Dong | null | undefined>(undefined); // undefined = looking it up
   const [radius, setRadius] = useState<number>(TOWN_RADIUS);
   const [pins, setPins] = useState<TownPin[]>([]);
+  const [spots, setSpots] = useState<SpotPin[]>([]);
   const [picked, setPicked] = useState<string | null>(null); // pin with its card open
   const [pick, setPick] = useState<string | null>(null); // feed narrowed to one place
   const [cat, setCat] = useState('all');
@@ -108,7 +109,7 @@ export default function TownPage() {
     if (my !== seq.current) return;
     if (!d) return setError(true);
     setError(false);
-    if (d.pins && !before) setPins(d.pins);
+    if (d.pins && !before) { setPins(d.pins); setSpots(d.spots ?? []); }
     const groups = groupByPlace(d.reports as (ReportRow & { place: string; placeName: string })[]);
     setFeed(f => (before && f ? { groups: f.groups, posts: [...f.posts, ...d.posts], more: d.more } : { groups, posts: d.posts, more: d.more }));
   }
@@ -126,6 +127,7 @@ export default function TownPage() {
   function pickScope(s: string) { setScope(s === 'near' ? 'near' : 'mine'); setPick(null); setPicked(null); }
 
   const pin = pins.find(p => p.key === picked) ?? null;
+  const spot = spots.find(s => `spot:${s.id}` === picked) ?? null;
   const pickName = pick && (pins.find(p => p.key === pick) ? pinName(pins.find(p => p.key === pick)!) : places?.find(p => p.key === pick)?.name ?? '이곳');
   const writePlaces = useMemo(() => {
     const out = new Map<string, MyPlace>();
@@ -167,7 +169,17 @@ export default function TownPage() {
           </div>
           {near && kakao ? (
             <div className="tw-map">
-              {!writing && <TownMap kakao={kakao} at={pos} radius={radius} pins={pins} picked={picked} onPick={setPicked} />}
+              {!writing && <TownMap kakao={kakao} at={pos} radius={radius} pins={pins} spots={spots} picked={picked} onPick={setPicked} />}
+              {spot && (
+                <Link className="tw-peek" href={`/town/${spot.id}`}>
+                  {spot.photo ? <img className="tw-peek-ph" src={photoUrl(spot.photo)} alt="" /> : <span className="tw-emo">{kindEmoji(spot.category)}</span>}
+                  <div className="grow">
+                    <b>{spot.title}</b>
+                    <div className="muted">{kindLabel(spot.category)} · {formatDist(spot.dist)} · {agoText(Date.parse(spot.createdAt), Date.now())}</div>
+                  </div>
+                  <span className="btn ghost">보기 <ChevronRight size={14} aria-hidden /></span>
+                </Link>
+              )}
               {pin && (
                 <div className="tw-peek">
                   {pin.mode === 'subway' ? <TrainFront size={18} aria-hidden /> : <Bus size={18} aria-hidden />}
@@ -230,7 +242,7 @@ export default function TownPage() {
       <button className="tw-fab" onClick={write}><PenLine size={18} aria-hidden /> 글쓰기</button>
 
       {writing && (
-        <WriteSheet places={writePlaces} place={pick ?? picked ?? null} category={CATEGORIES[cat] ? cat : undefined} kakao={kakao ?? false} me={pos || null}
+        <WriteSheet places={writePlaces} place={pick ?? pin?.key ?? null} category={CATEGORIES[cat] ? cat : undefined} kakao={kakao ?? false} me={pos || null}
           onClose={() => setWriting(false)} onSaved={id => { setWriting(false); router.push(`/town/${id}`); }} />
       )}
       {stop && <StationSheet station={stop} onClose={() => setStop(null)} />}

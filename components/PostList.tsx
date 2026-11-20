@@ -1,8 +1,8 @@
 'use client';
 // 길 위 이야기: a list of posts — who (닉네임), when · where, the first line bold and two more, category · 도움됐어요 · 댓글, and a
-// category tile where a photo would sit (no photos: spec 2026-11-20-town-map-design.md). A tap opens /town/<id>.
+// the first photo (or a category tile). Map reports past their time get 지난 제보. A tap opens /town/<id>.
 import Link from 'next/link';
-import { agoText, CATEGORIES, type PostRow } from '@/lib/community.ts';
+import { agoText, kindEmoji, kindLabel, photoUrl, spotPast, SPOTS, type PostRow } from '@/lib/community.ts';
 import { CircleHelp, Megaphone, MessageCircle, Search, ShieldAlert, ThumbsUp, Utensils, type LucideIcon } from 'lucide-react';
 
 export const CAT_ICON: Record<string, LucideIcon> = { food: Utensils, news: Megaphone, question: CircleHelp, lost: Search, safety: ShieldAlert };
@@ -22,8 +22,9 @@ export default function PostList({ posts, showPlace = true, empty, more }: { pos
   return (
     <div className="card cm-posts">
       {posts.map(p => {
-        const c = CATEGORIES[p.category], tag = postTag(p), Icon = CAT_ICON[p.category] ?? MessageCircle;
-        const [first, ...rest] = p.body.trim().split('\n');
+        const tag = postTag(p), Icon = CAT_ICON[p.category] ?? MessageCircle, photo = p.photos?.[0];
+        const lines = p.body.trim().split('\n');
+        const first = p.title ?? lines[0], rest = p.title ? lines : lines.slice(1);
         return (
           <Link key={p.id} className="cm-post tw-post" href={`/town/${p.id}`}>
             <div className="tw-main">
@@ -34,11 +35,13 @@ export default function PostList({ posts, showPlace = true, empty, more }: { pos
               <div className="cm-pf">
                 <span aria-label={`도움됐어요 ${p.helpful}`}><ThumbsUp size={13} aria-hidden /> {p.helpful}</span>
                 <span aria-label={`댓글 ${p.comments}`}><MessageCircle size={13} aria-hidden /> {p.comments}</span>
-                <span className={`tw-cat ${p.category}`}>{c?.label ?? '이야기'}</span>
+                <span className={`tw-cat ${p.category}`}>{kindLabel(p.category)}</span>
+                {spotPast(p, now) && <span className="pill">지난 제보</span>}
                 {tag && <span className="pill">{tag}</span>}
               </div>
             </div>
-            <span className={`tw-thumb ${p.category}`} aria-hidden><Icon size={24} /></span>
+            {photo ? <img className="tw-thumb" src={photoUrl(photo)} loading="lazy" alt="" />
+              : <span className={`tw-thumb ${p.category}`} aria-hidden>{SPOTS[p.category] ? <span className="tw-emo">{kindEmoji(p.category)}</span> : <Icon size={24} />}</span>}
           </Link>
         );
       })}

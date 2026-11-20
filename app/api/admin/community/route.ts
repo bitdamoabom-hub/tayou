@@ -14,7 +14,8 @@ export async function GET() {
   const rows = await sql`
     select f.target_type as type, f.target_id::int as id, count(*)::int as flags, max(f.created_at) as at,
            array_agg(distinct f.reason) as reasons,
-           coalesce(r.note, r.kind, p.body, c.body) as text, coalesce(r.place_name, p.place_name, cp.place_name) as place,
+           coalesce(r.note, r.kind, case when p.id is not null then concat_ws(' — ', p.title, nullif(p.body, '')) end, c.body) as text,
+           (select array_agg(f.key order by f.idx) from post_photos f where f.post_id = p.id) as photos, coalesce(r.place_name, p.place_name, cp.place_name) as place,
            coalesce(r.hidden, p.hidden, c.hidden) as hidden, coalesce(r.user_id, p.user_id, c.user_id)::int as "userId",
            coalesce(c.post_id, p.id)::int as "postId", (u.banned_at is not null) as banned
     from flags f
@@ -23,7 +24,7 @@ export async function GET() {
     left join comments c on f.target_type = 'comment' and c.id = f.target_id
     left join posts cp on cp.id = c.post_id
     left join users u on u.id = coalesce(r.user_id, p.user_id, c.user_id)
-    group by 1, 2, r.note, r.kind, p.body, c.body, r.place_name, p.place_name, cp.place_name, r.hidden, p.hidden, c.hidden, r.user_id, p.user_id, c.user_id, c.post_id, p.id, u.banned_at
+    group by 1, 2, r.note, r.kind, p.title, p.body, c.body, r.place_name, p.place_name, cp.place_name, r.hidden, p.hidden, c.hidden, r.user_id, p.user_id, c.user_id, c.post_id, p.id, u.banned_at
     order by at desc limit 200`;
   return json({ items: rows.filter(r => r.text !== null) }); // rows whose target is gone are left out
 }

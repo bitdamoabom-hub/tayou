@@ -167,6 +167,10 @@ export const TOWN_RADIUS = 1000;
 /** A pin on the 동네 map: every station in the radius, and the bus stops with posts (30 days) or live reports. */
 export type TownPin = { key: string; name: string; mode: Mode; lng: number; lat: number; dist: number; posts: number; reports: number;
   region: 'seoul' | 'gg' | null; id: string | null; mobile_no: string | null };
+/** A post photo's public URL (tayou-photos Worker). */
+export const photoUrl = (key: string) => `${process.env.NEXT_PUBLIC_PHOTO_URL ?? ''}/p/${key}`;
+/** A map report past its time (지난 제보): still listed, off the map. */
+export const spotPast = (p: { endsAt: string | null }, now: number) => !!p.endsAt && Date.parse(p.endsAt) <= now;
 /** A live map report (지도에서 바로 제보) in the radius: its first photo's key, if any. */
 export type SpotPin = { id: number; category: string; title: string; lat: number; lng: number; dist: number; photo: string | null; createdAt: string };
 

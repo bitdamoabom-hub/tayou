@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { agoText, snippet } from '@/lib/community.ts';
 
 type Item = { type: 'report' | 'post' | 'comment'; id: number; flags: number; at: string; reasons: string[]; text: string; place: string | null;
-  hidden: boolean; userId: number; postId: number | null; banned: boolean };
+  hidden: boolean; userId: number; postId: number | null; banned: boolean; photos: string[] | null };
 const TYPE = { report: '제보', post: '글', comment: '댓글' };
 const REASON: Record<string, string> = { spam: '광고', abuse: '욕설', privacy: '개인정보', false: '거짓', etc: '기타' };
 
@@ -38,6 +38,7 @@ export default function AdminCommunity() {
                   {it.hidden ? ' · 숨김' : ''}{it.banned ? ' · 쓰기 정지됨' : ''}
                 </div>
                 <div className="cm-pt">{snippet(it.text, 200)}</div>
+                {it.photos && <div className="pv-photos">{it.photos.map(k => <img key={k} src={`/api/admin/community/photo?key=${k}`} alt="신고된 글의 사진" />)}</div>}
                 <div className="cm-pf">
                   {it.postId && it.type !== 'report' && <Link href={`/town/${it.postId}`}>글 열기</Link>}
                   {it.hidden ? <button className="link-btn" onClick={() => act({ type: it.type, id: it.id, action: 'show' }, '다시 보이게 했어요')}>보이기</button>

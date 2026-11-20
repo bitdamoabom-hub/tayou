@@ -1,10 +1,11 @@
 'use client';
-// 동네 tab map card: me, the radius, and a pin per station or stop (주황 = live reports, 초록 = posts, 회색 = nothing yet).
+// 동네 tab map card: me, the radius, a pin per station or stop (주황 = live reports, 초록 = posts, 회색 = nothing yet), and the live
+// map reports (kind colors).
 // Reuses the 지도 tab's Kakao map (keptMap 'stops'): Kakao bills per map made, so switching tabs makes none.
 import { useEffect, useRef } from 'react';
 import { keptMap } from '@/lib/kakao.ts';
 import { CIRCLE, ME_HTML } from '@/lib/map-view.ts';
-import type { TownPin } from '@/lib/community.ts';
+import { kindEmoji, kindLabel, type SpotPin, type TownPin } from '@/lib/community.ts';
 import type { LatLng } from '@/lib/geo.ts';
 
 const LEVEL: Record<number, number> = { 500: 4, 1000: 5, 2000: 6 };
@@ -19,8 +20,17 @@ function pinEl(p: TownPin, on: boolean, onPick: (key: string) => void) {
   return b;
 }
 
-export default function TownMap({ kakao, at, radius, pins, picked, onPick }: {
-  kakao: any; at: LatLng; radius: number; pins: TownPin[]; picked: string | null; onPick: (key: string | null) => void;
+function spotEl(s: SpotPin, on: boolean, onPick: () => void) { // a map report: kind color and emoji, its title's first 8 characters
+  const b = document.createElement('button');
+  b.className = `tw-pin spot ${s.category}${on ? ' on' : ''}`;
+  b.innerHTML = `<span>${kindEmoji(s.category)}</span><span>${s.title.slice(0, 8).replace(/[<&]/g, '')}</span>`;
+  b.setAttribute('aria-label', `${kindLabel(s.category)} 제보: ${s.title}`);
+  b.onclick = onPick;
+  return b;
+}
+
+export default function TownMap({ kakao, at, radius, pins, spots, picked, onPick }: {
+  kakao: any; at: LatLng; radius: number; pins: TownPin[]; spots: SpotPin[]; picked: string | null; onPick: (key: string | null) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<any>(null);
@@ -48,8 +58,13 @@ export default function TownMap({ kakao, at, radius, pins, picked, onPick }: {
   useEffect(() => { // pins: redrawn without moving the map
     dots.current.forEach(o => o.setMap(null));
     dots.current = pins.map(p => new kakao.maps.CustomOverlay({ position: ll(p), map: map.current, yAnchor: 0.5, clickable: true,
-      zIndex: p.key === picked ? 6 : p.reports ? 5 : p.posts ? 4 : 2, content: pinEl(p, p.key === picked, k => onPick(k === picked ? null : k)) }));
-  }, [kakao, pins, picked]); // eslint-disable-line react-hooks/exhaustive-deps
+      zIndex: p.key === picked ? 6 : p.reports ? 5 : p.posts ? 4 : 2, content: pinEl(p, p.key === picked, k => onPick(k === picked ? null : k)) }))
+      .concat(spots.map(s => {
+        const k = `spot:${s.id}`;
+        return new kakao.maps.CustomOverlay({ position: ll(s), map: map.current, yAnchor: 0.5, clickable: true, zIndex: k === picked ? 7 : 5,
+          content: spotEl(s, k === picked, () => onPick(k === picked ? null : k)) });
+      }));
+  }, [kakao, pins, spots, picked]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <div ref={box} className="tw-map-box" />;
 }

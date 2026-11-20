@@ -1040,3 +1040,21 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .lp-map { position: relative; height: 280px; border-radius: 14px; overflow: hidden; background: var(--card-2); }
 .lp-pin { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -100%); z-index: 2; pointer-events: none; color: #e5484d; fill: #fff; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
 .lp-row { display: flex; align-items: center; gap: 8px; }
+
+/* 지도 제보: pins, thumbs, 글 보기 photos */
+.tw-pin.spot { color: #fff; border-color: #fff; }
+.tw-pin.spot.parking { background: #e5484d; } .tw-pin.spot.hazard { background: #ff7a45; } .tw-pin.spot.animal { background: #e0a100; }
+.tw-pin.spot.found { background: #8b5cf6; } .tw-pin.spot.stop_issue { background: #3b82f6; }
+.tw-thumb { object-fit: cover; }
+.tw-emo { font-size: 26px; line-height: 1; }
+.tw-peek-ph { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; flex: none; }
+a.tw-peek { color: inherit; text-decoration: none; }
+.pv-title { margin: 10px 0 4px; font-size: 19px; }
+.pv-at { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--sub); margin: 6px 0; }
+.pv-at a { font-weight: 700; white-space: nowrap; }
+.pv-photos { display: flex; gap: 8px; margin: 10px 0; }
+.pv-photos button { padding: 0; border: 0; background: none; flex: 1; max-width: 50%; }
+.pv-photos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; display: block; background: var(--card-2); }
+.pv-photos > img { flex: 1; max-width: 50%; }
+.pv-big { position: fixed; inset: 0; z-index: 100; border: 0; padding: 16px; background: rgba(0,0,0,.92); display: grid; place-items: center; }
+.pv-big img { max-width: 100%; max-height: 100%; object-fit: contain; }
