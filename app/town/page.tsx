@@ -167,7 +167,7 @@ export default function TownPage() {
           </div>
           {near && kakao ? (
             <div className="tw-map">
-              <TownMap kakao={kakao} at={pos} radius={radius} pins={pins} picked={picked} onPick={setPicked} />
+              {!writing && <TownMap kakao={kakao} at={pos} radius={radius} pins={pins} picked={picked} onPick={setPicked} />}
               {pin && (
                 <div className="tw-peek">
                   {pin.mode === 'subway' ? <TrainFront size={18} aria-hidden /> : <Bus size={18} aria-hidden />}
@@ -230,7 +230,7 @@ export default function TownPage() {
       <button className="tw-fab" onClick={write}><PenLine size={18} aria-hidden /> 글쓰기</button>
 
       {writing && (
-        <WriteSheet places={writePlaces} place={pick ?? picked ?? null} category={CATEGORIES[cat] ? cat : undefined}
+        <WriteSheet places={writePlaces} place={pick ?? picked ?? null} category={CATEGORIES[cat] ? cat : undefined} kakao={kakao ?? false} me={pos || null}
           onClose={() => setWriting(false)} onSaved={id => { setWriting(false); router.push(`/town/${id}`); }} />
       )}
       {stop && <StationSheet station={stop} onClose={() => setStop(null)} />}
