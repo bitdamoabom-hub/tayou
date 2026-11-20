@@ -6,6 +6,7 @@ import { dropPassingExpress } from '@/lib/subway-express.ts';
 import expressJson from '@/lib/subway-express.json';
 import { withSchedule } from '@/lib/subway-eta.ts';
 import { g, times, trainsOf } from '@/lib/subway-line-source.ts';
+import { fillFromPositions } from '@/lib/subway-live.ts';
 import expressServices from '@/lib/subway-express-services.json';
 
 const POS_WAIT_MS = 1_000;
@@ -45,7 +46,9 @@ export async function GET(req: Request) {
   // Never hold the arrivals more than 1 s for positions: without them "약 N분" counts from the arrival feed's station.
   const pos = merged && await Promise.race([posP, new Promise<null>(r => setTimeout(r, POS_WAIT_MS, null))]);
   // Express trains passing a station they skip go; "약 N분" comes from the timetable where the API sends no seconds.
-  const data = merged && withSchedule(dropPassingExpress(merged, name, expressJson), name, g, times, expressJson, { svc: expressServices, pos });
+  const timed = merged && withSchedule(dropPassingExpress(merged, name, expressJson), name, g, times, expressJson, { svc: expressServices, pos });
+  // The API keeps 2 trains a direction and can skip one (a 진접 train behind 불암산 ones): fill from the positions.
+  const data = timed && pos ? fillFromPositions(timed, name, pos, g, times, Date.now()) : timed;
   if (!data) return Response.json({ error: 'upstream', message: '도착정보를 불러오지 못했어요.' }, { status: 502 });
   const all = [...data, ...tt];
   cache.set(name, { at: Date.now(), data: all });

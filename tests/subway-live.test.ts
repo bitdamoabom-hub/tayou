@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parsePositions, advance, ahead, trainId, learn, eta, stationView, MISSING_DROP, ALPHA, DEFAULT_DWELL_SEC, type LiveTrain, type LiveEvent } from '../lib/subway-live.ts';
-import { LINES, STALE_SEC, SUBWAY_PER_STOP_SEC } from '../lib/subway.ts';
+import { parsePositions, advance, ahead, trainId, learn, eta, stationView, fillFromPositions, MISSING_DROP, ALPHA, DEFAULT_DWELL_SEC, type LiveTrain, type LiveEvent } from '../lib/subway-live.ts';
+import { LINES, STALE_SEC, SUBWAY_PER_STOP_SEC, type SubwayLine, type SubwayTrain } from '../lib/subway.ts';
 import type { Graph, PositionRow } from '../lib/subway-graph.ts';
 import type { Times } from '../lib/subway-segments.ts';
 
@@ -204,4 +204,39 @@ test('stationView is the same string for the same input (no clock inside)', () =
 
 test('stationView of an unknown name is null', () => {
   assert.equal(stationView('없는역', [], g2, times(), new Set()), null);
+});
+
+// fillFromPositions: arrival API rows (외선 toward 다) plus the position feed's trains it left out.
+const apiRow = (over: Partial<SubwayTrain> = {}): SubwayTrain =>
+  ({ no: '2001', dest: '마', kind: '일반', last: false, rawSec: 120, stops: 1, arriving: false, status: '전역 출발', now: '나', at: T0, ...over });
+const apiLines = (trains: SubwayTrain[]): SubwayLine[] =>
+  [{ id: '1002', name: LINES['1002'].name, color: LINES['1002'].color, directions: [{ updn: '외선', heading: '라', trains }] }];
+
+test('fillFromPositions adds a train the arrival API left out, soonest first (사당: 진접 train missing)', () => {
+  const api = apiLines([apiRow({ no: 'gone', arriving: true, rawSec: null, stops: 0, status: '도착', now: '다' }), apiRow({ no: 'far', rawSec: 600, stops: 2 })]);
+  const pos = [t2({ no: 'far', st: 'A', sttus: '1' }), t2({ no: 'mid', st: 'B', sttus: '2', dest: '진접' })];
+  const [d] = fillFromPositions(api, '다', pos, g2, times(), T0)[0].directions;
+  assert.deepEqual(d.trains.map(t => [t.no, t.dest]), [['gone', '마'], ['mid', '진접'], ['far', '마']]);
+  assert.equal(d.trains[1].rawSec, 90); // from the position feed
+});
+
+test('fillFromPositions keeps the API rows as they are when it already lists the soonest trains', () => {
+  const api = apiLines([apiRow({ no: 'a', rawSec: 90 }), apiRow({ no: 'b', rawSec: 300, stops: 2 })]);
+  const out = fillFromPositions(api, '다', [t2({ no: 'a', st: 'B' }), t2({ no: 'b', st: 'A', sttus: '1' })], g2, times(), T0);
+  assert.equal(out[0].directions[0], api[0].directions[0]);
+  const zero = apiLines([apiRow({ no: '0079' })]); // the same train with or without leading zeros
+  assert.equal(fillFromPositions(zero, '다', [t2({ no: '79', st: 'B' })], g2, times(), T0)[0].directions[0], zero[0].directions[0]);
+});
+
+test('fillFromPositions: no position trains, a missed train or an unknown station leave the lines unchanged', () => {
+  const api = apiLines([apiRow()]);
+  assert.deepEqual(fillFromPositions(api, '다', [], g2, times(), T0), api);
+  assert.deepEqual(fillFromPositions(api, '다', [t2({ no: 'x', st: 'B', miss: 1 })], g2, times(), T0), api);
+  assert.equal(fillFromPositions(api, '없는역', [t2({ no: 'x', st: 'B' })], g2, times(), T0), api);
+});
+
+test('fillFromPositions keeps at most 3 rows a direction', () => {
+  const api = apiLines([apiRow({ no: 'x', arriving: true, stops: 0, rawSec: null }), apiRow({ no: 'y', rawSec: 500, stops: 2 })]);
+  const pos = [t2({ no: 'p', st: 'B', sttus: '2' }), t2({ no: 'q', st: 'A', sttus: '2' })];
+  assert.equal(fillFromPositions(api, '다', pos, g2, times(), T0)[0].directions[0].trains.length, 3);
 });

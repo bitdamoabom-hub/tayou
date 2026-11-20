@@ -150,3 +150,30 @@ function toTrain(t: LiveTrain, e: { stops: number; sec: number }, g: Graph): Sub
     now: at, at: t.t,
   };
 }
+
+/** Seconds until a row's train is here, by its own clock (the arrival API's or the position feed's). */
+const leftSec = (t: SubwayTrain, now: number) =>
+  (t.arriving ? 0 : t.rawSec ?? t.sched ?? (t.stops ?? 99) * SUBWAY_PER_STOP_SEC) - (now - t.at) / 1000;
+const sameNo = (a: string, b: string) => a.replace(/^0+/, '') === b.replace(/^0+/, '');
+/** Rows per direction after filling: 2 to show, and room for a 도착 row that outlived its train (the screen hides it). */
+const FILLED_MAX = 3;
+
+/** The arrival API lists at most 2 trains per direction, and one is often a train that already left (its 도착 row outlives it),
+ *  or it skips a train for another terminus — 사당 2026-11-20: a 진접 train 2 stops away was missing behind 불암산 ones.
+ *  Adds the position feed's soonest trains a direction doesn't list (by number), soonest first. No position trains = unchanged. */
+export function fillFromPositions(lines: SubwayLine[], name: string, pos: LiveTrain[], g: Graph, times: Times, now: number): SubwayLine[] {
+  const view = stationView(name, pos.filter(t => t.miss === 0), g, times, new Set());
+  if (!view) return lines;
+  return lines.map(l => {
+    const vl = view.lines.find(x => x.id === l.id);
+    if (!vl) return l;
+    return {
+      ...l,
+      directions: l.directions.map(d => {
+        const extra = vl.directions.find(x => x.updn === d.updn)?.trains.filter(t => !d.trains.some(a => sameNo(a.no, t.no))) ?? [];
+        if (!extra.length) return d;
+        return { ...d, trains: [...d.trains, ...extra].sort((a, b) => leftSec(a, now) - leftSec(b, now)).slice(0, FILLED_MAX) };
+      }),
+    };
+  });
+}
