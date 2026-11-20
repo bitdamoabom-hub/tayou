@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>알림 탭 한 화면 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<style>
+  /* 알림 탭을 한 화면으로 (2026-11-20 사용자 요청): 설정한 알림을 모두 보이고, 받은 알림은 짧게, 루틴 만들기 버튼도 여기.
+     Plan: docs/superpowers/plans/2026-11-20-alerts-one-page.md. Tokens = app/globals.css. */
+  :root { --page: #050608; --page-sub: #959ba6; --page-line: #262a31; }
+  .screen { --bg: #0b0c0f; --card: #16181d; --card-2: #1e2127; --text: #eceef1; --sub: #959ba6; --faint: #5f6570; --line: #262a31;
+    --accent: #3ddcff; --accent-ink: #00161c; --accent-soft: rgba(61, 220, 255, .14); --danger: #ff6b6b; --warn: #ffbe50;
+    --c-subway: #5b9dff; --c-bus: #34d27b; --c-routine: #9d8cff; --c-ride: #ff9a52; --c-notice: #ff6b7a; --c-l9: #bdb092; }
+  .light .screen { --bg: #f4f5f7; --card: #ffffff; --card-2: #eceef1; --text: #14161a; --sub: #5b616c; --faint: #8a909a; --line: #e1e4e8;
+    --accent: #007a96; --accent-ink: #ffffff; --accent-soft: rgba(0, 122, 150, .10); --danger: #d93636; --warn: #b26b00;
+    --c-subway: #2f6fe0; --c-bus: #16a34a; --c-routine: #6d5df6; --c-ride: #e2681d; --c-notice: #d93a4a; --c-l9: #a08f63; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: #eceef1; font-family: 'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; -webkit-font-smoothing: antialiased; }
+  body.light { --page: #dfe2e7; --page-sub: #5b616c; --page-line: #c9cdd3; color: #14161a; }
+  button { font: inherit; color: inherit; }
+  .wrap { max-width: 1660px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1.t { font-size: 24px; margin: 0 0 6px; letter-spacing: -.03em; }
+  .lead { color: var(--page-sub); font-size: 14px; line-height: 1.6; margin: 0; max-width: 1040px; }
+  .ctrl { margin: 16px 0 26px; display: flex; gap: 10px; align-items: center; font-size: 13px; color: var(--page-sub); }
+  .seg-p { display: inline-flex; background: rgba(127,127,127,.12); border: 1px solid var(--page-line); border-radius: 999px; padding: 3px; gap: 2px; }
+  .seg-p button { border: 0; background: none; color: var(--page-sub); font-size: 13px; font-weight: 700; padding: 7px 13px; border-radius: 999px; cursor: pointer; }
+  .seg-p button[aria-pressed="true"] { background: #3ddcff; color: #00161c; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(370px, 1fr)); gap: 36px 24px; justify-items: center; }
+  .col { width: 100%; max-width: 380px; }
+  .col h2 { font-size: 17px; margin: 0 0 4px; letter-spacing: -.02em; }
+  .col p.what { margin: 0 0 14px; font-size: 13px; line-height: 1.55; color: var(--page-sub); min-height: 80px; }
+
+  .phone { position: relative; width: 380px; height: 1180px; border-radius: 40px; overflow: hidden; border: 1px solid var(--page-line); box-shadow: 0 30px 60px -30px rgba(0,0,0,.6); }
+  .screen { position: absolute; inset: 0; background: var(--bg); color: var(--text); font-size: 14px; display: flex; flex-direction: column; }
+  .body { flex: 1; overflow: hidden; position: relative; padding: 0 16px; }
+  .tabbar { height: 64px; flex: none; display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--line); background: var(--card); }
+  .tabbar span { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; color: var(--sub); }
+  .tabbar span.on { color: var(--accent); font-weight: 700; }
+  .tabbar svg { width: 22px; height: 22px; }
+
+  .sky { position: relative; margin: 0 -16px; padding: 44px 20px 58px; overflow: hidden; color: #fff;
+    background: linear-gradient(180deg, #060a22 0%, #101a46 40%, #26306a 75%, #4b4382 100%); }
+  .sky.short { padding: 40px 20px 22px; }
+  .sky.short h3 { font-size: 20px; white-space: nowrap; }
+  .sky svg.city { position: absolute; right: 0; bottom: 0; width: 100%; height: auto; opacity: .9; }
+  .sky .eb { position: relative; font-size: 12.5px; font-weight: 700; opacity: .8; }
+  .sky h3 { position: relative; margin: 6px 0 4px; font-size: 25px; line-height: 1.22; letter-spacing: -.035em; }
+  .sky p { position: relative; margin: 0; font-size: 12.5px; opacity: .85; }
+  .sky .setrow { position: relative; display: flex; align-items: center; justify-content: space-between; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; }
+  .over { position: relative; margin-top: -40px; }
+  .sec { display: flex; align-items: center; gap: 8px; margin: 18px 2px 8px; font-size: 15px; font-weight: 800; letter-spacing: -.02em; }
+  .sec .n { font-size: 12px; font-weight: 700; color: var(--sub); }
+  .sec .add { margin-left: auto; font-size: 13px; font-weight: 700; color: var(--accent); }
+  .ic { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; flex: none; }
+  .ic svg { width: 20px; height: 20px; }
+  .ic.bus { background: color-mix(in srgb, var(--c-bus) 16%, transparent); color: var(--c-bus); }
+  .ic.subway { background: color-mix(in srgb, var(--c-subway) 16%, transparent); color: var(--c-subway); }
+  .ic.routine { background: color-mix(in srgb, var(--c-routine) 18%, transparent); color: var(--c-routine); }
+  .ic.sm { width: 26px; height: 26px; border-radius: 8px; } .ic.sm svg { width: 15px; height: 15px; }
+  .grow { flex: 1; min-width: 0; }
+  .sw { width: 46px; height: 28px; border-radius: 999px; background: var(--accent); position: relative; flex: none; }
+  .sw::after { content: ''; position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; }
+  .sw.off { background: var(--card-2); } .sw.off::after { right: auto; left: 3px; background: var(--faint); }
+  .pill { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--card-2); color: var(--sub); white-space: nowrap; }
+  .pill.ok { background: var(--accent-soft); color: var(--accent); }
+  .pill.now { background: var(--accent-soft); color: var(--accent); }
+  .more { color: var(--faint); flex: none; } .more svg { width: 18px; height: 18px; display: block; }
+  .chev { color: var(--faint); flex: none; } .chev svg { width: 16px; height: 16px; display: block; }
+  .hl { color: var(--accent); font-weight: 700; }
+
+  /* 받은 알림, short */
+  .recent { padding: 4px 0; }
+  .rrow { display: flex; align-items: center; gap: 10px; padding: 9px 14px; font-size: 13px; }
+  .rrow + .rrow { border-top: 1px solid var(--line); }
+  .rrow .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .rrow b { font-size: 13px; white-space: nowrap; } .rrow .m { color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rrow .tm { margin-left: auto; font-size: 11.5px; color: var(--faint); white-space: nowrap; }
+  .chips-h { display: flex; gap: 8px; overflow: hidden; }
+  .rchip { flex: none; width: 210px; padding: 11px 12px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }
+  .rchip.unread { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
+  .rchip .top { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--sub); }
+  .rchip b { display: block; margin-top: 6px; font-size: 13.5px; letter-spacing: -.02em; }
+  .rchip small { display: block; margin-top: 2px; font-size: 12px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* 설정한 알림 rows */
+  .arow { display: flex; align-items: center; gap: 12px; padding: 13px 14px; }
+  .arow + .arow { border-top: 1px solid var(--line); }
+  .arow .t { display: flex; align-items: center; gap: 6px; min-width: 0; } .arow .t b { font-size: 15px; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .arow .t .lnum, .arow .t .pill { flex: none; }
+  .arow small { display: block; font-size: 12.5px; color: var(--sub); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .arow .got { display: flex; align-items: center; gap: 5px; margin-top: 6px; font-size: 12px; color: var(--accent); font-weight: 600; }
+  .arow .got svg { width: 13px; height: 13px; }
+  .arow.off { opacity: .55; }
+  .lnum { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-size: 11px; font-weight: 800; color: #fff; background: var(--c-l9); }
+  .route { font-weight: 800; }
+
+  /* 출퇴근 */
+  .rcard { border-radius: 22px; padding: 14px; color: #fff; background: linear-gradient(135deg, #5b4bd8 0%, #7a63ff 55%, #3a8dff 120%); box-shadow: 0 18px 36px -18px #6d5df6; }
+  .rcard .h { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; }
+  .rcard .h svg { width: 15px; height: 15px; }
+  .rcard .big { margin: 6px 0 2px; font-size: 20px; font-weight: 800; letter-spacing: -.03em; }
+  .rcard .sub { font-size: 12.5px; opacity: .88; }
+  .rcard .legs { display: flex; gap: 6px; margin-top: 10px; }
+  .rcard .leg { flex: 1; background: rgba(255,255,255,.15); border-radius: 12px; padding: 7px 10px; font-size: 11.5px; }
+  .rcard .leg b { display: block; font-size: 13px; }
+  .rmake { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 20px; border: 1.5px dashed color-mix(in srgb, var(--c-routine) 55%, var(--line));
+    background: color-mix(in srgb, var(--c-routine) 8%, var(--card)); }
+  .rmake b { display: block; font-size: 15px; } .rmake small { display: block; font-size: 12.5px; color: var(--sub); margin-top: 2px; }
+  .btn { border: 0; border-radius: 12px; padding: 9px 13px; font-size: 13px; font-weight: 800; background: var(--accent); color: var(--accent-ink); white-space: nowrap; }
+  .btn.routine { background: linear-gradient(90deg, #7a63ff, #3a8dff); color: #fff; }
+  .btn.ghost { background: var(--card-2); color: var(--text); }
+  .btn.wide { display: flex; width: 100%; justify-content: center; align-items: center; gap: 6px; padding: 13px; font-size: 14px; border-radius: 14px; }
+
+  .chips { display: flex; gap: 6px; margin-top: 14px; }
+  .chip { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--sub); font-size: 13px; font-weight: 700; }
+  .chip svg { width: 15px; height: 15px; }
+  .chip.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .foot { display: flex; align-items: center; gap: 8px; padding: 12px 14px; font-size: 13.5px; }
+  .foot + .foot { border-top: 1px solid var(--line); }
+  .foot .chev { margin-left: auto; }
+  .note { text-align: center; font-size: 11.5px; color: var(--faint); margin: 10px 0 0; }
+
+  /* C timeline */
+  .tl { padding: 6px 14px 10px; }
+  .tlr { display: grid; grid-template-columns: 44px 16px 1fr; gap: 0 8px; align-items: start; }
+  .tlr .tm { font-size: 12.5px; font-weight: 700; color: var(--sub); padding-top: 9px; font-variant-numeric: tabular-nums; }
+  .tlr .rail { position: relative; display: flex; justify-content: center; align-self: stretch; }
+  .tlr .rail::before { content: ''; position: absolute; top: 0; bottom: 0; width: 2px; background: var(--line); }
+  .tlr .rail i { position: relative; margin-top: 12px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--card); }
+  .tlr .ev { padding: 7px 0; font-size: 13px; }
+  .tlr .ev b { display: block; font-size: 13.5px; } .tlr .ev small { color: var(--sub); font-size: 12px; }
+  .tlr.got .ev b { color: var(--accent); }
+  .tlr.later { opacity: .55; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 class="t">알림 탭 한 화면 시안 4가지</h1>
+  <p class="lead">요청: 받은 알림과 알림 설정을 두 화면으로 나누지 말고, 한 화면에 <b>설정한 알림을 모두</b> 보이고 <b>받은 알림(도착 안내)은 짧게</b>, <b>루틴 만들기 버튼도 이 화면에</b>.
+    데이터는 실제 화면(6716번 염창역.서울도시가스 07:30~08:30, 9호선 염창역 등촌 방면 07:30~09:00, 07:56·07:58에 받은 알림) 기준.
+    각 알림의 켜기 스위치는 그대로, 삭제는 ⋯ 메뉴로(큰 삭제 버튼 없음). 휴가 모드·휴대폰 알림은 맨 아래 한 줄씩.</p>
+  <div class="ctrl">화면 <span class="seg-p"><button aria-pressed="true" data-theme="dark">다크</button><button aria-pressed="false" data-theme="light">라이트</button></span></div>
+  <div class="grid" id="grid"></div>
+</div>
+<script>
+const P = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const I = {
+  bus: P('<path d="M6 17V6a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v11"/><path d="M4 10h16M6 17h12v2H6zM8 13.5h.01M16 13.5h.01M7 19v2M17 19v2"/>'),
+  subway: P('<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 21l-2-4M15 21l2-4M9 14h.01M15 14h.01"/>'),
+  routine: P('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M5 3 2 6M19 3l3 3"/>'),
+  bell: P('<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4"/>'),
+  check: P('<path d="M20 6 9 17l-5-5"/>'),
+  more: P('<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>'),
+  chev: P('<path d="m9 6 6 6-6 6"/>'),
+  plus: P('<path d="M12 5v14M5 12h14"/>'),
+  palm: P('<path d="M12 22V11M12 11c-3-4-7-4-9-2M12 11c3-4 7-4 9-2M12 11c-1-4-4-7-8-7M12 11c1-4 4-7 8-7"/>'),
+  home: P('<path d="M3 11 12 4l9 7v8a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>'),
+  map: P('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/>'),
+  town: P('<path d="M4 5h16v11H10l-4 4v-4H4z"/>'),
+  me: P('<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/>'),
+};
+const chev = `<span class="chev">${I.chev}</span>`, more = `<span class="more">${I.more}</span>`;
+const city = `<svg class="city" viewBox="0 0 380 110" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <path d="M352 4v44M348 48h8l-2 30h-4z" stroke="#c9d3ff" stroke-width="3" fill="#c9d3ff"/><circle cx="352" cy="40" r="5" fill="#e9ecff"/><circle cx="352" cy="3" r="2.2" fill="#ff6b7a"/>
+  <path fill="#141a4a" d="M0 110V74h22V60h18v20h16V52h24v30h14V68h20v42zM120 110V72h18V56h26v20h12V44h22v34h14v32zM230 110V82h16V64h22v20h14V76h20v34z"/>
+  <g fill="#ffd36b" opacity=".75"><rect x="28" y="84" width="4" height="4"/><rect x="66" y="62" width="4" height="4"/><rect x="146" y="66" width="4" height="4"/><rect x="186" y="54" width="4" height="4"/><rect x="252" y="76" width="4" height="4"/></g></svg>`;
+const tabbar = `<nav class="tabbar">${[['홈', 'home'], ['지도', 'map'], ['동네', 'town'], ['알림', 'bell'], ['내 정보', 'me']].map(([l, i]) => `<span class="${l === '알림' ? 'on' : ''}">${I[i]}${l}</span>`).join('')}</nav>`;
+
+// the user's real alerts (screenshot 2026-11-20)
+const BUS = { name: '6716', where: '염창역.서울도시가스 · 3정거장 전', when: '매일 07:30–08:30', sent: true, got: '07:56 · 3정거장 전 알림 받음' };
+const SUB = { name: '염창역', where: '9호선 등촌 방면 · 3정거장 전', when: '매일 07:30–09:00', sent: true, got: '07:58 · 1정거장 전 알림 받음' };
+const RECENT = [
+  { c: 'subway', t: '9호선 도착 안내', m: '등촌 방면 열차가 1정거장 전이에요 (1분)', at: '07:58', ago: '지금' },
+  { c: 'bus', t: '6716번 도착 안내', m: '곧 3정거장 전이에요 · 약 7분 후', at: '07:56', ago: '2분 전' },
+];
+const busRow = (x, opts = {}) => `<div class="arow${opts.off ? ' off' : ''}"><span class="ic bus">${I.bus}</span><span class="grow">
+  <span class="t"><b class="route">${x.name}</b>${x.sent ? `<span class="pill ok">✓ 오늘 보냄</span>` : ''}</span><small>${x.where}</small><small>${x.when}</small>
+  ${opts.got ? `<span class="got">${I.bell}${x.got}</span>` : ''}</span><span class="sw${opts.off ? ' off' : ''}"></span>${more}</div>`;
+const subRow = (x, opts = {}) => `<div class="arow"><span class="ic subway">${I.subway}</span><span class="grow">
+  <span class="t"><span class="lnum">9</span><b>${x.name}</b>${x.sent ? `<span class="pill ok">✓ 오늘 보냄</span>` : ''}</span><small>${x.where}</small><small>${x.when}</small>
+  ${opts.got ? `<span class="got">${I.bell}${x.got}</span>` : ''}</span><span class="sw"></span>${more}</div>`;
+const recentRows = () => `<div class="card recent">${RECENT.map(r => `<div class="rrow"><span class="dot" style="background:var(--c-${r.c})"></span><b>${r.t}</b><span class="m">${r.m}</span><span class="tm">${r.ago}</span></div>`).join('')}</div>`;
+const routineMake = (compact) => `<div class="rmake"><span class="ic routine">${I.routine}</span><span class="grow"><b>출퇴근 루틴</b><small>${compact ? '출근·퇴근 시간에 나갈 때를 알려 드려요' : '매일 타는 버스·지하철을 정해 두면 그 시간에 나갈 때를 알려 드려요'}</small></span><button class="btn routine">루틴 만들기</button></div>`;
+const routineCard = `<div class="rcard"><div class="h">${I.routine} 출퇴근 루틴 · 다음 알림</div><div class="big">내일 07:50 · 버스 6716번</div><div class="sub">염창역.서울도시가스 · 걸어서 5분 · 나갈 때 알려 드려요</div>
+  <div class="legs"><span class="leg">출근<b>07:50 · 6716번</b></span><span class="leg">퇴근<b>18:30 · 9호선</b></span></div></div>`;
+const footer = `<div class="card" style="margin-top:14px"><div class="foot"><span class="ic sm subway" style="background:var(--accent-soft);color:var(--accent)">${I.bell}</span> 휴대폰 알림 켜짐 · 이 기기${chev}</div>
+  <div class="foot"><span class="ic sm" style="background:color-mix(in srgb,var(--warn) 14%,transparent);color:var(--warn)">${I.palm}</span> 휴가 모드 · 정한 날까지 반복 알림 쉬기${chev}</div></div>`;
+const sky = (short) => `<div class="sky${short ? ' short' : ''}">${city}<div class="eb">알림</div><h3>기다리지 말고,${short ? ' ' : '<br>'}알림 받고 나가요</h3>${short ? '' : '<p>도착할 때쯤 딱 맞춰 알려 드릴게요</p>'}</div>`;
+const sec = (t, n, add) => `<div class="sec">${t}${n ? `<span class="n">${n}</span>` : ''}${add ? `<span class="add">＋ ${add}</span>` : ''}</div>`;
+
+const V = [
+  { title: 'A. 섹션 순서형', what: '헤더 아래 받은 알림 2줄(점·제목·한 줄·시각)만 짧게. 그 아래 출퇴근 루틴(없으면 루틴 만들기 카드), 버스 알림, 지하철 알림, 맨 아래 휴대폰 알림·휴가 모드. 위에서 아래로 읽으면 끝.',
+    body: () => `${sky(false)}<div class="over">${recentRows()}</div>
+      ${sec('출퇴근 루틴')}${routineMake(false)}
+      ${sec('버스 알림', '1', '추가')}<div class="card">${busRow(BUS)}</div>
+      ${sec('지하철 알림', '1', '추가')}<div class="card">${subRow(SUB)}</div>${footer}<p class="note">받은 알림은 확인하고 30분 뒤 사라져요</p>` },
+  { title: 'B. 알림 카드 안에 받은 기록', what: '받은 알림을 따로 모으지 않고, 그 알림을 보낸 설정 카드 안에 "07:56 · 3정거장 전 알림 받음" 한 줄로. 필터(전체·지하철·버스·출퇴근)는 설정 목록에 적용. 가장 짧고 무엇이 왜 왔는지 바로 보임.',
+    body: () => `${sky(true)}<div class="chips"><span class="chip on">전체</span><span class="chip">${I.subway}지하철</span><span class="chip">${I.bus}버스</span><span class="chip">${I.routine}출퇴근</span></div>
+      ${sec('출퇴근 루틴')}${routineMake(true)}
+      ${sec('버스 알림', '1', '추가')}<div class="card">${busRow(BUS, { got: true })}</div>
+      ${sec('지하철 알림', '1', '추가')}<div class="card">${subRow(SUB, { got: true })}</div>${footer}` },
+  { title: 'C. 오늘 타임라인 + 설정', what: '맨 위 "오늘" 카드에 시간순으로 받은 알림과 남은 알림 창을 한 줄씩(받은 것은 강조, 앞으로 올 것은 흐리게). 아래는 설정 목록. 출퇴근 루틴이 있는 사람 기준.',
+    body: () => `${sky(true)}<div class="sec">오늘</div><div class="card tl">
+        <div class="tlr"><span class="tm">07:30</span><span class="rail"><i style="background:var(--faint)"></i></span><span class="ev"><b>알림 시작</b><small>6716번 · 9호선 염창역</small></span></div>
+        <div class="tlr got"><span class="tm">07:56</span><span class="rail"><i style="background:var(--c-bus)"></i></span><span class="ev"><b>6716번 3정거장 전</b><small>약 7분 후 도착 알림 받음</small></span></div>
+        <div class="tlr got"><span class="tm">07:58</span><span class="rail"><i style="background:var(--c-subway)"></i></span><span class="ev"><b>9호선 1정거장 전</b><small>등촌 방면 1분 · 알림 받음</small></span></div>
+        <div class="tlr later"><span class="tm">18:30</span><span class="rail"><i style="background:var(--c-routine)"></i></span><span class="ev"><b>퇴근 루틴</b><small>9호선 · 나갈 때 알려 드려요</small></span></div></div>
+      ${sec('출퇴근 루틴')}${routineCard}
+      ${sec('버스 알림', '1', '추가')}<div class="card">${busRow(BUS)}</div>
+      ${sec('지하철 알림', '1', '추가')}<div class="card">${subRow(SUB)}</div>` },
+  { title: 'D. 받은 알림 가로 카드 + 루틴 버튼 크게', what: '받은 알림은 가로로 넘기는 작은 카드(최근 것부터). 출퇴근 루틴이 없으면 화면 가운데 큰 [루틴 만들기] 버튼. 설정 목록은 버스·지하철을 한 카드에 묶고 줄마다 스위치.',
+    body: () => `${sky(false)}<div class="over"><div class="chips-h">${RECENT.map((r, i) => `<div class="rchip${i ? '' : ' unread'}"><div class="top"><span class="ic sm ${r.c}">${I[r.c]}</span>${r.at} · ${r.ago}</div><b>${r.t}</b><small>${r.m}</small></div>`).join('')}</div></div>
+      ${sec('내 알림', '2', '추가')}<div class="card">${busRow(BUS)}${subRow(SUB)}</div>
+      ${sec('출퇴근 루틴')}<div class="card" style="padding:14px"><div style="display:flex;gap:12px;align-items:center"><span class="ic routine">${I.routine}</span><span class="grow"><b style="font-size:15px">출근·퇴근을 정해 두세요</b><small style="display:block;font-size:12.5px;color:var(--sub);margin-top:2px">평일 아침·저녁, 나갈 때를 알려 드려요</small></span></div>
+        <button class="btn routine wide" style="margin-top:12px">${I.plus.replace('<svg', '<svg width="16" height="16"')} 루틴 만들기</button></div>${footer}` },
+];
+document.getElementById('grid').innerHTML = V.map(v => `<section class="col"><h2>${v.title}</h2><p class="what">${v.what}</p>
+  <div class="phone"><div class="screen"><div class="body">${v.body()}</div>${tabbar}</div></div></section>`).join('');
+document.querySelectorAll('[data-theme]').forEach(b => b.addEventListener('click', () => {
+  document.body.classList.toggle('light', b.dataset.theme === 'light');
+  document.querySelectorAll('[data-theme]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+}));
+</script>
+</body>
+</html>
