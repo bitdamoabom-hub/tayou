@@ -1,6 +1,6 @@
 import { getSql } from '@/lib/db.ts';
 import { getUserId } from '@/lib/session.ts';
-import { isAdmin, json } from '@/lib/community-server.ts';
+import { ensureHandle, isAdmin, json } from '@/lib/community-server.ts';
 
 const TABLE = { report: 'reports', post: 'posts', comment: 'comments' } as const;
 type T = keyof typeof TABLE;
@@ -27,10 +27,15 @@ export async function GET() {
   return json({ items: rows.filter(r => r.text !== null) }); // rows whose target is gone are left out
 }
 
-// PATCH { type, id, action: 'hide' | 'show' | 'delete' } or { userId, action: 'ban' | 'unban' }.
+// PATCH { type, id, action: 'hide' | 'show' | 'delete' } or { userId, action: 'ban' | 'unban' | 'rename' }.
+// rename: a bad 닉네임 the filter missed → a new auto one (people can't change their own).
 export async function PATCH(req: Request) {
   if (!isAdmin(await getUserId())) return json({ error: 'forbidden' }, 403);
   const b = await req.json().catch(() => null), sql = getSql();
+  if (b?.action === 'rename' && Number.isSafeInteger(b.userId)) {
+    await sql`update users set handle = null where id = ${b.userId}`;
+    return json({ ok: true, handle: await ensureHandle(sql, b.userId) });
+  }
   if ((b?.action === 'ban' || b?.action === 'unban') && Number.isSafeInteger(b.userId)) {
     await sql`update users set banned_at = ${b.action === 'ban' ? sql`now()` : null} where id = ${b.userId}`;
     return json({ ok: true });

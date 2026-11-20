@@ -27,7 +27,7 @@ export default function WriteSheet({ places, place, category, onClose, onSaved }
   async function saveHandle() {
     const r = await fetch('/api/community/me', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ handle }) }).catch(() => null);
     const d = await r?.json().catch(() => null);
-    if (!r?.ok) return setError(d?.error ?? '닉네임을 바꾸지 못했어요.');
+    if (!r?.ok) return setError(d?.error ?? '닉네임을 정하지 못했어요.');
     setHandle(null); setError(null); reload();
   }
 
@@ -51,14 +51,17 @@ export default function WriteSheet({ places, place, category, onClose, onSaved }
       <h2>글쓰기</h2>
       {handle === null ? (
         <div className="muted" style={{ fontSize: 13 }}>
-          {me?.handle ? <>닉네임 <b>{me.handle}</b>로 올라가요 · </> : '처음 글을 쓰면 자동 닉네임이 생겨요 · '}
-          <button className="link-btn" style={{ padding: 0 }} onClick={() => setHandle(me?.handle ?? '')}>{me?.handle ? '바꾸기' : '미리 정하기'}</button>
+          {me?.handle ? <>닉네임 <b>{me.handle}</b>로 올라가요</> : <>
+            닉네임을 정하지 않으면 자동 이름이 생겨요 · <button className="link-btn" style={{ padding: 0 }} onClick={() => setHandle('')}>지금 정하기</button></>}
         </div>
       ) : (
-        <div className="cm-handle">
-          <input className="rp-input" value={handle} onChange={e => setHandle(e.target.value)} maxLength={12} placeholder="닉네임 (2~12자)" aria-label="닉네임" />
-          <button className="btn" onClick={saveHandle}>저장</button>
-        </div>
+        <>
+          <div className="cm-handle">
+            <input className="rp-input" value={handle} onChange={e => setHandle(e.target.value)} maxLength={12} placeholder="닉네임 (2~12자)" aria-label="닉네임" />
+            <button className="btn" onClick={saveHandle}>저장</button>
+          </div>
+          <p className="muted" style={{ margin: 0, fontSize: 13 }}>한 번 정하면 바꿀 수 없어요.</p>
+        </>
       )}
       <div className="field">
         <label>어디 이야기예요?</label>

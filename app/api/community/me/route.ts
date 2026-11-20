@@ -1,7 +1,7 @@
 import { getSql } from '@/lib/db.ts';
 import { getUserId } from '@/lib/session.ts';
 import { parseHandle } from '@/lib/community.ts';
-import { blockedKeys, isAdmin, json, login } from '@/lib/community-server.ts';
+import { blockedKeys, ensureHandle, isAdmin, json, login } from '@/lib/community-server.ts';
 
 // GET: my 닉네임 (null until the first post), people I blocked (author keys, to hide them in cached place lists), and when
 // someone last commented on my posts (the 동네 tab dot compares it with when I last looked; no push).
@@ -18,15 +18,19 @@ export async function GET() {
   return json({ handle: u?.handle ?? null, banned: !!u?.banned, blocked: [...blocked], latestReplyAt: r?.at ?? null, admin: isAdmin(uid) });
 }
 
-// PATCH { handle }: change my 닉네임 (2–12 characters, not taken).
+// PATCH { handle }: set my 닉네임 once (2–12 characters, not taken); it can't be changed after. { auto: true } = skip → "파란버스 4821".
 export async function PATCH(req: Request) {
   const uid = await getUserId();
   if (!uid) return login();
-  const h = parseHandle((await req.json().catch(() => null))?.handle);
-  if (!h) return json({ error: '닉네임은 한글·영문·숫자 2~12자로 정해 주세요.' }, 400);
+  const b = await req.json().catch(() => null);
   const sql = getSql();
-  const [taken] = await sql`select 1 from users where handle = ${h} and id <> ${uid}`;
-  if (taken) return json({ error: '이미 누가 쓰는 닉네임이에요.' }, 409);
-  await sql`update users set handle = ${h} where id = ${uid}`;
-  return json({ ok: true, handle: h });
+  if (b?.auto === true) return json({ ok: true, handle: await ensureHandle(sql, uid) });
+  const h = parseHandle(b?.handle);
+  if (!h) return json({ error: '닉네임은 한글·영문·숫자 2~12자로 정해 주세요.' }, 400);
+  const [row] = await sql`update users set handle = ${h} where id = ${uid} and handle is null
+    and not exists (select 1 from users where handle = ${h}) returning handle`
+    .catch(e => { if (e?.code === '23505') return []; throw e; }); // same name saved a moment ago: taken
+  if (row) return json({ ok: true, handle: h });
+  const [u] = await sql`select handle from users where id = ${uid}`;
+  return json({ error: u?.handle ? '닉네임은 한 번 정하면 바꿀 수 없어요.' : '이미 누가 쓰는 닉네임이에요.' }, 409);
 }

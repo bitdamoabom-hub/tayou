@@ -46,6 +46,7 @@ export default function AdminCommunity() {
                     onClick={() => confirm('지울까요? 되돌릴 수 없어요.') && act({ type: it.type, id: it.id, action: 'delete' }, '지웠어요')}>지우기</button>
                   <button className="link-btn" onClick={() => act({ userId: it.userId, action: it.banned ? 'unban' : 'ban' }, it.banned ? '쓰기 정지를 풀었어요' : '쓰기를 정지했어요')}>
                     {it.banned ? '정지 풀기' : '쓰기 정지'}</button>
+                  <button className="link-btn" onClick={() => confirm('이 사람의 닉네임을 자동 이름으로 바꿀까요?') && act({ userId: it.userId, action: 'rename' }, '닉네임을 자동 이름으로 바꿨어요')}>닉네임 바꾸기</button>
                 </div>
               </div>
             ))}
