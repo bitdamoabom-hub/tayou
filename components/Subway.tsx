@@ -163,8 +163,9 @@ export default function Subway() {
   const wx = skyWeather(weather);
   const svg = useMemo(() => (scene ? skySvg(scene, wx) : ''), [scene, wx]);
   // Both directions' train positions (the line sheet's feed, 5 s): the rail draws them, the board's status lines say where they are.
-  const lv0 = useLineView(line?.id ?? '', sel?.name ?? '', line?.directions[0]?.updn ?? '');
-  const lv1 = useLineView(line?.id ?? '', sel?.name ?? '', line?.directions[1]?.updn ?? '');
+  const posId = line?.timetable ? '' : line?.id ?? ''; // timetable lines have no position feed
+  const lv0 = useLineView(posId, sel?.name ?? '', line?.directions[0]?.updn ?? '');
+  const lv1 = useLineView(posId, sel?.name ?? '', line?.directions[1]?.updn ?? '');
   const lasts = useLastTrains(sel?.name ?? null, line);
   const fast = useFastExits(sel?.name ?? null);
   const fastSplit = line ? fastForCards(line.directions.map(d => ({ heading: d.heading, dests: d.trains.map(t => t.dest) })),
@@ -276,7 +277,7 @@ export default function Subway() {
         </div>
         {line!.timetable && <p className="muted sub-row sub-tt">실시간 정보가 없는 노선이라 시간표로 보여드려요 · 지연은 반영 안 돼요</p>}
         {rows.map(({ t, s }, k) => (
-          <div className={`sub-row${k ? '' : ' first'}`} key={t.no + t.dest}>
+          <div className={`sub-row${k ? '' : ' first'}`} key={(t.no || t.rawSec) + t.dest}>
             <span className={`big${s.sec !== null && s.sec < 180 ? '' : ' later'}`}>{timeText(s, t)}</span>
             <span className="grow">
               <b>{t.dest}행</b>
@@ -309,7 +310,7 @@ export default function Subway() {
         )}
         <div className="sub-bf">
           <span>{line!.name} · {d.heading} 방면</span>
-          <button className="link-btn" onClick={() => { setLineSheet(d.updn); buzz(); }}>노선 보기 ›</button>
+          {!line!.timetable && <button className="link-btn" onClick={() => { setLineSheet(d.updn); buzz(); }}>노선 보기 ›</button>}
         </div>
       </section>
     );
@@ -540,7 +541,7 @@ function RailSide({ side, feed: { view, place }, trains, now, off, onPassed }: {
   const chips = view
     ? cardTrack(pts, view.mine, SIDE).map(({ t, pos }) => ({ key: t.no, pos, min: minText(byNo.get(t.no)) }))
     // arrival rows give stops away; as rows from the top (p = -pos, mine 0) cardTrack keeps the near ones and the next beyond
-    : cardTrack(trains.flatMap(t => { const p = trackPos(t, now); return p === null ? [] : [{ t, p: -p }]; }), 0, SIDE).map(({ t, pos }) => ({ key: t.no + t.dest, pos, min: minText(t) }));
+    : cardTrack(trains.flatMap(t => { const p = trackPos(t, now); return p === null ? [] : [{ t, p: -p }]; }), 0, SIDE).map(({ t, pos }) => ({ key: (t.no || t.rawSec) + t.dest, pos, min: minText(t) }));
   const names = Array.from({ length: SIDE }, (_, i) => (view ? view.rows[view.mine - i - 1] : ''));
   return (
     <>

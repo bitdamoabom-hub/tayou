@@ -43,7 +43,7 @@ export default function LineSheet({ lineId, color, station, directions, updn: fi
               <span className="ls-name">
                 <b>{name}{view.express?.includes(i) && <span className="ls-ex" aria-label="급행 정차">급</span>}</b>
                 {i === view.mine && arrivals.map(({ t, s }) => (
-                  <span key={t.no + t.dest} className="ls-arr">
+                  <span key={(t.no || t.rawSec) + t.dest} className="ls-arr">
                     <em>{s.sec === null ? t.status : s.sec < 60 ? '곧' : `${s.estimated ? '약 ' : ''}${Math.round(s.sec / 60)}분`}</em> {t.dest}행{t.kind && t.kind !== '일반' && ` ${t.kind}`}
                   </span>
                 ))}
