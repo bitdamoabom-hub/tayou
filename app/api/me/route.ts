@@ -37,9 +37,11 @@ export async function PATCH(req: Request) {
 export async function DELETE() {
   const uid = await getUserId();
   if (!uid) return Response.json({ error: 'login' }, { status: 401 });
-  const [gone] = await getSql()`delete from users where id = ${uid} returning
+  const sql = getSql();
+  const [gone] = await sql`delete from users where id = ${uid} returning
     (select coalesce(array_agg(f.key), '{}') from post_photos f join posts p on p.id = f.post_id where p.user_id = users.id) as keys`;
   if (gone) await deletePhotos(gone.keys); // their posts go by cascade; their photos go here
+  await sql`delete from notifications where user_id = ${uid}`; // 받은 알림 has no foreign key (db/033), so not by cascade
   await clearSession();
   return Response.json({ ok: true });
 }
