@@ -52,9 +52,10 @@ test('approaching: buses before my stop (or standing at it), nearest first, with
   assert.deepEqual(approaching(buses, 6).map(b => [b.plate, b.left]), [['B', 0], ['A', 4]]);
 });
 
-test('stopWindow: 12 stops up to mine, stretched to show the chosen bus (capped at 30)', () => {
-  const many = Array.from({ length: 60 }, (_, i) => ({ seq: i + 1, id: `${i + 1}`, name: '', x: 0, y: 0 }));
-  assert.deepEqual(stopWindow(many, 50).map(s => s.seq), Array.from({ length: 13 }, (_, i) => 38 + i));
+test('stopWindow: 12 stops before mine and 10 after, stretched to show the chosen bus (capped at 30)', () => {
+  const many = Array.from({ length: 70 }, (_, i) => ({ seq: i + 1, id: `${i + 1}`, name: '', x: 0, y: 0 }));
+  assert.deepEqual(stopWindow(many, 50).map(s => s.seq), Array.from({ length: 23 }, (_, i) => 38 + i));
+  assert.equal(stopWindow(many, 65).at(-1)!.seq, 70); // the route ends before 10 more
   assert.equal(stopWindow(many, 50, 30)[0].seq, 30);
   assert.equal(stopWindow(many, 50, 5)[0].seq, 20);
   assert.equal(stopWindow(many, 4)[0].seq, 1);

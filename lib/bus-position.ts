@@ -79,12 +79,12 @@ export function approaching(buses: BusPos[], mySeq: number): (BusPos & { left: n
     .sort((a, b) => a.left - b.left || Number(b.at) - Number(a.at));
 }
 
-const BEFORE = 12, MAX_BEFORE = 30;
+const BEFORE = 12, MAX_BEFORE = 30, AFTER = 10;
 
-/** The stops to draw: 12 before mine (more, up to 30, when the chosen bus is farther), ending at my stop. */
+/** The stops to draw: 12 before mine (more, up to 30, when the chosen bus is farther), mine, and 10 after it (where the bus goes). */
 export function stopWindow(stops: RouteStop[], mySeq: number, busSeq?: number): RouteStop[] {
   const from = Math.max(mySeq - MAX_BEFORE, Math.min(mySeq - BEFORE, busSeq ?? Infinity));
-  return stops.filter(s => s.seq >= from && s.seq <= mySeq);
+  return stops.filter(s => s.seq >= from && s.seq <= mySeq + AFTER);
 }
 
 // Seoul: headerCd '0' ok, '4' 결과 없음; every field is a string.

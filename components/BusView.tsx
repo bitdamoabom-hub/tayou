@@ -191,7 +191,7 @@ export default function BusView({ target, onBack, onAlert }: Props) {
           {farther > 0 && <p className="muted bv-more">↑ {farther}대 더 멀리 오고 있어요</p>}
           <div className="bv-line" ref={strip} style={{ height: win.length * ROW }}>
             {win.map(s => (
-              <div key={s.seq} className={`bv-stop${s.seq === mySeq ? ' mine' : ''}`}>
+              <div key={s.seq} className={`bv-stop${s.seq === mySeq ? ' mine' : s.seq > mySeq! ? ' after' : ''}`}>
                 <i className="dot" aria-hidden />
                 {/* mine: the badge goes under the name so the name never gets cut for it */}
                 <span className="bv-nm"><span className="nm ellipsis">{s.name}</span>{s.seq === mySeq && <span className="me">내 정류장</span>}</span>

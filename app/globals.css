@@ -334,6 +334,7 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .bv-stop .nm { font-size: 14px; color: var(--sub); }
 .bv-stop.mine .dot { width: 20px; height: 20px; margin-left: 8px; border-color: var(--accent); background: var(--accent); }
 .bv-stop.mine .nm { color: var(--text); font-weight: 700; }
+.bv-stop.after .nm { color: var(--faint); } .bv-stop.after .dot { border-color: var(--line); } /* past my stop: where the bus goes next */
 .bv-nm { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
 .bv-stop .me { align-self: flex-start; font-size: 11px; font-weight: 700; color: var(--accent-ink); background: var(--accent); border-radius: 999px; padding: 2px 7px; flex: none; }
 .bv-bus { position: absolute; left: 0; right: 0; top: 12px; height: 28px; display: flex; align-items: center; justify-content: flex-end;
