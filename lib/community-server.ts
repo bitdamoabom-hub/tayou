@@ -37,13 +37,15 @@ export async function ensureHandle(sql: Sql, uid: number): Promise<string> {
 
 /** Rows selected with POST_SELECT → PostRow (user_id swapped for the author key). */
 export const toPost = (r: Record<string, any>): PostRow & { mine?: boolean } => {
-  const { user_id, ...rest } = r;
-  return { ...(rest as PostRow), author: authorKey(user_id) };
+  const { user_id, lat, lng, ...rest } = r;
+  return { ...(rest as PostRow), at: lat == null ? null : { lat, lng }, author: authorKey(user_id) };
 };
 
 /** The columns every post list selects (alias p for posts, u for users). */
 export const postCols = (sql: Sql) => sql`p.id::int, p.user_id, p.place, p.place_name as "placeName", p.category, p.body, p.route_name as "routeName",
-  p.happened_at as "happenedAt", p.walk_min as "walkMin", p.helpful_count as helpful, p.comment_count as comments, p.created_at as "createdAt", u.handle`;
+  p.happened_at as "happenedAt", p.walk_min as "walkMin", p.helpful_count as helpful, p.comment_count as comments, p.created_at as "createdAt", u.handle,
+  p.title, p.spot, p.ends_at as "endsAt", st_y(p.geom::geometry) as lat, st_x(p.geom::geometry) as lng,
+  (select coalesce(array_agg(f.key order by f.idx), '{}') from post_photos f where f.post_id = p.id) as photos`;
 
 /** The places' active reports (first page, cat all/report) and their posts, newest first, FEED_PAGE a page (feed and near). */
 export async function feedRows(sql: Sql, keys: string[], cat: string, before: string | null, uid: number | null) {
