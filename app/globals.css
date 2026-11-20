@@ -1024,8 +1024,6 @@ details.card summary { cursor: pointer; font-weight: 700; }
   font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; box-shadow: 0 8px 24px rgb(0 0 0 / .35); }
 
 /* 글쓰기 5단계 (map reports) */
-.ws-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.ws-head h2 { margin: 0; }
 .ws-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
 .ws-grid button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px; border-radius: 12px; border: 1px solid var(--line); background: transparent; font-weight: 600; font-size: 13px; }
 .ws-grid button span { font-size: 22px; }
@@ -1096,3 +1094,48 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .tw-thumb.parking { color: #e5484d; } .tw-thumb.hazard { color: #ff7a45; } .tw-thumb.animal { color: #e0a100; }
 .tw-thumb.found { color: #8b5cf6; } .tw-thumb.stop_issue { color: #3b82f6; }
 @media (max-width: 360px) { .ws-card .ws-grid { grid-template-columns: repeat(3, 1fr); } }
+
+/* 글쓰기 2~5단계: same look as step 1 (hero, cards, gradient icons) */
+.ws-hero-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ws-ic.xs { width: 18px; height: 18px; border-radius: 6px; box-shadow: none; }
+.ws-step { font-size: 13px; color: var(--sub); font-variant-numeric: tabular-nums; } .ws-step b { color: var(--accent); font-size: 15px; }
+.ws-prog { display: flex; gap: 4px; margin-top: 8px; }
+.ws-prog i { flex: 1; height: 4px; border-radius: 99px; background: var(--line); }
+.ws-prog i[data-on] { background: linear-gradient(90deg, #4fe3ff, #3a8dff); }
+.ws-hero + .ws-card, .ws-hero + .ws-who { margin-top: 10px; }
+.ws-card + .ws-card, .ws-card + .ws-free, .ws-card + .ws-tip, .ws-tip + .ws-tip, .ws-who + .ws-card { margin-top: 10px; }
+.ws-card .lp-map { border: 1px solid var(--line); }
+.ws-card .lp { padding: 0 2px; }
+.ws-ic.locate, .ws-ic.photo { background: linear-gradient(145deg, #4fe3ff, #3a8dff); }
+.ws-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 2px; }
+.ws-chip { display: inline-flex; align-items: center; gap: 6px; padding: 9px 13px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--card); color: var(--text); font-size: 13.5px; font-weight: 600; }
+.ws-chip svg { color: var(--sub); }
+.ws-chip[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.ws-chip[aria-pressed='true'] svg { color: var(--accent); }
+.ws-empty { margin: 0 2px; font-size: 13px; line-height: 1.5; color: var(--sub); }
+.ws-card .ws-photos { padding: 0 2px; }
+.ws-shot { border-radius: 14px; }
+.ws-add { gap: 5px; border: 1.5px dashed var(--accent); border-radius: 14px; background: var(--accent-soft); color: var(--text); }
+.ws-add .ws-ic { width: 34px; height: 34px; border-radius: 10px; }
+.ws-add b { font-size: 13px; } .ws-add small { font-size: 11px; color: var(--sub); }
+.ws-tip { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--card-2);
+  font-size: 13px; line-height: 1.55; color: var(--sub); }
+.ws-tip svg { flex: none; margin-top: 2px; color: var(--accent); }
+.ws-tip.warn svg { color: #ff7a45; }
+.ws-tip p { margin: 0; } .ws-tip b { color: var(--text); } .ws-tip a { color: var(--accent); }
+.ws-who { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); font-size: 14px; }
+.ws-who .link-btn { padding: 4px 0; color: var(--accent); font-size: 13px; font-weight: 700; }
+.ws-av { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--accent-soft); color: var(--accent); }
+.ws-field + .ws-field { margin-top: 14px; }
+.ws-field > label { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 2px 8px; font-size: 14px; font-weight: 700; }
+.ws-field > label i { margin-left: 6px; font-style: normal; font-size: 12px; font-weight: 500; color: var(--sub); }
+.ws-field > label small { font-size: 12px; font-weight: 500; color: var(--faint); font-variant-numeric: tabular-nums; }
+.ws-card .rp-input { background: var(--card); }
+.ws-card .rp-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.ws-preview { padding: 14px; gap: 8px; }
+.ws-preview h3 { margin: 2px 0 0; font-size: 18px; letter-spacing: -.02em; }
+.ws-preview p { margin: 0; white-space: pre-wrap; line-height: 1.55; }
+.ws-pv-spot { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--sub); }
+.ws-pv-kind b { color: var(--text); }
+.ws-back { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }

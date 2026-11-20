@@ -12,10 +12,14 @@ import type { LatLng } from '@/lib/geo.ts';
 import Sheet from './Sheet.tsx';
 import LocationPicker, { type Picked } from './LocationPicker.tsx';
 import { CAT_ICON } from './PostList.tsx';
-import { Bus, ChevronRight, ImagePlus, MapPin, Megaphone, PenLine, Send, TrainFront, X } from 'lucide-react';
+import { Bus, ChevronLeft, ChevronRight, Clock, ImagePlus, Info, Landmark, MapPin, MapPinned, Megaphone, PenLine, Send, ShieldCheck, TrainFront,
+  UserRound, X } from 'lucide-react';
 
 const PlaceIcon = ({ mode }: { mode: MyPlace['mode'] }) => (mode === 'bus' ? <Bus size={14} aria-hidden /> : mode === 'dong' ? <MapPin size={14} aria-hidden /> : <TrainFront size={14} aria-hidden />);
-const STEPS = ['무엇을 올릴까요?', '어디예요?', '사진 (선택)', '제목과 내용', '이렇게 올라가요'];
+// each step's hero title: [before, highlighted, after] and the line under it
+const HERO: [string, string, string][] = [['무엇을 ', '올릴까요?', ''], ['', '어디', '예요?'], ['', '사진', '을 더해 볼까요?'],
+  ['', '제목', '과 내용을 적어 주세요'], ['이렇게 ', '올라가요', '']];
+const SUB = ['우리 동네에 소식을 전해 보세요', '', '한 장이면 상황이 훨씬 잘 전해져요', '제목 한 줄만 있어도 올릴 수 있어요', '올리기 전에 한 번 더 확인해 주세요'];
 const MAX_PHOTOS = 2, MAX_BYTES = 600 * 1024;
 const KIND_SUB: Record<string, string> = { parking: '단속 요청', hazard: '도로 위험', animal: '발견·보호', found: '주인 찾기',
   stop_issue: '시설 불편', question: '궁금해요', lost: '잃어버림', safety: '위험·사고', news: '지역 정보', food: '맛집 추천' };
@@ -100,6 +104,9 @@ export default function WriteSheet({ places, place, category, kakao = false, me:
   }
 
   const area = places.find(x => x.mode === 'dong')?.name;
+  const KindIcon = CAT_ICON[cat];
+  const last = HERO.length - 1;
+  const sub = step === 1 ? (withMap ? '지도를 움직여 핀을 정확한 곳에 맞춰 주세요' : '어느 곳 이야기인지 골라 주세요') : SUB[step];
   const kindTile = (k: string) => {
     const Icon = CAT_ICON[k];
     return (
@@ -112,26 +119,27 @@ export default function WriteSheet({ places, place, category, kakao = false, me:
 
   const placeChooser = (
     places.length ? (
-      <div className="seg rp-targets">
-        {places.map(x => <button key={x.key} aria-pressed={key === x.key} onClick={() => setKey(x.key)}><PlaceIcon mode={x.mode} /> {x.name}</button>)}
+      <div className="ws-chips">
+        {places.map(x => <button key={x.key} className="ws-chip" aria-pressed={key === x.key} onClick={() => setKey(x.key)}><PlaceIcon mode={x.mode} /> {x.name}</button>)}
       </div>
-    ) : <p className="muted">위치를 켜거나 정류장·역을 즐겨찾기하면 여기서 고를 수 있어요.</p>
+    ) : <p className="ws-empty">위치를 켜거나 정류장·역을 즐겨찾기하면 여기서 고를 수 있어요.</p>
   );
 
   return (
     <Sheet label="글쓰기" full onClose={onClose}>
-      {step === 0 ? (
-        <div className="ws-hero">
-          {area && <span className="ws-area"><MapPin size={13} aria-hidden /> {area}</span>}
-          <h2>무엇을 <em>올릴까요?</em></h2>
-          <p>우리 동네에 소식을 전해 보세요</p>
-        </div>
-      ) : (
-        <div className="ws-head">
-          <h2>{STEPS[step]}</h2>
-          <span className="muted">{step + 1}/{STEPS.length}</span>
-        </div>
-      )}
+      <div className="ws-hero">
+        {step === 0 ? area && <span className="ws-area"><MapPin size={13} aria-hidden /> {area}</span> : (
+          <>
+            <div className="ws-hero-top">
+              <span className="ws-area"><span className={`ws-ic xs ${cat}`}><KindIcon size={11} aria-hidden /></span> {kindLabel(cat)}</span>
+              <span className="ws-step" aria-label={`${HERO.length}단계 중 ${step + 1}단계`}><b>{step + 1}</b>/{HERO.length}</span>
+            </div>
+            <div className="ws-prog" aria-hidden>{HERO.map((_, i) => <i key={i} data-on={i <= step || undefined} />)}</div>
+          </>
+        )}
+        <h2>{HERO[step][0]}<em>{HERO[step][1]}</em>{HERO[step][2]}</h2>
+        <p>{sub}</p>
+      </div>
 
       {step === 0 && (
         <>
@@ -151,103 +159,129 @@ export default function WriteSheet({ places, place, category, kakao = false, me:
 
       {step === 1 && (
         <>
-          {withMap && <LocationPicker kakao={kakao} start={picked?.at ?? myPos} onPick={setPicked} />}
-          {spot && (!kakao || (picked && !picked.dong)) && <div className="field"><label>어느 곳 이야기예요?</label>{placeChooser}</div>}
+          {withMap && (
+            <section className="ws-card">
+              <div className="ws-card-h"><MapPinned size={16} aria-hidden /> <b>지도에서 위치 맞추기</b></div>
+              <LocationPicker kakao={kakao} start={picked?.at ?? myPos} onPick={setPicked} />
+            </section>
+          )}
+          {(!spot || !kakao || (picked && !picked.dong)) && (
+            <section className="ws-card">
+              <div className="ws-card-h"><MapPin size={16} aria-hidden /> <b>{spot ? '어느 곳 이야기예요?' : '어디 이야기예요?'}</b></div>
+              {placeChooser}
+            </section>
+          )}
           {!spot && (
-            <>
-              <div className="field"><label>어디 이야기예요?</label>{placeChooser}</div>
-              <button className="link-btn" onClick={() => { setUseMap(!useMap); setPicked(null); }}>
-                {useMap ? '지도 위치 빼고 올리기' : <><MapPin size={14} aria-hidden /> 지도에 정확한 위치도 표시하기</>}
-              </button>
-            </>
+            <button className="ws-free" onClick={() => { setUseMap(!useMap); setPicked(null); }}>
+              <span className="ws-ic locate"><MapPinned size={18} aria-hidden /></span>
+              <span className="grow">
+                <b>{useMap ? '지도 위치 빼고 올리기' : '지도에 정확한 위치도 표시하기'}</b>
+                <small>{useMap ? '장소만 골라서 올려요' : '핀으로 정확한 곳을 함께 보여 줘요'}</small>
+              </span>
+              {useMap ? <X size={18} aria-hidden /> : <ChevronRight size={18} aria-hidden />}
+            </button>
           )}
         </>
       )}
 
       {step === 2 && (
         <>
-          <div className="ws-photos">
-            {shots.map((s, i) => (
-              <div key={s.url} className="ws-shot">
-                <img src={s.url} alt={`사진 ${i + 1}`} />
-                <button onClick={() => dropPhoto(i)} aria-label={`사진 ${i + 1} 빼기`}><X size={14} aria-hidden /></button>
-              </div>
-            ))}
-            {shots.length < MAX_PHOTOS && (
-              <label className="ws-add"><ImagePlus size={22} aria-hidden /><span>사진 추가</span>
-                <input type="file" accept="image/*" multiple hidden onChange={e => { addPhotos(e.target.files); e.target.value = ''; }} /></label>
-            )}
-          </div>
-          <p className="muted" style={{ fontSize: 13, lineHeight: 1.6 }}>2장까지 올릴 수 있어요. <b>사람 얼굴과 차량 번호판</b>이 보이지 않게 찍어 주세요.
-            사진의 촬영 위치 정보는 지워서 올려요.</p>
+          <section className="ws-card">
+            <div className="ws-card-h"><ImagePlus size={16} aria-hidden /> <b>사진 올리기</b><span className="ws-badge">{shots.length}/{MAX_PHOTOS}장</span></div>
+            <div className="ws-photos">
+              {shots.map((s, i) => (
+                <div key={s.url} className="ws-shot">
+                  <img src={s.url} alt={`사진 ${i + 1}`} />
+                  <button onClick={() => dropPhoto(i)} aria-label={`사진 ${i + 1} 빼기`}><X size={14} aria-hidden /></button>
+                </div>
+              ))}
+              {shots.length < MAX_PHOTOS && (
+                <label className="ws-add"><span className="ws-ic photo"><ImagePlus size={18} aria-hidden /></span><b>사진 추가</b><small>선택</small>
+                  <input type="file" accept="image/*" multiple hidden onChange={e => { addPhotos(e.target.files); e.target.value = ''; }} /></label>
+              )}
+            </div>
+          </section>
+          <div className="ws-tip"><ShieldCheck size={16} aria-hidden />
+            <p><b>사람 얼굴과 차량 번호판</b>이 보이지 않게 찍어 주세요. 사진의 촬영 위치 정보는 지워서 올려요.</p></div>
         </>
       )}
 
       {step === 3 && (
         <>
           {handle === null ? (
-            <div className="muted" style={{ fontSize: 13 }}>
-              {me?.handle ? <>닉네임 <b>{me.handle}</b>로 올라가요</> : <>
-                닉네임을 정하지 않으면 자동 이름이 생겨요 · <button className="link-btn" style={{ padding: 0 }} onClick={() => setHandle('')}>지금 정하기</button></>}
+            <div className="ws-who">
+              <span className="ws-av"><UserRound size={16} aria-hidden /></span>
+              <span className="grow">{me?.handle ? <><b>{me.handle}</b> 이름으로 올라가요</> : '자동 이름으로 올라가요'}</span>
+              {!me?.handle && <button className="link-btn" onClick={() => setHandle('')}>닉네임 정하기</button>}
             </div>
           ) : (
-            <>
+            <section className="ws-card">
+              <div className="ws-card-h"><UserRound size={16} aria-hidden /> <b>닉네임 정하기</b><span className="ws-badge">한 번 정하면 못 바꿔요</span></div>
               <div className="cm-handle">
                 <input className="rp-input" value={handle} onChange={e => setHandle(e.target.value)} maxLength={12} placeholder="닉네임 (2~12자)" aria-label="닉네임" />
                 <button className="btn" onClick={saveHandle}>저장</button>
               </div>
-              <p className="muted" style={{ margin: 0, fontSize: 13 }}>한 번 정하면 바꿀 수 없어요.</p>
-            </>
+            </section>
           )}
-          <div className="field">
-            <label htmlFor="cm-title">제목 ({title.length}/{TITLE_MAX})</label>
-            <input id="cm-title" className="rp-input" value={title} onChange={e => setTitle(e.target.value)} maxLength={TITLE_MAX}
-              placeholder={spot ? `예: ${SPOTS[cat].label} 있어요` : '한 줄로 적어 주세요'} />
-          </div>
-          {cat === 'lost' && (
-            <div className="field cm-two">
-              <input className="rp-input" value={routeName} onChange={e => setRouteName(e.target.value)} maxLength={20} placeholder="노선·호선 (예: 2호선 내선)" aria-label="노선이나 호선" />
-              <input className="rp-input" type="time" value={happenedAt} onChange={e => setHappenedAt(e.target.value)} aria-label="대략 시각" />
+          <section className="ws-card">
+            <div className="ws-field">
+              <label htmlFor="cm-title"><span>제목</span><small>{title.length}/{TITLE_MAX}</small></label>
+              <input id="cm-title" className="rp-input" value={title} onChange={e => setTitle(e.target.value)} maxLength={TITLE_MAX}
+                placeholder={spot ? `예: ${SPOTS[cat].label} 있어요` : '한 줄로 적어 주세요'} />
             </div>
-          )}
-          {cat === 'food' && (
-            <div className="field">
-              <label htmlFor="cm-walk">{p?.mode === 'dong' ? '걸어서 몇 분 거리예요? (선택)' : '정류장·역에서 걸어서 몇 분이에요? (선택)'}</label>
-              <input id="cm-walk" className="rp-input" inputMode="numeric" value={walkMin} onChange={e => setWalkMin(e.target.value.replace(/\D/g, '').slice(0, 2))} placeholder="예: 2" />
+            {cat === 'lost' && (
+              <div className="ws-field">
+                <label><span>노선과 대략 시각<i>선택</i></span></label>
+                <div className="cm-two">
+                  <input className="rp-input" value={routeName} onChange={e => setRouteName(e.target.value)} maxLength={20} placeholder="노선·호선 (예: 2호선 내선)" aria-label="노선이나 호선" />
+                  <input className="rp-input" type="time" value={happenedAt} onChange={e => setHappenedAt(e.target.value)} aria-label="대략 시각" />
+                </div>
+              </div>
+            )}
+            {cat === 'food' && (
+              <div className="ws-field">
+                <label htmlFor="cm-walk"><span>{p?.mode === 'dong' ? '걸어서 몇 분 거리예요?' : '정류장·역에서 걸어서 몇 분이에요?'}<i>선택</i></span></label>
+                <input id="cm-walk" className="rp-input" inputMode="numeric" value={walkMin} onChange={e => setWalkMin(e.target.value.replace(/\D/g, '').slice(0, 2))} placeholder="예: 2" />
+              </div>
+            )}
+            <div className="ws-field">
+              <label htmlFor="cm-body"><span>내용<i>선택</i></span><small>{body.length}/{POST_MAX}</small></label>
+              <textarea id="cm-body" className="rp-input cm-text" value={body} onChange={e => setBody(e.target.value)} maxLength={POST_MAX}
+                placeholder={spot ? '상황을 조금 더 알려 주세요' : '우리 동네에서 궁금한 것, 알려 주고 싶은 것을 적어 주세요'} />
             </div>
-          )}
-          <div className="field">
-            <label htmlFor="cm-body">내용 (선택, {body.length}/{POST_MAX})</label>
-            <textarea id="cm-body" className="rp-input cm-text" value={body} onChange={e => setBody(e.target.value)} maxLength={POST_MAX}
-              placeholder={spot ? '상황을 조금 더 알려 주세요' : '우리 동네에서 궁금한 것, 알려 주고 싶은 것을 적어 주세요'} />
-          </div>
-          <p className="muted" style={{ fontSize: 12 }}>전화번호·링크는 쓸 수 없어요. 신고가 3번 쌓이면 숨겨져요. <a href="/community-rules">이용규칙</a></p>
+          </section>
+          <div className="ws-tip"><Info size={16} aria-hidden />
+            <p>전화번호·링크는 쓸 수 없어요. 신고가 3번 쌓이면 숨겨져요. <a href="/community-rules">이용규칙</a></p></div>
         </>
       )}
 
       {step === 4 && (
         <>
-          <div className="card ws-preview">
-            <div className="ws-pv-kind"><span className={`ws-ic sm ${cat}`}>{(() => { const I = CAT_ICON[cat]; return <I size={13} aria-hidden />; })()}</span> {kindLabel(cat)} · {where?.name}</div>
-            <b>{title}</b>
-            {withMap && picked && <div className="muted" style={{ fontSize: 13 }}><MapPin size={13} aria-hidden /> {picked.spot}</div>}
-            {body && <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{body}</p>}
+          <article className="ws-card ws-preview">
+            <div className="ws-pv-kind"><span className={`ws-ic sm ${cat}`}><KindIcon size={13} aria-hidden /></span> <b>{kindLabel(cat)}</b> · {where?.name}</div>
+            <h3>{title}</h3>
+            {withMap && picked && <div className="ws-pv-spot"><MapPin size={13} aria-hidden /> {picked.spot}</div>}
+            {body && <p>{body}</p>}
             {shots.length > 0 && <div className="ws-photos">{shots.map((s, i) => <div key={s.url} className="ws-shot"><img src={s.url} alt={`사진 ${i + 1}`} /></div>)}</div>}
-          </div>
-          {spot && <p className="muted" style={{ fontSize: 13 }}>지도와 목록에서 {SPOTS[cat].hours >= 48 ? `${SPOTS[cat].hours / 24}일` : `${SPOTS[cat].hours}시간`} 동안 보여요.</p>}
+          </article>
+          {spot && (
+            <div className="ws-tip"><Clock size={16} aria-hidden />
+              <p>지도와 목록에서 <b>{SPOTS[cat].hours >= 48 ? `${SPOTS[cat].hours / 24}일` : `${SPOTS[cat].hours}시간`}</b> 동안 보여요.</p></div>
+          )}
           {SPOTS[cat]?.official && (
-            <div className="card cm-note">📮 여기 올린 글만으로는 처리되지 않아요. 치우거나 단속하려면 <a href="https://www.safetyreport.go.kr" target="_blank" rel="noopener noreferrer"><b>안전신문고</b></a>에도 신고해 주세요.</div>
+            <div className="ws-tip warn"><Landmark size={16} aria-hidden />
+              <p>여기 올린 글만으로는 처리되지 않아요. 치우거나 단속하려면 <a href="https://www.safetyreport.go.kr" target="_blank" rel="noopener noreferrer"><b>안전신문고</b></a>에도 신고해 주세요.</p></div>
           )}
         </>
       )}
 
       {error && <p className="error">{error}</p>}
       <div className="sheet-actions">
-        {step > 0 && <button className="btn ghost" onClick={() => { setError(null); setStep(step - 1); }} style={{ flex: 1 }}>이전</button>}
-        {step === 0 ? <button className="btn ws-go" onClick={next} style={{ flex: 1 }}><Send size={16} aria-hidden /> 다음 단계로 <ChevronRight size={16} aria-hidden /></button>
-          : step < STEPS.length - 1
-          ? <button className="btn" onClick={next} style={{ flex: 2 }}>다음</button>
-          : <button className="btn" onClick={send} disabled={busy} style={{ flex: 2 }}>{busy ? '올리는 중…' : '올리기'}</button>}
+        {step > 0 && <button className="btn ghost ws-back" onClick={() => { setError(null); setStep(step - 1); }} style={{ flex: 1 }}><ChevronLeft size={16} aria-hidden /> 이전</button>}
+        {step < last
+          ? <button className="btn ws-go" onClick={next} style={{ flex: 2 }}>
+              {step === 0 && <Send size={16} aria-hidden />} {step === 2 && !shots.length ? '사진 없이 다음' : '다음 단계로'} <ChevronRight size={16} aria-hidden /></button>
+          : <button className="btn ws-go" onClick={send} disabled={busy} style={{ flex: 2 }}><Send size={16} aria-hidden /> {busy ? '올리는 중…' : '올리기'}</button>}
       </div>
     </Sheet>
   );
