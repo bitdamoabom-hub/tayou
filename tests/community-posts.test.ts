@@ -73,3 +73,14 @@ test('groupByPlace: each place grouped on its own, its name leading the line, ne
   const g = groupByPlace([r(1, 'bus_stop:seoul:1', '광화문역', 10), r(2, 'subway_station:시청', '시청역', 3, '4-2칸 여유'), r(3, 'bus_stop:seoul:1', '광화문역', 5)]);
   assert.deepEqual(g.map(x => [x.id, x.count, x.note]), [[2, 1, '시청역 · 4-2칸 여유'], [3, 2, '광화문역']]);
 });
+
+test('타유 운영 board: plain categories only, no location, name fixed by the server', async () => {
+  const { BOARD, parsePlace, parseReportInput } = await import('../lib/community.ts');
+  assert.deepEqual(parsePlace(BOARD.key), { kind: 'board', mode: null });
+  assert.equal(parsePlace('board:other'), null);
+  const r = parsePostInput({ place: BOARD.key, placeName: '아무 이름', category: 'question', title: '알림이 두 번 와요', body: '' });
+  assert.ok(r.ok && r.value.placeName === '타유 운영');
+  assert.equal(parsePostInput({ place: BOARD.key, placeName: 'x', category: 'parking', title: '불법 주차', body: '', at: { lat: 37.5, lng: 127 } }).ok, false);
+  assert.equal(parsePostInput({ place: BOARD.key, placeName: 'x', category: 'question', title: '위치', body: '', at: { lat: 37.5, lng: 127 } }).ok, false);
+  assert.equal(parseReportInput({ place: BOARD.key, placeName: 'x', kind: 'crowded' }).ok, false); // no stop reports on the board
+});

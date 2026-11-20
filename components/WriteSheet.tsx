@@ -25,12 +25,14 @@ const KIND_SUB: Record<string, string> = { parking: '단속 요청', hazard: '�
   stop_issue: '시설 불편', question: '궁금해요', lost: '잃어버림', safety: '위험·사고', news: '지역 정보', food: '맛집 추천' };
 type Shot = { blob: Blob; w: number; h: number; url: string };
 
-type Props = { places: MyPlace[]; place?: string | null; category?: string; kakao?: any | false; me?: LatLng | null;
+/** board: 문의·건의 on 타유 운영 (places = [that board]) — starts at 사진, a 질문, no kind or location steps. */
+type Props = { places: MyPlace[]; place?: string | null; category?: string; kakao?: any | false; me?: LatLng | null; board?: boolean;
   onClose: () => void; onSaved: (id: number) => void };
 
-export default function WriteSheet({ places, place, category, kakao = false, me: myPos = null, onClose, onSaved }: Props) {
+export default function WriteSheet({ places, place, category, kakao = false, me: myPos = null, board = false, onClose, onSaved }: Props) {
   const { me, reload } = useCommunityMe();
-  const [step, setStep] = useState(0);
+  const first = board ? 2 : 0; // the board skips 무엇을 and 어디예요
+  const [step, setStep] = useState(first);
   const [key, setKey] = useState(place ?? places[0]?.key ?? '');
   const [cat, setCat] = useState(category && CATEGORIES[category] ? category : 'question');
   const [useMap, setUseMap] = useState(false); // a non-report kind with a map location too
@@ -131,10 +133,10 @@ export default function WriteSheet({ places, place, category, kakao = false, me:
         {step === 0 ? area && <span className="ws-area"><MapPin size={13} aria-hidden /> {area}</span> : (
           <>
             <div className="ws-hero-top">
-              <span className="ws-area"><span className={`ws-ic xs ${cat}`}><KindIcon size={11} aria-hidden /></span> {kindLabel(cat)}</span>
-              <span className="ws-step" aria-label={`${HERO.length}단계 중 ${step + 1}단계`}><b>{step + 1}</b>/{HERO.length}</span>
+              <span className="ws-area"><span className={`ws-ic xs ${cat}`}><KindIcon size={11} aria-hidden /></span> {board ? '문의·건의 · 타유 운영' : kindLabel(cat)}</span>
+              <span className="ws-step" aria-label={`${HERO.length - first}단계 중 ${step - first + 1}단계`}><b>{step - first + 1}</b>/{HERO.length - first}</span>
             </div>
-            <div className="ws-prog" aria-hidden>{HERO.map((_, i) => <i key={i} data-on={i <= step || undefined} />)}</div>
+            <div className="ws-prog" aria-hidden>{HERO.slice(first).map((_, i) => <i key={i} data-on={i + first <= step || undefined} />)}</div>
           </>
         )}
         <h2>{HERO[step][0]}<em>{HERO[step][1]}</em>{HERO[step][2]}</h2>
@@ -227,7 +229,7 @@ export default function WriteSheet({ places, place, category, kakao = false, me:
             <div className="ws-field">
               <label htmlFor="cm-title"><span>제목</span><small>{title.length}/{TITLE_MAX}</small></label>
               <input id="cm-title" className="rp-input" value={title} onChange={e => setTitle(e.target.value)} maxLength={TITLE_MAX}
-                placeholder={spot ? `예: ${SPOTS[cat].label} 있어요` : '한 줄로 적어 주세요'} />
+                placeholder={board ? '예: 알림이 두 번 와요' : spot ? `예: ${SPOTS[cat].label} 있어요` : '한 줄로 적어 주세요'} />
             </div>
             {cat === 'lost' && (
               <div className="ws-field">
@@ -247,7 +249,8 @@ export default function WriteSheet({ places, place, category, kakao = false, me:
             <div className="ws-field">
               <label htmlFor="cm-body"><span>내용<i>선택</i></span><small>{body.length}/{POST_MAX}</small></label>
               <textarea id="cm-body" className="rp-input cm-text" value={body} onChange={e => setBody(e.target.value)} maxLength={POST_MAX}
-                placeholder={spot ? '상황을 조금 더 알려 주세요' : '우리 동네에서 궁금한 것, 알려 주고 싶은 것을 적어 주세요'} />
+                placeholder={board ? '어떤 화면에서 무엇이 불편했는지 적어 주세요. 누구나 볼 수 있으니 개인정보는 쓰지 마세요'
+                  : spot ? '상황을 조금 더 알려 주세요' : '우리 동네에서 궁금한 것, 알려 주고 싶은 것을 적어 주세요'} />
             </div>
           </section>
           <div className="ws-tip"><Info size={16} aria-hidden />
@@ -277,7 +280,7 @@ export default function WriteSheet({ places, place, category, kakao = false, me:
 
       {error && <p className="error">{error}</p>}
       <div className="sheet-actions">
-        {step > 0 && <button className="btn ghost ws-back" onClick={() => { setError(null); setStep(step - 1); }} style={{ flex: 1 }}><ChevronLeft size={16} aria-hidden /> 이전</button>}
+        {step > first && <button className="btn ghost ws-back" onClick={() => { setError(null); setStep(step - 1); }} style={{ flex: 1 }}><ChevronLeft size={16} aria-hidden /> 이전</button>}
         {step < last
           ? <button className="btn ws-go" onClick={next} style={{ flex: 2 }}>
               {step === 0 && <Send size={16} aria-hidden />} {step === 2 && !shots.length ? '사진 없이 다음' : '다음 단계로'} <ChevronRight size={16} aria-hidden /></button>

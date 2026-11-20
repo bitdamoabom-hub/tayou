@@ -4,13 +4,13 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { agoText, COMMENT_MAX, kindEmoji, kindLabel, photoUrl, spotPast, type PostRow } from '@/lib/community.ts';
+import { agoText, BOARD, COMMENT_MAX, kindEmoji, kindLabel, photoUrl, spotPast, type PostRow } from '@/lib/community.ts';
 import { loadCommunityMe, markTownSeen } from '@/lib/community-client.ts';
 import { requestLogin } from '@/lib/fav-store.ts';
 import { buzz } from '@/lib/haptics.ts';
 import { postTag } from './PostList.tsx';
 import Sheet from './Sheet.tsx';
-import { Bus, MapPin, ThumbsUp, TrainFront } from 'lucide-react';
+import { Bus, MapPin, Megaphone, ThumbsUp, TrainFront } from 'lucide-react';
 
 type Post = PostRow & { hidden: boolean; mine: boolean };
 type Comment = { id: number; body: string; createdAt: string; handle: string | null; hidden: boolean; author: string; mine: boolean };
@@ -91,7 +91,7 @@ export default function PostView({ id }: { id: string }) {
       </div>
       <div className="card">
         <div className="cm-pm">
-          <b>{post.place.startsWith('bus_stop:') ? <Bus size={14} aria-hidden /> : post.place.startsWith('dong:') ? <MapPin size={14} aria-hidden /> : <TrainFront size={14} aria-hidden />} {post.placeName}</b> · <span className={`cm-cat ${post.category}`}>{kindEmoji(post.category)} {kindLabel(post.category)}</span>
+          <b>{post.place.startsWith('bus_stop:') ? <Bus size={14} aria-hidden /> : post.place.startsWith('dong:') ? <MapPin size={14} aria-hidden /> : post.place === BOARD.key ? <Megaphone size={14} aria-hidden /> : <TrainFront size={14} aria-hidden />} {post.place === BOARD.key ? <Link href="/town/board">{post.placeName}</Link> : post.placeName}</b> · <span className={`cm-cat ${post.category}`}>{kindEmoji(post.category)} {kindLabel(post.category)}</span>
           {' · '}{post.handle ?? '익명'} · {agoText(Date.parse(post.createdAt), now)}{post.hidden ? ' · 숨김' : ''}{spotPast(post, now) ? ' · 지난 제보' : ''}
         </div>
         {post.title && <h2 className="pv-title">{post.title}</h2>}

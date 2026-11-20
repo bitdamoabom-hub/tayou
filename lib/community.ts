@@ -26,11 +26,15 @@ export const VOTE_MIN = 30;
 export const HOURLY_LIMIT = 10;
 
 /** bus_stop:<seoul|gg>:<station id>, subway_station:<station name>, or dong:<법정동 code> (posts only: mode null = no reports). */
-export function parsePlace(key: unknown): { kind: 'bus_stop' | 'subway_station' | 'dong'; mode: Mode | null } | null {
+/** 타유 운영: the one board for 문의·건의 (내 정보 › 문의·건의하기). Posts there are public like any 동네 글; the operator answers in comments. */
+export const BOARD = { key: 'board:tayou', name: '타유 운영' } as const;
+
+export function parsePlace(key: unknown): { kind: 'bus_stop' | 'subway_station' | 'dong' | 'board'; mode: Mode | null } | null {
   if (typeof key !== 'string') return null;
   if (/^bus_stop:(seoul|gg):\d{6,12}$/.test(key)) return { kind: 'bus_stop', mode: 'bus' };
   if (/^subway_station:[가-힣A-Za-z0-9·()]{1,30}$/.test(key)) return { kind: 'subway_station', mode: 'subway' };
   if (/^dong:\d{10}$/.test(key)) return { kind: 'dong', mode: null };
+  if (key === BOARD.key) return { kind: 'board', mode: null };
   return null;
 }
 
@@ -196,6 +200,8 @@ export function parsePostInput(b: any): { ok: true; value: PostInput } | { ok: f
   const at = b.at ?? null;
   if (at !== null && (typeof at !== 'object' || !Number.isFinite(at.lat) || !Number.isFinite(at.lng) || !inArea(at))) return bad;
   if (SPOTS[b.category] && !at) return bad;
+  const board = b.place === BOARD.key;
+  if (board && (!CATEGORIES[b.category] || at)) return bad; // 문의·건의: no map reports, no location
   const spot = at && given(b.spot) ? b.spot : null;
   if (spot !== null && !short(spot, SPOT_MAX)) return bad;
   const lost = b.category === 'lost', food = b.category === 'food';
@@ -206,7 +212,7 @@ export function parsePostInput(b: any): { ok: true; value: PostInput } | { ok: f
   if (happenedAt !== null && (typeof happenedAt !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(happenedAt))) return bad;
   if (walkMin !== null && (!Number.isInteger(walkMin) || walkMin < 0 || walkMin > 60)) return bad;
   if (blockedText(title) || blockedText(body) || (routeName && blockedText(routeName))) return { ok: false, error: BLOCKED };
-  return { ok: true, value: { place: b.place, placeName: b.placeName.trim(), category: b.category, title, body, routeName: routeName?.trim() ?? null,
+  return { ok: true, value: { place: b.place, placeName: board ? BOARD.name : b.placeName.trim(), category: b.category, title, body, routeName: routeName?.trim() ?? null,
     happenedAt, walkMin, at: at && { lat: at.lat, lng: at.lng }, spot: spot?.trim() ?? null } };
 }
 
