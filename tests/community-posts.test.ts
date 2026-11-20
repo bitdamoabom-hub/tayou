@@ -5,29 +5,29 @@ import { parsePostInput, parseCommentInput, parseHandle, autoHandle, myPlaces, t
 const now = Date.parse('2026-11-19T08:00:00+09:00');
 const ago = (min: number) => new Date(now - min * 60_000).toISOString();
 const post = (o: Partial<PostRow> = {}): PostRow => ({ id: 1, place: 'bus_stop:seoul:100000385', placeName: '광화문', category: 'question', body: '470 아침 8시쯤 몇 분 간격으로 와요?',
-  routeName: null, happenedAt: null, walkMin: null, helpful: 0, comments: 0, createdAt: ago(10), handle: '파란버스 4821', author: 'a1', ...o });
+  routeName: null, happenedAt: null, walkMin: null, title: null, spot: null, at: null, endsAt: null, photos: [], helpful: 0, comments: 0, createdAt: ago(10), handle: '파란버스 4821', author: 'a1', ...o });
 
 test('parsePostInput: place, category and a body up to 500 characters', () => {
-  const ok = parsePostInput({ place: 'subway_station:시청', placeName: '시청', category: 'question', body: '  2호선 막차 몇 시예요?  ' });
-  assert.deepEqual(ok, { ok: true, value: { place: 'subway_station:시청', placeName: '시청', category: 'question', body: '2호선 막차 몇 시예요?', routeName: null, happenedAt: null, walkMin: null } });
-  assert.equal(parsePostInput({ place: 'nowhere', placeName: 'x', category: 'question', body: 'hi' }).ok, false);
-  assert.equal(parsePostInput({ place: 'subway_station:시청', placeName: '시청', category: 'rant', body: 'hi' }).ok, false);
-  assert.equal(parsePostInput({ place: 'subway_station:시청', placeName: '시청', category: 'news', body: '   ' }).ok, false);
-  assert.deepEqual(parsePostInput({ place: 'subway_station:시청', placeName: '시청', category: 'news', body: 'x'.repeat(501) }), { ok: false, error: '글은 500자까지 쓸 수 있어요.' });
+  const ok = parsePostInput({ title: '제목', place: 'subway_station:시청', placeName: '시청', category: 'question', body: '  2호선 막차 몇 시예요?  ' });
+  assert.deepEqual(ok, { ok: true, value: { place: 'subway_station:시청', placeName: '시청', category: 'question', title: '제목', body: '2호선 막차 몇 시예요?', routeName: null, happenedAt: null, walkMin: null, at: null, spot: null } });
+  assert.equal(parsePostInput({ title: '제목', place: 'nowhere', placeName: 'x', category: 'question', body: 'hi' }).ok, false);
+  assert.equal(parsePostInput({ title: '제목', place: 'subway_station:시청', placeName: '시청', category: 'rant', body: 'hi' }).ok, false);
+  assert.equal(parsePostInput({ title: ' ', place: 'subway_station:시청', placeName: '시청', category: 'news', body: '   ' }).ok, false);
+  assert.deepEqual(parsePostInput({ title: '제목', place: 'subway_station:시청', placeName: '시청', category: 'news', body: 'x'.repeat(501) }), { ok: false, error: '글은 500자까지 쓸 수 있어요.' });
 });
 
 test('parsePostInput: 분실물 keeps the route and time, 맛집 the walk; other categories drop them', () => {
-  const lost = parsePostInput({ place: 'subway_station:시청', placeName: '시청', category: 'lost', body: '검은 우산', routeName: '2호선 내선', happenedAt: '08:10' });
+  const lost = parsePostInput({ title: '제목', place: 'subway_station:시청', placeName: '시청', category: 'lost', body: '검은 우산', routeName: '2호선 내선', happenedAt: '08:10' });
   assert.ok(lost.ok && lost.value.routeName === '2호선 내선' && lost.value.happenedAt === '08:10');
-  assert.equal(parsePostInput({ place: 'subway_station:시청', placeName: '시청', category: 'lost', body: 'x', happenedAt: '8시' }).ok, false);
-  const food = parsePostInput({ place: 'bus_stop:gg:200000078', placeName: '역', category: 'food', body: '김밥집', walkMin: 2 });
+  assert.equal(parsePostInput({ title: '제목', place: 'subway_station:시청', placeName: '시청', category: 'lost', body: 'x', happenedAt: '8시' }).ok, false);
+  const food = parsePostInput({ title: '제목', place: 'bus_stop:gg:200000078', placeName: '역', category: 'food', body: '김밥집', walkMin: 2 });
   assert.ok(food.ok && food.value.walkMin === 2);
-  const q = parsePostInput({ place: 'bus_stop:gg:200000078', placeName: '역', category: 'question', body: '?', walkMin: 2, routeName: '721' });
+  const q = parsePostInput({ title: '제목', place: 'bus_stop:gg:200000078', placeName: '역', category: 'question', body: '?', walkMin: 2, routeName: '721' });
   assert.ok(q.ok && q.value.walkMin === null && q.value.routeName === null);
 });
 
 test('parsePostInput and parseCommentInput refuse phone numbers, links and swear words', () => {
-  assert.deepEqual(parsePostInput({ place: 'subway_station:시청', placeName: '시청', category: 'news', body: '연락 010-1234-5678' }), { ok: false, error: '전화번호·링크·계좌번호와 욕설은 쓸 수 없어요.' });
+  assert.deepEqual(parsePostInput({ title: '제목', place: 'subway_station:시청', placeName: '시청', category: 'news', body: '연락 010-1234-5678' }), { ok: false, error: '전화번호·링크·계좌번호와 욕설은 쓸 수 없어요.' });
   assert.equal(parseCommentInput({ body: '시발 왜 안 와' }).ok, false);
   assert.ok(blockedText('병신'));
   assert.deepEqual(parseCommentInput({ body: ' 6~8분 간격이에요 ' }), { ok: true, value: { body: '6~8분 간격이에요' } });

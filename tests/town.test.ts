@@ -9,7 +9,7 @@ test('parsePlace: a 동네 is dong:<10-digit 법정동 code>, with no report mod
 });
 
 test('parsePostInput takes a 동네 place; parseReportInput refuses it (reports are for stops and stations)', () => {
-  const r = parsePostInput({ place: 'dong:1165010800', placeName: '서초동', category: 'news', body: '서리풀공원 산책 같이 하실 분' });
+  const r = parsePostInput({ title: '산책', place: 'dong:1165010800', placeName: '서초동', category: 'news', body: '서리풀공원 산책 같이 하실 분' });
   assert.equal(r.ok && r.value.place, 'dong:1165010800');
   assert.equal(parseReportInput({ place: 'dong:1165010800', placeName: '서초동', kind: 'crowded' }).ok, false);
 });

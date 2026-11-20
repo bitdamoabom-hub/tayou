@@ -116,7 +116,7 @@ export function tickerItems(groups: ReportGroup[], posts: PostRow[], now: number
     } };
   });
   const ps = posts.filter(p => now - Date.parse(p.createdAt) < POST_TICK_MS)
-    .map(p => ({ t: Date.parse(p.createdAt), item: { emoji: CATEGORIES[p.category]?.emoji ?? '💬', text: snippet(p.body, 40), meta: agoText(Date.parse(p.createdAt), now) } }));
+    .map(p => ({ t: Date.parse(p.createdAt), item: { emoji: kindEmoji(p.category), text: snippet(p.title ?? p.body, 40), meta: agoText(Date.parse(p.createdAt), now) } }));
   return [...reps, ...ps].sort((a, b) => b.t - a.t).slice(0, 6).map(x => x.item);
 }
 
@@ -138,6 +138,23 @@ export const CATEGORIES: Record<string, { label: string; emoji: string }> = {
   news: { label: '동네 소식', emoji: '📢' },
   food: { label: '맛집·카페', emoji: '🍙' },
 };
+/** 지도에서 바로 제보: an event location is required and the pin leaves the map after `hours` (spec 2026-11-20-map-report-design.md).
+ *  official = also show the 안전신문고 link (타유 only tells neighbours; it isn't an official report). */
+export const SPOTS: Record<string, { label: string; emoji: string; hours: number; official?: true }> = {
+  parking: { label: '불법 주차', emoji: '🚗', hours: 24, official: true },
+  hazard: { label: '위험한 장애물', emoji: '🚧', hours: 72, official: true },
+  animal: { label: '유기동물', emoji: '🐕', hours: 24 * 7 },
+  found: { label: '습득물', emoji: '👜', hours: 24 * 14 },
+  stop_issue: { label: '정류장 문제', emoji: '🚏', hours: 72 },
+};
+/** Any post kind's name and emoji (map reports and the old categories). */
+export const kindLabel = (cat: string) => SPOTS[cat]?.label ?? CATEGORIES[cat]?.label ?? '이야기';
+export const kindEmoji = (cat: string) => SPOTS[cat]?.emoji ?? CATEGORIES[cat]?.emoji ?? '💬';
+/** When a map report's pin leaves the map; null = the old categories, which stay. */
+export const spotEnds = (cat: string, now: Date) => (SPOTS[cat] ? new Date(now.getTime() + SPOTS[cat].hours * 3600_000) : null);
+/** 서울·경기·인천 (with the islands) as a box: event locations outside it are refused. */
+export const inArea = (p: { lat: number; lng: number }) => p.lat >= 36.9 && p.lat <= 38.3 && p.lng >= 125.9 && p.lng <= 127.9;
+export const TITLE_MAX = 40, SPOT_MAX = 60;
 export const POST_MAX = 500;
 export const COMMENT_MAX = 300;
 export const DAILY_POSTS = 5;
@@ -153,19 +170,28 @@ export type TownPin = { key: string; name: string; mode: Mode; lng: number; lat:
 
 /** A post as the place, feed and post APIs return it. author = an opaque key for hiding blocked people (never the user id). */
 export type PostRow = { id: number; place: string; placeName: string; category: string; body: string; routeName: string | null; happenedAt: string | null;
-  walkMin: number | null; helpful: number; comments: number; createdAt: string; handle: string; author: string };
-export type PostInput = { place: string; placeName: string; category: string; body: string; routeName: string | null; happenedAt: string | null; walkMin: number | null };
+  walkMin: number | null; helpful: number; comments: number; createdAt: string; handle: string; author: string;
+  title: string | null; spot: string | null; at: LatLngT | null; endsAt: string | null; photos: string[] };
+type LatLngT = { lat: number; lng: number };
+export type PostInput = { place: string; placeName: string; category: string; title: string; body: string; routeName: string | null;
+  happenedAt: string | null; walkMin: number | null; at: LatLngT | null; spot: string | null };
 
 const BLOCKED = '전화번호·링크·계좌번호와 욕설은 쓸 수 없어요.';
 const given = (v: unknown) => v != null && v !== '';
 
-/** The POST /api/community/posts body. 분실물 keeps a route and an HH:MM; 맛집·카페 a walk in minutes. */
+/** The POST /api/community/posts body: a title (1–40) and a body (0–500); map reports also an event location in 서울·경기·인천 and
+ *  its address line. 분실물 keeps a route and an HH:MM; 맛집·카페 a walk in minutes. */
 export function parsePostInput(b: any): { ok: true; value: PostInput } | { ok: false; error: string } {
   const bad = { ok: false as const, error: '잘못된 요청이에요.' };
-  if (!b || typeof b !== 'object' || !parsePlace(b.place) || !short(b.placeName, 40) || !CATEGORIES[b.category] || typeof b.body !== 'string') return bad;
-  const body = b.body.trim();
-  if (!body) return bad;
+  if (!b || typeof b !== 'object' || !parsePlace(b.place) || !short(b.placeName, 40) || !(CATEGORIES[b.category] || SPOTS[b.category])
+    || typeof b.body !== 'string' || !short(b.title, TITLE_MAX)) return bad;
+  const body = b.body.trim(), title = b.title.trim();
   if (body.length > POST_MAX) return { ok: false, error: '글은 500자까지 쓸 수 있어요.' };
+  const at = b.at ?? null;
+  if (at !== null && (typeof at !== 'object' || !Number.isFinite(at.lat) || !Number.isFinite(at.lng) || !inArea(at))) return bad;
+  if (SPOTS[b.category] && !at) return bad;
+  const spot = at && given(b.spot) ? b.spot : null;
+  if (spot !== null && !short(spot, SPOT_MAX)) return bad;
   const lost = b.category === 'lost', food = b.category === 'food';
   const routeName = lost && given(b.routeName) ? b.routeName : null;
   const happenedAt = lost && given(b.happenedAt) ? b.happenedAt : null;
@@ -173,8 +199,9 @@ export function parsePostInput(b: any): { ok: true; value: PostInput } | { ok: f
   if (routeName !== null && !short(routeName, 20)) return bad;
   if (happenedAt !== null && (typeof happenedAt !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(happenedAt))) return bad;
   if (walkMin !== null && (!Number.isInteger(walkMin) || walkMin < 0 || walkMin > 60)) return bad;
-  if (blockedText(body) || (routeName && blockedText(routeName))) return { ok: false, error: BLOCKED };
-  return { ok: true, value: { place: b.place, placeName: b.placeName.trim(), category: b.category, body, routeName: routeName?.trim() ?? null, happenedAt, walkMin } };
+  if (blockedText(title) || blockedText(body) || (routeName && blockedText(routeName))) return { ok: false, error: BLOCKED };
+  return { ok: true, value: { place: b.place, placeName: b.placeName.trim(), category: b.category, title, body, routeName: routeName?.trim() ?? null,
+    happenedAt, walkMin, at: at && { lat: at.lat, lng: at.lng }, spot: spot?.trim() ?? null } };
 }
 
 export function parseCommentInput(b: any): { ok: true; value: { body: string } } | { ok: false; error: string } {
