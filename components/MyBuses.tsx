@@ -41,6 +41,7 @@ import OnceSheet from './OnceSheet.tsx';
 import Sheet from './Sheet.tsx';
 import BusView from './BusView.tsx';
 import BusRideSheet, { BusRideBanner, cancelBusRide, loadBusRide, type BusRide } from './BusRideSheet.tsx';
+import LateRideButton from './LateRideButton.tsx';
 
 const SOON_SEC = 180;
 const NEAR_COUNT = 5;
@@ -252,9 +253,8 @@ export default function MyBuses() {
             {ride && <BusRideBanner ride={ride} onCancel={() => { cancelBusRide(); setRide(null); buzz(); }} />}
             {/* 방금 떠난 버스: got on, then opened the app as it pulled out */}
             {me && arrivals.left.filter(l => l.a.plateNo1 !== ride?.plate).map(({ a }) => (
-              <button key={a.routeId} className="btn block late-ride" onClick={() => setRiding(a)}>
-                <Bus size={16} aria-hidden /> 방금 떠난 {a.routeName}번 · {a.plateNo1!.slice(-4)} 탔어요 · 내릴 때 알려 줘
-              </button>
+              <LateRideButton key={a.routeId} icon={Bus} title={`방금 떠난 ${a.routeName}번 탔어요`}
+                sub={`차량 ${a.plateNo1!.slice(-4)} · 내릴 때 알려 줘`} onClick={() => setRiding(a)} />
             ))}
             {pick && arrivals.at && (
               <MyBusHero paid={limitPlan(me?.plan ?? 'free', plansOn()) === 'paid'} stop={sel} pick={pick} fetchedAt={arrivals.at} onOpen={() => setBus(pick.arrival)} onWalk={() => (isFav && !nearMode ? setWalk(true) : notify('즐겨찾기한 정류장은 걸음 시간을 직접 정할 수 있어요.'))}

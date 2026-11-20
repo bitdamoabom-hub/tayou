@@ -40,6 +40,7 @@ import PlatformView from './PlatformView.tsx';
 import LineSheet from './LineSheet.tsx';
 import RouteMapSheet from './RouteMapSheet.tsx';
 import ExpressNext from './ExpressNext.tsx';
+import LateRideButton from './LateRideButton.tsx';
 import { useLineView, type LineTrain } from './useLineView.ts';
 import { cardTrack, justPassed, legStatus, passedMine, PASSED_AT } from '@/lib/subway-motion.ts';
 import { isExpressKind, isExpressStop } from '@/lib/subway-express.ts';
@@ -294,9 +295,9 @@ export default function Subway() {
           </div>
         ))}
         {left && (
-          <button className="btn block late-ride sub-late" onClick={() => (me ? setRideForm({ dir: d, train: left.t, from: left.at }) : requestLogin('탄 열차가 내릴 역에 가까워지면 알려 드려요'))}>
-            <TrainFront size={16} aria-hidden /> 방금 떠난 {left.t.dest}행 탔어요{left.next ? ` · 다음 ${left.next}` : ''}
-          </button>
+          <LateRideButton className="sub-late" icon={TrainFront} title={`방금 떠난 ${left.t.dest}행 탔어요`}
+            sub={left.next ? `다음 역 ${left.next}` : '내릴 때 알려 줘'}
+            onClick={() => (me ? setRideForm({ dir: d, train: left.t, from: left.at }) : requestLogin('탄 열차가 내릴 역에 가까워지면 알려 드려요'))} />
         )}
         {!rows.length && (exView ? <div className="sub-row"><ExpressNext lineId={line!.id} station={sel!.name} updn={d.updn} /></div>
           : <p className="muted sub-row">지금 들어오는 열차 정보가 없어요</p>)}

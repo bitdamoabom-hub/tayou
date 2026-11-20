@@ -12,6 +12,7 @@ import { usePlace } from './PlaceTicker.tsx';
 import ReportSheet from './ReportSheet.tsx';
 import RideAsk, { rememberRide } from './RideAsk.tsx';
 import BusRideSheet, { BusRideBanner, cancelBusRide, loadBusRide, type BusRide } from './BusRideSheet.tsx';
+import LateRideButton from './LateRideButton.tsx';
 import { Bell, Bus, Map as MapIcon, Megaphone } from 'lucide-react';
 
 /** Which bus to show: the route, my stop on it, and (optionally) the bus the user tapped. */
@@ -160,7 +161,7 @@ export default function BusView({ target, onBack, onAlert }: Props) {
         <button className="btn block" onClick={() => setRiding(chosen.plate)}><Bus size={16} aria-hidden /> {tail(chosen.plate)} 탔어요 · 내릴 때 알려 줘</button>
       )}
       {ride !== undefined && passed && ride?.plate !== passed.plate && (
-        <button className="btn block late-ride" onClick={() => setRiding(passed.plate)}><Bus size={16} aria-hidden /> 방금 지나간 {tail(passed.plate)} 탔어요 · 내릴 때 알려 줘</button>
+        <LateRideButton icon={Bus} title={`방금 지나간 ${tail(passed.plate)} 탔어요`} sub="내릴 때 알려 줘" onClick={() => setRiding(passed.plate)} />
       )}
       {reporting && placeKey && (
         <ReportSheet place={placeKey} placeName={target.stopName || myName || ''} mode="bus" targets={[{ id: target.routeId, name: target.routeName }]} target={target.routeId}
