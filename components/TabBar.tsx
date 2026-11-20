@@ -24,7 +24,7 @@ export default function TabBar() {
   return (
     <nav className="tabbar" aria-label="메뉴">
       {TABS.map(t => (
-        <Link key={t.href} href={t.href} aria-current={path === t.href || (t.href === '/town' && path.startsWith('/town/')) || (t.href === '/' && /^\/(buses|subway)(\/|$)/.test(path)) ? 'page' : undefined}>
+        <Link key={t.href} href={t.href} aria-current={path === t.href || (t.href === '/alerts' && path.startsWith('/alerts/')) || (t.href === '/town' && path.startsWith('/town/')) || (t.href === '/' && /^\/(buses|subway)(\/|$)/.test(path)) ? 'page' : undefined}>
           {t.ico}
           {t.label}
           {t.href === '/town' && dot && <i className="cm-dot" aria-label="새 댓글" />}

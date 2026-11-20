@@ -223,7 +223,7 @@ export default function HomePicker() {
             <span className="muted">출퇴근 루틴으로 만들면 그 시간에 나갈 때를 알려 드려요.</span></p>
           <div className="rt-actions">
             <button className="btn ghost" onClick={() => sayNo(suggest.key)} style={{ flex: 1 }}>괜찮아요</button>
-            <a className="btn" href="/alerts" onClick={() => sayNo(suggest.key)} style={{ flex: 2 }}>출퇴근 루틴 만들기</a>
+            <a className="btn" href="/alerts/settings" onClick={() => sayNo(suggest.key)} style={{ flex: 2 }}>출퇴근 루틴 만들기</a>
           </div>
         </div>
       )}

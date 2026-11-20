@@ -68,7 +68,7 @@ export default function StationSheet({ station, onClose }: { station: Station; o
               <span className="me2">{fav ? '보기 ›' : '즐겨찾기하면 볼 수 있어요'}</span>
             </a>
           )}
-          {saved && <div className="banner" style={{ marginTop: 12 }}>알림을 만들었어요. <a href="/alerts"><b>알림</b></a> 탭에서 확인할 수 있어요.</div>}
+          {saved && <div className="banner" style={{ marginTop: 12 }}>알림을 만들었어요. <a href="/alerts/settings"><b>알림 설정</b></a>에서 확인할 수 있어요.</div>}
           {loggedIn === false && (
             <div className="banner" style={{ marginTop: 12 }}>알림을 만들려면 <a href="/login?go=1"><b>로그인</b></a>해 주세요.</div>
           )}

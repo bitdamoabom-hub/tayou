@@ -13,7 +13,7 @@ export default function MyAlerts({ me, alerts, subway = [], home = false }: { me
   const total = alerts.length + subway.length;
   return (
     <>
-      <div className="section-title"><span>내 알림</span>{me && total > 0 && <Link href="/alerts">전체 보기</Link>}</div>
+      <div className="section-title"><span>내 알림</span>{me && total > 0 && <Link href="/alerts/settings">전체 보기</Link>}</div>
       {me === null && (
         <div className="card">
           <p className="muted" style={{ marginTop: 0 }}>로그인하면 버스가 가까워질 때 알림을 받고, 자주 가는 곳을 즐겨찾기할 수 있어요.</p>
