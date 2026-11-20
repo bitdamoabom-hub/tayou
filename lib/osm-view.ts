@@ -1,0 +1,96 @@
+// The 지도 tab on OpenStreetMap (MapLibre + OpenFreeMap's free dark tiles): used only when Kakao can't load (quota, outage),
+// so MapLibre (~1MB) is downloaded only then. Same MapView as Kakao (lib/map-view.ts).
+// shortcut: OpenFreeMap is a free public tile host with no SLA and planet-wide OSM data; for regular use, self-host a
+// Korea extract without military sites (osm.kr) on R2.
+import { CIRCLE, ME_HTML, PAD, PICK_HTML, START, stationPin, type MapView, type MapStop } from './map-view.ts';
+import type { LatLng } from './geo.ts';
+
+const STYLE = 'https://tiles.openfreemap.org/styles/dark';
+const ZOOM = 16;
+const LOAD_MS = 10_000;
+
+/** A ~64-sided polygon for a circle of r metres. */
+export function circleRing(c: LatLng, r: number, n = 64): [number, number][] {
+  const dLat = r / 111_320, dLng = r / (111_320 * Math.cos((c.lat * Math.PI) / 180));
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const a = (i / n) * 2 * Math.PI;
+    return [c.lng + dLng * Math.cos(a), c.lat + dLat * Math.sin(a)];
+  });
+}
+
+/** Rejects if the map can't load (no WebGL, tiles down): the screen then shows a list instead. */
+export async function osmView(parent: HTMLElement): Promise<MapView> {
+  const [ml] = await Promise.all([import('maplibre-gl'), import('maplibre-gl/dist/maplibre-gl.css')]);
+  // Bundling breaks the worker's default URL (next to maplibre's own file): serve the copy `npm run map-worker` puts in public/.
+  ml.setWorkerUrl(`/maplibre-gl-worker.mjs?v=${ml.getVersion()}`);
+  const box = document.createElement('div');
+  box.style.cssText = 'position:absolute;inset:0';
+  parent.appendChild(box);
+  let map: InstanceType<typeof ml.Map> | undefined;
+  try {
+    map = new ml.Map({ container: box, style: STYLE, center: [START.lng, START.lat], zoom: ZOOM, attributionControl: { compact: true } });
+    await new Promise<void>((ok, fail) => {
+      const t = setTimeout(() => fail(new Error('osm timeout')), LOAD_MS);
+      map!.once('load', () => { clearTimeout(t); ok(); });
+    });
+  } catch (e) { map?.remove(); box.remove(); throw e; }
+
+  // Korean names first (the style shows "Seoul\n서울").
+  for (const l of map.getStyle().layers) {
+    if (l.type === 'symbol' && l.layout?.['text-field']) map.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', 'name:ko'], ['get', 'name:nonlatin'], ['get', 'name']]);
+  }
+  const font = ['Noto Sans Regular'];
+  map.addSource('area', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addLayer({ id: 'area-fill', type: 'fill', source: 'area', paint: { 'fill-color': CIRCLE.color, 'fill-opacity': CIRCLE.fill } });
+  map.addLayer({ id: 'area-line', type: 'line', source: 'area', paint: { 'line-color': CIRCLE.color, 'line-opacity': CIRCLE.line, 'line-width': 1.5 } });
+  map.addSource('stops', { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, cluster: true, clusterMaxZoom: 14, clusterRadius: 40 });
+  map.addLayer({ id: 'stop-groups', type: 'circle', source: 'stops', filter: ['has', 'point_count'],
+    paint: { 'circle-color': '#3ddcff', 'circle-opacity': 0.85, 'circle-radius': ['step', ['get', 'point_count'], 14, 20, 18, 100, 24] } });
+  map.addLayer({ id: 'stop-group-n', type: 'symbol', source: 'stops', filter: ['has', 'point_count'],
+    layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': font, 'text-size': 12 }, paint: { 'text-color': '#0b0c0f' } });
+  map.addLayer({ id: 'stop', type: 'circle', source: 'stops', filter: ['!', ['has', 'point_count']],
+    paint: { 'circle-color': '#3ddcff', 'circle-radius': 7, 'circle-stroke-color': '#0b0c0f', 'circle-stroke-width': 2 } });
+  map.addLayer({ id: 'stop-name', type: 'symbol', source: 'stops', filter: ['!', ['has', 'point_count']], minzoom: 16,
+    layout: { 'text-field': ['get', 'label'], 'text-font': font, 'text-size': 11, 'text-offset': [0, 1.2], 'text-anchor': 'top' },
+    paint: { 'text-color': '#e6e8eb', 'text-halo-color': '#0b0c0f', 'text-halo-width': 1.2 } });
+
+  const geo = (f: object[]) => ({ type: 'FeatureCollection' as const, features: f as any[] });
+  const set = (id: string, f: object[]) => (map.getSource(id) as any).setData(geo(f));
+  let stops: MapStop[] = [], onStop: (s: any) => void = () => {};
+  let pins: InstanceType<typeof ml.Marker>[] = [], me: InstanceType<typeof ml.Marker> | null = null, pick: InstanceType<typeof ml.Marker> | null = null;
+  const html = (h: string) => { const d = document.createElement('div'); d.innerHTML = h; return d.firstElementChild as HTMLElement; };
+  const clearPins = () => { pins.forEach(p => p.remove()); pins = []; };
+
+  map.on('click', 'stop', e => { const i = e.features?.[0]?.properties?.i; if (i !== undefined) onStop(stops[i]); });
+  map.on('click', 'stop-groups', e => map.easeTo({ center: (e.features![0].geometry as any).coordinates, zoom: map.getZoom() + 2 }));
+  for (const l of ['stop', 'stop-groups']) {
+    map.on('mouseenter', l, () => { map.getCanvas().style.cursor = 'pointer'; });
+    map.on('mouseleave', l, () => { map.getCanvas().style.cursor = ''; });
+  }
+
+  return {
+    showStops(list, onPick) {
+      clearPins();
+      stops = list; onStop = onPick;
+      set('stops', list.map((s, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [s.lng, s.lat] },
+        properties: { i, label: s.toward ? `${s.name}\n${s.toward} 방면` : s.name } })));
+    },
+    showStations(list, onPick) {
+      set('stops', []);
+      clearPins();
+      pins = list.map((st, i) => new ml.Marker({ element: stationPin(st, i === 0, onPick), anchor: 'bottom', offset: [0, -6] })
+        .setLngLat([st.lng, st.lat]).addTo(map));
+    },
+    setMe(p) { me?.remove(); me = new ml.Marker({ element: html(ME_HTML) }).setLngLat([p.lng, p.lat]).addTo(map); },
+    setCircle(c, r) { set('area', [{ type: 'Feature', geometry: { type: 'Polygon', coordinates: [circleRing(c, r)] }, properties: {} }]); },
+    setHighlight(p) { pick?.remove(); pick = p && new ml.Marker({ element: html(PICK_HTML), anchor: 'bottom' }).setLngLat([p.lng, p.lat]).addTo(map); },
+    center(p) { map.jumpTo({ center: [p.lng, p.lat], zoom: ZOOM }); },
+    fit(points) {
+      const b = new ml.LngLatBounds();
+      points.forEach(p => b.extend([p.lng, p.lat]));
+      map.fitBounds(b, { padding: PAD, maxZoom: ZOOM, duration: 0 });
+    },
+    getCenter() { const c = map.getCenter(); return { lat: c.lat, lng: c.lng }; },
+    detach() { map.remove(); box.remove(); },
+  };
+}

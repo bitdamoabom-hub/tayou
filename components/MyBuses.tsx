@@ -226,7 +226,7 @@ export default function MyBuses() {
               </button>
             );
           })}
-          <Link href="/map"><Search {...IC} />정류장 찾기</Link>
+          <Link href="/map?find=1"><Search {...IC} />정류장 찾기</Link>
         </div>
         {sel && !!live.length && <BusRoad list={live} picked={pick?.arrival.routeId ?? null} name={favLabel(sel)} />}
       </header>

@@ -189,7 +189,7 @@ export default function HomePicker() {
         <span>위치가 꺼져 있어요</span>
         <p>이름으로 찾아도 도착 정보를 바로 볼 수 있어요.</p>
         <div className="hh-off-btns">
-          <Link className="btn" href="/map"><Bus size={16} aria-hidden /> 정류장 찾기</Link>
+          <Link className="btn" href="/map?find=1"><Bus size={16} aria-hidden /> 정류장 찾기</Link>
           <Link className="btn ghost" href="/subway"><TrainFront size={16} aria-hidden /> 역 찾기</Link>
         </div>
       </div>

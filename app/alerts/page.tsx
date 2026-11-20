@@ -124,7 +124,7 @@ export default function AlertsPage() {
       {msg && upgrade && <UpgradeLink />}
 
       {/* empty sections show a big button instead of the header link */}
-      <div className="section-title"><span>🚌 버스 알림</span>{list.length > 0 && <Link href="/map">＋ 추가</Link>}</div>
+      <div className="section-title"><span>🚌 버스 알림</span>{list.length > 0 && <Link href="/map?find=1">＋ 추가</Link>}</div>
       {list.length === 0 && (
         <div className="card empty">
           <p>정류장에서 버스를 골라 알림을 만들어 보세요.</p>

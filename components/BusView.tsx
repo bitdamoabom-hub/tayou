@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { approaching, findMySeq, isSeoulRoute, stopWindow, withSeats, type BusPos, type RouteStop } from '@/lib/bus-position.ts';
-import { KAKAO_KEY, loadKakao } from '@/lib/kakao.ts';
+import { KAKAO_KEY, keptMap, loadKakao } from '@/lib/kakao.ts';
 import { buzz } from '@/lib/haptics.ts';
 import { pollVisible } from '@/lib/poll.ts';
 import { LATE_STOPS } from '@/lib/bus-ride.ts';
@@ -239,24 +239,26 @@ function BusRouteMap({ base, stops, win, mySeq, coming, chosen }:
   useEffect(() => {
     if (!KAKAO_KEY) return setError('지도를 쓸 수 없어요.');
     let alive = true;
+    const drawn: any[] = []; // the kept map outlives this screen: take off what it drew
     Promise.all([loadKakao(KAKAO_KEY), once<number[]>(`${base}/line`).catch(() => [])]).then(([kakao, line]) => {
       if (!alive || !el.current) return;
       const ll = (x: number, y: number) => new kakao.maps.LatLng(y, x);
-      const m = map.current = new kakao.maps.Map(el.current, { center: ll(win[0].x, win[0].y), level: 5 });
+      const m = map.current = keptMap(kakao, 'route', el.current, { lat: win[0].y, lng: win[0].x }, 5).map;
       const path = [];
       for (let i = 0; i < line.length; i += 2) path.push(ll(line[i], line[i + 1]));
-      if (path.length) new kakao.maps.Polyline({ map: m, path, strokeWeight: 5, strokeColor: '#3ddcff', strokeOpacity: 0.55 });
+      if (path.length) drawn.push(new kakao.maps.Polyline({ map: m, path, strokeWeight: 5, strokeColor: '#3ddcff', strokeOpacity: 0.55 }));
       for (const s of win) {
         const mine = s.seq === mySeq;
-        new kakao.maps.CustomOverlay({ map: m, position: ll(s.x, s.y), zIndex: mine ? 3 : 1, yAnchor: mine ? 1.3 : 0.5,
-          content: mine ? `<div class="bv-mk-mine">내 정류장</div>` : `<div class="bv-mk-stop"></div>` });
+        drawn.push(new kakao.maps.CustomOverlay({ map: m, position: ll(s.x, s.y), zIndex: mine ? 3 : 1, yAnchor: mine ? 1.3 : 0.5,
+          content: mine ? `<div class="bv-mk-mine">내 정류장</div>` : `<div class="bv-mk-stop"></div>` }));
       }
       const bounds = new kakao.maps.LatLngBounds();
       for (const s of win) bounds.extend(ll(s.x, s.y));
       m.setBounds(bounds, 40, 30, 40, 30);
       setReady(true);
     }, () => alive && setError('지도를 불러오지 못했어요.'));
-    return () => { alive = false; };
+    const bus = marks.current;
+    return () => { alive = false; drawn.forEach(o => o.setMap(null)); bus.forEach(o => o.setMap(null)); bus.clear(); };
     // the map is built once; buses move in the effect below
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 

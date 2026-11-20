@@ -1,40 +1,43 @@
 'use client';
 // 지도 tab: bus stops around me (radius chips), or subway stations within 3km with the closest one framed.
+// Kakao bills each map it creates, so: one Kakao map per visit (lib/kakao.ts keptMap), "정류장·역 찾기" links (?find=1)
+// open the search alone until 지도로 보기, and if Kakao can't load the same screen runs on OpenStreetMap, then as a list.
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import StationSheet, { type Station } from './StationSheet.tsx';
 import { loadKakao } from '@/lib/kakao.ts';
+import { kakaoView, START, type MapView } from '@/lib/map-view.ts';
 import { RADIUS_OPTIONS, byDistance, distM, formatDist, pickRadius, planLoad, sideOf, snapNear, type LatLng } from '@/lib/geo.ts';
 import { readMode, saveMode, type Mode } from '@/lib/mode.ts';
 import { stationTitle, type SubwayStation } from '@/lib/subway.ts';
-import { MARKER_H, MARKER_TIP, MARKER_W, markerStep, stopMarkerSvg } from '@/lib/stop-marker.ts';
-import { Bus, TrainFront } from 'lucide-react';
+import { Bus, Map as MapIcon, TrainFront } from 'lucide-react';
 
-const FALLBACK = { lat: 37.2667, lng: 127.0011 }; // 수원역 (spec: used when location is denied)
-const START_LEVEL = 3;                            // street level: stop names and buildings readable
 const RADIUS_KEY = 'tayou.radiusM';
 const LOAD_FAIL = '정류장을 불러오지 못했어요';
 const SUB_FAIL = '지하철역을 불러오지 못했어요';
 const SUB_RADIUS_M = 3000; // keep in sync with WIDE in app/api/subway/stations/route.ts
+const LIST_N = 30;         // the list shown when no map can load
 
 type Found = Station & { dist_m?: number };
+type Engine = 'kakao' | 'osm' | 'list';
 
 const readRadius = () => { try { return pickRadius(localStorage.getItem(RADIUS_KEY)); } catch { return pickRadius(null); } };
 
 export default function BusMap() {
   const el = useRef<HTMLDivElement>(null);
-  const map = useRef<any>(null);
-  const cluster = useRef<any>(null);
-  const me = useRef<any>(null);
-  const circle = useRef<any>(null);
-  const highlight = useRef<any>(null);
+  const view = useRef<MapView | null>(null);
+  const run = useRef(0); // bumped when the screen goes: a map that finishes loading after that is dropped
+  const input = useRef<HTMLInputElement>(null);
   const inflight = useRef<AbortController | null>(null);
   // Stops are loaded only around the user's location: a bigger radius fetches just the new ring, a smaller one
-  // filters what's held. Moving the map never queries (keeps Neon usage down).
+  // filters what's held. Moving the map never queries.
   const myPos = useRef<LatLng | null>(null);
   const radiusRef = useRef(1000);
   const held = useRef<Station[]>([]);
   const loaded = useRef<{ at: LatLng; r: number } | null>(null); // `held` has every stop within r of `at`
+  const findRef = useRef(false);
+  const [find, setFind] = useState(false); // search only, no map yet
+  const [engine, setEngine] = useState<Engine | null>(null);
   const [radius, setRadius] = useState(1000);
   const [selected, setSelected] = useState<Station | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -45,73 +48,40 @@ export default function BusMap() {
   const router = useRouter();
   const modeRef = useRef<Mode>('bus');
   const [mode, setModeState] = useState<Mode>('bus');
-  const pins = useRef<any[]>([]); // subway station overlays
-  const pinImages = useRef(new Map<string, any>()); // bus stop marker images, one per arrow step
   const [nearest, setNearest] = useState<SubwayStation | null>(null);
   const [subResults, setSubResults] = useState<SubwayStation[] | null>(null);
+  const [listStops, setListStops] = useState<(Station & { dist: number })[] | null>(null);
+  const [subList, setSubList] = useState<(SubwayStation & { dist: number })[] | null>(null);
   const openStation = (name: string) => router.push(`/subway?station=${encodeURIComponent(name)}`);
   const key = process.env.NEXT_PUBLIC_KAKAO_JS_KEY;
 
-  const origin = () => myPos.current ?? FALLBACK;
+  const origin = () => myPos.current ?? START;
 
   function drawCircle() {
-    const { kakao } = window, o = origin();
-    circle.current?.setMap(null);
-    circle.current = new kakao.maps.Circle({
-      center: new kakao.maps.LatLng(o.lat, o.lng), radius: modeRef.current === 'subway' ? SUB_RADIUS_M : radiusRef.current, map: map.current,
-      strokeWeight: 1.5, strokeColor: '#1f7aec', strokeOpacity: 0.6, fillColor: '#1f7aec', fillOpacity: 0.06,
-    });
-  }
-
-  function pinImage(heading: number | null | undefined) {
-    const { kakao } = window, step = markerStep(heading), k = String(step);
-    if (!pinImages.current.has(k)) {
-      pinImages.current.set(k, new kakao.maps.MarkerImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(stopMarkerSvg(step))}`,
-        new kakao.maps.Size(MARKER_W, MARKER_H), { offset: new kakao.maps.Point(MARKER_TIP.x, MARKER_TIP.y) }));
-    }
-    return pinImages.current.get(k);
+    view.current?.setCircle(origin(), modeRef.current === 'subway' ? SUB_RADIUS_M : radiusRef.current);
   }
 
   function draw() {
-    const { kakao } = window, o = origin(), r = radiusRef.current;
-    cluster.current.clear();
-    cluster.current.addMarkers(held.current.filter(st => distM(o, st) <= r).map(st => {
-      const mk = new kakao.maps.Marker({ position: new kakao.maps.LatLng(st.lat, st.lng), title: st.toward ? `${st.name} · ${st.toward} 방면` : st.name, image: pinImage(st.heading) });
-      kakao.maps.event.addListener(mk, 'click', () => setSelected(st));
-      return mk;
-    }));
-  }
-
-  function clearPins() {
-    pins.current.forEach(p => p.setMap(null));
-    pins.current = [];
+    const o = origin(), r = radiusRef.current;
+    const shown = held.current.filter(st => distM(o, st) <= r);
+    if (view.current) view.current.showStops(shown, setSelected);
+    else setListStops(byDistance(o, shown).slice(0, LIST_N));
   }
 
   async function loadSubway() {
-    const { kakao } = window, o = origin();
-    cluster.current.clear();
-    const q = snapNear(o);
-    const d = await fetch(`/api/subway/stations?near=${q.lng},${q.lat}&wide=1`).then(r => (r.ok ? r.json() : null)).catch(() => null);
+    const o = origin();
+    const n = snapNear(o);
+    const d = await fetch(`/api/subway/stations?near=${n.lng},${n.lat}&wide=1`).then(r => (r.ok ? r.json() : null)).catch(() => null);
     if (modeRef.current !== 'subway') return;
     if (!d) return setToast(SUB_FAIL);
     setToast(t => (t === SUB_FAIL ? null : t));
     const list = byDistance(o, (d.stations ?? []) as SubwayStation[]);
-    clearPins();
-    pins.current = list.map((st, i) => {
-      const b = document.createElement('button');
-      b.className = `sub-pin${i === 0 ? ' near' : ''}`;
-      b.textContent = st.name;
-      b.setAttribute('aria-label', `${stationTitle(st.name)} 도착 정보 보기`);
-      b.onclick = () => openStation(st.name);
-      return new kakao.maps.CustomOverlay({ position: new kakao.maps.LatLng(st.lat, st.lng), content: b, map: map.current, yAnchor: 1.3, zIndex: i === 0 ? 3 : 2, clickable: true });
-    });
+    view.current?.showStations(list, openStation);
+    setSubList(list);
     setNearest(list[0] ?? null);
     if (!list.length) return setToast('3km 안에 지하철역이 없어요');
     // Frame me + the 3 closest stations (the closest alone can be 100 m away and hide the rest), with room for the search bar and card.
-    const bounds = new kakao.maps.LatLngBounds();
-    bounds.extend(new kakao.maps.LatLng(o.lat, o.lng));
-    list.slice(0, 3).forEach(st => bounds.extend(new kakao.maps.LatLng(st.lat, st.lng)));
-    map.current.setBounds(bounds, 150, 60, 170, 60);
+    view.current?.fit([o, ...list.slice(0, 3)]);
   }
 
   function setMode(m: Mode) {
@@ -119,14 +89,13 @@ export default function BusMap() {
     setModeState(m);
     saveMode(m);
     setQ(''); setResults(null); setSubResults(null);
-    if (!map.current) return;
-    if (m === 'bus') { clearPins(); setNearest(null); }
+    if (m === 'bus') setNearest(null);
     drawCircle();
     refresh();
   }
 
   async function refresh() {
-    if (!map.current) return;
+    if (findRef.current) return;
     if (modeRef.current === 'subway') return loadSubway();
     const o = snapNear(origin()), r = radiusRef.current; // ~100m grid: nearby users share the CDN-cached answer
     const plan = planLoad(loaded.current, o, r);
@@ -147,21 +116,14 @@ export default function BusMap() {
   }
 
   function locate() {
-    const { kakao } = window;
     const fallback = () => { setToast('위치를 알 수 없어 수원역 주변을 보여드려요. 위치 권한을 켜고 ◎를 눌러 주세요'); drawCircle(); refresh(); };
     if (!navigator.geolocation) return fallback();
     navigator.geolocation.getCurrentPosition(
       pos => {
-        myPos.current = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-        const here = new kakao.maps.LatLng(myPos.current.lat, myPos.current.lng);
-        me.current?.setMap(null);
-        me.current = new kakao.maps.CustomOverlay({
-          position: here, map: map.current, zIndex: 3,
-          content: '<div style="width:16px;height:16px;border-radius:50%;background:#1f7aec;border:3px solid #fff;box-shadow:0 0 0 2px rgba(31,122,236,.35)"></div>',
-        });
+        const p = myPos.current = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        view.current?.setMe(p);
         drawCircle();
-        map.current.setLevel(START_LEVEL);
-        map.current.setCenter(here);
+        view.current?.center(p);
         refresh();
       },
       fallback,
@@ -169,30 +131,56 @@ export default function BusMap() {
     );
   }
 
-  function changeRadius(r: number) {
-    radiusRef.current = r;
-    setRadius(r);
-    try { localStorage.setItem(RADIUS_KEY, String(r)); } catch { /* private mode: just not remembered */ }
-    drawCircle();
-    refresh();
+  /** Kakao, else OpenStreetMap, else a list. ?map=osm or ?map=list tries the fallbacks by hand. */
+  async function openMap() {
+    const my = run.current, live = () => run.current === my && !!el.current;
+    const force = new URLSearchParams(location.search).get('map');
+    setMapReady(false);
+    let v: MapView | null = null, used: Engine = 'list';
+    if (key && force !== 'osm' && force !== 'list') {
+      try {
+        const kakao = await loadKakao(key);
+        if (!live()) return;
+        v = kakaoView(kakao, el.current!, () => setMapReady(true)); used = 'kakao';
+      } catch (e) { console.error('kakao map', e); }
+    }
+    if (!v && force !== 'list') {
+      try {
+        const { osmView } = await import('@/lib/osm-view.ts');
+        if (!live()) return;
+        v = await osmView(el.current!); used = 'osm';
+        if (!live()) return v.detach();
+        if (force !== 'osm') setToast('카카오 지도를 불러오지 못해 오픈스트리트맵으로 보여드려요');
+      } catch (e) { console.error('osm map', e); }
+    }
+    if (!live()) return;
+    if (used !== 'kakao') setMapReady(true);
+    view.current = v;
+    setEngine(used);
+    locate(); // the first load waits for the location (or its failure), so there's no wasted query around 수원역
+  }
+
+  function showMap() {
+    findRef.current = false;
+    setFind(false);
+    history.replaceState(null, '', '/map');
+    openMap();
   }
 
   useEffect(() => {
-    if (!key) return;
-    let cancelled = false;
     radiusRef.current = readRadius(); // before the map exists, so the first load already uses it
     setRadius(radiusRef.current);
     modeRef.current = readMode();
     setModeState(modeRef.current);
-    loadKakao(key).then(kakao => {
-      if (cancelled || !el.current) return;
-      map.current = new kakao.maps.Map(el.current, { center: new kakao.maps.LatLng(FALLBACK.lat, FALLBACK.lng), level: START_LEVEL });
-      cluster.current = new kakao.maps.MarkerClusterer({ map: map.current, averageCenter: true, minLevel: 7 });
-      kakao.maps.event.addListener(map.current, 'tilesloaded', () => setMapReady(true));
-      locate(); // the first load waits for the location (or its failure), so there's no wasted query around 수원역
-    }).catch(() => { setMapReady(true); setToast('지도를 불러오지 못했어요'); });
-    return () => { cancelled = true; };
-  }, [key]);
+    const f = new URLSearchParams(location.search).has('find');
+    findRef.current = f;
+    setFind(f);
+    if (f) { // search only: my position is just for "nearest first"
+      input.current?.focus();
+      navigator.geolocation?.getCurrentPosition(p => { myPos.current = { lat: p.coords.latitude, lng: p.coords.longitude }; }, () => {}, { timeout: 8000 });
+    } else openMap();
+    return () => { run.current++; inflight.current?.abort(); view.current?.detach(); view.current = null; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once per visit
 
   useEffect(() => { // notices fade on their own; a load failure stays until the next successful load
     if (!toast || toast === LOAD_FAIL) return;
@@ -215,7 +203,7 @@ export default function BusMap() {
     if (text.length < 2) { setSearching(false); return setResults(null); }
     setSearching(true);
     const t = setTimeout(async () => {
-      const c = myPos.current ?? (map.current ? { lat: map.current.getCenter().getLat(), lng: map.current.getCenter().getLng() } : FALLBACK);
+      const c = myPos.current ?? view.current?.getCenter() ?? START;
       const n = snapNear(c);
       const r = await fetch(`/api/stations/search?q=${encodeURIComponent(text)}&near=${n.lng},${n.lat}`).then(r => r.json()).catch(() => null);
       setResults((r?.stations ?? []).map((s: Found) => ({ ...s, dist_m: distM(c, s) })));
@@ -225,34 +213,25 @@ export default function BusMap() {
   }, [q, mode]);
 
   function pick(s: Station) {
-    const { kakao } = window;
     setQ(''); setResults(null);
-    const at = new kakao.maps.LatLng(s.lat, s.lng);
-    map.current?.setLevel(START_LEVEL);
-    map.current?.setCenter(at);
-    highlight.current?.setMap(null);
-    highlight.current = new kakao.maps.CustomOverlay({
-      position: at, map: map.current, yAnchor: 1, zIndex: 4,
-      content: '<div style="width:22px;height:22px;margin-bottom:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#e5484d;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)"></div>',
-    });
+    view.current?.center(s);
+    view.current?.setHighlight(s);
     setSelected(s);
   }
 
   function closeSheet() {
     setSelected(null);
-    highlight.current?.setMap(null);
-    highlight.current = null;
+    view.current?.setHighlight(null);
   }
 
-  if (!key) return <div className="page"><p className="error">NEXT_PUBLIC_KAKAO_JS_KEY가 설정되지 않았어요.</p></div>;
-
+  const searchedOrSearching = !!(results || subResults || searching);
   return (
     <>
       <div ref={el} className="map" />
-      {!mapReady && <div className="map-loading" role="status"><span className="spinner" />지도를 불러오는 중…</div>}
+      {!find && !mapReady && <div className="map-loading" role="status"><span className="spinner" />지도를 불러오는 중…</div>}
       <div className="searchbar">
         <div className="search-input">
-          <input value={q} onChange={e => setQ(e.target.value)} placeholder={mode === 'subway' ? '역 이름 검색' : '정류장 이름 또는 번호 검색'}
+          <input ref={input} value={q} onChange={e => setQ(e.target.value)} placeholder={mode === 'subway' ? '역 이름 검색' : '정류장 이름 또는 번호 검색'}
             aria-label={mode === 'subway' ? '역 검색' : '정류장 검색'} enterKeyHint="search"
             onKeyDown={e => {
               if (e.key !== 'Enter') return;
@@ -290,13 +269,13 @@ export default function BusMap() {
           </div>
         )}
         {searching && !results && !subResults && <div className="results"><p className="muted" style={{ padding: '12px 14px', margin: 0 }}>찾는 중…</p></div>}
-        {!results && !subResults && !searching && (
+        {!searchedOrSearching && (
           <div className="radius-chips">
             <span className="mode-chips" role="group" aria-label="지도에 보일 것">
               <button aria-pressed={mode === 'bus'} onClick={() => setMode('bus')}><Bus size={16} aria-hidden /> 버스</button>
               <button aria-pressed={mode === 'subway'} onClick={() => setMode('subway')}><TrainFront size={16} aria-hidden /> 지하철</button>
             </span>
-            {mode === 'bus' && (
+            {mode === 'bus' && !find && (
               <span className="mode-chips" role="group" aria-label="내 위치에서 정류장 표시 반경">
                 {RADIUS_OPTIONS.map(r => (
                   <button key={r} aria-pressed={radius === r} onClick={() => changeRadius(r)}>{r / 1000}km</button>
@@ -305,10 +284,33 @@ export default function BusMap() {
             )}
           </div>
         )}
+        {find && !searchedOrSearching && (
+          <div className="card map-find">
+            <p className="muted">{mode === 'subway' ? '역 이름으로 찾아요' : '정류장 이름이나 번호로 찾아요'}</p>
+            <button className="btn" onClick={showMap}><MapIcon size={16} aria-hidden /> 지도로 보기</button>
+          </div>
+        )}
+        {engine === 'list' && !find && !searchedOrSearching && (
+          <div className="results map-list">
+            <p className="muted" style={{ padding: '12px 14px', margin: 0 }}>지도를 불러오지 못해 가까운 {mode === 'subway' ? '역' : '정류장'}을 목록으로 보여드려요</p>
+            {mode === 'bus' && listStops?.map(s => (
+              <button key={`${s.region}-${s.id}`} onClick={() => setSelected(s)}>
+                <div>{s.name}</div>
+                <div className="muted">{[s.toward && `${s.toward} 방면`, s.mobile_no?.trim(), formatDist(s.dist)].filter(Boolean).join(' · ')}</div>
+              </button>
+            ))}
+            {mode === 'subway' && subList?.map(s => (
+              <button key={s.name} onClick={() => openStation(s.name)}>
+                <div>{s.name}</div>
+                <div className="muted">{[s.lines.join(', '), formatDist(s.dist)].join(' · ')}</div>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       {toast && <div className="toast" role="status">{toast}</div>}
-      <button className="fab" onClick={locate} aria-label="내 위치로">◎</button>
-      {mode === 'subway' && nearest && (
+      {!find && <button className="fab" onClick={locate} aria-label="내 위치로">◎</button>}
+      {mode === 'subway' && nearest && engine !== 'list' && !find && (
         <button className="map-card" onClick={() => openStation(nearest.name)}>
           {/* without my location the distance is from the map's center, not from me: don't show it as mine */}
           <span className="muted">{myPos.current ? '가장 가까운 역' : '지도 가운데에서 가까운 역'}</span>
@@ -319,4 +321,12 @@ export default function BusMap() {
       {selected && <StationSheet station={selected} onClose={closeSheet} />}
     </>
   );
+
+  function changeRadius(r: number) {
+    radiusRef.current = r;
+    setRadius(r);
+    try { localStorage.setItem(RADIUS_KEY, String(r)); } catch { /* private mode: just not remembered */ }
+    drawCircle();
+    refresh();
+  }
 }

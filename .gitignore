@@ -12,3 +12,6 @@ node_modules
 .superpowers/
 .cache/
 live/.dev.vars
+
+# copied from maplibre-gl at build (package.json map-worker)
+public/maplibre-gl-worker.mjs

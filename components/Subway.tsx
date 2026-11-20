@@ -369,7 +369,7 @@ export default function Subway() {
           {favs?.map(f => (
             <button key={f.name} aria-pressed={key === `fav:${f.name}`} onClick={() => open(`fav:${f.name}`)}><Star {...IC} />{subwayFavLabel(f)}</button>
           ))}
-          <Link href="/map"><Search {...IC} />역 찾기</Link>
+          <Link href="/map?find=1"><Search {...IC} />역 찾기</Link>
           <button onClick={() => { setMapOpen(true); buzz(); }}><MapIcon {...IC} />노선도</button>
         </div>
         {sel && line && (
@@ -391,8 +391,8 @@ export default function Subway() {
         {nearMode && !sel && !waitUrl && (
           geo.state === 'prompt' ? <button className="once-cta" onClick={geo.ask}><MapPin {...IC} size={16} /> 위치 허용하고 가까운 역 보기</button>
           : geo.state === 'unknown' || (geo.state === 'granted' && near === null) ? <div className="skeleton card-skel" />
-          : near?.length === 0 ? <div className="card empty"><p>2km 안에 지하철역이 없어요.</p><Link className="btn" href="/map">역 이름으로 찾기</Link></div>
-          : <div className="card empty"><p>위치를 쓸 수 없어서 가까운 역을 못 찾았어요.</p><Link className="btn" href="/map">역 이름으로 찾기</Link></div>
+          : near?.length === 0 ? <div className="card empty"><p>2km 안에 지하철역이 없어요.</p><Link className="btn" href="/map?find=1">역 이름으로 찾기</Link></div>
+          : <div className="card empty"><p>위치를 쓸 수 없어서 가까운 역을 못 찾았어요.</p><Link className="btn" href="/map?find=1">역 이름으로 찾기</Link></div>
         )}
         {(sel === undefined || (sel && !arr.lines && !arr.error)) && !(nearMode && !sel && !waitUrl) && <div className="skeleton card-skel" />}
 

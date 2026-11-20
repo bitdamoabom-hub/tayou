@@ -79,6 +79,9 @@ a { color: inherit; text-decoration: none; }
   max-height: 50vh; overflow-y: auto; }
 .results button { display: block; width: 100%; text-align: left; padding: 12px 14px; border: 0; background: none;
   border-bottom: 1px solid var(--line); }
+.map-find { margin-top: 8px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.map-find p { margin: 0; }
+.map-list { max-height: calc(100dvh - 240px - env(safe-area-inset-top)); }
 .fab { position: absolute; right: 14px; bottom: 18px; z-index: 10; width: 50px; height: 50px; border-radius: 50%;
   border: 1px solid var(--line); background: var(--card); box-shadow: 0 4px 14px rgb(var(--shadow-rgb) / calc(.4 * var(--shadow-k))); font-size: 20px; color: var(--accent); }
 .toast { position: absolute; left: 50%; top: calc(112px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 10;
