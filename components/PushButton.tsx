@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { isNativeApp } from '@/lib/native.ts';
+import { Bell } from 'lucide-react';
 
 type State = 'loading' | 'unsupported' | 'ios-home' | 'denied' | 'off' | 'on';
 
@@ -103,7 +104,7 @@ export default function PushButton({ onMessage, quiet = false }: { onMessage?: (
     : <div className="banner">알림이 차단되어 있어요. 브라우저 설정에서 이 사이트의 <b>알림 허용</b>을 켜 주세요.</div>;
   if (state === 'on') return (
     <>
-      <button className="btn ghost block" onClick={disable}>🔔 휴대폰 알림 켜짐 (끄기)</button>
+      <button className="btn ghost block" onClick={disable}><Bell size={16} aria-hidden /> 휴대폰 알림 켜짐 (끄기)</button>
       {devices > 1 && (
         <div className="banner" style={{ margin: 0 }}>
           알림 받는 곳이 <b>{devices}곳</b>이에요. 같은 알림이 여러 번 온다면{' '}
@@ -117,7 +118,7 @@ export default function PushButton({ onMessage, quiet = false }: { onMessage?: (
     <>
       {quiet && <div className="banner">휴대폰 알림이 꺼져 있어서 알림이 오지 않아요. 아래 버튼으로 켜 주세요.</div>}
       {ownMsg && <p className="muted">{ownMsg}</p>}
-      <button className="btn block" onClick={enable}>🔔 휴대폰 알림 켜기</button>
+      <button className="btn block" onClick={enable}><Bell size={16} aria-hidden /> 휴대폰 알림 켜기</button>
     </>
   );
 }

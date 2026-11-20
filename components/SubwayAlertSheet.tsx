@@ -13,6 +13,7 @@ import expressJson from '@/lib/subway-express.json';
 import Sheet from './Sheet.tsx';
 import PushButton from './PushButton.tsx';
 import UpgradeLink from '@/components/UpgradeLink.tsx';
+import { Clock, Footprints, TrainFront } from 'lucide-react';
 
 const WEEK = { 1: '평일', 2: '토요일', 3: '휴일' } as const;
 
@@ -79,8 +80,8 @@ export default function SubwayAlertSheet(p: Props) {
           <div className="field">
             <label>언제 알려드릴까요?</label>
             <div className="seg">
-              <button aria-pressed={!walkMode} onClick={() => setWalkMode(false)}>⏰ {FIRST_MIN}분 전</button>
-              <button aria-pressed={walkMode} onClick={() => setWalkMode(true)}>🚶 나갈 시간</button>
+              <button aria-pressed={!walkMode} onClick={() => setWalkMode(false)}><Clock size={15} aria-hidden /> {FIRST_MIN}분 전</button>
+              <button aria-pressed={walkMode} onClick={() => setWalkMode(true)}><Footprints size={15} aria-hidden /> 나갈 시간</button>
             </div>
             {walkMode
               ? <>{stepper('걷는 시간', leadMin, setLeadMin, 1, 30, '분 걸려요')}<p className="when-hint">첫차가 떠나기 {leadMin}분쯤 전에 "지금 나가세요"를 보내요.</p></>
@@ -92,8 +93,8 @@ export default function SubwayAlertSheet(p: Props) {
         <div className="field">
           <label>언제 알려드릴까요?</label>
           <div className="seg">
-            <button aria-pressed={!walkMode} onClick={() => setWalkMode(false)}>🚉 정거장 전</button>
-            <button aria-pressed={walkMode} onClick={() => setWalkMode(true)}>🚶 나갈 시간</button>
+            <button aria-pressed={!walkMode} onClick={() => setWalkMode(false)}><TrainFront size={15} aria-hidden /> 정거장 전</button>
+            <button aria-pressed={walkMode} onClick={() => setWalkMode(true)}><Footprints size={15} aria-hidden /> 나갈 시간</button>
           </div>
           {walkMode
             ? <>{stepper('걷는 시간', leadMin, setLeadMin, 1, 30, '분 걸려요')}<p className="when-hint">열차가 역에 오기 {leadMin}분쯤 전에 "지금 나가세요"를 보내요.</p></>

@@ -12,6 +12,7 @@ import { skySvg } from '@/lib/sky-svg.ts';
 import PostList from '@/components/PostList.tsx';
 import WriteSheet from '@/components/WriteSheet.tsx';
 import { ReportList } from '@/components/ReportSheet.tsx';
+import { Bus, PenLine, TrainFront } from 'lucide-react';
 
 const CATS: [string, string][] = [['all', '전체'], ['report', '제보'], ...Object.entries(CATEGORIES).map(([k, c]) => [k, c.label] as [string, string])];
 type Feed = { groups: ReportGroup[]; posts: PostRow[]; more: boolean };
@@ -74,13 +75,13 @@ export default function TownPage() {
           <div className="cm-cats place" role="group" aria-label="장소">
             <button aria-pressed={pick === null} onClick={() => setPick(null)}>내 장소 전체</button>
             {(places ?? []).map(p => (
-              <button key={p.key} aria-pressed={pick === p.key} onClick={() => setPick(p.key)}>{p.mode === 'bus' ? '🚏' : '🚇'} {p.name}</button>
+              <button key={p.key} aria-pressed={pick === p.key} onClick={() => setPick(p.key)}>{p.mode === 'bus' ? <Bus size={14} aria-hidden /> : <TrainFront size={14} aria-hidden />} {p.name}</button>
             ))}
           </div>
           <div className="cm-cats" role="group" aria-label="이야기 종류">
             {CATS.map(([k, t]) => <button key={k} aria-pressed={cat === k} onClick={() => setCat(k)}>{t}</button>)}
           </div>
-          <button className="btn block" onClick={write} disabled={!places?.length}>✏️ 글쓰기</button>
+          {!!places?.length && <button className="btn block" onClick={write}><PenLine size={16} aria-hidden /> 글쓰기</button>}
         </div>
       </div>
 

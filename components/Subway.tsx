@@ -4,7 +4,7 @@
 // Design: docs/design/subway-c.html
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
-import { Footprints, Map as MapIcon, MapPin, Moon, OctagonX, Pencil, Plus, Search, Star, Sunrise, TrainFront, TriangleAlert } from 'lucide-react';
+import { Footprints, Map as MapIcon, MapPin, Megaphone, Moon, OctagonX, PenLine, Pencil, Plus, Search, Star, Sunrise, TrainFront, TriangleAlert } from 'lucide-react';
 import { useSubwayFavorites, subwayFavLabel, toggleSubwayFavorite, renameSubwayFavorite, setSubwayWalkMin } from '@/lib/subway-favorites.ts';
 import { notify, requestLogin } from '@/lib/fav-store.ts';
 import { useGeo } from '@/lib/use-geo.ts';
@@ -269,7 +269,7 @@ export default function Subway() {
             )}
           </span>
           <span className="sub-acts">
-            <button className="pill tap-pill" onClick={() => openReport(`${line!.id}:${d.updn}`)} aria-label={`${d.heading} 방면 제보`}>📣 제보</button>
+            <button className="pill tap-pill" onClick={() => openReport(`${line!.id}:${d.updn}`)} aria-label={`${d.heading} 방면 제보`}><Megaphone size={14} aria-hidden /> 제보</button>
             {exHere && <button className={`pill tap-pill${exOnly ? ' on' : ''}`} aria-pressed={exOnly} onClick={toggleExpress}>급행만</button>}
             <button className={`pill tap-pill${hasAlert(d, 'arrival') ? ' on' : ''}`} onClick={() => onArrival(d)} aria-label={`${d.heading} 방면 도착 알림`}><Plus {...IC} />알림</button>
           </span>
@@ -293,7 +293,7 @@ export default function Subway() {
         ))}
         {left && (
           <button className="btn block late-ride sub-late" onClick={() => (me ? setRideForm({ dir: d, train: left.t, from: left.at }) : requestLogin('탄 열차가 내릴 역에 가까워지면 알려 드려요'))}>
-            🚇 방금 떠난 {left.t.dest}행 탔어요{left.next ? ` · 다음 ${left.next}` : ''}
+            <TrainFront size={16} aria-hidden /> 방금 떠난 {left.t.dest}행 탔어요{left.next ? ` · 다음 ${left.next}` : ''}
           </button>
         )}
         {!rows.length && (exView ? <div className="sub-row"><ExpressNext lineId={line!.id} station={sel!.name} updn={d.updn} /></div>
@@ -403,10 +403,10 @@ export default function Subway() {
             {arr.lines?.length === 0 && arr.realtime !== false && <div className="card"><p className="muted" style={{ margin: 0 }}>지금 이 역에 오는 열차 정보가 없어요.</p></div>}
             {dir && board(dir)}
             <div className="section-title" ref={storyRef}><span>{stationTitle(sel.name)} 제보 · 1시간</span>
-              <button className="link-btn" onClick={() => openReport(line && dir ? `${line.id}:${dir.updn}` : null)}>📣 제보</button></div>
+              <button className="link-btn" onClick={() => openReport(line && dir ? `${line.id}:${dir.updn}` : null)}><Megaphone size={14} aria-hidden /> 제보</button></div>
             {place.groups ? <ReportList groups={place.groups} onChange={() => place.reload(true)} /> : <div className="skeleton card-skel" />}
             <div className="section-title"><span>{stationTitle(sel.name)} 이야기{place.posts?.length ? ` · ${place.posts.length}` : ''}</span>
-              <button className="link-btn" onClick={() => (me === null ? requestLogin('글은 로그인하고 쓸 수 있어요') : setWriting(true))}>✏️ 글쓰기</button></div>
+              <button className="link-btn" onClick={() => (me === null ? requestLogin('글은 로그인하고 쓸 수 있어요') : setWriting(true))}><PenLine size={14} aria-hidden /> 글쓰기</button></div>
             {place.posts ? <PostList posts={place.posts} showPlace={false} more={!!place.posts.length && <a className="cm-more" href="/town">동네 탭에서 더 보기</a>} />
               : <div className="skeleton card-skel" />}
           </>

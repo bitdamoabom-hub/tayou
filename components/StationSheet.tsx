@@ -9,6 +9,7 @@ import { sameStop, toggleFavorite, useFavorites } from '@/lib/favorites.ts';
 import { buzz } from '@/lib/haptics.ts';
 import { pollVisible } from '@/lib/poll.ts';
 import { staleLabel } from '@/lib/stale.ts';
+import { Bell, Megaphone } from 'lucide-react';
 
 export type Station = { region: 'gg' | 'seoul'; id: string; name: string; mobile_no: string | null; lng: number; lat: number;
   heading?: number | null; toward?: string | null }; // which way buses leave (map lists only)
@@ -63,7 +64,7 @@ export default function StationSheet({ station, onClose }: { station: Station; o
           {news > 0 && (
             // the stop screen opens favorites only, so others are asked to save the stop first
             <a className="cm-hint" href={fav ? `/buses?stop=${station.region}:${station.id}&tab=story` : undefined} style={{ marginTop: 12 }}>
-              <span aria-hidden>📣</span><span>{[place.groups?.length ? `제보 ${place.groups.length}` : null, place.posts?.length ? `이야기 ${place.posts.length}` : null].filter(Boolean).join(' · ')}</span>
+              <Megaphone size={15} aria-hidden /><span>{[place.groups?.length ? `제보 ${place.groups.length}` : null, place.posts?.length ? `이야기 ${place.posts.length}` : null].filter(Boolean).join(' · ')}</span>
               <span className="me2">{fav ? '보기 ›' : '즐겨찾기하면 볼 수 있어요'}</span>
             </a>
           )}
@@ -92,7 +93,7 @@ export default function StationSheet({ station, onClose }: { station: Station; o
               </div>
               <span className="chev" aria-hidden>›</span>
               </button>
-              {loggedIn && <button className="btn ghost tap" onClick={() => setForm(a)} aria-label={`${a.routeName}번 알림 만들기`}>🔔 알림</button>}
+              {loggedIn && <button className="btn ghost tap" onClick={() => setForm(a)} aria-label={`${a.routeName}번 알림 만들기`}><Bell size={14} aria-hidden /> 알림</button>}
             </div>
           ))}
         </>

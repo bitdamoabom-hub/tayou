@@ -11,6 +11,7 @@ import type { SubwayLine } from '@/lib/subway.ts';
 import { buzz } from '@/lib/haptics.ts';
 import Sheet from './Sheet.tsx';
 import UpgradeLink from './UpgradeLink.tsx';
+import { Bus, TrainFront } from 'lucide-react';
 
 type Place = { kind: 'bus'; f: Favorite } | { kind: 'subway'; f: SubwayFav };
 type What = { kind: 'bus'; a: Arrival } | { kind: 'subway'; lineId: string; updn: string; heading: string; label: string };
@@ -100,12 +101,12 @@ export default function RoutineBuilder({ onClose, onSaved }: { onClose: () => vo
           <div className="rb-opts">
             {bus.map(f => (
               <button key={`b${f.region}:${f.id}`} className="rb-opt" aria-pressed={d.place?.kind === 'bus' && d.place.f.id === f.id} onClick={() => pickPlace({ kind: 'bus', f })}>
-                <span className="pick-ico" aria-hidden>🚌</span><span className="grow"><b>{favLabel(f)}</b><small>{f.mobile_no?.trim() || f.name}</small></span>
+                <span className="pick-ico" aria-hidden><Bus size={20} strokeWidth={1.75} /></span><span className="grow"><b>{favLabel(f)}</b><small>{f.mobile_no?.trim() || f.name}</small></span>
               </button>
             ))}
             {subway.map(f => (
               <button key={`s${f.name}`} className="rb-opt" aria-pressed={d.place?.kind === 'subway' && d.place.f.name === f.name} onClick={() => pickPlace({ kind: 'subway', f })}>
-                <span className="pick-ico" aria-hidden>🚇</span><span className="grow"><b>{subwayFavLabel(f)}</b><small>{f.lines?.join(' · ')}</small></span>
+                <span className="pick-ico" aria-hidden><TrainFront size={20} strokeWidth={1.75} /></span><span className="grow"><b>{subwayFavLabel(f)}</b><small>{f.lines?.join(' · ')}</small></span>
               </button>
             ))}
           </div>

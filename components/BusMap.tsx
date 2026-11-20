@@ -8,6 +8,7 @@ import { RADIUS_OPTIONS, byDistance, distM, formatDist, pickRadius, planLoad, si
 import { readMode, saveMode, type Mode } from '@/lib/mode.ts';
 import { stationTitle, type SubwayStation } from '@/lib/subway.ts';
 import { MARKER_H, MARKER_TIP, MARKER_W, markerStep, stopMarkerSvg } from '@/lib/stop-marker.ts';
+import { Bus, TrainFront } from 'lucide-react';
 
 const FALLBACK = { lat: 37.2667, lng: 127.0011 }; // 수원역 (spec: used when location is denied)
 const START_LEVEL = 3;                            // street level: stop names and buildings readable
@@ -292,8 +293,8 @@ export default function BusMap() {
         {!results && !subResults && !searching && (
           <div className="radius-chips">
             <span className="mode-chips" role="group" aria-label="지도에 보일 것">
-              <button aria-pressed={mode === 'bus'} onClick={() => setMode('bus')}>🚌 버스</button>
-              <button aria-pressed={mode === 'subway'} onClick={() => setMode('subway')}>🚇 지하철</button>
+              <button aria-pressed={mode === 'bus'} onClick={() => setMode('bus')}><Bus size={16} aria-hidden /> 버스</button>
+              <button aria-pressed={mode === 'subway'} onClick={() => setMode('subway')}><TrainFront size={16} aria-hidden /> 지하철</button>
             </span>
             {mode === 'bus' && (
               <span className="mode-chips" role="group" aria-label="내 위치에서 정류장 표시 반경">
@@ -309,8 +310,9 @@ export default function BusMap() {
       <button className="fab" onClick={locate} aria-label="내 위치로">◎</button>
       {mode === 'subway' && nearest && (
         <button className="map-card" onClick={() => openStation(nearest.name)}>
-          <span className="muted">가장 가까운 역</span>
-          <b>{stationTitle(nearest.name)} · {formatDist(nearest.dist ?? 0)}</b>
+          {/* without my location the distance is from the map's center, not from me: don't show it as mine */}
+          <span className="muted">{myPos.current ? '가장 가까운 역' : '지도 가운데에서 가까운 역'}</span>
+          <b>{stationTitle(nearest.name)}{myPos.current ? ` · ${formatDist(nearest.dist ?? 0)}` : ''}</b>
           <span className="go">도착 정보 보기 ›</span>
         </button>
       )}

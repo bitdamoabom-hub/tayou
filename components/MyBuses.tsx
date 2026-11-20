@@ -1,7 +1,7 @@
 'use client';
 // The bus screen: the home sky with the stop, a road of the buses coming, and the cards hanging off it. Design: docs/design/bus-mockups.html (A)
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Footprints, MapPin, Pencil, Search, Star } from 'lucide-react';
+import { Bell, Bus, Footprints, MapPin, Megaphone, Moon, PenLine, Pencil, Search, Star } from 'lucide-react';
 import { staleLabel } from '@/lib/stale.ts';
 import Link from 'next/link';
 import { kstNow, type Arrival } from '@/lib/alert-logic.ts';
@@ -159,8 +159,8 @@ export default function MyBuses() {
             {seats !== null && <span className="pill">잔여 {seats}석</span>}
             {sel && isFav && <button className="pill tap-pill pin" aria-pressed={sel.pinned === a.routeId} onClick={() => togglePin(sel, a.routeId)}
               aria-label={`${a.routeName}번 내 버스로 고정`}>★</button>}
-            {rideOnCard(a) ? <button className="pill tap-pill on" onClick={() => setRiding(a)} aria-label={`${a.routeName}번 탔어요, 하차 알림`}>🚌 탔어요</button>
-              : me && <button className="pill tap-pill" onClick={() => setForm({ arrival: a, kind: 'last' })} aria-label={`${a.routeName}번 막차 알림`}>🌙 막차</button>}
+            {rideOnCard(a) ? <button className="pill tap-pill on" onClick={() => setRiding(a)} aria-label={`${a.routeName}번 탔어요, 하차 알림`}><Bus size={14} aria-hidden /> 탔어요</button>
+              : me && <button className="pill tap-pill" onClick={() => setForm({ arrival: a, kind: 'last' })} aria-label={`${a.routeName}번 막차 알림`}><Moon size={14} aria-hidden /> 막차</button>}
           </div>
         </div>
       </div>
@@ -240,7 +240,7 @@ export default function MyBuses() {
         )}
 
         {nearMode && !nearSel && (
-          geo.state === 'prompt' ? <button className="once-cta" onClick={geo.ask}>📍 위치 허용하고 가까운 정류장 보기</button>
+          geo.state === 'prompt' ? <button className="once-cta" onClick={geo.ask}><MapPin size={16} aria-hidden /> 위치 허용하고 가까운 정류장 보기</button>
           : geo.state === 'unknown' || (geo.state === 'granted' && near === null) ? <div className="skeleton card-skel" />
           : <div className="card empty"><p>위치를 쓸 수 없어서 가까운 정류장을 못 찾았어요.</p><Link className="btn" href="/map">지도에서 정류장 찾기</Link></div>
         )}
@@ -253,7 +253,7 @@ export default function MyBuses() {
             {/* 방금 떠난 버스: got on, then opened the app as it pulled out */}
             {me && arrivals.left.filter(l => l.a.plateNo1 !== ride?.plate).map(({ a }) => (
               <button key={a.routeId} className="btn block late-ride" onClick={() => setRiding(a)}>
-                🚌 방금 떠난 {a.routeName}번 · {a.plateNo1!.slice(-4)} 탔어요 · 내릴 때 알려 줘
+                <Bus size={16} aria-hidden /> 방금 떠난 {a.routeName}번 · {a.plateNo1!.slice(-4)} 탔어요 · 내릴 때 알려 줘
               </button>
             ))}
             {pick && arrivals.at && (
@@ -262,8 +262,8 @@ export default function MyBuses() {
                 onRide={canRide(pick.arrival) ? () => setRiding(pick.arrival) : undefined}
                 reports={chipsFor(groups, String(pick.arrival.routeId))} onReport={() => openReport(String(pick.arrival.routeId))} />
             )}
-            {me ? <button className="once-cta" onClick={() => setOnce(true)} disabled={!arrivals.list?.length}>🔔 다음 버스 한 번만 알려줘</button>
-              : me === null ? <a className="once-cta" href="/login?go=1">🔔 다음 버스 한 번만 알려줘</a> : null}
+            {me ? <button className="once-cta" onClick={() => setOnce(true)} disabled={!arrivals.list?.length}><Bell size={16} aria-hidden /> 다음 버스 한 번만 알려줘</button>
+              : me === null ? <a className="once-cta" href="/login?go=1"><Bell size={16} aria-hidden /> 다음 버스 한 번만 알려줘</a> : null}
             {arrivals.error && !arrivals.list && <p className="error">{arrivals.error}</p>}
             {arrivals.error && arrivals.at && staleLabel(arrivals.at.getTime(), Date.now()) && <p className="muted">{staleLabel(arrivals.at.getTime(), Date.now())}</p>}
             {!arrivals.list && !arrivals.error && [0, 1].map(i => <div key={i} className="skeleton card-skel" />)}
@@ -296,8 +296,8 @@ export default function MyBuses() {
             {tab === 'story' && (
               <>
                 <div className="rp-acts">
-                  <button className="btn" onClick={() => openReport(pick ? String(pick.arrival.routeId) : null)}>📣 제보</button>
-                  <button className="btn ghost" onClick={() => (me === null ? requestLogin('글은 로그인하고 쓸 수 있어요') : setWriting(true))}>✏️ 글쓰기</button>
+                  <button className="btn" onClick={() => openReport(pick ? String(pick.arrival.routeId) : null)}><Megaphone size={16} aria-hidden /> 제보</button>
+                  <button className="btn ghost" onClick={() => (me === null ? requestLogin('글은 로그인하고 쓸 수 있어요') : setWriting(true))}><PenLine size={16} aria-hidden /> 글쓰기</button>
                 </div>
                 <div className="section-title"><span>지금 이 정류장 · 1시간</span></div>
                 {place.groups ? <ReportList groups={groups} onChange={() => place.reload(true)} /> : <div className="skeleton card-skel" />}

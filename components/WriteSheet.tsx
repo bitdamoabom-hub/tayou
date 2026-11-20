@@ -7,6 +7,7 @@ import { useCommunityMe } from '@/lib/community-client.ts';
 import { requestLogin } from '@/lib/fav-store.ts';
 import { buzz } from '@/lib/haptics.ts';
 import Sheet from './Sheet.tsx';
+import { Bus, TrainFront } from 'lucide-react';
 
 type Props = { places: MyPlace[]; place?: string | null; category?: string; onClose: () => void; onSaved: (id: number) => void };
 
@@ -63,7 +64,7 @@ export default function WriteSheet({ places, place, category, onClose, onSaved }
         <label>어디 이야기예요?</label>
         {places.length ? (
           <div className="seg rp-targets">
-            {places.map(x => <button key={x.key} aria-pressed={key === x.key} onClick={() => setKey(x.key)}>{x.mode === 'bus' ? '🚏' : '🚇'} {x.name}</button>)}
+            {places.map(x => <button key={x.key} aria-pressed={key === x.key} onClick={() => setKey(x.key)}>{x.mode === 'bus' ? <Bus size={14} aria-hidden /> : <TrainFront size={14} aria-hidden />} {x.name}</button>)}
           </div>
         ) : <p className="muted">정류장이나 역을 즐겨찾기하면 여기서 고를 수 있어요.</p>}
       </div>

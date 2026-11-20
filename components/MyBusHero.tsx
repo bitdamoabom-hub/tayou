@@ -14,6 +14,7 @@ import { walkWithWeather } from '@/lib/weather.ts';
 import { useWeather } from '@/lib/use-weather.ts';
 import { pollVisible } from '@/lib/poll.ts';
 import { getJson, once } from './BusView.tsx';
+import { Bell, Megaphone } from 'lucide-react';
 
 const POLL_MS = 15_000;
 const DOTS_MAX = 7; // dots = the stops between the bus and mine; farther buses get "···" first
@@ -171,14 +172,14 @@ export default function MyBusHero({ stop, pick, fetchedAt, onOpen, onAlert, onRi
       {advice && <div className="hero-advice">{advice.kind === 'crowd' ? '👥' : '💺'} {advice.text}</div>}
       {!!(chips.length || reports.length) && (
         <div className="hero-chips">
-          {reports.map(r => <span key={r.text} className={`rp-chip ${r.tone}`} style={{ marginLeft: 0 }}>📣 {r.text}</span>)}
+          {reports.map(r => <span key={r.text} className={`rp-chip ${r.tone}`} style={{ marginLeft: 0 }}><Megaphone size={13} aria-hidden /> {r.text}</span>)}
           {chips.map(c => <span key={c} className="pill">{c}</span>)}
         </div>
       )}
       <div className="hero-actions">
         <button className="btn ghost" onClick={onOpen}>위치 크게 ›</button>
-        {onRide ? <button className="btn" onClick={onRide}>탔어요</button> : onAlert && <button className="btn ghost" onClick={onAlert}>🔔 알림</button>}
-        {onReport && <button className="btn ghost" onClick={onReport}>📣 제보</button>}
+        {onRide ? <button className="btn" onClick={onRide}>탔어요</button> : onAlert && <button className="btn ghost" onClick={onAlert}><Bell size={16} aria-hidden /> 알림</button>}
+        {onReport && <button className="btn ghost" onClick={onReport}><Megaphone size={16} aria-hidden /> 제보</button>}
       </div>
     </section>
   );

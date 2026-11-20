@@ -32,6 +32,7 @@ import HomeHero, { HeroVerdict, type HeroItem } from './HomeHero.tsx';
 import { usePlace } from './PlaceTicker.tsx';
 import { MyRoadNews } from './MyRoadNews.tsx';
 import { agoText, KINDS, myPlaces } from '@/lib/community.ts';
+import { Bus, MapPin, Megaphone, TrainFront } from 'lucide-react';
 
 const REFRESH_MS = 30_000;
 const mins = (sec: number) => (sec < 60 ? '곧 도착' : `${Math.round(sec / 60)}분`);
@@ -149,8 +150,8 @@ export default function HomePicker() {
     : null;
 
   const preview = (src: string, label: string | null | undefined, live: string | null | undefined, href: string, what: string) => {
-    if (src === 'ask') return <button className="pick-ask" onClick={geo.ask}>📍 위치 허용하고 가까운 {what} 보기</button>;
-    if (src === 'search') return <Link className="pick-line muted" href={href}>위치가 꺼져 있어요 · {what} 찾기</Link>;
+    if (src === 'ask') return <button className="pick-ask" onClick={geo.ask}><MapPin size={16} aria-hidden /> 위치 허용하고 가까운 {what} 보기</button>;
+    if (src === 'search') return null; // the header already says location is off and offers both searches
     if (src === 'wait' || label === undefined || (label && live === undefined)) return <div className="skeleton pick-skel" />;
     if (!label) return <Link className="pick-line muted" href={href}>가까운 {what}을 찾지 못했어요</Link>;
     return <Link className="pick-line" href={href}><span>{label}</span><b>{live ?? '도착정보를 불러오지 못했어요'}</b></Link>;
@@ -182,8 +183,17 @@ export default function HomePicker() {
   const heroReport = heroBus ? (place.groups ?? []).find(g => g.targetId === String(heroBus.routeId)) : undefined;
   const weather = useWeather(hero?.kind === 'subway' ? station : busStop ?? station); // the shown place's grid cell
   const heroEmpty = busSrc === 'ask' || subSrc === 'ask'
-    ? <button className="hh-ask" onClick={geo.ask}>📍 위치를 허용하면 가까운 정류장·역 도착을 바로 보여 드려요</button>
-    : busSrc === 'search' && subSrc === 'search' ? <Link href="/buses">위치가 꺼져 있어요 · 정류장 찾기 ›</Link>
+    ? <button className="hh-ask" onClick={geo.ask}><MapPin size={16} aria-hidden /> 위치를 허용하면 가까운 정류장·역 도착을 바로 보여 드려요</button>
+    : busSrc === 'search' && subSrc === 'search' ? (
+      <div className="hh-off">
+        <span>위치가 꺼져 있어요</span>
+        <p>이름으로 찾아도 도착 정보를 바로 볼 수 있어요.</p>
+        <div className="hh-off-btns">
+          <Link className="btn" href="/map"><Bus size={16} aria-hidden /> 정류장 찾기</Link>
+          <Link className="btn ghost" href="/subway"><TrainFront size={16} aria-hidden /> 역 찾기</Link>
+        </div>
+      </div>
+    )
     : <span>지금 오는 버스·열차 정보가 없어요</span>;
 
   const busSub = me ? `즐겨찾기 ${busFavs?.length ?? 0}곳 · 알림 ${alerts.length}개` : '내 주변 정류장';
@@ -199,7 +209,7 @@ export default function HomePicker() {
         )}
         {heroReport && KINDS[heroReport.kind] && (
           <Link className={`cm-hint ${KINDS[heroReport.kind].tone}`} href={`${hero!.href}${hero!.href.includes('?') ? '&' : '?'}tab=story`}>
-            <span aria-hidden>📣</span><span><b>{KINDS[heroReport.kind].short} 제보 {heroReport.count}</b> · {heroReport.targetName} · {agoText(Date.parse(heroReport.at), Date.now())}</span>
+            <Megaphone size={15} aria-hidden /><span><b>{KINDS[heroReport.kind].short} 제보 {heroReport.count}</b> · {heroReport.targetName} · {agoText(Date.parse(heroReport.at), Date.now())}</span>
           </Link>
         )}
       </HomeHero>
@@ -223,14 +233,14 @@ export default function HomePicker() {
       <div className="pick-tiles">
         <div className="pick-tile">
           <Link className="pick-main" href="/buses">
-            <span className="pick-ico" aria-hidden>🚌</span>
+            <span className="pick-ico" aria-hidden><Bus size={22} strokeWidth={1.75} /></span>
             <b>버스<span aria-hidden>›</span></b><span className="muted">{busSub}</span>
           </Link>
           {busSrc !== 'favorite' && preview(busSrc, busStop === undefined ? undefined : busStop ? favLabel(busStop) : null, bus, '/buses', '정류장')}
         </div>
         <div className="pick-tile">
           <Link className="pick-main" href="/subway">
-            <span className="pick-ico" aria-hidden>🚇</span>
+            <span className="pick-ico" aria-hidden><TrainFront size={22} strokeWidth={1.75} /></span>
             <b>지하철<span aria-hidden>›</span></b><span className="muted">{subSub}</span>
           </Link>
           {subSrc !== 'favorite' && preview(subSrc, station === undefined ? undefined : station ? subwayFavLabel(station) : null, train, '/subway', '역')}

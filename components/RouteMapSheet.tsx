@@ -1,7 +1,7 @@
 'use client';
 // "전체 노선도": 서울교통공사's official map image (public/subway-map.jpg), shown as is with its source. 공공누리 제3유형 =
 // source shown, no changes: don't draw on it or crop it. Re-download yearly from data.go.kr 15120713 (next ~2026-12).
-// Pan with one finger or the mouse, pinch or wheel to zoom, double-tap to zoom in/out. The page itself can't zoom (maximumScale 1).
+// Pan with one finger or the mouse, pinch or wheel to zoom, double-tap to zoom in/out. The map takes its own gestures (touch-action: none), so page zoom never kicks in here.
 import { useEffect, useRef } from 'react';
 import Sheet from './Sheet.tsx';
 import { clamp, fitK, zoomAt, type Box, type View } from '@/lib/pan-zoom.ts';

@@ -13,8 +13,8 @@
 /* Light: same tokens. Kept in two blocks because a media query can't share a selector list with an attribute match. */
 :root[data-theme='light'] {
   --bg: #f4f5f7; --card: #ffffff; --card-2: #eceef1; --text: #14161a; --sub: #5b616c; --faint: #8a909a; --line: #e1e4e8;
-  --accent: #0086a6; --accent-ink: #ffffff; --accent-soft: rgba(0, 134, 166, .10);
-  --danger: #d93636; --ok: #0086a6;
+  --accent: #007a96; --accent-ink: #ffffff; --accent-soft: rgba(0, 122, 150, .10); /* white on it: 5:1 (was #0086a6, 4.2:1) */
+  --danger: #d93636; --ok: #007a96;
   --text-2: #3a3f47; --dot: #c4c8cf; --warn: #b26b00; --snack: #ffffff;
   --shadow-rgb: 20 22 26; --shadow-k: .3;
   --now-bg: #101216; --now-edge: #101216;
@@ -23,8 +23,8 @@
 @media (prefers-color-scheme: light) {
   :root:not([data-theme='dark']) {
     --bg: #f4f5f7; --card: #ffffff; --card-2: #eceef1; --text: #14161a; --sub: #5b616c; --faint: #8a909a; --line: #e1e4e8;
-    --accent: #0086a6; --accent-ink: #ffffff; --accent-soft: rgba(0, 134, 166, .10);
-    --danger: #d93636; --ok: #0086a6;
+    --accent: #007a96; --accent-ink: #ffffff; --accent-soft: rgba(0, 122, 150, .10); /* white on it: 5:1 (was #0086a6, 4.2:1) */
+    --danger: #d93636; --ok: #007a96;
     --text-2: #3a3f47; --dot: #c4c8cf; --warn: #b26b00; --snack: #ffffff;
     --shadow-rgb: 20 22 26; --shadow-k: .3;
   --now-bg: #101216; --now-edge: #101216;
@@ -33,6 +33,7 @@
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+  word-break: keep-all; overflow-wrap: break-word; /* Korean breaks between words, not mid-word ("역 찾/기"); a long name with no space still wraps */
   font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   -webkit-font-smoothing: antialiased; }
 button { font: inherit; color: inherit; cursor: pointer; }
@@ -57,7 +58,7 @@ a { color: inherit; text-decoration: none; }
   z-index: 30; backdrop-filter: blur(12px);
   padding-inline: max(0px, calc((100% - 560px) / 2)); } /* tabs line up with .page on wide screens; the bar stays full width */
 .tabbar a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  font-size: 11px; color: var(--faint); }
+  font-size: 12px; color: var(--sub); }
 .tabbar a[aria-current='page'] { color: var(--accent); font-weight: 700; }
 .tabbar svg { width: 23px; height: 23px; }
 
@@ -319,7 +320,9 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .bv-back { border: 0; background: none; color: var(--text); font-size: 28px; line-height: 1; width: 36px; margin-left: -8px; }
 .bv-summary { margin: 12px 0 4px; padding: 12px 14px; border-radius: 14px; background: var(--accent-soft); font-weight: 700; }
 .bv-summary b { color: var(--accent); margin-right: 4px; }
-.bv-tabs { margin: 12px 0; }
+.bv-tabs { margin: 12px 0; gap: 4px; padding: 4px; border-radius: 12px; background: var(--card-2); } /* a view switch, not a main action */
+.bv-tabs button { padding: 9px 0; border: 0; border-radius: 9px; font-size: 14px; color: var(--sub); display: flex; align-items: center; justify-content: center; gap: 6px; }
+.bv-tabs button[aria-selected='true'] { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgb(var(--shadow-rgb) / calc(.35 * var(--shadow-k))); }
 .bv-more { margin: 0 0 4px; font-size: 13px; }
 .bv-line { position: relative; }
 .bv-line::before { content: ''; position: absolute; left: 15px; top: 26px; bottom: 26px; width: 4px; border-radius: 2px; background: var(--card-2); }
@@ -328,7 +331,8 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .bv-stop .nm { font-size: 14px; color: var(--sub); }
 .bv-stop.mine .dot { width: 20px; height: 20px; margin-left: 8px; border-color: var(--accent); background: var(--accent); }
 .bv-stop.mine .nm { color: var(--text); font-weight: 700; }
-.bv-stop .me { font-size: 11px; font-weight: 700; color: var(--accent-ink); background: var(--accent); border-radius: 999px; padding: 4px 8px; flex: none; }
+.bv-nm { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+.bv-stop .me { align-self: flex-start; font-size: 11px; font-weight: 700; color: var(--accent-ink); background: var(--accent); border-radius: 999px; padding: 2px 7px; flex: none; }
 .bv-bus { position: absolute; left: 0; right: 0; top: 12px; height: 28px; display: flex; align-items: center; justify-content: flex-end;
   pointer-events: none; transition: transform .6s ease; z-index: 2; }
 .bv-bus .mk { position: absolute; left: 3px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-style: normal;
@@ -676,6 +680,10 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .hh-skel { height: 120px; border-radius: 14px; }
 .hh-empty { min-height: 80px; padding: 6px 0; font-size: 15px; font-weight: 700; line-height: 1.5; }
 .hh-empty a { color: var(--accent); }
+.hh-off p { margin: 2px 0 12px; font-size: 13px; font-weight: 400; color: var(--sub); }
+.hh-off-btns { display: flex; gap: 8px; }
+.hh-off-btns .btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--accent-ink); }
+.hh-off-btns .btn.ghost { color: var(--text); }
 .hh-ask { border: 0; background: var(--accent-soft); color: var(--accent); border-radius: 14px; padding: 14px 16px; font-size: 14px; font-weight: 700;
   text-align: left; line-height: 1.45; width: 100%; }
 .hh-over { position: relative; margin-top: 18px; }
@@ -707,7 +715,7 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .hh.sub-sky { min-height: 0; padding-bottom: 66px; }
 .sub-nav, .sub-stn, .sub-meta, .sub-sky .alias-edit { position: relative; }
 .sub-nav { display: flex; justify-content: space-between; font-size: 14px; font-weight: 600; text-shadow: 0 1px 6px rgb(0 0 0 / .3); }
-.sub-nav a { color: #fff; padding: 10px; margin: -10px; }
+.sub-nav a { color: #fff; padding: 14px 10px; margin: -14px -10px; } /* 44px tall to tap */
 .sub-nav a:last-child { color: #8fe9ff; }
 .sub-stn { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; text-shadow: 0 1px 8px rgb(0 0 0 / .3); }
 .sub-stn h1 { margin: 0; min-width: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; }
@@ -945,3 +953,13 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .br-recap b { color: var(--accent); }
 .br-recap svg { vertical-align: -2px; color: var(--accent); }
 .br-btns { display: flex; gap: 8px; }
+
+/* Bigger tap areas, same look (44px+): an invisible ::after around small chips and map labels */
+.radius-chips button, .sub-pin { position: relative; }
+.radius-chips button::after { content: ''; position: absolute; inset: -5px -3px; }
+.sub-pin::after { content: ''; position: absolute; inset: -9px -4px; }
+.sub-pick { padding-block: 6px; margin-top: 6px; margin-bottom: -6px; } /* room inside the scroller so the ::after isn't clipped (was margin-top 12px) */
+.cm-cats { padding-block: 6px; margin-block: -6px; }
+.sub-pick > *, .cm-cats button { position: relative; }
+.sub-pick > *::after { content: ''; position: absolute; inset: -6px -3px; }
+.cm-cats button::after { content: ''; position: absolute; inset: -4px -4px; }

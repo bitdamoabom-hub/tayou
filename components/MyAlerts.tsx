@@ -4,8 +4,9 @@
 import Link from 'next/link';
 import { scheduleText, statusOf, whenText, subwayScheduleText, subwayStatusOf, subwayTitle, subwayWhenText, type AlertItem, type Me, type SubwayAlertItem } from '@/lib/alerts-client.ts';
 import StatusPill from './StatusPill.tsx';
+import { Bus, Moon, Sunrise, TrainFront } from 'lucide-react';
 
-const SUB_ICON = { last: '🌙', first: '🌅', arrival: '🚇' } as const;
+const SUB_ICON = { last: <Moon size={20} strokeWidth={1.75} />, first: <Sunrise size={20} strokeWidth={1.75} />, arrival: <TrainFront size={20} strokeWidth={1.75} /> };
 
 /** home: an empty list offers both screens to make one (the bus screen says where its button is). */
 export default function MyAlerts({ me, alerts, subway = [], home = false }: { me: Me | undefined; alerts: AlertItem[]; subway?: SubwayAlertItem[]; home?: boolean }) {
@@ -25,7 +26,7 @@ export default function MyAlerts({ me, alerts, subway = [], home = false }: { me
           {home ? (
             <>
               <p>버스가 오기 전이나 막차 전에 알려 드려요.</p>
-              <div className="al-ctas"><Link className="btn" href="/buses">🚌 버스 알림</Link><Link className="btn ghost" href="/subway">🌙 막차 알림</Link></div>
+              <div className="al-ctas"><Link className="btn" href="/buses"><Bus size={16} aria-hidden /> 버스 알림</Link><Link className="btn ghost" href="/subway"><Moon size={16} aria-hidden /> 막차 알림</Link></div>
             </>
           ) : <p>버스 카드의 <b>＋ 알림</b>으로 만들어 보세요.</p>}
         </div>
@@ -34,7 +35,7 @@ export default function MyAlerts({ me, alerts, subway = [], home = false }: { me
         <div className="card al-list">
           {alerts.slice(0, 3).map(a => (
             <div className="al-row" key={a.id}>
-              <span className="pick-ico" aria-hidden>{a.kind === 'last' ? '🌙' : '🚌'}</span>
+              <span className="pick-ico" aria-hidden>{a.kind === 'last' ? <Moon size={20} strokeWidth={1.75} /> : <Bus size={20} strokeWidth={1.75} />}</span>
               <div className="grow">
                 <div className="al-t ellipsis">{a.route_name} <span>· {whenText(a)}</span></div>
                 <div className="al-m ellipsis">{a.station_name} · {scheduleText(a)}</div>

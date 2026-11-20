@@ -1,6 +1,7 @@
 'use client';
 import { MAX_STOPS, MIN_STOPS } from '@/lib/alert-logic.ts';
 import { etaBand, rangeText, recommendStops } from '@/lib/eta.ts';
+import { Footprints, MapPin } from 'lucide-react';
 
 // "언제 알려드릴까요?": N stops before (3~10), or "걸어서 N분" (time to walk to the stop); seat condition when the bus reports seats.
 export type When = { threshold: number; leadMin: number | null; minSeats: number | null };
@@ -23,8 +24,8 @@ export default function WhenField({ value, onChange, seats, pace, walkMin }: Pro
       <div className="field">
         <label>언제 알려드릴까요?</label>
         <div className="seg">
-          <button aria-pressed={!value.leadMin} onClick={() => set({ leadMin: null })}>🚏 정거장 전</button>
-          <button aria-pressed={!!value.leadMin} onClick={() => set({ leadMin: value.leadMin ?? 5 })}>🚶 나갈 시간</button>
+          <button aria-pressed={!value.leadMin} onClick={() => set({ leadMin: null })}><MapPin size={15} aria-hidden /> 정거장 전</button>
+          <button aria-pressed={!!value.leadMin} onClick={() => set({ leadMin: value.leadMin ?? 5 })}><Footprints size={15} aria-hidden /> 나갈 시간</button>
         </div>
         {value.leadMin === null && (
           <div className="stepper" role="group" aria-label="몇 정거장 전">

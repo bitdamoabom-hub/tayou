@@ -8,6 +8,7 @@ import { sameStop, useFavorites } from '@/lib/favorites.ts';
 import Sheet from './Sheet.tsx';
 import PushButton from './PushButton.tsx';
 import UpgradeLink from '@/components/UpgradeLink.tsx';
+import { Bell } from 'lucide-react';
 
 const mins = (sec: number | null) => (sec === null ? '정보 없음' : sec < 60 ? '곧 도착' : `${Math.round(sec / 60)}분`);
 
@@ -61,7 +62,7 @@ export default function OnceSheet({ station, arrivals, onClose, onSaved }: Props
       {upgrade && <UpgradeLink />}
       <div className="sheet-actions">
         <button className="btn ghost" onClick={onClose} style={{ flex: 1 }}>취소</button>
-        <button className="btn" onClick={save} disabled={busy || !pick} style={{ flex: 2 }}>{busy ? '만드는 중…' : '🔔 알려줘'}</button>
+        <button className="btn" onClick={save} disabled={busy || !pick} style={{ flex: 2 }}>{busy ? '만드는 중…' : <><Bell size={16} aria-hidden /> 알려줘</>}</button>
       </div>
     </Sheet>
   );

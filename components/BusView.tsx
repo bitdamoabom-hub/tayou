@@ -12,6 +12,7 @@ import { usePlace } from './PlaceTicker.tsx';
 import ReportSheet from './ReportSheet.tsx';
 import RideAsk, { rememberRide } from './RideAsk.tsx';
 import BusRideSheet, { BusRideBanner, cancelBusRide, loadBusRide, type BusRide } from './BusRideSheet.tsx';
+import { Bell, Bus, Map as MapIcon, Megaphone } from 'lucide-react';
 
 /** Which bus to show: the route, my stop on it, and (optionally) the bus the user tapped. */
 export type BusTarget = { routeId: string; routeName: string; dest?: string | null; stationId: string; staOrder: number | null; plate?: string | null;
@@ -144,8 +145,8 @@ export default function BusView({ target, onBack, onAlert }: Props) {
       {summary && <div className="bv-summary"><b>{tail(chosen!.plate)}</b> {summary}{badges(chosen!) ? <span className="muted"> · {badges(chosen!)}</span> : null}</div>}
       {placeKey && (
         <div className="bv-reports">
-          {chipsFor(place.groups ?? [], target.routeId).map(c => <span key={c.text} className={`rp-chip ${c.tone}`} style={{ marginLeft: 0 }}>📣 {c.text}</span>)}
-          <button className="pill tap-pill" onClick={() => (ride === undefined ? requestLogin('제보는 로그인하고 남길 수 있어요') : setReporting(true))}>📣 제보</button>
+          {chipsFor(place.groups ?? [], target.routeId).map(c => <span key={c.text} className={`rp-chip ${c.tone}`} style={{ marginLeft: 0 }}><Megaphone size={13} aria-hidden /> {c.text}</span>)}
+          <button className="pill tap-pill" onClick={() => (ride === undefined ? requestLogin('제보는 로그인하고 남길 수 있어요') : setReporting(true))}><Megaphone size={14} aria-hidden /> 제보</button>
         </div>
       )}
       {/* 화면 안에서 묻기: opened from an arrival push */}
@@ -156,10 +157,10 @@ export default function BusView({ target, onBack, onAlert }: Props) {
       {ride && ride.routeId === target.routeId && <BusRideBanner ride={ride} onCancel={() => { cancelBusRide(); setRide(null); buzz(); }} />}
       {/* 탔어요: the chosen bus is at my stop or one away, and I'm not already riding it */}
       {ride !== undefined && chosen && chosen.left <= 1 && ride?.plate !== chosen.plate && (
-        <button className="btn block" onClick={() => setRiding(chosen.plate)}>🚌 {tail(chosen.plate)} 탔어요 · 내릴 때 알려 줘</button>
+        <button className="btn block" onClick={() => setRiding(chosen.plate)}><Bus size={16} aria-hidden /> {tail(chosen.plate)} 탔어요 · 내릴 때 알려 줘</button>
       )}
       {ride !== undefined && passed && ride?.plate !== passed.plate && (
-        <button className="btn block late-ride" onClick={() => setRiding(passed.plate)}>🚌 방금 지나간 {tail(passed.plate)} 탔어요 · 내릴 때 알려 줘</button>
+        <button className="btn block late-ride" onClick={() => setRiding(passed.plate)}><Bus size={16} aria-hidden /> 방금 지나간 {tail(passed.plate)} 탔어요 · 내릴 때 알려 줘</button>
       )}
       {reporting && placeKey && (
         <ReportSheet place={placeKey} placeName={target.stopName || myName || ''} mode="bus" targets={[{ id: target.routeId, name: target.routeName }]} target={target.routeId}
@@ -173,13 +174,13 @@ export default function BusView({ target, onBack, onAlert }: Props) {
       {(stopsError ?? error) && !unsupported && (
         <p className="error">{stopsError ?? error} <button className="link-btn" onClick={() => setTick(t => t + 1)}>다시 시도</button></p>
       )}
-      {unsupported && <p className="muted">이 노선은 버스 위치 정보를 지원하지 않아요.</p>}
+      {unsupported && <p className="muted">{stops!.length ? '이 노선에서 이 정류장을 찾지 못했어요. 노선이 바뀌었을 수 있어요.' : '이 노선은 버스 위치 정보를 지원하지 않아요.'}</p>}
       {!unsupported && buses?.length === 0 && <p className="muted">지금 이 노선에 다니는 버스가 없어요. 첫차 전이거나 운행이 끝났어요.</p>}
       {!unsupported && buses && buses.length > 0 && coming?.length === 0 && <p className="muted">내 정류장으로 오고 있는 버스가 없어요.</p>}
 
       {!unsupported && <div className="seg bv-tabs" role="tablist">
-        <button role="tab" aria-pressed={tab === 'line'} onClick={() => setTab('line')}>노선도</button>
-        <button role="tab" aria-pressed={tab === 'map'} onClick={() => setTab('map')}>🗺 지도</button>
+        <button role="tab" aria-selected={tab === 'line'} onClick={() => setTab('line')}>노선도</button>
+        <button role="tab" aria-selected={tab === 'map'} onClick={() => setTab('map')}><MapIcon size={16} aria-hidden /> 지도</button>
       </div>}
 
       {!stops && !stopsError && <div aria-label="불러오는 중">{[0, 1, 2, 3].map(i => <div key={i} className="skeleton row-skel" />)}</div>}
@@ -191,8 +192,8 @@ export default function BusView({ target, onBack, onAlert }: Props) {
             {win.map(s => (
               <div key={s.seq} className={`bv-stop${s.seq === mySeq ? ' mine' : ''}`}>
                 <i className="dot" aria-hidden />
-                <span className="nm ellipsis">{s.name}</span>
-                {s.seq === mySeq && <span className="me">내 정류장</span>}
+                {/* mine: the badge goes under the name so the name never gets cut for it */}
+                <span className="bv-nm"><span className="nm ellipsis">{s.name}</span>{s.seq === mySeq && <span className="me">내 정류장</span>}</span>
               </div>
             ))}
             {coming?.filter(b => b.seq >= first).map(b => (
@@ -211,7 +212,7 @@ export default function BusView({ target, onBack, onAlert }: Props) {
 
       {onAlert && (
         <div className="sheet-actions">
-          <button className="btn block" onClick={onAlert}>🔔 이 버스 알림 만들기</button>
+          <button className="btn block" onClick={onAlert}><Bell size={16} aria-hidden /> 이 버스 알림 만들기</button>
         </div>
       )}
     </div>
