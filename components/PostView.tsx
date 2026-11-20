@@ -10,7 +10,7 @@ import { requestLogin } from '@/lib/fav-store.ts';
 import { buzz } from '@/lib/haptics.ts';
 import { postTag } from './PostList.tsx';
 import Sheet from './Sheet.tsx';
-import { Bus, ThumbsUp, TrainFront } from 'lucide-react';
+import { Bus, MapPin, ThumbsUp, TrainFront } from 'lucide-react';
 
 type Post = PostRow & { hidden: boolean; mine: boolean };
 type Comment = { id: number; body: string; createdAt: string; handle: string | null; hidden: boolean; author: string; mine: boolean };
@@ -90,7 +90,7 @@ export default function PostView({ id }: { id: string }) {
       </div>
       <div className="card">
         <div className="cm-pm">
-          <b>{post.place.startsWith('bus_stop:') ? <Bus size={14} aria-hidden /> : <TrainFront size={14} aria-hidden />} {post.placeName}</b> · <span className={`cm-cat ${post.category}`}>{CATEGORIES[post.category]?.label ?? '이야기'}</span>
+          <b>{post.place.startsWith('bus_stop:') ? <Bus size={14} aria-hidden /> : post.place.startsWith('dong:') ? <MapPin size={14} aria-hidden /> : <TrainFront size={14} aria-hidden />} {post.placeName}</b> · <span className={`cm-cat ${post.category}`}>{CATEGORIES[post.category]?.label ?? '이야기'}</span>
           {' · '}{post.handle ?? '익명'} · {agoText(Date.parse(post.createdAt), now)}{post.hidden ? ' · 숨김' : ''}
         </div>
         <div className="cm-pt cm-body">{post.body}</div>

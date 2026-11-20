@@ -25,12 +25,23 @@ export const ttlMin = (kind: string) => KINDS[kind]?.ttl ?? 60;
 export const VOTE_MIN = 30;
 export const HOURLY_LIMIT = 10;
 
-/** bus_stop:<seoul|gg>:<station id> or subway_station:<station name>. */
-export function parsePlace(key: unknown): { kind: 'bus_stop' | 'subway_station'; mode: Mode } | null {
+/** bus_stop:<seoul|gg>:<station id>, subway_station:<station name>, or dong:<법정동 code> (posts only: mode null = no reports). */
+export function parsePlace(key: unknown): { kind: 'bus_stop' | 'subway_station' | 'dong'; mode: Mode | null } | null {
   if (typeof key !== 'string') return null;
   if (/^bus_stop:(seoul|gg):\d{6,12}$/.test(key)) return { kind: 'bus_stop', mode: 'bus' };
   if (/^subway_station:[가-힣A-Za-z0-9·()]{1,30}$/.test(key)) return { kind: 'subway_station', mode: 'subway' };
+  if (/^dong:\d{10}$/.test(key)) return { kind: 'dong', mode: null };
   return null;
+}
+
+const SIDO: Record<string, string> = { 서울특별시: '서울', 경기도: '경기', 인천광역시: '인천', 경기: '경기', 서울: '서울', 인천: '인천' };
+type RegionDoc = { region_type: string; code: string; region_1depth_name: string; region_2depth_name: string; region_3depth_name: string };
+/** My 동네 from Kakao's coord2RegionCode (법정동, "서초동"); the area line for the 동네 tab's header. null = no 동 there. */
+export function dongPlace(docs: RegionDoc[] | null | undefined): { key: string; name: string; area: string } | null {
+  const b = docs?.find(d => d.region_type === 'B');
+  if (!b?.region_3depth_name || !/^\d{10}$/.test(b.code)) return null;
+  const area = [SIDO[b.region_1depth_name] ?? b.region_1depth_name, b.region_2depth_name, b.region_3depth_name].filter(Boolean).join(' ');
+  return { key: `dong:${b.code}`, name: b.region_3depth_name, area };
 }
 
 // shortcut: a short swear list, not a real filter; flags (3 = hidden) and the operator screen catch the rest.
@@ -133,6 +144,12 @@ export const DAILY_POSTS = 5;
 export const NEW_USER_POSTS = 1; // first 24 hours after sign-up
 export const DAILY_COMMENTS = 30;
 export const FEED_PAGE = 20;
+/** 동네 tab "내 위치 주변" radius chips (metres); 1km first. */
+export const TOWN_RADII = [500, 1000, 2000] as const;
+export const TOWN_RADIUS = 1000;
+/** A pin on the 동네 map: every station in the radius, and the bus stops with posts (30 days) or live reports. */
+export type TownPin = { key: string; name: string; mode: Mode; lng: number; lat: number; dist: number; posts: number; reports: number;
+  region: 'seoul' | 'gg' | null; id: string | null; mobile_no: string | null };
 
 /** A post as the place, feed and post APIs return it. author = an opaque key for hiding blocked people (never the user id). */
 export type PostRow = { id: number; place: string; placeName: string; category: string; body: string; routeName: string | null; happenedAt: string | null;
@@ -181,7 +198,7 @@ const THINGS = ['버스', '열차', '정류장', '역'];
 export const autoHandle = (rand: () => number) =>
   `${COLORS[Math.floor(rand() * COLORS.length)]}${THINGS[Math.floor(rand() * THINGS.length)]} ${1000 + Math.floor(rand() * 9000)}`;
 
-export type MyPlace = { key: string; name: string; mode: Mode };
+export type MyPlace = { key: string; name: string; mode: Mode | 'dong' };
 const MY_PLACES_MAX = 12;
 /** 내 장소: favorites, then stops and stations with alerts. Nothing to register; the 동네 tab and home read these. */
 export function myPlaces(

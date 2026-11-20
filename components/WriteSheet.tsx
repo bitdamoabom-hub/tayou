@@ -7,7 +7,9 @@ import { useCommunityMe } from '@/lib/community-client.ts';
 import { requestLogin } from '@/lib/fav-store.ts';
 import { buzz } from '@/lib/haptics.ts';
 import Sheet from './Sheet.tsx';
-import { Bus, TrainFront } from 'lucide-react';
+import { Bus, MapPin, TrainFront } from 'lucide-react';
+
+const PlaceIcon = ({ mode }: { mode: MyPlace['mode'] }) => (mode === 'bus' ? <Bus size={14} aria-hidden /> : mode === 'dong' ? <MapPin size={14} aria-hidden /> : <TrainFront size={14} aria-hidden />);
 
 type Props = { places: MyPlace[]; place?: string | null; category?: string; onClose: () => void; onSaved: (id: number) => void };
 
@@ -67,9 +69,9 @@ export default function WriteSheet({ places, place, category, onClose, onSaved }
         <label>어디 이야기예요?</label>
         {places.length ? (
           <div className="seg rp-targets">
-            {places.map(x => <button key={x.key} aria-pressed={key === x.key} onClick={() => setKey(x.key)}>{x.mode === 'bus' ? <Bus size={14} aria-hidden /> : <TrainFront size={14} aria-hidden />} {x.name}</button>)}
+            {places.map(x => <button key={x.key} aria-pressed={key === x.key} onClick={() => setKey(x.key)}><PlaceIcon mode={x.mode} /> {x.name}</button>)}
           </div>
-        ) : <p className="muted">정류장이나 역을 즐겨찾기하면 여기서 고를 수 있어요.</p>}
+        ) : <p className="muted">위치를 켜거나 정류장·역을 즐겨찾기하면 여기서 고를 수 있어요.</p>}
       </div>
       <div className="field">
         <label>무슨 이야기예요?</label>
@@ -85,14 +87,14 @@ export default function WriteSheet({ places, place, category, onClose, onSaved }
       )}
       {cat === 'food' && (
         <div className="field">
-          <label htmlFor="cm-walk">정류장·역에서 걸어서 몇 분이에요? (선택)</label>
+          <label htmlFor="cm-walk">{p?.mode === 'dong' ? '걸어서 몇 분 거리예요? (선택)' : '정류장·역에서 걸어서 몇 분이에요? (선택)'}</label>
           <input id="cm-walk" className="rp-input" inputMode="numeric" value={walkMin} onChange={e => setWalkMin(e.target.value.replace(/\D/g, '').slice(0, 2))} placeholder="예: 2" />
         </div>
       )}
       <div className="field">
         <label htmlFor="cm-body">내용 ({body.length}/{POST_MAX})</label>
         <textarea id="cm-body" className="rp-input cm-text" value={body} onChange={e => setBody(e.target.value)} maxLength={POST_MAX}
-          placeholder="정류장·역에서 궁금한 것, 알려 주고 싶은 것을 적어 주세요" />
+          placeholder="우리 동네에서 궁금한 것, 알려 주고 싶은 것을 적어 주세요" />
       </div>
       <p className="muted" style={{ fontSize: 12 }}>사진은 올릴 수 없어요. 전화번호·링크는 쓸 수 없어요. 신고가 3번 쌓이면 숨겨져요. <a href="/community-rules">이용규칙</a></p>
       {error && <p className="error">{error}</p>}

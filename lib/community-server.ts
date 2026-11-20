@@ -2,7 +2,7 @@
 // Spec: docs/superpowers/specs/2026-11-19-community-plan.md §3, §4.
 import { createHash } from 'node:crypto';
 import type { Sql } from 'postgres';
-import { autoHandle, type PostRow } from './community.ts';
+import { autoHandle, CATEGORIES, FEED_PAGE, type PostRow } from './community.ts';
 
 /** Same person → same key, but the user id can't be read back. Lets a cached list hide people I blocked. */
 export const authorKey = (uid: number | string) =>
@@ -44,6 +44,28 @@ export const toPost = (r: Record<string, any>): PostRow & { mine?: boolean } => 
 /** The columns every post list selects (alias p for posts, u for users). */
 export const postCols = (sql: Sql) => sql`p.id::int, p.user_id, p.place, p.place_name as "placeName", p.category, p.body, p.route_name as "routeName",
   p.happened_at as "happenedAt", p.walk_min as "walkMin", p.helpful_count as helpful, p.comment_count as comments, p.created_at as "createdAt", u.handle`;
+
+/** The places' active reports (first page, cat all/report) and their posts, newest first, FEED_PAGE a page (feed and near). */
+export async function feedRows(sql: Sql, keys: string[], cat: string, before: string | null, uid: number | null) {
+  const [reports, rows] = await Promise.all([
+    !before && (cat === 'all' || cat === 'report') ? sql`
+      select r.id::int, r.place, r.place_name as "placeName", r.target_id as "targetId", r.target_name as "targetName", r.kind, r.car, r.note,
+             r.created_at as "createdAt", (select count(*)::int from report_votes v where v.report_id = r.id) as votes
+      from reports r where r.place = any(${keys}) and r.expires_at > now() and not r.hidden
+      order by r.created_at desc limit 50` : Promise.resolve([]),
+    cat === 'report' ? Promise.resolve([]) : sql`
+      select ${postCols(sql)} from posts p join users u on u.id = p.user_id
+      where p.place = any(${keys}) and not p.hidden ${CATEGORIES[cat] ? sql`and p.category = ${cat}` : sql``}
+        ${before ? sql`and p.id < ${before}` : sql``}
+        ${uid ? sql`and p.user_id not in (select blocked_id from blocks where user_id = ${uid})` : sql``}
+      order by p.id desc limit ${FEED_PAGE + 1}`,
+  ]);
+  return { reports, posts: rows.slice(0, FEED_PAGE).map(toPost), more: rows.length > FEED_PAGE };
+}
+
+/** cat=all|report|<category> and before=<post id> as the feed APIs take them; false = bad request. */
+export const feedQueryOk = (cat: string, before: string | null) =>
+  (cat === 'all' || cat === 'report' || !!CATEGORIES[cat]) && (!before || /^\d{1,15}$/.test(before));
 
 /** Author keys of the people I blocked (empty when logged out). */
 export async function blockedKeys(sql: Sql, uid: number | null): Promise<Set<string>> {
