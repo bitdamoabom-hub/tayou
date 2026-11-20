@@ -8,7 +8,7 @@ import { decideSubwayArrival, decideSubwayFirst, decideSubwayLast, isSubwayDue, 
 import { cachedTrain, getLastTrain, type LastTrain } from '../../lib/subway-last.ts';
 import { API_NAME_SEP } from '../../lib/subway-stations.ts';
 import { inoutOf, serviceDay, weekTag } from '../../lib/subway-tt.ts';
-import { fetchSubwayArrivals, LINES, mergeLines } from '../../lib/subway.ts';
+import { fetchSubwayArrivals, LINES, mergeLines, stationTitle } from '../../lib/subway.ts';
 import { dropPassingExpress, withExpress } from '../../lib/subway-express.ts';
 import expressJson from '../../lib/subway-express.json';
 import expressServices from '../../lib/subway-express-services.json';
@@ -20,6 +20,9 @@ import type { Graph } from '../../lib/subway-graph.ts';
 import { parsePositions, POSITION_LINES, positionUrl, type LiveTrain } from '../../lib/subway-live.ts';
 import { rideDecision, rideMessage, type RideRow } from '../../lib/subway-ride.ts';
 import { noticeRound, type NoticeEnv } from './notice.ts';
+import { lineName } from '../../lib/subway-alert-logic.ts';
+import { logOf, type NotifLog } from '../../lib/notifications.ts';
+import { logNotifications } from '../../lib/notifications-server.ts';
 
 export const SUBWAY_CRON = '*/1 * * * *';
 
@@ -30,11 +33,11 @@ export type SubwayEnv = NoticeEnv & {
 };
 
 const SUBREQUESTS = 1000; // Workers Paid allows 10,000; see worker/src/index.ts
-const FINAL_WRITES = 3; // last_notified_on + subway_polls upsert + delete
+const FINAL_WRITES = 4; // last_notified_on + subway_polls upsert + delete + 받은 알림 log
 const MAX_TT_FETCHES = 4; // timetable refreshes per run (cached 7 days in subway_last)
 const KEEP_DAYS = 7;
 
-type Due = { row: SubwayAlertRow; userId: number };
+type Due = { row: SubwayAlertRow; userId: number; routine?: boolean };
 type Send = { d: Due; message: string; train?: string | null };
 type Budget = { used: number };
 const groupOf = (a: SubwayAlertRow) => `${a.name}|${a.lineId}|${a.updn}`;
@@ -62,7 +65,7 @@ export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>
   const rows = await sql`
     select a.id, a.user_id, a.name, a.line_id, a.updn, a.heading, a.kind, a.threshold, a.lead_min, a.days,
            to_char(a.start_time, 'HH24:MI') as start_time, to_char(a.end_time, 'HH24:MI') as end_time,
-           a.active, a.last_notified_on::text, a.skip_holidays, a.express_only
+           a.active, a.last_notified_on::text, a.skip_holidays, a.express_only, a.routine
     from subway_alerts a join users u on u.id = a.user_id
     where a.active
       and exists (select 1 from push_subscriptions p where p.user_id = u.id)
@@ -71,7 +74,7 @@ export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>
       and (a.days & ${day.dayBit}::int) <> 0
       and (a.kind <> 'arrival' or (a.start_time <= ${nowTime}::time and ${nowTime}::time < a.end_time))`;
   const due: Due[] = rows.map(r => ({
-    userId: Number(r.user_id),
+    userId: Number(r.user_id), routine: r.routine === true,
     row: { id: Number(r.id), name: r.name, lineId: r.line_id, updn: r.updn, heading: r.heading, kind: r.kind, threshold: r.threshold,
       leadMin: r.lead_min, days: r.days, startTime: r.start_time, endTime: r.end_time, active: r.active, lastNotifiedOn: r.last_notified_on,
       skipHolidays: r.skip_holidays, expressOnly: r.express_only },
@@ -92,6 +95,7 @@ export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>
   }
 
   const notified: number[] = [];
+  const logs: NotifLog[] = [];
   if (sends.length) {
     const userIds = [...new Set(sends.map(s => s.d.userId))];
     b.used++;
@@ -102,10 +106,13 @@ export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>
       const subs = subsOf.get(d.userId) ?? [];
       const cost = pushCost(subs);
       let ok = false;
+      const url = subwayUrl(env.APP_URL, d.row.name) + (train ? `&ride=${encodeURIComponent(train)}&line=${d.row.lineId}&updn=${encodeURIComponent(d.row.updn)}` : '');
       if (b.used + cost + FINAL_WRITES <= SUBREQUESTS) {
         b.used += cost;
-        ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(message, subwayUrl(env.APP_URL, d.row.name) + (train ? `&ride=${encodeURIComponent(train)}&line=${d.row.lineId}&updn=${encodeURIComponent(d.row.updn)}` : '')), env.FCM_SERVICE_ACCOUNT);
+        ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(message, url), env.FCM_SERVICE_ACCOUNT);
       }
+      if (ok) logs.push(logOf({ userId: d.userId, mode: 'subway', kind: d.row.kind, routine: d.routine, label: lineName(d.row.lineId),
+        message, url, place: stationTitle(d.row.name) }));
       console.log('subway send', d.row.id, ok ? 'ok' : 'FAILED', message.split('\n')[0]);
       if (ok) notified.push(d.row.id);
       else if (d.row.kind === 'arrival') polls.set(d.row.name, 1); // not sent: try again next minute (a last alert is retried anyway)
@@ -120,6 +127,7 @@ export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>
     select * from unnest(${later.map(([n]) => n)}::text[], ${later.map(([, m]) => new Date(nextCheckAt(runStart, m)).toISOString())}::timestamptz[])
     on conflict (name) do update set next_check_at = excluded.next_check_at`;
   if (done.length) await sql`delete from subway_polls where name = any(${done}::text[])`;
+  await logNotifications(sql, logs);
   b.used += FINAL_WRITES;
   if (env.SEOUL_SUBWAY_ARRIVAL_KEY) await rideRound(env, env.SEOUL_SUBWAY_ARRIVAL_KEY, sql, b, runStart).catch(e => console.error('ride round failed', (e as Error).message));
   return b.used;
@@ -137,7 +145,7 @@ async function rideRound(env: SubwayEnv, key: string, sql: ReturnType<typeof get
   const feeds = new Map<string, LiveTrain[] | null>(await Promise.all(lines.map(async l => [l, parsePositions(
     await fetch(positionUrl(key, POSITION_LINES[l]), { signal: AbortSignal.timeout(5000) }).then(r => r.json()).catch(() => null), rideGraph)] as const)));
 
-  const sends: { userId: number; message: string }[] = [], done: number[] = [], seen: number[] = [];
+  const sends: { userId: number; message: string; label: string; place: string }[] = [], done: number[] = [], seen: number[] = [];
   for (const r of rides) {
     const feed = feeds.get(r.line_id);
     if (feed === null) continue; // the feed failed this round: neither found nor lost
@@ -146,21 +154,24 @@ async function rideRound(env: SubwayEnv, key: string, sql: ReturnType<typeof get
     const tr = feed?.find(t => t.no === row.trainNo && t.updn === row.updn);
     const dec = rideDecision(row, tr, rideGraph, now);
     const uid = Number(r.user_id);
-    if (dec === 'notify' || dec === 'lost') sends.push({ userId: uid, message: rideMessage(row, tr, rideGraph, expressServices) });
+    if (dec === 'notify' || dec === 'lost') sends.push({ userId: uid, message: rideMessage(row, tr, rideGraph, expressServices), label: lineName(r.line_id), place: r.dest_name });
     if (dec === 'wait') { if (tr) seen.push(uid); } else done.push(uid);
   }
+  const logs: NotifLog[] = [];
   if (sends.length) {
     b.used++;
     const subRows = await sql`select user_id, endpoint, p256dh, auth, kind from push_subscriptions where user_id = any(${sends.map(x => x.userId)}::bigint[])`;
     for (const x of sends) {
       const subs = subRows.filter(r => Number(r.user_id) === x.userId) as unknown as PushSub[];
       const cost = pushCost(subs);
-      if (b.used + cost + 2 > SUBREQUESTS) { done.splice(done.indexOf(x.userId), 1); continue; } // no budget: keep the ride for the next round
+      if (b.used + cost + 3 > SUBREQUESTS) { done.splice(done.indexOf(x.userId), 1); continue; } // no budget: keep the ride for the next round
       b.used += cost;
       const ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(x.message, `${env.APP_URL}/subway`), env.FCM_SERVICE_ACCOUNT);
       console.log('ride send', x.userId, ok ? 'ok' : 'FAILED', x.message);
+      if (ok) logs.push(logOf({ userId: x.userId, mode: 'subway', kind: 'ride', label: x.label, message: x.message, url: `${env.APP_URL}/subway`, place: x.place }));
     }
   }
+  if (logs.length) { b.used++; await logNotifications(sql, logs); }
   if (done.length) { b.used++; await sql`delete from subway_rides where user_id = any(${done}::bigint[])`; }
   if (seen.length) { b.used++; await sql`update subway_rides set seen_at = now() where user_id = any(${seen}::bigint[])`; }
 }

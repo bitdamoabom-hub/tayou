@@ -5,6 +5,8 @@ import { pushAll, pushCost, toPayload, type PushSub } from '../../lib/push.ts';
 import { noticeMessage, noticesFromApi, noticeTargets, ntceUrl, pushableNotices, type NoticeUser } from '../../lib/subway-notice.ts';
 import { serviceDay } from '../../lib/subway-tt.ts';
 import { LINES } from '../../lib/subway.ts';
+import { logOf, type NotifLog } from '../../lib/notifications.ts';
+import { logNotifications } from '../../lib/notifications-server.ts';
 
 export type NoticeEnv = { DATA_GO_KR_SERVICE_KEY?: string; APP_URL: string; VAPID_PRIVATE_KEY: string; FCM_SERVICE_ACCOUNT?: string };
 
@@ -77,15 +79,18 @@ export async function noticeRound(env: NoticeEnv, sql: ReturnType<typeof getSql>
   for (const r of subRows) subsOf.set(Number(r.user_id), [...(subsOf.get(Number(r.user_id)) ?? []), r as PushSub]);
 
   const sentIds: string[] = [], sentUsers: number[] = [];
+  const logs: NotifLog[] = [];
   for (const { userId, notice } of targets) {
     const subs = subsOf.get(userId) ?? [];
     const cost = pushCost(subs);
-    if (used + cost + 1 > SUBREQUESTS) break; // the rest get it on a later run (nothing recorded for them)
+    if (used + cost + 2 > SUBREQUESTS) break; // the rest get it on a later run (nothing recorded for them); 2 = sends + 받은 알림 writes
     used += cost;
     const ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(noticeMessage(notice), `${env.APP_URL}/subway`), env.FCM_SERVICE_ACCOUNT);
     console.log('notice send', notice.id, userId, ok ? 'ok' : 'FAILED');
-    if (ok) { sentIds.push(notice.id); sentUsers.push(userId); }
+    if (ok) { sentIds.push(notice.id); sentUsers.push(userId); logs.push(logOf({ userId, mode: 'subway', kind: 'notice', label: notice.lines.join('·') || '지하철',
+      message: noticeMessage(notice), url: `${env.APP_URL}/subway` })); }
   }
+  await logNotifications(sql, logs);
   if (sentIds.length) await sql`
     insert into subway_notice_sends (notice_id, user_id) select * from unnest(${sentIds}::text[], ${sentUsers}::bigint[])
     on conflict do nothing`;

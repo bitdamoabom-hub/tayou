@@ -5,6 +5,8 @@ import type { BusPos } from '../../lib/bus-position.ts';
 import { busRideDecision, busRideMessage, type BusRideRow } from '../../lib/bus-ride.ts';
 import { pushAll, pushCost, toPayload, type PushSub } from '../../lib/push.ts';
 import { fetchHedged } from '../../lib/http.ts';
+import { logOf, type NotifLog } from '../../lib/notifications.ts';
+import { logNotifications } from '../../lib/notifications-server.ts';
 
 type Env = { APP_URL: string; VAPID_PRIVATE_KEY: string; FCM_SERVICE_ACCOUNT?: string };
 const BUDGET = 300; // subrequests for this part of a round (the round itself stops at 1,000 of the run's 10,000)
@@ -28,7 +30,7 @@ export async function busRideRound(env: Env, sql: ReturnType<typeof getSql>, now
   used += routes.length;
   const feeds = new Map(await Promise.all(routes.map(async id => [id, await positions(env.APP_URL, id)] as const)));
 
-  const sends: { userId: number; message: string; url: string }[] = [], done: number[] = [], seen: number[] = [];
+  const sends: { userId: number; message: string; url: string; label: string; place: string }[] = [], done: number[] = [], seen: number[] = [];
   for (const r of rides) {
     const feed = feeds.get(r.route_id);
     if (!feed) continue; // not read or failed this round: neither found nor lost
@@ -36,21 +38,24 @@ export async function busRideRound(env: Env, sql: ReturnType<typeof getSql>, now
       seenAt: new Date(r.seen_at).getTime(), expiresAt: new Date(r.expires_at).getTime() };
     const bus = feed.find(b => b.plate === row.plate);
     const dec = busRideDecision(row, bus, now), uid = Number(r.user_id);
-    if (dec === 'notify' || dec === 'lost') sends.push({ userId: uid, message: busRideMessage(row, bus), url: rideUrl(env.APP_URL, r as any) });
+    if (dec === 'notify' || dec === 'lost') sends.push({ userId: uid, message: busRideMessage(row, bus), url: rideUrl(env.APP_URL, r as any), label: `${r.route_name}번`, place: r.dest_name });
     if (dec === 'wait') { if (bus) seen.push(uid); } else done.push(uid);
   }
+  const logs: NotifLog[] = [];
   if (sends.length) {
     used++;
     const subRows = await sql`select user_id, endpoint, p256dh, auth, kind from push_subscriptions where user_id = any(${sends.map(x => x.userId)}::bigint[])`;
     for (const x of sends) {
       const subs = subRows.filter(r => Number(r.user_id) === x.userId) as unknown as PushSub[];
       const cost = pushCost(subs);
-      if (used + cost + 2 > BUDGET) { done.splice(done.indexOf(x.userId), 1); continue; } // no budget: keep the ride for the next round
+      if (used + cost + 3 > BUDGET) { done.splice(done.indexOf(x.userId), 1); continue; } // no budget: keep the ride for the next round
       used += cost;
       const ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(x.message, x.url), env.FCM_SERVICE_ACCOUNT);
       console.log('bus ride send', x.userId, ok ? 'ok' : 'FAILED', x.message);
+      if (ok) logs.push(logOf({ userId: x.userId, mode: 'bus', kind: 'ride', label: x.label, message: x.message, url: x.url, place: x.place }));
     }
   }
+  await logNotifications(sql, logs);
   if (done.length) await sql`delete from bus_rides where user_id = any(${done}::bigint[])`;
   if (seen.length) await sql`update bus_rides set seen_at = now() where user_id = any(${seen}::bigint[])`;
 }

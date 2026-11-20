@@ -10,6 +10,8 @@ import { LIMITS } from '../../lib/quota.ts';
 import { pushAll, pushCost, toPayload, type PushSub } from '../../lib/push.ts';
 import { limitPlan } from '../../lib/plan.ts';
 import { runSubway, SUBWAY_CRON, type SubwayEnv } from './subway.ts';
+import { busKind, logOf } from '../../lib/notifications.ts';
+import { logNotifications, pruneNotifications } from '../../lib/notifications-server.ts';
 import { busRideRound } from './bus-ride.ts';
 
 // HYPERDRIVE on Cloudflare (Workers verify TLS and Supabase's pooler cert is from its own CA); DATABASE_URL in run-worker-once.
@@ -18,7 +20,7 @@ type Env = { HYPERDRIVE?: { connectionString: string }; DATABASE_URL?: string; D
 // Workers Paid (since 2026-11-16): 10,000 subrequests per run; we stop at 1,000 per round, two rounds per run (counted per DB query and fetch). Going over throws, and the
 // final "notified" write must never be lost (it would re-send), so sends are counted against SUBREQUESTS.
 const SUBREQUESTS = 1000;
-const FINAL_WRITES = 3; // notified + station_polls upsert + delete
+const FINAL_WRITES = 4; // notified + station_polls upsert + delete + 받은 알림 log
 const MAX_STATIONS = 150;
 const MAX_ROUTE_FETCHES = 4; // 경기 막차: route last-departure lookups per run (cached for the day in route_last)
 const ROUTE_API = 'gbis_route';
@@ -31,7 +33,7 @@ export default {
   },
 };
 
-type Due = { row: AlertRow; userId: number; paid: boolean; region: Region; stationId: string; mobileNo: string | null; staOrder: number };
+type Due = { row: AlertRow; userId: number; paid: boolean; region: Region; stationId: string; mobileNo: string | null; staOrder: number; routine: boolean };
 const keyOf = (region: string, id: string) => `${region}:${id}`;
 
 export async function run(env: Env) {
@@ -43,6 +45,8 @@ export async function run(env: Env) {
     await busRideRound(env, sql).catch(e => console.error('bus ride round failed', (e as Error).message));
     const wait = secondRoundDelay(start, Date.now()); // stations within 3 stops of their alert point are due again (nextIntervalMin 0.5)
     if (wait !== null) { await new Promise(r => setTimeout(r, wait)); await round(env, sql); }
+    // 받은 알림: seen + 30 min or 24 h unseen are gone (the API hides them anyway); every 10 minutes, one query.
+    if (new Date(start).getUTCMinutes() % 10 === 0) await pruneNotifications(sql).catch(e => console.error('notification prune failed', (e as Error).message));
   } finally { await sql.end(); }
 }
 
@@ -56,7 +60,7 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
   const rows = await sql`
     select a.id, a.user_id, a.region, a.station_id::text, a.station_name, a.route_id, a.route_name, a.threshold, a.days,
            a.start_time::text, a.end_time::text, a.active, a.last_notified_on::text, a.once_on::text, s.mobile_no,
-           a.lead_min, a.min_seats, a.skip_holidays, a.kind, a.skip_plate, a.sta_order,
+           a.lead_min, a.min_seats, a.skip_holidays, a.kind, a.skip_plate, a.sta_order, a.routine,
            exists (select 1 from subscriptions b where b.user_id = u.id and b.expires_at > now()) as paid
     from alerts a
     join users u on u.id = a.user_id
@@ -72,7 +76,7 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
       threshold: r.threshold, days: r.days, startTime: r.start_time, endTime: r.end_time, active: r.active,
       lastNotifiedOn: r.last_notified_on, onceOn: r.once_on, leadMin: r.lead_min, minSeats: r.min_seats,
       skipHolidays: r.skip_holidays, kind: r.kind, skipPlate: r.skip_plate } as AlertRow,
-    userId: Number(r.user_id), paid: r.paid === true, region: r.region, stationId: r.station_id, mobileNo: r.mobile_no, staOrder: Number(r.sta_order),
+    userId: Number(r.user_id), paid: r.paid === true, region: r.region, stationId: r.station_id, mobileNo: r.mobile_no, staOrder: Number(r.sta_order), routine: r.routine === true,
   })).filter(x => isDue(x.row, now));
   console.log(`kst=${now.date} ${now.time} day=${now.dayBit} window=${rows.length} due=${due.length}`);
   if (!due.length) return;
@@ -211,6 +215,8 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
   }
 
   if (notified.length) await sql`update alerts set last_notified_on = ${now.date}::date, active = active and once_on is null where id = any(${notified}::bigint[])`;
+  await logNotifications(sql, all.filter(x => ok.get(x)).map(x => logOf({ userId: x.item.userId, mode: 'bus', kind: busKind(x.item.row), routine: x.item.routine,
+    label: `${x.item.row.routeName}번`, message: x.s.message, url: busUrl(env.APP_URL, x.item, x.s.plate), place: x.item.row.stationName })));
   if (pollIds.length) await sql`
     insert into station_polls (region, station_id, next_check_at)
     select * from unnest(${pollRegions}::text[], ${pollIds}::bigint[], ${pollAts}::timestamptz[])
