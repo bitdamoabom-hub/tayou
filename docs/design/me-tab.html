@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>내 정보 탭 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<style>
+  /* 내 정보 탭 시안 (2026-11-20). 사용자 시안 기준, 프로필 수정·톱니 없음, 문의하기 = 동네 글. App tokens from app/globals.css. */
+  :root { --page: #050608; --page-sub: #959ba6; --page-line: #262a31; }
+  .screen { --bg: #0b0c0f; --card: #16181d; --card-2: #1e2127; --text: #eceef1; --sub: #959ba6; --faint: #5f6570; --line: #262a31;
+    --accent: #3ddcff; --accent-ink: #00161c; --accent-soft: rgba(61, 220, 255, .14); --danger: #ff6b6b; --warn: #ffbe50; --c-subway: #5b9dff; }
+  .light .screen { --bg: #f4f5f7; --card: #ffffff; --card-2: #eceef1; --text: #14161a; --sub: #5b616c; --faint: #8a909a; --line: #e1e4e8;
+    --accent: #007a96; --accent-ink: #ffffff; --accent-soft: rgba(0, 122, 150, .10); --danger: #d93636; --warn: #b26b00; --c-subway: #2f6fe0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: #eceef1; font-family: 'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; -webkit-font-smoothing: antialiased; }
+  body.light { --page: #dfe2e7; --page-sub: #5b616c; --page-line: #c9cdd3; color: #14161a; }
+  button { font: inherit; color: inherit; }
+  .wrap { max-width: 1660px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1.t { font-size: 24px; margin: 0 0 6px; letter-spacing: -.03em; }
+  .lead { color: var(--page-sub); font-size: 14px; line-height: 1.6; margin: 0; max-width: 1000px; }
+  .ctrl { margin: 16px 0 26px; display: flex; gap: 10px; align-items: center; font-size: 13px; color: var(--page-sub); }
+  .seg-p { display: inline-flex; background: rgba(127,127,127,.12); border: 1px solid var(--page-line); border-radius: 999px; padding: 3px; gap: 2px; }
+  .seg-p button { border: 0; background: none; color: var(--page-sub); font-size: 13px; font-weight: 700; padding: 7px 13px; border-radius: 999px; cursor: pointer; }
+  .seg-p button[aria-pressed="true"] { background: #3ddcff; color: #00161c; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(370px, 1fr)); gap: 36px 24px; justify-items: center; }
+  .col { width: 100%; max-width: 380px; }
+  .col h2 { font-size: 17px; margin: 0 0 4px; letter-spacing: -.02em; }
+  .col p.what { margin: 0 0 14px; font-size: 13px; line-height: 1.55; color: var(--page-sub); min-height: 60px; }
+
+  .phone { position: relative; width: 380px; height: 1240px; border-radius: 40px; overflow: hidden; border: 1px solid var(--page-line); box-shadow: 0 30px 60px -30px rgba(0,0,0,.6); }
+  .screen { position: absolute; inset: 0; background: var(--bg); color: var(--text); font-size: 14px; display: flex; flex-direction: column; }
+  .body { flex: 1; overflow: hidden; position: relative; padding: 0 16px; }
+  .tabbar { height: 64px; flex: none; display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--line); background: var(--card); }
+  .tabbar span { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; color: var(--sub); }
+  .tabbar span.on { color: var(--accent); font-weight: 700; }
+  .tabbar svg { width: 22px; height: 22px; }
+
+  /* sky header (day on light, night on dark: same family as the home/alerts sky) */
+  .sky { position: relative; margin: 0 -16px; padding: 46px 20px 64px; overflow: hidden; color: #fff;
+    background: linear-gradient(180deg, #060a22 0%, #101a46 45%, #26306a 80%, #4b4382 100%); }
+  .light .sky { color: #14161a; background: linear-gradient(180deg, #cfe6fa 0%, #e6f2fc 60%, #f4f5f7 100%); }
+  .sky svg.city { position: absolute; right: 0; bottom: 0; width: 100%; height: auto; }
+  .sky .stars { position: absolute; inset: 0; background-image: radial-gradient(1.3px 1.3px at 12% 18%, #fff8, transparent), radial-gradient(1px 1px at 34% 10%, #fff9, transparent),
+    radial-gradient(1.2px 1.2px at 58% 24%, #fff7, transparent), radial-gradient(1px 1px at 76% 12%, #fffa, transparent); }
+  .light .sky .stars { display: none; }
+  .light .sky svg.city path:not([stroke]) { fill: #b9cce8; opacity: .9; } .light .sky svg.city path[stroke] { stroke: #8fa6c9; fill: #8fa6c9; }
+  .sky .brand { position: relative; display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: 17px; letter-spacing: .02em; }
+  .sky .brand i { width: 18px; height: 22px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--accent); display: inline-block; }
+  .sky h3 { position: relative; margin: 14px 0 0; font-size: 28px; letter-spacing: -.035em; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; }
+  .profile { position: relative; margin-top: -40px; display: flex; align-items: center; gap: 14px; padding: 16px; box-shadow: 0 16px 34px -18px rgba(0,0,0,.5); }
+  .av { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-size: 24px; font-weight: 800; flex: none; }
+  .profile b { display: block; font-size: 19px; letter-spacing: -.02em; }
+  .profile small { display: block; font-size: 13px; color: var(--sub); margin-top: 2px; }
+  .profile .via { margin-left: auto; align-self: flex-start; font-size: 11px; font-weight: 700; color: var(--sub); background: var(--card-2); border-radius: 999px; padding: 4px 8px; }
+
+  .push { margin-top: 12px; display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 20px; border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+    background: linear-gradient(90deg, var(--accent-soft), var(--card) 80%); }
+  .push.off { border-color: var(--line); background: var(--card); }
+  .push.blocked { border-color: color-mix(in srgb, var(--warn) 40%, var(--line)); background: linear-gradient(90deg, color-mix(in srgb, var(--warn) 12%, transparent), var(--card) 80%); }
+  .ic { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--accent-soft); color: var(--accent); }
+  .ic svg { width: 22px; height: 22px; }
+  .push.blocked .ic { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); }
+  .grow { flex: 1; min-width: 0; }
+  .push b, .row b { display: block; font-size: 15px; letter-spacing: -.02em; }
+  .push small, .row small { display: block; font-size: 12.5px; color: var(--sub); margin-top: 2px; line-height: 1.45; }
+  .sw { width: 50px; height: 30px; border-radius: 999px; background: var(--accent); position: relative; flex: none; }
+  .sw::after { content: ''; position: absolute; top: 3px; right: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; }
+  .sw.off { background: var(--card-2); border: 1px solid var(--line); } .sw.off::after { right: auto; left: 3px; background: var(--faint); }
+  .btn-s { flex: none; border: 0; border-radius: 12px; padding: 9px 12px; font-size: 13px; font-weight: 800; background: var(--accent); color: var(--accent-ink); }
+  .info { margin-top: 8px; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px; background: var(--accent-soft); font-size: 12.5px; }
+  .info a { color: var(--accent); font-weight: 700; white-space: nowrap; }
+  .info.warn { background: color-mix(in srgb, var(--warn) 12%, transparent); }
+
+  .sec { display: flex; align-items: center; gap: 8px; margin: 20px 2px 8px; font-size: 15px; font-weight: 800; letter-spacing: -.02em; }
+  .sec::before { content: ''; width: 3px; height: 15px; border-radius: 2px; background: var(--accent); }
+  .list { overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 13px 14px; border-top: 1px solid var(--line); }
+  .row:first-child { border-top: 0; }
+  .row .ic { width: 40px; height: 40px; border-radius: 13px; }
+  .row .ic svg { width: 20px; height: 20px; }
+  .row .ic.subway { background: color-mix(in srgb, var(--c-subway) 15%, transparent); color: var(--c-subway); }
+  .chev { color: var(--faint); flex: none; } .chev svg { width: 16px; height: 16px; display: block; }
+  .pill { display: inline-flex; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--card-2); color: var(--sub); margin-left: 6px; vertical-align: 1px; }
+  .pill.warn { background: color-mix(in srgb, var(--warn) 14%, transparent); color: var(--warn); }
+  .link { color: var(--accent); font-weight: 700; font-size: 13.5px; display: inline-flex; align-items: center; gap: 2px; }
+  .mini { display: flex; align-items: center; gap: 8px; padding: 11px 14px; border-top: 1px solid var(--line); font-size: 13.5px; }
+  .mini .chev { margin-left: auto; }
+  .admin { color: var(--sub); font-size: 13px; }
+  .theme { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }
+  .theme span { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 0; border-radius: 12px; font-size: 13.5px; font-weight: 700; color: var(--sub); }
+  .theme span.on { background: var(--accent); color: var(--accent-ink); }
+  .theme svg { width: 16px; height: 16px; }
+  .menu .row { padding: 12px 14px; }
+  .menu .row .lic { width: 22px; color: var(--sub); flex: none; display: grid; place-items: center; } .menu .row .lic svg { width: 19px; height: 19px; }
+  .menu .row span.l { flex: 1; font-size: 14px; }
+  .menu .row.danger span.l, .menu .row.danger .lic { color: var(--danger); }
+  .ver { text-align: center; font-size: 11.5px; color: var(--faint); margin: 12px 0 0; }
+  .plan { margin-top: 12px; padding: 14px; display: flex; align-items: center; gap: 12px; border-radius: 20px; color: #fff; background: linear-gradient(135deg, #0f6e86, #2aa9c9); }
+  .plan b { display: block; font-size: 15px; } .plan small { display: block; font-size: 12px; opacity: .85; margin-top: 2px; }
+  .plan .btn-s { background: rgba(255,255,255,.2); color: #fff; }
+  .details { padding: 12px 14px; font-size: 13.5px; display: flex; align-items: center; gap: 8px; }
+  .login { margin-top: -40px; position: relative; padding: 18px 16px; box-shadow: 0 16px 34px -18px rgba(0,0,0,.5); }
+  .login b { font-size: 17px; display: block; } .login p { margin: 6px 0 14px; font-size: 13px; color: var(--sub); line-height: 1.55; }
+  .gbtn { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 13px; border-radius: 14px; background: #fff; color: #1f1f1f; border: 1px solid var(--line); font-weight: 800; }
+  .gbtn i { width: 18px; height: 18px; border-radius: 50%; background: conic-gradient(#ea4335 0 25%, #fbbc05 0 50%, #34a853 0 75%, #4285f4 0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 class="t">내 정보 탭 시안</h1>
+  <p class="lead">사용자 시안 기준. 프로필 수정·톱니는 뺌. 지금 있는 기능은 모두 유지(사용법 다시 보기, 동네 이용규칙, 계정 삭제, 아이폰 위치 안내, 구독 카드).
+    새로: "내 알림 관리" 바로가기, 문의·건의(동네 글쓰기로 연결), 앱 버전. 네 화면은 상태만 다르다.</p>
+  <div class="ctrl">화면 <span class="seg-p"><button aria-pressed="true" data-theme="dark">다크</button><button aria-pressed="false" data-theme="light">라이트</button></span></div>
+  <div class="grid" id="grid"></div>
+</div>
+<script>
+const P = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const I = {
+  bell: P('<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4"/>'),
+  bellOff: P('<path d="M8.7 3.9A6 6 0 0 1 18 11v4M6 11v5l-2 2h13M10 21h4M3 3l18 18"/>'),
+  train: P('<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 21l-2-4M15 21l2-4M9 14h.01M15 14h.01"/>'),
+  list: P('<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>'),
+  pen: P('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z"/>'),
+  shield: P('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>'),
+  phone: P('<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>'),
+  sun: P('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
+  moon: P('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),
+  help: P('<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4M12 17h.01"/>'),
+  chat: P('<path d="M4 5h16v11H10l-4 4v-4H4z"/>'),
+  book: P('<path d="M4 4h12a4 4 0 0 1 4 4v12H8a4 4 0 0 1-4-4z"/><path d="M8 8h8M8 12h6"/>'),
+  doc: P('<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>'),
+  out: P('<path d="M15 4h4v16h-4M10 17l5-5-5-5M15 12H3"/>'),
+  trash: P('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'),
+  pin: P('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.3"/>'),
+  chev: P('<path d="m9 6 6 6-6 6"/>'),
+  home: P('<path d="M3 11 12 4l9 7v8a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>'),
+  map: P('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/>'),
+  me: P('<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/>'),
+};
+const chev = `<span class="chev">${I.chev}</span>`;
+const city = `<svg class="city" viewBox="0 0 380 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <path d="M330 6v46M326 52h8l-2 34h-4z" stroke="#c9d3ff" stroke-width="3" fill="#c9d3ff"/><circle cx="330" cy="44" r="5" fill="#e9ecff"/><circle cx="330" cy="5" r="2.2" fill="#ff6b7a"/>
+  <path fill="#1d2560" opacity=".85" d="M150 120V84h16V70h22v18h14V60h22v30h16V76h20v44zM250 120V92h18V78h26v24h16V68h22v52z"/>
+  <path d="M120 120c80-22 170-30 260-20v20z" fill="#2b2f7a" opacity=".55"/></svg>`;
+const sky = (title = '내 정보') => `<div class="sky"><div class="stars"></div>${city}<div class="brand"><i></i> Tayou</div><h3>${title}</h3></div>`;
+const tabbar = `<nav class="tabbar">${[['홈', 'home'], ['지도', 'map'], ['동네', 'chat'], ['알림', 'bell'], ['내 정보', 'me']].map(([l, i]) => `<span class="${l === '내 정보' ? 'on' : ''}">${I[i]}${l}</span>`).join('')}</nav>`;
+
+const profile = (name, mail) => `<div class="card profile"><div class="av">${name[0]}</div><div><b>${name}</b><small>${mail}</small></div><span class="via">Google</span></div>`;
+const pushOn = `<div class="push"><span class="ic">${I.bell}</span><span class="grow"><b>휴대폰 알림 켜짐</b><small>이 기기로 버스·지하철 알림을 받고 있어요</small></span><span class="sw"></span></div>`;
+const devices = `<div class="info"><span class="grow">알림 받는 곳이 <b>2곳</b>이에요. 같은 알림이 여러 번 온다면</span><a>이 기기만 남기기 ›</a></div>`;
+const pushBlocked = `<div class="push blocked"><span class="ic">${I.bellOff}</span><span class="grow"><b>휴대폰 알림이 차단돼 있어요</b><small>아이폰은 홈 화면에 추가한 뒤 설정 → 알림에서 tayou를 허용해 주세요</small></span></div>`;
+const alertsRow = (vac) => `<div class="row"><span class="ic">${I.list}</span><span class="grow"><b>내 알림 관리${vac ? '<span class="pill warn">11월 24일까지 쉬는 중</span>' : ''}</b><small>버스 2 · 지하철 1 · 출퇴근 2</small></span>${chev}</div>`;
+const noticeRow = (on) => `<div class="row"><span class="ic subway">${I.train}</span><span class="grow"><b>지하철 운행 알림</b><small>즐겨찾기·알림한 노선에 지연이나 무정차가 생기면 알려 드려요 (1~8호선)</small></span><span class="sw${on ? '' : ' off'}"></span></div>`;
+const town = (handle, admin) => `<div class="card list">
+  <div class="row"><span class="grow"><b>${handle ? `닉네임 <span style="color:var(--accent)">${handle}</span>` : '닉네임 아직 없어요'}</b><small>${handle ? '한 번 정한 닉네임은 바꿀 수 없어요' : '동네에 글·댓글을 쓸 때 보이는 이름이에요'}</small></span>${handle ? '' : '<span class="link">정하기 ›</span>'}</div>
+  <div class="mini"><span class="chev" style="margin:0">${I.pen}</span> 내가 쓴 글·댓글 ${chev}</div>
+  ${admin ? `<div class="mini admin"><span class="chev" style="margin:0">${I.shield}</span> 운영자 · 신고된 글 보기 <span class="pill warn">3</span>${chev}</div>` : ''}</div>`;
+const theme = (on) => `<div class="theme">${[['phone', '휴대폰 설정'], ['sun', '라이트'], ['moon', '다크']].map(([i, l], k) => `<span class="${k === on ? 'on' : ''}">${I[i]}${l}</span>`).join('')}</div>`;
+const menu = (logged, ios) => `<div class="card list menu">
+  <div class="row"><span class="lic">${I.help}</span><span class="l">사용법 다시 보기</span>${chev}</div>
+  <div class="row"><span class="lic">${I.chat}</span><span class="l">문의·건의하기 <span class="pill">동네 글로 올라가요</span></span>${chev}</div>
+  ${ios ? `<div class="row"><span class="lic">${I.pin}</span><span class="l">위치를 매번 다시 묻는다면</span>${chev}</div>` : ''}
+  <div class="row"><span class="lic">${I.book}</span><span class="l">동네 이용규칙</span>${chev}</div>
+  <div class="row"><span class="lic">${I.doc}</span><span class="l">개인정보처리방침</span>${chev}</div>
+  ${logged ? `<div class="row"><span class="lic">${I.out}</span><span class="l">로그아웃</span>${chev}</div>
+  <div class="row danger"><span class="lic">${I.trash}</span><span class="l">계정 삭제</span>${chev}</div>` : ''}</div>
+  <p class="ver">tayou 버전 2026.11.20 · aefd850</p>`;
+const sec = t => `<div class="sec">${t}</div>`;
+
+const V = [
+  { title: 'A. 기본', what: '로그인, 알림 켜짐, 알림 받는 기기 2곳. 교통 알림 설정에 "내 알림 관리"(알림 설정으로) + 지하철 운행 알림. 동네: 닉네임 없음.',
+    body: () => `${sky()}${profile('김상현', 'thinkisall@gmail.com')}${pushOn}${devices}
+      ${sec('교통 알림 설정')}<div class="card list">${alertsRow(false)}${noticeRow(true)}</div>
+      ${sec('동네 (길 위 이야기)')}${town(null, false)}
+      ${sec('화면 테마')}${theme(0)}
+      ${sec('도움말 · 계정')}${menu(true, false)}` },
+  { title: 'B. 알림 차단 · 휴가 중 · 아이폰', what: '알림이 차단된 기기: 스위치 대신 해결 방법 안내. 휴가 모드면 "내 알림 관리"에 쉬는 날 표시. 닉네임을 정한 사람. 아이폰이면 위치 안내 메뉴가 생김.',
+    body: () => `${sky()}${profile('김상현', 'thinkisall@gmail.com')}${pushBlocked}
+      ${sec('교통 알림 설정')}<div class="card list">${alertsRow(true)}${noticeRow(false)}</div>
+      ${sec('동네 (길 위 이야기)')}${town('파란버스', false)}
+      ${sec('화면 테마')}${theme(1)}
+      ${sec('도움말 · 계정')}${menu(true, true)}` },
+  { title: 'C. 운영자 + 구독 (출시 후)', what: '요금제 스위치를 켜면 알림 카드 아래 구독 카드. 운영자 계정에만 "신고된 글 보기"(신고 수 표시).',
+    body: () => `${sky()}${profile('김상현', 'thinkisall@gmail.com')}${pushOn}
+      <div class="plan"><span class="grow"><b>타유 플러스 이용 중</b><small>12월 20일까지 · 알림 6개, 막차·한 번만 알림</small></span><button class="btn-s">관리</button></div>
+      ${sec('교통 알림 설정')}<div class="card list">${alertsRow(false)}${noticeRow(true)}</div>
+      ${sec('동네 (길 위 이야기)')}${town('타유운영', true)}
+      ${sec('화면 테마')}${theme(2)}
+      ${sec('도움말 · 계정')}${menu(true, false)}` },
+  { title: 'D. 로그인 전', what: '프로필 자리에 Google 로그인 카드. 알림·동네 항목은 숨기고 테마와 도움말만.',
+    body: () => `${sky()}<div class="card login"><b>로그인하고 알림 받기</b><p>버스·지하철이 다가오면 휴대폰 알림으로 알려 드려요. 알림과 즐겨찾기는 어느 기기에서나 그대로예요.</p><div class="gbtn"><i></i> Google로 시작하기</div></div>
+      ${sec('화면 테마')}${theme(0)}
+      ${sec('도움말')}${menu(false, false)}` },
+];
+document.getElementById('grid').innerHTML = V.map(v => `<section class="col"><h2>${v.title}</h2><p class="what">${v.what}</p>
+  <div class="phone"><div class="screen"><div class="body">${v.body()}</div>${tabbar}</div></div></section>`).join('');
+document.querySelectorAll('[data-theme]').forEach(b => b.addEventListener('click', () => {
+  document.body.classList.toggle('light', b.dataset.theme === 'light');
+  document.querySelectorAll('[data-theme]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+}));
+</script>
+</body>
+</html>
