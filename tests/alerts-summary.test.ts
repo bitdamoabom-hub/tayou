@@ -35,3 +35,29 @@ test('routineCard: the leg running now, else the next one (today, tomorrow), wit
   assert.deepEqual([night.leg.id, night.when], ['1', '내일 08:00']);
   assert.equal(routineCard([], new Date()), null);
 });
+
+test('todayTimeline: alert windows grouped by start, legs, today\'s received alerts, in time order', async () => {
+  const { todayTimeline } = await import('../lib/alerts-summary.ts');
+  const now = kst('2026-11-20T08:00:00'); // Friday
+  const bus = [
+    { active: true, days: 127, start_time: '07:30', skip_holidays: false, route_name: '6716', station_name: '염창역' },
+    { active: true, days: 127, start_time: '09:30', skip_holidays: false, route_name: '146', station_name: '강남역' },
+    { active: false, days: 127, start_time: '07:30', skip_holidays: false, route_name: 'off', station_name: '' },
+    { active: true, routine: true, days: 127, start_time: '07:30', skip_holidays: false, route_name: 'routine', station_name: '' },
+    { active: true, days: 96, start_time: '07:30', skip_holidays: false, route_name: 'weekend', station_name: '' },
+  ];
+  const subway = [{ active: true, days: 31, start_time: '07:30:00', skip_holidays: true, name: '염창', line_id: '1009' }];
+  const got = [
+    { sentAt: '2026-11-19T22:56:00Z', title: '버스 6716번 도착 안내', body: '곧 3정거장 전', cat: 'bus' as const },
+    { sentAt: '2026-11-18T22:56:00Z', title: '어제', body: '', cat: 'bus' as const },
+  ];
+  const tl = todayTimeline({ bus, subway, legs: [back], got, now, holiday: false });
+  assert.deepEqual(tl.map(i => [i.time, i.state, i.title, i.sub]), [
+    ['07:30', 'past', '알림 시작', '6716번 · 9호선 염창'],
+    ['07:56', 'got', '버스 6716번 도착 안내', '곧 3정거장 전'],
+    ['09:30', 'later', '알림 시작', '146번'],
+    ['18:00', 'later', '퇴근 루틴', '버스 146번 · 나갈 때 알려 드려요'],
+  ]);
+  // a holiday: skip_holidays windows rest
+  assert.deepEqual(todayTimeline({ bus: [], subway, legs: [], got: [], now, holiday: true }), []);
+});

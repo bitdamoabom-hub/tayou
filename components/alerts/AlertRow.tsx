@@ -1,26 +1,36 @@
-// One alert in 알림 설정: name + status, when, schedule, an on/off switch (not for one-off alerts) and 삭제.
-// Bus and subway alerts used to repeat this markup; app/alerts/settings/page.tsx renders both with it.
+'use client';
+// One alert on the 알림 tab: icon, name (+ line badge), status, where and when, an on/off switch (not for one-off alerts) and ⋯ → 삭제
+// (the page shows 되돌리기 for 5 s). Design: docs/design/alerts-one-page.html (C).
+import { useState } from 'react';
+import { Bus, MoreHorizontal, TrainFront } from 'lucide-react';
 import StatusPill from '@/components/StatusPill.tsx';
 
-type Props = { title: string; status: Parameters<typeof StatusPill>[0]['status']; when: string; schedule: string;
-  active?: boolean; switchLabel: string; onToggle?: () => void; onDelete: () => void };
+type Props = { mode: 'bus' | 'subway'; title: string; badge?: { text: string; color: string }; status: Parameters<typeof StatusPill>[0]['status'];
+  lines: string[]; active?: boolean; switchLabel: string; onToggle?: () => void; onDelete: () => void };
 
-export default function AlertRow({ title, status, when, schedule, active, switchLabel, onToggle, onDelete }: Props) {
+export default function AlertRow({ mode, title, badge, status, lines, active, switchLabel, onToggle, onDelete }: Props) {
+  const [menu, setMenu] = useState(false);
+  const Icon = mode === 'bus' ? Bus : TrainFront;
   return (
-    <div className="card">
-      <div className="row" style={{ padding: 0, border: 0, alignItems: 'flex-start' }}>
-        <div className="grow">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span className="route ellipsis" style={{ minWidth: 0 }}>{title}</span><StatusPill status={status} />
-          </div>
-          <div className="muted" style={{ marginTop: 4 }}>{when}</div>
-          <div className="muted">{schedule}</div>
-        </div>
-        {onToggle && <button className="switch" role="switch" aria-checked={!!active} aria-label={switchLabel} onClick={onToggle} />}
-      </div>
-      <div style={{ textAlign: 'right', marginTop: 10 }}>
-        <button className="btn danger" onClick={onDelete}>삭제</button>
-      </div>
+    <div className={`al-row${active === false ? ' off' : ''}`}>
+      <span className={`al-ic ${mode}`}><Icon size={20} aria-hidden /></span>
+      <span className="al-tx">
+        <span className="al-t">
+          {badge && <span className="al-badge" style={{ background: badge.color }}>{badge.text}</span>}
+          <b>{title}</b><StatusPill status={status} />
+        </span>
+        {lines.map(l => <small key={l}>{l}</small>)}
+      </span>
+      {onToggle && <button className="switch" role="switch" aria-checked={!!active} aria-label={switchLabel} onClick={onToggle} />}
+      <span className="al-more">
+        <button className="al-dots" aria-label={`${title} 알림 더 보기`} aria-expanded={menu} onClick={() => setMenu(m => !m)}><MoreHorizontal size={18} aria-hidden /></button>
+        {menu && (
+          <span className="al-menu" role="menu">
+            <button role="menuitem" className="danger" onClick={() => { setMenu(false); onDelete(); }}>삭제</button>
+            <button role="menuitem" onClick={() => setMenu(false)}>닫기</button>
+          </span>
+        )}
+      </span>
     </div>
   );
 }

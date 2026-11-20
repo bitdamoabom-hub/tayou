@@ -89,7 +89,7 @@ export default function MePage() {
           {plansOn() && <PlanCard me={me} onChange={() => loadMe().then(setMe)} />}
           <Section title="교통 알림 설정">
             <div className="me-card me-list">
-              <SettingRow icon={ListChecks} title="내 알림 관리" pill={vacationText(me.pausedUntil)} pillWarn href="/alerts/settings"
+              <SettingRow icon={ListChecks} title="내 알림 관리" pill={vacationText(me.pausedUntil)} pillWarn href="/alerts"
                 sub={sum ? countsText(sum.counts) ?? '아직 만든 알림이 없어요' : '불러오는 중…'} />
               <SettingRow icon={TrainFront} tone="subway" title={<span id="notice-label">지하철 운행 알림</span>}
                 sub="즐겨찾기·알림한 노선에 지연이나 무정차가 생기면 알려 드려요 (1~8호선)"

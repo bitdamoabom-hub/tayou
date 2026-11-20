@@ -48,3 +48,40 @@ export function routineCard(legs: SetLeg[], now: Date): RoutineCardData | null {
   const day = next.days === 0 ? '오늘' : next.days === 1 ? '내일' : `${m}/${d}(${DAYS[(new Date(`${next.date}T00:00:00Z`).getUTCDay() + 6) % 7]})`;
   return { state: 'next', leg: next.leg, when: `${day} ${next.leg.startTime}`, legs: sameSet(next.leg) };
 }
+
+// ---- 오늘 (알림 탭 C안): today's alert windows, the alerts that came, and the 출퇴근 legs still ahead, in time order ----
+
+type Windowed = { active: boolean; routine?: boolean; days: number; start_time: string | null; skip_holidays: boolean; once_on?: string | null };
+export type TimelineItem = { time: string; state: 'past' | 'got' | 'later'; cat: 'bus' | 'subway' | 'routine' | 'ride' | 'notice'; title: string; sub: string };
+
+const hhmm = (t: string) => t.slice(0, 5);
+/** Runs today: on, today's weekday (a one-off: today's date), not resting for a holiday. */
+const runsToday = (a: Windowed, k: { date: string; dayBit: number }, holiday: boolean) =>
+  a.active && !!a.start_time && (a.once_on ? a.once_on === k.date : (a.days & k.dayBit) !== 0 && !(holiday && a.skip_holidays));
+/** "6716번 · 9호선 염창역", "+2" when there are more. */
+const names = (xs: string[]) => (xs.length > 2 ? `${xs.slice(0, 2).join(' · ')} 외 ${xs.length - 2}` : xs.join(' · '));
+
+/** The 오늘 card: bus and subway alert windows starting today (grouped by start time), 출퇴근 legs today, and the alerts received
+ *  today. Past starts and received ones first in time order, then what's still ahead. Routine alerts show as their legs, not twice. */
+export function todayTimeline(x: {
+  bus: (Windowed & { route_name: string; station_name: string })[];
+  subway: (Windowed & { name: string; line_id: string })[];
+  legs: SetLeg[]; got: { sentAt: string; title: string; body: string; cat: TimelineItem['cat'] }[]; now: Date; holiday?: boolean;
+}): TimelineItem[] {
+  const k = kstNow(x.now), t = k.time.slice(0, 5), holiday = x.holiday ?? isHoliday(k.date);
+  const starts = new Map<string, string[]>();
+  const add = (time: string, name: string) => starts.set(time, [...(starts.get(time) ?? []), name]);
+  for (const a of x.bus) if (!a.routine && runsToday(a, k, holiday)) add(hhmm(a.start_time!), `${a.route_name}번`);
+  for (const a of x.subway) if (!a.routine && runsToday(a, k, holiday)) add(hhmm(a.start_time!), `${LINES[a.line_id]?.name ?? ''} ${a.name}`.trim());
+  const items: TimelineItem[] = [...starts].map(([time, ns]) => ({ time, state: time <= t ? 'past' : 'later', cat: 'bus', title: '알림 시작', sub: names(ns) }));
+  for (const l of x.legs) {
+    if ((l.days & k.dayBit) === 0 || (holiday && l.skipHolidays) || l.pausedOn === k.date) continue;
+    items.push({ time: l.startTime, state: l.startTime <= t ? 'past' : 'later', cat: 'routine', title: `${l.label} 루틴`, sub: `${legWhat(l)} · 나갈 때 알려 드려요` });
+  }
+  for (const g of x.got) {
+    if (kstNow(new Date(g.sentAt)).date !== k.date) continue;
+    items.push({ time: kstNow(new Date(g.sentAt)).time.slice(0, 5), state: 'got', cat: g.cat, title: g.title, sub: g.body });
+  }
+  const rank = { past: 0, got: 1, later: 2 } as const;
+  return items.sort((a, b) => a.time.localeCompare(b.time) || rank[a.state] - rank[b.state]);
+}

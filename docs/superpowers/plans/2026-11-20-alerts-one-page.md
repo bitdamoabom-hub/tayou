@@ -1,6 +1,6 @@
 # 알림 탭을 한 화면으로
 
-상태: 계획 (11-20 밤). **C안으로 결정**(사용자). 목업: `docs/design/alerts-one-page.html` (A~D),
+상태: **완료·배포** (11-20 밤). C안(사용자 결정). 목업: `docs/design/alerts-one-page.html` (A~D),
 루틴 만들기: `docs/design/routine-builder.html` (사용자 시안 "출근은 언제예요?" 기준 ①~④).
 앞선 개편: `2026-11-20-alerts-tab-redesign.md` (받은 알림 피드 + `/alerts/settings` 분리). 이 계획이 그 분리를 되돌린다.
 
