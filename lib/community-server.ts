@@ -52,7 +52,12 @@ export const postCols = (sql: Sql) => sql`p.id::int, p.user_id, p.place, p.place
 export const photoKeys = (sql: Sql) => sql`(select coalesce(array_agg(f.key), '{}') from post_photos f where f.post_id = posts.id) as keys`;
 
 /** The places' active reports (first page, cat all/report) and their posts, newest first, FEED_PAGE a page (feed and near). */
-export async function feedRows(sql: Sql, keys: string[], cat: string, before: string | null, uid: number | null) {
+export async function feedRows(sql: Sql, keys: string[], cat: string, before: string | null, uid: number | null,
+  around?: { lng: number; lat: number; r: number }) {
+  const where = around // plus posts with an event location in the radius (30 days)
+    ? sql`(p.place = any(${keys}) or (p.geom is not null and st_dwithin(p.geom, st_makepoint(${around.lng}, ${around.lat})::geography, ${around.r})
+        and p.created_at > now() - interval '30 days'))`
+    : sql`p.place = any(${keys})`;
   const [reports, rows] = await Promise.all([
     !before && (cat === 'all' || cat === 'report') ? sql`
       select r.id::int, r.place, r.place_name as "placeName", r.target_id as "targetId", r.target_name as "targetName", r.kind, r.car, r.note,
@@ -61,7 +66,7 @@ export async function feedRows(sql: Sql, keys: string[], cat: string, before: st
       order by r.created_at desc limit 50` : Promise.resolve([]),
     cat === 'report' ? Promise.resolve([]) : sql`
       select ${postCols(sql)} from posts p join users u on u.id = p.user_id
-      where p.place = any(${keys}) and not p.hidden ${CATEGORIES[cat] ? sql`and p.category = ${cat}` : sql``}
+      where ${where} and not p.hidden ${CATEGORIES[cat] ? sql`and p.category = ${cat}` : sql``}
         ${before ? sql`and p.id < ${before}` : sql``}
         ${uid ? sql`and p.user_id not in (select blocked_id from blocks where user_id = ${uid})` : sql``}
       order by p.id desc limit ${FEED_PAGE + 1}`,

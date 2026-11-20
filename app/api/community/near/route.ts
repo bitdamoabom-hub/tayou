@@ -4,7 +4,7 @@ import { parseLngLat } from '@/lib/geo.ts';
 import { parsePlace, TOWN_RADII, TOWN_RADIUS } from '@/lib/community.ts';
 import { feedQueryOk, feedRows, json } from '@/lib/community-server.ts';
 
-const ACTIVE_DAYS = 30, MAX_PINS = 60;
+const ACTIVE_DAYS = 30, MAX_PINS = 60, MAX_SPOTS = 40;
 
 // GET ?near=lng,lat&r=500|1000|2000&dong=dong:<code>&cat=&before= → the 동네 tab "내 위치 주변": pins (stations in the radius,
 // bus stops with posts or live reports), and their reports and posts plus my 동네's, newest first. The location is only used for
@@ -37,6 +37,16 @@ export async function GET(req: Request) {
     ) p order by dist limit ${MAX_PINS}`;
   const keys = pins.filter(p => p.posts || p.reports).map(p => p.key as string);
   if (dong) keys.push(dong);
-  const rows = keys.length ? await feedRows(sql, keys, cat, before, await getUserId()) : { reports: [], posts: [], more: false };
-  return json({ pins: before ? [] : pins, ...rows });
+  const uid = await getUserId();
+  const [rows, spots] = await Promise.all([
+    feedRows(sql, keys, cat, before, uid, { ...near, r }),
+    before ? Promise.resolve([]) : sql`
+      select p.id::int, p.category, p.title, st_y(p.geom::geometry) as lat, st_x(p.geom::geometry) as lng,
+             round(st_distance(p.geom, ${pt}))::int as dist, p.created_at as "createdAt",
+             (select f.key from post_photos f where f.post_id = p.id order by f.idx limit 1) as photo
+      from posts p where p.ends_at > now() and not p.hidden and st_dwithin(p.geom, ${pt}, ${r})
+        ${uid ? sql`and p.user_id not in (select blocked_id from blocks where user_id = ${uid})` : sql``}
+      order by dist limit ${MAX_SPOTS}`,
+  ]);
+  return json({ pins: before ? [] : pins, spots, ...rows });
 }

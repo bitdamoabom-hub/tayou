@@ -167,6 +167,8 @@ export const TOWN_RADIUS = 1000;
 /** A pin on the 동네 map: every station in the radius, and the bus stops with posts (30 days) or live reports. */
 export type TownPin = { key: string; name: string; mode: Mode; lng: number; lat: number; dist: number; posts: number; reports: number;
   region: 'seoul' | 'gg' | null; id: string | null; mobile_no: string | null };
+/** A live map report (지도에서 바로 제보) in the radius: its first photo's key, if any. */
+export type SpotPin = { id: number; category: string; title: string; lat: number; lng: number; dist: number; photo: string | null; createdAt: string };
 
 /** A post as the place, feed and post APIs return it. author = an opaque key for hiding blocked people (never the user id). */
 export type PostRow = { id: number; place: string; placeName: string; category: string; body: string; routeName: string | null; happenedAt: string | null;
