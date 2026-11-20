@@ -21,6 +21,10 @@ export default function TabBar() {
   const { me } = useCommunityMe();
   const [dot, setDot] = useState(false); // a reply to my post or comment since I last opened 동네 (no push)
   useEffect(() => { if (path.startsWith('/town')) { markTownSeen(); setDot(false); } else setDot(hasNewReply(me)); }, [me, path]);
+  // 받은 알림 not seen yet (counted at page load); opening the 알림 tab marks them seen, so the dot stays off after that.
+  const [alertsSeen, setAlertsSeen] = useState(false);
+  useEffect(() => { if (path.startsWith('/alerts')) setAlertsSeen(true); }, [path]);
+  const alertDot = !alertsSeen && !path.startsWith('/alerts') && (me?.unread ?? 0) > 0;
   return (
     <nav className="tabbar" aria-label="메뉴">
       {TABS.map(t => (
@@ -28,6 +32,7 @@ export default function TabBar() {
           {t.ico}
           {t.label}
           {t.href === '/town' && dot && <i className="cm-dot" aria-label="새 댓글" />}
+          {t.href === '/alerts' && alertDot && <i className="cm-dot" aria-label="새 알림" />}
         </Link>
       ))}
     </nav>

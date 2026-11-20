@@ -6,7 +6,8 @@ import { useFavorites } from './favorites.ts';
 import { useSubwayFavorites } from './subway-favorites.ts';
 import { loadAlerts, loadMe, loadSubwayAlerts, type AlertItem, type SubwayAlertItem } from './alerts-client.ts';
 
-export type CommunityMe = { handle: string | null; banned: boolean; blocked: string[]; latestReplyAt: string | null; admin: boolean };
+export type CommunityMe = { handle: string | null; banned: boolean; blocked: string[]; latestReplyAt: string | null; admin: boolean;
+  unread?: number }; // 받은 알림 not seen yet: the 알림 tab dot
 
 let mine: Promise<CommunityMe | null> | null = null;
 /** null = logged out. reload() after changing the 닉네임 or blocking someone. */
