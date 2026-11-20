@@ -6,6 +6,9 @@ alter table posts drop constraint if exists posts_category_check;
 alter table posts add constraint posts_category_check check (category in
   ('question', 'lost', 'safety', 'news', 'food', 'parking', 'hazard', 'animal', 'found', 'stop_issue'));
 
+alter table posts drop constraint if exists posts_body_check;  -- the title carries a post now: the body may be empty
+alter table posts add constraint posts_body_check check (char_length(body) <= 500);
+
 alter table posts add column if not exists title text check (char_length(title) between 1 and 40); -- null on posts before 2026-11-20
 alter table posts add column if not exists geom geography(Point, 4326);  -- the event location; null = none (a stop, station or 동)
 alter table posts add column if not exists spot text check (char_length(spot) <= 60); -- "서초동 1688-6 앞"
