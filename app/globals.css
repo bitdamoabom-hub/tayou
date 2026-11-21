@@ -759,7 +759,8 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .sub-rail .tr.off { opacity: .3; filter: saturate(.3); z-index: 1; }
 .sub-rail .tr.off b { display: none; }
 @media (prefers-reduced-motion: reduce) { .sub-rail .tr { transition: none; } }
-.sub-over { position: relative; display: grid; gap: 10px; margin: -44px 0 10px; }
+/* minmax(0, 1fr): the column stays the screen width even when a card's content is wider (동네 map card at 320px pushed it 3px out, 11-21) */
+.sub-over { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: -44px 0 10px; }
 .sub-over > * { margin: 0; }
 .sub-board { padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 16px 40px rgb(var(--shadow-rgb) / calc(.45 * var(--shadow-k))); }
 .sub-tabs { display: flex; border-bottom: 1px solid var(--line); }

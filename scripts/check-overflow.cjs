@@ -5,7 +5,7 @@
 //
 //   npm run check:overflow                         starts `npm run dev` on port 3123, checks, stops it
 //   npm run check:overflow -- --url http://localhost:3000   checks a server that is already running
-//   options: --out <dir> (screenshots of failures), --only /alerts (one tab)
+//   options: --out <dir> (screenshots of failures), --only /alerts (one tab), --jobs 4 (screens checked at the same time)
 //
 // User data (/api/me, alerts, favorites, routines, notifications, community) is faked in the browser; bus/subway arrivals come
 // from the real server, so with .env.local they show real stop names. Needs Playwright (npm i -g playwright && npx playwright install chromium).
@@ -21,6 +21,7 @@ const TABS = arg('--only') ? [arg('--only')] : ['/', '/map', '/town', '/alerts',
 const WIDTHS = [320, 360, 390];
 const THEMES = ['light', 'dark'];
 const STATES = ['guest', 'empty', 'full'];
+const JOBS = Math.max(1, Number(arg('--jobs', 4)));
 
 function loadPlaywright() {
   try { return require('playwright'); } catch {}
@@ -145,9 +146,16 @@ function startDev() {
   fs.mkdirSync(OUT, { recursive: true });
 
   const browser = await chromium.launch();
+  // first visit of each tab makes `next dev` compile it (slow); do that once, then check several screens at a time
+  const warm = await browser.newPage();
+  for (const tab of TABS) await warm.goto(base + tab, { waitUntil: 'domcontentloaded', timeout: 180000 }).catch(() => {});
+  await warm.close();
+
   const fails = [];
   let runs = 0;
-  for (const state of STATES) for (const theme of THEMES) for (const width of WIDTHS) {
+  const jobs = [];
+  for (const state of STATES) for (const theme of THEMES) for (const width of WIDTHS) jobs.push({ state, theme, width });
+  const one = async ({ state, theme, width }) => {
     const ctx = await browser.newContext({ viewport: { width, height: 800 }, colorScheme: theme, deviceScaleFactor: 1, hasTouch: true, isMobile: true,
       geolocation: { latitude: 37.5048, longitude: 127.0049 }, permissions: ['geolocation'] });
     await ctx.addInitScript(t => { try { localStorage.setItem('tayou.onboarded', '1'); localStorage.setItem('theme', t); } catch {} }, theme);
@@ -173,7 +181,9 @@ function startDev() {
       }
     }
     await ctx.close();
-  }
+  };
+  const workers = Array.from({ length: JOBS }, async () => { while (jobs.length) await one(jobs.shift()); });
+  await Promise.all(workers);
   await browser.close();
   console.log(`\n${runs}개 화면 중 ${fails.length}개 넘침${fails.length ? ` · 스크린샷: ${OUT}` : ''}`);
   stop();
