@@ -4,7 +4,7 @@ import Splash from '@/components/Splash.tsx';
 import Onboarding from '@/components/Onboarding.tsx';
 import LoginNudge from '@/components/LoginNudge.tsx';
 import NativeBridge from '@/components/NativeBridge.tsx';
-import HandleSheet from '@/components/HandleSheet.tsx';
+import HandleSheet from '@/components/handle/HandleSheet.tsx';
 import { themeScript } from '@/lib/theme.ts';
 import './globals.css';
 

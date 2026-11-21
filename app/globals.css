@@ -1340,3 +1340,28 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .al-link { padding: 0; color: var(--accent); font-weight: 700; font-size: 13px; }
 .al-vac { display: flex; align-items: center; gap: 8px; padding: 4px 14px 12px; font-size: 13px; }
 .al-vac input { flex: 1; min-width: 0; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--card-2); color: var(--text); padding: 0 10px; font: inherit; }
+
+/* 닉네임 정하기 sheet (components/handle/): character over a pale city, centered title, pill input, gradient button. */
+.hs { display: flex; flex-direction: column; text-align: center; padding-bottom: 6px; }
+.sheet.full:has(.hs) { height: auto; } /* as tall as the form (max: full), not full height with a gap under the button */
+.hs-hero { position: relative; display: grid; place-items: center; height: 132px; margin: -8px -18px 6px; overflow: hidden;
+  background: radial-gradient(ellipse 60% 48% at 50% 48%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 100%); }
+.hs-city { position: absolute; left: 8%; right: 8%; bottom: 10px; width: 84%; height: 40px; fill: color-mix(in srgb, var(--c-subway) 13%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent); mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent); }
+.hs-hero .mascot { position: relative; margin-top: 4px; filter: drop-shadow(0 8px 14px rgb(var(--shadow-rgb) / calc(.25 * var(--shadow-k)))); }
+.hs h2 { margin: 4px 0 8px; font-size: 25px; font-weight: 800; letter-spacing: -.04em; }
+.hs h2 em { font-style: normal; color: var(--accent); }
+.hs-lead { margin: 0 0 18px; font-size: 14px; line-height: 1.6; color: var(--sub); }
+.hs-lead b { color: var(--text-2); font-weight: 700; }
+.hs-input { display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 8px 0 18px; border-radius: 999px; text-align: left;
+  border: 1px solid var(--line); background: var(--card-2); color: var(--sub); }
+.hs-input:focus-within { border-color: var(--accent); }
+.hs-input.bad { border-color: var(--danger); }
+.hs-input input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; font-size: 16px; color: var(--text); }
+.hs-input input::placeholder { color: var(--faint); }
+.hs-clear { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--faint); }
+.hs-error { margin: 8px 4px 0; text-align: left; font-size: 13px; }
+.hs-note { margin: 12px 0 16px; font-size: 12.5px; line-height: 1.5; color: var(--sub); text-wrap: balance; }
+.hs-note svg { vertical-align: -2px; margin-right: 3px; }
+.hs-go { display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 999px; color: #fff;
+  background: linear-gradient(90deg, #0f7f9b, #15a2c4); box-shadow: 0 12px 24px -14px #0f7f9b; }
