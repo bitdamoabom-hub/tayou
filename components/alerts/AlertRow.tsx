@@ -12,10 +12,10 @@ export default function AlertRow({ mode, title, badge, status, lines, active, sw
   const [menu, setMenu] = useState(false);
   const Icon = mode === 'bus' ? Bus : TrainFront;
   return (
-    <div className={`al-row${active === false ? ' off' : ''}`}>
+    <div className={`al-item${active === false ? ' off' : ''}`}>
       <span className={`al-ic ${mode}`}><Icon size={20} aria-hidden /></span>
       <span className="al-tx">
-        <span className="al-t">
+        <span className="al-head">
           {badge && <span className="al-badge" style={{ background: badge.color }}>{badge.text}</span>}
           <b>{title}</b><StatusPill status={status} />
         </span>

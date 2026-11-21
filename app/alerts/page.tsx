@@ -69,7 +69,7 @@ export default function AlertsPage() {
                     onToggle={a.once_on ? undefined : () => m.toggle(a)} onDelete={() => m.remove(a)} />
                 ))}
               </div>
-            ) : <div className="al-card al-empty"><span>정류장에서 버스를 골라 알림을 만들어 보세요.</span><Link className="btn" href="/map">정류장 찾기</Link></div>}
+            ) : <div className="al-card al-none"><span>정류장에서 버스를 골라 알림을 만들어 보세요.</span><Link className="btn" href="/map">정류장 찾기</Link></div>}
           </Section>
           <Section title="지하철 알림" count={subway.length} add="/subway">
             {subway.length ? (
@@ -84,7 +84,7 @@ export default function AlertsPage() {
                   );
                 })}
               </div>
-            ) : <div className="al-card al-empty"><span>역을 골라 도착·막차·첫차 알림을 만들어 보세요.</span><Link className="btn" href="/subway">역 고르기</Link></div>}
+            ) : <div className="al-card al-none"><span>역을 골라 도착·막차·첫차 알림을 만들어 보세요.</span><Link className="btn" href="/subway">역 고르기</Link></div>}
           </Section>
           <div className="al-card al-foots">
             <PushRow onMessage={m.setMsg} />
