@@ -15,7 +15,7 @@
 
 **Tech Stack:** Next.js 16 API 라우트, Supabase Postgres(postgres.js), Capacitor 8, `jose`(이미 있음), `@capacitor-community/admob`, 결제 플러그인 `cordova-plugin-purchase`(v13, Capacitor 호환)
 
-**Spec:** 별도 설계서 없음. 결정은 아래 Global Constraints와 `docs/worklog-2026-11-16.md` "유료 플랜 방향"에 있다.
+**Spec:** 별도 설계서 없음. 결정은 아래 Global Constraints와 `docs/PROJECT_SUMMARY.md` 부록 A "유료 플랜 방향"에 있다.
 **선행:** `docs/superpowers/plans/2026-11-15-android-app-fcm-sound-plan.md`의 1~3단계(앱 스파이크, `lib/native.ts` `isNativeApp()`, 앱 로그인)와 `lib/google-auth.ts` `googleAccessToken()`
 
 ## Global Constraints

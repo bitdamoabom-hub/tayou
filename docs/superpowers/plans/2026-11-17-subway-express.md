@@ -113,7 +113,7 @@ So v1 covers **1호선 and 9호선**, where an official source exists. 경의중
 
 ### Task 6 (only if an official source is found): 경의중앙 · 수인분당
 
-- [ ] Look for an official Korail stop list or API for 경의중앙 and 수인분당 급행 (data.go.kr, Korail site). If there is one, add those lines to `subway-express.json` with the source and date in the script header. If not, leave them out and record that in `docs/launch-todo.md`.
+- [ ] Look for an official Korail stop list or API for 경의중앙 and 수인분당 급행 (data.go.kr, Korail site). If there is one, add those lines to `subway-express.json` with the source and date in the script header. If not, leave them out and record that in `docs/PROJECT_SUMMARY.md` 8장(출시 때 할 일).
 
 ## Rulings (made in this plan)
 

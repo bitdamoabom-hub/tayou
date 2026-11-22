@@ -122,7 +122,7 @@
 ### Task 4: 문서
 
 **Files:**
-- Modify: `docs/launch-todo.md` (§2 지하철 live: 출시 때 노선 보기 데이터 출처를 `/api/subway/line`에서 `live/` WebSocket으로 바꾸기, 수집기가 `Times` 학습값도 보내기)
+- Modify: `docs/PROJECT_SUMMARY.md` 8장(출시 때 할 일) (§2 지하철 live: 출시 때 노선 보기 데이터 출처를 `/api/subway/line`에서 `live/` WebSocket으로 바꾸기, 수집기가 `Times` 학습값도 보내기)
 
 - [ ] **Step 1: 문서 수정 후 커밋** — `docs: line sheet moves to live/ at launch`
 - [ ] **Step 2: 배포는 사용자 승인 후** main 푸시만.

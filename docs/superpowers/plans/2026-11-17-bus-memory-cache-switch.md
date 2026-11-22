@@ -125,7 +125,7 @@
 ### Task 4: 로컬 운영 서버 확인 + 문서
 
 **Files:**
-- Modify: `docs/launch-todo.md` (출시 때 할 일에 `BUS_CDN=1`), `docs/superpowers/specs/2026-11-17-bus-quota-design.md`의 CDN 문장 옆에 "테스트 배포 동안 꺼짐" 한 줄
+- Modify: `docs/PROJECT_SUMMARY.md` 8장(출시 때 할 일) (출시 때 할 일에 `BUS_CDN=1`), `docs/superpowers/specs/2026-11-17-bus-quota-design.md`의 CDN 문장 옆에 "테스트 배포 동안 꺼짐" 한 줄
 
 - [ ] **Step 1: 꺼짐 확인** — `.claude/launch.json`의 `tayou-prod`(BUS_CDN 없음)로 띄우고:
   - 영통입구 `gg/228000677`, 교대역 `seoul/121000929`, 부천시청역 `gg/210000406` 도착: 200, 응답 헤더에 `s-maxage` 없음, 노선 수가 운영(2026-11-17: 12 / 27 / 14)과 비슷.

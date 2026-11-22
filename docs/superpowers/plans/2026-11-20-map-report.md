@@ -268,7 +268,7 @@
   - 신고 사유 문구는 `['privacy','개인정보 노출 (얼굴·차량번호 포함)']`이다.
 - Modify: `app/admin/community/page.tsx` — 신고된 글의 사진을 `/api/admin/community/photo?key=`로 보여 준다.
 - Modify: `app/community-rules/page.tsx`, `app/privacy/page.tsx` — 스펙 "신고·이용규칙·개인정보" 문단 그대로.
-- Modify: `docs/launch-todo.md` — 위치정보법 확인 항목에 "사건 위치 저장, 사진 게시(불법촬영물 의무)"를 더한다.
+- Modify: `docs/PROJECT_SUMMARY.md` 8장(출시 때 할 일) — 위치정보법 확인 항목에 "사건 위치 저장, 사진 게시(불법촬영물 의무)"를 더한다.
 - Modify: `app/globals.css` — 제보 핀 색(parking #e5484d, hazard #ff7a45, animal #e0a100, found #8b5cf6, stop_issue #3b82f6), 사진 썸네일 `object-fit: cover`.
 
 - [ ] **Step 1: 구현**

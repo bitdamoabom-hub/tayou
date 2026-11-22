@@ -2,7 +2,7 @@
 // Never writes: GETs, plus POSTs sent without a login that must stop at 401 before touching the DB.
 // Run: node scripts/smoke-prod.mjs            (site only)
 //      node --env-file=.env scripts/smoke-prod.mjs --db   (also read-only DB checks; .env DATABASE_URL = production)
-// Variables: override any with an env var of the same name (SMOKE_BASE=http://localhost:3000 …). Plan: docs/test-plan.md
+// Variables: override any with an env var of the same name (SMOKE_BASE=http://localhost:3000 …). Plan: docs/PROJECT_SUMMARY.md 10장
 const env = process.env;
 export const V = {
   SMOKE_BASE: env.SMOKE_BASE ?? 'https://tayou.co.kr',

@@ -48,7 +48,7 @@ Use a separate counter, `seoul_subway_position_alert` with its own guard (e.g. 6
 
 Push is free (web push / FCM). The Android app sends through FCM at launch.
 
-**At launch:** `live/` already polls every line every 5 s. Ride checks move there: 0 extra API calls, and the trigger lag drops from 30 s to about 5 s (docs/launch-todo.md).
+**At launch:** `live/` already polls every line every 5 s. Ride checks move there: 0 extra API calls, and the trigger lag drops from 30 s to about 5 s (docs/PROJECT_SUMMARY.md 8장).
 
 ## Worst-case lag
 

@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: '개인정보처리방침 · tayou' }
 
 // Play Console requires this URL (https://tayou.co.kr/privacy). Keep it in step with the 데이터 보안 form there.
 export default function PrivacyPage() {
-  const plans = plansOn(); // subscription and ad lines only once plans launch (docs/launch-todo.md §3)
+  const plans = plansOn(); // subscription and ad lines only once plans launch (docs/PROJECT_SUMMARY.md 8-3)
   return (
     <div className="page">
       <Link href="/me" className="link-btn" style={{ display: 'inline-block', marginLeft: -10 }}>‹ 내 정보</Link>

@@ -37,7 +37,7 @@ export const busAlertClass = (row: { kind: string; once_on: string | null }): Al
 /** 첫차 counts as a regular alert (ruling 2026-11-18: so 막차 and 첫차 can both be on). */
 export const subwayAlertClass = (kind: 'arrival' | 'last' | 'first'): AlertClass => (kind === 'last' ? 'last' : 'regular');
 
-/** Launch switch (docs/launch-todo.md §3): off until the Android app ships. Unset = off. A function so the Worker can import this file. */
+/** Launch switch (docs/PROJECT_SUMMARY.md 8-3): off until the Android app ships. Unset = off. A function so the Worker can import this file. */
 export const plansOn = () => process.env.NEXT_PUBLIC_PLANS_ON === '1';
 
 /** The plan whose limits apply: while the switch is off nobody can subscribe, so everyone gets the paid limits. */
