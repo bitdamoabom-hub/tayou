@@ -828,9 +828,19 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .rs-foot .link-btn { color: var(--accent); font-weight: 600; font-size: 13px; }
 /* 출퇴근 루틴 만들기 (components/RoutineBuilder.tsx): user's design 11-20 — sky hero, cards, day pills, time boxes, 무엇을 타세요 tiles */
 .rb-hero { position: relative; margin: -4px -18px 0; padding: 4px 20px 30px; overflow: hidden;
-  background: linear-gradient(180deg, #cfe2f7 0%, #e7f0fb 70%, var(--bg) 100%); color: #14161a; }
-:root:not([data-theme='light']) .rb-hero { background: linear-gradient(180deg, #101a46 0%, #26306a 70%, var(--bg) 100%); color: #fff; }
-@media (prefers-color-scheme: light) { :root:not([data-theme='dark']) .rb-hero { background: linear-gradient(180deg, #cfe2f7 0%, #e7f0fb 70%, var(--bg) 100%); color: #14161a; } }
+  background: linear-gradient(180deg, #cfe2f7 0%, #e7f0fb 70%, var(--card) 100%); color: #14161a; }
+:root:not([data-theme='light']) .rb-hero { background: linear-gradient(180deg, #101a46 0%, #26306a 70%, var(--card) 100%); color: #fff; }
+@media (prefers-color-scheme: light) { :root:not([data-theme='dark']) .rb-hero { background: linear-gradient(180deg, #cfe2f7 0%, #e7f0fb 70%, var(--card) 100%); color: #14161a; } }
+/* the sheet's top strip (grip, ✕) takes the sky's top color, so the sky starts at the very top of the sheet */
+.sheet:has(.rb-hero) .sheet-handle { background: #cfe2f7; }
+:root:not([data-theme='light']) .sheet:has(.rb-hero) .sheet-handle { background: #101a46; }
+:root:not([data-theme='light']) .sheet:has(.rb-hero) .grip { background: rgba(255,255,255,.3); }
+:root:not([data-theme='light']) .sheet:has(.rb-hero) .sheet-close { color: rgba(255,255,255,.85); }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) .sheet:has(.rb-hero) .sheet-handle { background: #cfe2f7; }
+  :root:not([data-theme='dark']) .sheet:has(.rb-hero) .grip { background: var(--dot); }
+  :root:not([data-theme='dark']) .sheet:has(.rb-hero) .sheet-close { color: var(--sub); }
+}
 .rb-hero::after { content: ''; position: absolute; right: -10px; bottom: 16px; width: 58%; height: 70px; opacity: .35;
   background: linear-gradient(90deg, transparent 0 8%, #8ea6cf 8% 16%, transparent 16% 22%, #8ea6cf 22% 34%, transparent 34% 40%, #8ea6cf 40% 50%, transparent 50% 56%, #8ea6cf 56% 70%, transparent 70% 76%, #8ea6cf 76% 90%, transparent 90%);
   -webkit-mask: linear-gradient(0deg, #000 0 60%, transparent 60%) 0 0 / 100% 100%, linear-gradient(0deg, #000 0 85%, transparent 85%) 0 0 / 50% 100% no-repeat; }
