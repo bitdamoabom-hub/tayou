@@ -11,11 +11,12 @@ import { LINES, type SubwayLine } from '@/lib/subway.ts';
 import type { SetLeg } from '@/lib/routine-set.ts';
 import { canNext, offMatches, offMinutes, transferPicks, xferNext, xferNo, xferPrev, xferStart, type LegDest, type OffItem, type Transfer, type XferStep } from '@/lib/routine-transfer.ts';
 import { findMySeq, type RouteStop } from '@/lib/bus-position.ts';
+import { goRides, reverseBusRide, reverseSubwayRide } from '@/lib/routine-reverse.ts';
 import { byDistance, formatDist } from '@/lib/geo.ts';
 import { buzz } from '@/lib/haptics.ts';
 import Sheet from './Sheet.tsx';
 import UpgradeLink from './UpgradeLink.tsx';
-import { Bell, Briefcase, Bus, Check, Clock, Copy, Flag, Footprints, MapPin, Route, Shuffle, Star, Sun, Sunset, TrainFront } from 'lucide-react';
+import { Bell, Briefcase, Bus, Check, Clock, Copy, Flag, Footprints, MapPin, Repeat, Route, Shuffle, Star, Sun, Sunset, TrainFront } from 'lucide-react';
 import { track } from '@/lib/track.ts';
 import { forgetMyRoutines } from '@/lib/routine.ts';
 
@@ -193,6 +194,57 @@ function useChoices(place: Place | null): What[] | null {
   return list;
 }
 
+type Turned = { kind: 'bus'; region: string; routeId: string; routeName: string; board: RouteStop; off: RouteStop }
+  | { kind: 'subway'; board: string; lineId: string; updn: string; heading: string; off: string };
+type Rev = { text: string; back: Pick<Draft, 'place' | 'what' | 'dest' | 'xfer'> };
+const placeOf = (t: Turned): Place => (t.kind === 'bus' ? { kind: 'bus', f: { region: t.region, id: t.board.id, name: t.board.name } as Favorite }
+  : { kind: 'subway', f: { name: t.board } as SubwayFav });
+const whatOf = (t: Turned): What => (t.kind === 'bus' ? { kind: 'bus', a: { routeId: Number(t.routeId), routeName: t.routeName, staOrder: t.board.seq } as Arrival }
+  : { kind: 'subway', lineId: t.lineId, updn: t.updn, heading: t.heading, label: `${LINES[t.lineId]?.name ?? ''} ${t.heading} 방면`.trim() });
+const endOf = (t: Turned): LegDest => (t.kind === 'bus' ? { name: t.off.name, seq: t.off.seq } : { name: t.off, seq: null });
+const whatText = (w: What) => (w.kind === 'bus' ? `${w.a.routeName}번` : w.label);
+
+/** 퇴근 ①: the way out turned around (lib/routine-reverse.ts) — null while loading, or when it has no end or can't be turned. */
+function useReverse(go: Draft, on: boolean): Rev | null {
+  const [rev, setRev] = useState<Rev | null>(null);
+  const rides = on ? goRides(go) : null;
+  const key = rides ? `${JSON.stringify(rides)}:${go.xfer.walk}` : '';
+  useEffect(() => {
+    setRev(null);
+    if (!rides) return;
+    let alive = true;
+    (async () => {
+      const turned = await Promise.all(rides.map(async (r): Promise<Turned | null> => {
+        if (r.kind === 'subway') { const t = reverseSubwayRide(r); return t && { kind: 'subway', ...t }; }
+        if (r.to.seq === null) return null;
+        const stops = ((await json(`/api/routes/${r.routeId}/stops`)).data ?? []) as RouteStop[];
+        const from = r.from.seq ?? Math.max(...stops.filter(s => s.id === r.from.id && s.seq < r.to.seq!).map(s => s.seq)); // -Infinity: not on it
+        const t = Number.isFinite(from) ? reverseBusRide(stops, from, r.to.seq) : null;
+        return t && { kind: 'bus', region: r.region, routeId: r.routeId, routeName: r.routeName, ...t };
+      }));
+      if (!turned.every(Boolean)) return;
+      const [a, b] = (turned as Turned[]).reverse(); // the way back rides the last ride first
+      let xfer = NO_XFER, dest: LegDest | null = endOf(a);
+      if (b) {
+        let off: Off = a.kind === 'bus' ? { name: a.off.name, seq: a.off.seq, lng: a.off.x, lat: a.off.y } : { name: a.off, seq: null, lng: 0, lat: 0 };
+        if (a.kind === 'subway') { // a station's place, for the server's check and the nearby list
+          const j = await json(`/api/subway/stations/search?q=${encodeURIComponent(a.off)}`);
+          const st = ((j.stations ?? []) as SubwayFav[]).find(s => s.name === a.off);
+          if (!st) return;
+          off = { ...off, lng: st.lng, lat: st.lat };
+        }
+        xfer = { on: true, off, place: placeOf(b), what: whatOf(b), walk: go.xfer.walk, dest: endOf(b) };
+        dest = null;
+      }
+      const text = `${placeOf(a).f.name}에서 ${whatText(whatOf(a))}` + (b ? ` → ${xfer.off!.name}에서 갈아타기 → ${whatText(xfer.what!)}` : '')
+        + ` → ${(b ? xfer.dest! : dest!).name}까지`;
+      if (alive) setRev({ text, back: { place: placeOf(a), what: whatOf(a), xfer, dest } });
+    })().catch(() => {}); // no card
+    return () => { alive = false; };
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps -- once per way out
+  return rev;
+}
+
 /** edit: the legs of the set being changed; saving replaces the set (PUT), keeping its number. */
 export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetLeg[]; onClose: () => void; onSaved: () => void }) {
   const [leg, setLeg] = useState<'go' | 'back'>('go');
@@ -214,6 +266,7 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
   const offs = useOffs(d, step === 3 && x.on);
   const near = useNear(step === 3 && x.on ? x.off : null);
   const xChoices = useChoices(step === 3 && x.on ? x.place : null);
+  const rev = useReverse(go, leg === 'back' && step === 1 && !d.place);
   const dests = useDests(x.on ? x.place : d.place, x.on ? x.what : d.what, step === 3 && sub === 'dest');
   const picks = offs ? transferPicks(offs) : [];
   const isOff = (o: OffItem) => x.off?.name === o.name && x.off?.seq === o.seq;
@@ -344,10 +397,22 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
             )}
           </>
         )}
+        {step === 1 && rev && (
+          <div className="rb-card rb-rev">
+            <div className="rb-ch"><Repeat size={22} aria-hidden /><span><b>출근 반대로 채우기</b><small>{rev.text}</small></span></div>
+            <button className="btn" onClick={() => { set(rev.back); setStep(3); setSub(xferStart(rev.back.xfer.on, true)); }}>이대로 채우기</button>
+          </div>
+        )}
         {step === 1 && (
           <div className="rb-card">
             <div className="rb-ch"><MapPin size={22} aria-hidden /><b>{mode === 'bus' ? '정류장' : mode === 'subway' ? '역' : '정류장·역'}</b></div>
             <div className="rb-opts">
+              {d.place && !(d.place.kind === 'bus' ? busAll.some(f => f.id === (d.place!.f as Favorite).id) : subwayAll.some(f => f.name === d.place!.f.name)) && (
+                <button className="rb-opt" aria-pressed onClick={next}> {/* filled from the way out (출근 반대로), not a favorite */}
+                  <span className={`rb-oic ${d.place.kind}`}>{d.place.kind === 'bus' ? <Bus size={20} aria-hidden /> : <TrainFront size={20} aria-hidden />}</span>
+                  <span className="grow"><b>{d.place.f.name}</b></span><i className="rb-radio" />
+                </button>
+              )}
               {bus.map(f => (
                 <button key={`b${f.region}:${f.id}`} className="rb-opt" aria-pressed={d.place?.kind === 'bus' && d.place.f.id === f.id} onClick={() => pickPlace({ kind: 'bus', f })}>
                   <span className="rb-oic bus"><Bus size={20} aria-hidden /></span><span className="grow"><b>{favLabel(f)}</b><small>{[f.toward && `${f.toward} 방면`, f.mobile_no?.trim()].filter(Boolean).join(' · ') || f.name}</small></span><i className="rb-radio" />

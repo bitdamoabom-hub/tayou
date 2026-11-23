@@ -889,6 +889,9 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .rb-chips button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 /* 루틴 ④ 갈아타요: 질문 하나씩 한 페이지, "어디서 내려요?" B안 (추천 카드 → 검색 → 전체 목록, docs/design/routine-transfer-off.html) */
 .rb-xsum { margin: 0; font-size: 14px; color: var(--sub); line-height: 1.6; } .rb-xsum b { color: var(--text); }
+.rb-rev { border-color: var(--accent); background: var(--accent-soft); } /* 퇴근 ① 출근 반대로 채우기 (lib/routine-reverse.ts) */
+.rb-rev small { display: block; margin-top: 4px; line-height: 1.5; }
+.rb-rev .btn { width: 100%; height: 44px; margin-top: 12px; }
 .rb-xskip { width: 100%; height: 44px; margin-top: 12px; border: 1px dashed var(--line); border-radius: 14px; background: none; color: var(--sub); font-weight: 700; font-size: 14px; }
 .rb-xsec { margin-top: 12px; font-size: 12.5px; font-weight: 800; color: var(--sub); } .rb-xsec small { font-weight: 600; color: var(--faint); margin-left: 6px; }
 .rb-xpicks { display: flex; gap: 8px; overflow-x: auto; margin: 8px -14px 0; padding: 0 14px 2px; scrollbar-width: none; }
