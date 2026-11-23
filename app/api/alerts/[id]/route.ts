@@ -1,5 +1,6 @@
 import { getSql } from '@/lib/db.ts';
 import { getUserId } from '@/lib/session.ts';
+import { parseAlertInput } from '@/lib/alert-input.ts';
 import { busAlertClass } from '@/lib/plan.ts';
 import { busLimitError, limitResponse } from '@/lib/subscription.ts';
 
@@ -11,16 +12,27 @@ async function auth(ctx: Ctx) {
   return { uid, id: /^\d{1,12}$/.test(id) ? Number(id) : null };
 }
 
-// PATCH { active: boolean }
+// PATCH { active: boolean } turns it on/off; any other body edits its settings (when, days, time window) — the bus and stop stay.
 export async function PATCH(req: Request, ctx: Ctx) {
   const { uid, id } = await auth(ctx);
   if (!uid) return Response.json({ error: 'login' }, { status: 401 });
   const body = await req.json().catch(() => null);
-  if (id === null || typeof body?.active !== 'boolean') return Response.json({ error: 'bad request' }, { status: 400 });
+  if (id === null || !body || typeof body !== 'object') return Response.json({ error: 'bad request' }, { status: 400 });
   const sql = getSql();
+  const [row] = await sql`select region, station_id::text, station_name, route_id::text, route_name, sta_order, kind, once_on::text, routine
+    from alerts where id = ${id} and user_id = ${uid}`;
+  if (!row) return Response.json({ error: 'not found' }, { status: 404 });
+  if (typeof body.active !== 'boolean') {
+    if (row.once_on || row.routine) return Response.json({ error: '이 알림은 고칠 수 없어요.' }, { status: 400 }); // routine ones: edit the set
+    const parsed = parseAlertInput({ ...body, region: row.region, stationId: row.station_id, stationName: row.station_name,
+      routeId: row.route_id, routeName: row.route_name, staOrder: row.sta_order, kind: row.kind });
+    if (!parsed.ok) return Response.json({ error: parsed.error }, { status: 400 });
+    const a = parsed.value;
+    await sql`update alerts set threshold = ${a.threshold}, days = ${a.days}, start_time = ${a.startTime}, end_time = ${a.endTime},
+      lead_min = ${a.leadMin}, min_seats = ${a.minSeats}, skip_holidays = ${a.skipHolidays} where id = ${id} and user_id = ${uid}`;
+    return Response.json({ ok: true });
+  }
   if (body.active) { // turning one back on counts against the plan's limit, like making a new one
-    const [row] = await sql`select kind, once_on::text from alerts where id = ${id} and user_id = ${uid}`;
-    if (!row) return Response.json({ error: 'not found' }, { status: 404 });
     const limit = await busLimitError(sql, uid, busAlertClass(row as { kind: string; once_on: string | null }), id);
     if (limit) return limitResponse(limit);
   }

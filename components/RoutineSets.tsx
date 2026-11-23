@@ -1,5 +1,5 @@
 'use client';
-// 알림 tab › 출퇴근 루틴: [루틴 만들기] when there's none, each set's 출근·퇴근 in short with 오늘만 쉬기 and 삭제, a lock card for free users.
+// 알림 tab › 출퇴근 루틴: [루틴 만들기] when there's none, each set's 출근·퇴근 in short with 오늘만 쉬기, 수정 and 삭제, a lock card for free users.
 import { AlarmClock, Lock } from 'lucide-react';
 import type { SetLeg } from '@/lib/routine-set.ts';
 import { dayText } from '@/lib/alerts-client.ts';
@@ -9,9 +9,9 @@ import { buzz } from '@/lib/haptics.ts';
 import UpgradeLink from './UpgradeLink.tsx';
 import { legWhat } from '@/lib/alerts-summary.ts';
 
-type Props = { legs: SetLeg[]; max: number; onMake: () => void; onChange: () => void; onError: (m: string) => void };
+type Props = { legs: SetLeg[]; max: number; onMake: () => void; onEdit: (no: number) => void; onChange: () => void; onError: (m: string) => void };
 
-export default function RoutineSets({ legs, max, onMake, onChange, onError }: Props) {
+export default function RoutineSets({ legs, max, onMake, onEdit, onChange, onError }: Props) {
   const today = kstNow(new Date()).date;
   if (!max) return (
     <div className="al-make">
@@ -51,6 +51,7 @@ export default function RoutineSets({ legs, max, onMake, onChange, onError }: Pr
             ))}
             <div className="al-set-foot">
               <button className="link-btn" onClick={() => pause(no, !paused)}>{paused ? '다시 켜기' : '오늘만 쉬기'}</button>
+              <button className="link-btn" onClick={() => onEdit(no)}>수정</button>
               <button className="link-btn" onClick={() => remove(no)}>삭제</button>
             </div>
           </section>

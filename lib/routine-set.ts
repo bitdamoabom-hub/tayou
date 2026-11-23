@@ -11,7 +11,7 @@ type Window = { days: number; startTime: string; endTime: string };
 /** A leg as GET /api/routines/sets returns it (with what its alert watches). */
 export type SetLeg = Window & {
   id: string; setNo: 1 | 2; leg: 'go' | 'back'; label: string; skipHolidays: boolean; kind: 'bus' | 'subway'; target: string; pausedOn: string | null;
-  walkMin: number | null; region: 'gg' | 'seoul' | null; stationId: string | null; stationName: string | null; routeId: string | null; routeName: string | null;
+  walkMin: number | null; region: 'gg' | 'seoul' | null; stationId: string | null; stationName: string | null; routeId: string | null; routeName: string | null; staOrder: number | null;
   lineId: string | null; updn: string | null; heading: string | null;
 };
 

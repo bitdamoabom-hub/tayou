@@ -7,7 +7,8 @@ import { useSubwayFavorites, subwayFavLabel, type SubwayFav } from '@/lib/subway
 import { DAYS, dayText } from '@/lib/alerts-client.ts';
 import type { Arrival } from '@/lib/alert-logic.ts';
 import { MIN_STOPS } from '@/lib/alert-logic.ts';
-import type { SubwayLine } from '@/lib/subway.ts';
+import { LINES, type SubwayLine } from '@/lib/subway.ts';
+import type { SetLeg } from '@/lib/routine-set.ts';
 import { buzz } from '@/lib/haptics.ts';
 import Sheet from './Sheet.tsx';
 import UpgradeLink from './UpgradeLink.tsx';
@@ -34,6 +35,14 @@ const body = (d: Draft) => d.what?.kind === 'bus' && d.place?.kind === 'bus'
         startTime: d.startTime, endTime: d.endTime, leadMin: d.walk, skipHolidays: d.skipHolidays } }
     : null;
 
+/** Editing: a saved leg back as a draft (place and route rebuilt from what its alert watches, so they show as picked). */
+const draftOf = (l: SetLeg): Draft => ({
+  days: l.days, startTime: l.startTime, endTime: l.endTime, skipHolidays: l.skipHolidays, walk: l.walkMin ?? 5,
+  place: l.kind === 'bus' ? { kind: 'bus', f: { region: l.region!, id: l.stationId!, name: l.stationName! } as Favorite } : { kind: 'subway', f: { name: l.target } as SubwayFav },
+  what: l.kind === 'bus' ? { kind: 'bus', a: { routeId: Number(l.routeId), routeName: l.routeName!, staOrder: l.staOrder! } as Arrival }
+    : { kind: 'subway', lineId: l.lineId!, updn: l.updn!, heading: l.heading!, label: `${LINES[l.lineId!]?.name ?? ''} ${l.heading} 방면`.trim() },
+});
+
 /** What can be picked at a place: the routes at the stop, or each line's directions at the station (from the arrival APIs). */
 function useChoices(place: Place | null): What[] | null {
   const [list, setList] = useState<What[] | null>(null);
@@ -53,10 +62,14 @@ function useChoices(place: Place | null): What[] | null {
   return list;
 }
 
-export default function RoutineBuilder({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
+/** edit: the legs of the set being changed; saving replaces the set (PUT), keeping its number. */
+export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetLeg[]; onClose: () => void; onSaved: () => void }) {
   const [leg, setLeg] = useState<'go' | 'back'>('go');
   const [step, setStep] = useState<0 | 1 | 2>(0);
-  const [drafts, setDrafts] = useState(START);
+  const [drafts, setDrafts] = useState(() => {
+    const of = (k: 'go' | 'back') => { const l = edit?.find(x => x.leg === k); return l ? draftOf(l) : START[k]; };
+    return { go: of('go'), back: of('back') };
+  });
   const [mode, setMode] = useState<Mode>('all');
   const [error, setError] = useState<{ text: string; upgrade: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -68,7 +81,7 @@ export default function RoutineBuilder({ onClose, onSaved }: { onClose: () => vo
 
   async function save(withBack: boolean) {
     setBusy(true); setError(null);
-    const r = await fetch('/api/routines/sets', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    const r = await fetch(edit ? `/api/routines/sets/${edit[0].setNo}` : '/api/routines/sets', { method: edit ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ go: body(drafts.go), back: withBack ? body(drafts.back) : null }) }).catch(() => null);
     setBusy(false);
     if (r?.ok) { buzz(); onSaved(); return; }
@@ -88,7 +101,7 @@ export default function RoutineBuilder({ onClose, onSaved }: { onClose: () => vo
   const lead = step === 0 ? LEAD[leg] : step === 1 ? '즐겨찾기한 정류장·역에서 골라요' : d.place?.kind === 'bus' ? '이 정류장에 서는 노선' : '이 역의 노선과 방면';
 
   return (
-    <Sheet label="출퇴근 루틴 만들기" full onClose={onClose}>
+    <Sheet label={edit ? '출퇴근 루틴 수정' : '출퇴근 루틴 만들기'} full onClose={onClose}>
       <div className="rb-hero">
         <div className="rb-brand"><MapPin size={16} aria-hidden /> Tayou</div>
         <h2>{title}</h2>

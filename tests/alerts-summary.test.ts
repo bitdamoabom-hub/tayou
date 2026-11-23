@@ -5,7 +5,7 @@ import type { SetLeg } from '../lib/routine-set.ts';
 
 const leg = (over: Partial<SetLeg> = {}): SetLeg => ({
   id: '1', setNo: 1, leg: 'go', label: '출근', skipHolidays: false, kind: 'bus', target: 'seoul:1', pausedOn: null, walkMin: 5,
-  region: 'seoul', stationId: '1', stationName: '염창역.서울도시가스', routeId: '100', routeName: '6716', lineId: null, updn: null, heading: null,
+  region: 'seoul', stationId: '1', stationName: '염창역.서울도시가스', routeId: '100', routeName: '6716', staOrder: 12, lineId: null, updn: null, heading: null,
   days: 127, startTime: '08:00', endTime: '09:00', ...over,
 });
 const go = leg(), back = leg({ id: '2', leg: 'back', label: '퇴근', startTime: '18:00', endTime: '19:30', routeName: '146' });

@@ -2,35 +2,42 @@
 import { useState } from 'react';
 import { LAST_MIN, type Arrival } from '@/lib/alert-logic.ts';
 import type { Station } from './StationSheet.tsx';
-import WhenField, { DEFAULT_WHEN } from './WhenField.tsx';
+import WhenField, { DEFAULT_WHEN, type When } from './WhenField.tsx';
 import { stopsPace } from '@/lib/eta.ts';
 import { sameStop, useFavorites } from '@/lib/favorites.ts';
-import { DAYS } from '@/lib/alerts-client.ts';
+import { DAYS, type AlertItem } from '@/lib/alerts-client.ts';
 import PushButton from './PushButton.tsx';
 import UpgradeLink from '@/components/UpgradeLink.tsx';
 
-type Props = { station: Station; arrival: Arrival; kind?: 'arrival' | 'last'; onCancel: () => void; onSaved: () => void };
+// New: a stop and the bus picked there. Edit: one of my alerts (only its settings change; the bus and stop stay).
+type Props = { onCancel: () => void; onSaved: () => void }
+  & ({ station: Station; arrival: Arrival; kind?: 'arrival' | 'last'; edit?: undefined } | { edit: AlertItem; station?: undefined; arrival?: undefined; kind?: undefined });
 
-export default function AlertForm({ station, arrival, kind = 'arrival', onCancel, onSaved }: Props) {
+export default function AlertForm({ station, arrival, kind: newKind = 'arrival', edit, onCancel, onSaved }: Props) {
+  const kind = edit ? edit.kind : newKind;
   const last = kind === 'last';
-  const [when, setWhen] = useState(DEFAULT_WHEN);
-  const walkMin = useFavorites()?.find(f => sameStop(f, station))?.walkMin ?? null;
-  const [days, setDays] = useState(127); // 매일, 사용자가 요일을 빼거나 추가
-  const [startTime, setStart] = useState(last ? '21:00' : '07:30');
-  const [endTime, setEnd] = useState(last ? '23:59' : '08:30');
-  const [skipHolidays, setSkipHolidays] = useState(true);
+  const [when, setWhen] = useState<When>(edit ? { threshold: edit.threshold, leadMin: edit.lead_min, minSeats: edit.min_seats } : DEFAULT_WHEN);
+  const stop = edit ? { region: edit.region, id: edit.station_id } : station!;
+  const walkMin = useFavorites()?.find(f => sameStop(f, stop))?.walkMin ?? null;
+  const [days, setDays] = useState(edit?.days ?? 127); // 매일, 사용자가 요일을 빼거나 추가
+  const [startTime, setStart] = useState(edit?.start_time ?? (last ? '21:00' : '07:30'));
+  const [endTime, setEnd] = useState(edit?.end_time ?? (last ? '23:59' : '08:30'));
+  const [skipHolidays, setSkipHolidays] = useState(edit?.skip_holidays ?? true);
   const [error, setError] = useState<string | null>(null);
   const [upgrade, setUpgrade] = useState(false);
   const [busy, setBusy] = useState(false);
+  const settings = { ...when, days, startTime, endTime, skipHolidays };
 
   async function save() {
     if (startTime >= endTime) return setError('시작 시각이 끝 시각보다 빨라야 해요.');
     setBusy(true); setError(null);
-    const r = await fetch('/api/alerts', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ region: station.region, stationId: station.id, stationName: station.name, routeId: arrival.routeId, routeName: arrival.routeName,
-        staOrder: arrival.staOrder, ...when, days, startTime, endTime, skipHolidays, kind }),
-    }).catch(() => null);
+    const r = await (edit
+      ? fetch(`/api/alerts/${edit.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(settings) })
+      : fetch('/api/alerts', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ region: station!.region, stationId: station!.id, stationName: station!.name, routeId: arrival!.routeId, routeName: arrival!.routeName,
+          staOrder: arrival!.staOrder, ...settings, kind }),
+      })).catch(() => null);
     setBusy(false);
     if (r?.ok) return onSaved();
     const d = await r?.json().catch(() => null);
@@ -40,13 +47,13 @@ export default function AlertForm({ station, arrival, kind = 'arrival', onCancel
 
   return (
     <div>
-      <h2>{arrival.routeName}번 {last ? '막차 알림' : '알림'}</h2>
-      <div className="muted">{station.name} · {arrival.routeDestName} 방면</div>
+      <h2>{edit ? edit.route_name : arrival!.routeName}번 {last ? '막차 알림' : '알림'}{edit && ' 수정'}</h2>
+      <div className="muted">{edit ? edit.station_name : `${station!.name} · ${arrival!.routeDestName} 방면`}</div>
 
       {last
         ? <p className="muted">막차가 이 정류장에 오기 약 {LAST_MIN}분 전에 한 번 알려드려요.</p>
-        : <WhenField value={when} onChange={setWhen} seats={arrival.remainSeatCnt1 !== null && arrival.remainSeatCnt1 >= 0}
-          pace={stopsPace(arrival.predictTimeSec1, arrival.locationNo1)} walkMin={walkMin} />}
+        : <WhenField value={when} onChange={setWhen} seats={edit ? edit.min_seats !== null : arrival!.remainSeatCnt1 !== null && arrival!.remainSeatCnt1 >= 0}
+          pace={edit ? stopsPace(null, null) : stopsPace(arrival!.predictTimeSec1, arrival!.locationNo1)} walkMin={walkMin} />}
 
       <div className="field">
         <label>요일</label>
@@ -73,7 +80,7 @@ export default function AlertForm({ station, arrival, kind = 'arrival', onCancel
       {upgrade && <UpgradeLink />}
       <div className="sheet-actions">
         <button className="btn ghost" onClick={onCancel} style={{ flex: 1 }}>취소</button>
-        <button className="btn" onClick={save} disabled={busy || days === 0} style={{ flex: 2 }}>{busy ? '저장 중…' : '알림 만들기'}</button>
+        <button className="btn" onClick={save} disabled={busy || days === 0} style={{ flex: 2 }}>{busy ? '저장 중…' : edit ? '저장' : '알림 만들기'}</button>
       </div>
     </div>
   );

@@ -3,9 +3,9 @@
 import { useState } from 'react';
 import { LAST_MIN } from '@/lib/alert-logic.ts';
 import { FIRST_MIN } from '@/lib/subway-alert-logic.ts';
-import { DAYS } from '@/lib/alerts-client.ts';
+import { DAYS, type SubwayAlertItem } from '@/lib/alerts-client.ts';
 import { SUBWAY_MAX_STOPS, SUBWAY_MIN_STOPS } from '@/lib/subway-alert-input.ts';
-import { stationTitle, type SubwayDirection, type SubwayLine } from '@/lib/subway.ts';
+import { LINES, stationTitle, type SubwayDirection, type SubwayLine } from '@/lib/subway.ts';
 import type { LastTrain } from '@/lib/subway-last.ts';
 import { clockText } from '@/lib/subway-tt.ts';
 import { isExpressStop } from '@/lib/subway-express.ts';
@@ -17,26 +17,33 @@ import { Clock, Footprints, TrainFront } from 'lucide-react';
 
 const WEEK = { 1: '평일', 2: '토요일', 3: '휴일' } as const;
 
-type Props = {
-  name: string; line: SubwayLine; dir: SubwayDirection; onClose: () => void; onSaved: () => void;
-} & ({ kind: 'last'; last: LastTrain; week: 1 | 2 | 3 }
+// New: from the station screen (the line, direction and today's last/first train). Edit: one of my alerts (station, line and kind stay).
+type Props = { onClose: () => void; onSaved: () => void } & (({ name: string; line: SubwayLine; dir: SubwayDirection } & ({ kind: 'last'; last: LastTrain; week: 1 | 2 | 3 }
   | { kind: 'first'; first: { time: string; dest: string }; week: 1 | 2 | 3; walkMin: number | null }
-  | { kind: 'arrival'; walkMin: number | null });
+  | { kind: 'arrival'; walkMin: number | null })) | { edit: SubwayAlertItem });
 
 export default function SubwayAlertSheet(p: Props) {
-  const { name, line, dir, onClose, onSaved } = p;
-  const arrival = p.kind === 'arrival';
-  const title = { arrival: '도착 알림', last: '막차 알림', first: '첫차 알림' }[p.kind];
-  const [days, setDays] = useState(p.kind === 'last' ? 127 : 31); // 막차: 매일, 도착·첫차: 월–금
-  const tt = !!line.timetable; // no real-time feed: times from the timetable, arrival only by walk time
-  const [walkMode, setWalkMode] = useState(p.kind !== 'last' && (!!p.walkMin || (arrival && tt)));
-  const [threshold, setThreshold] = useState(3);
-  const [leadMin, setLeadMin] = useState(p.kind !== 'last' ? p.walkMin ?? (p.kind === 'first' ? 10 : 5) : 5);
-  const [startTime, setStart] = useState('07:30');
-  const [endTime, setEnd] = useState('09:00');
-  const [skipHolidays, setSkipHolidays] = useState(true);
-  const exHere = arrival && isExpressStop(expressJson, line.id, name) === true; // express trains stop here (listed lines only)
-  const [expressOnly, setExpressOnly] = useState(false);
+  const { onClose, onSaved } = p;
+  const e = 'edit' in p ? p.edit : null;
+  const kind = e ? e.kind : 'kind' in p ? p.kind : 'arrival';
+  const name = e ? e.name : 'name' in p ? p.name : '';
+  const lineName = e ? LINES[e.line_id]?.name ?? '' : 'line' in p ? p.line.name : '';
+  const lineId = e ? e.line_id : 'line' in p ? p.line.id : '';
+  const dir = e ? { updn: e.updn, heading: e.heading } : 'dir' in p ? p.dir : { updn: '', heading: '' };
+  const walkMin = 'walkMin' in p ? p.walkMin : null;
+  const arrival = kind === 'arrival';
+  const title = { arrival: '도착 알림', last: '막차 알림', first: '첫차 알림' }[kind];
+  const [days, setDays] = useState(e?.days ?? (kind === 'last' ? 127 : 31)); // 막차: 매일, 도착·첫차: 월–금
+  // no real-time feed: times from the timetable, arrival only by walk time (when editing the server says so if 정거장 전 is picked)
+  const tt = 'line' in p && !!p.line.timetable;
+  const [walkMode, setWalkMode] = useState(e ? e.lead_min !== null : kind !== 'last' && (!!walkMin || (arrival && tt)));
+  const [threshold, setThreshold] = useState(e?.threshold ?? 3);
+  const [leadMin, setLeadMin] = useState(e?.lead_min ?? walkMin ?? (kind === 'first' ? 10 : 5));
+  const [startTime, setStart] = useState(e?.start_time ?? '07:30');
+  const [endTime, setEnd] = useState(e?.end_time ?? '09:00');
+  const [skipHolidays, setSkipHolidays] = useState(e?.skip_holidays ?? true);
+  const exHere = arrival && isExpressStop(expressJson, lineId, name) === true; // express trains stop here (listed lines only)
+  const [expressOnly, setExpressOnly] = useState(e?.express_only ?? false);
   const [error, setError] = useState<string | null>(null);
   const [upgrade, setUpgrade] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -45,11 +52,13 @@ export default function SubwayAlertSheet(p: Props) {
     if (arrival && startTime >= endTime) return setError('시작 시각이 끝 시각보다 빨라야 해요.');
     setBusy(true); setError(null);
     const when = arrival ? { threshold: walkMode ? null : threshold, leadMin: walkMode ? leadMin : null, startTime, endTime, skipHolidays, expressOnly: exHere && expressOnly }
-      : p.kind === 'first' ? { leadMin: walkMode ? leadMin : null } : {};
-    const r = await fetch('/api/subway/alerts', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, lineId: line.id, updn: dir.updn, heading: dir.heading, kind: p.kind, days, ...when }),
-    }).catch(() => null);
+      : kind === 'first' ? { leadMin: walkMode ? leadMin : null } : {};
+    const r = await (e
+      ? fetch(`/api/subway/alerts/${e.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ days, ...when }) })
+      : fetch('/api/subway/alerts', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, lineId, updn: dir.updn, heading: dir.heading, kind, days, ...when }),
+      })).catch(() => null);
     setBusy(false);
     if (r?.ok) return onSaved();
     const d = await r?.json().catch(() => null);
@@ -66,19 +75,19 @@ export default function SubwayAlertSheet(p: Props) {
   );
 
   return (
-    <Sheet label={arrival ? '지하철 알림 만들기' : `${title} 만들기`} full onClose={onClose}>
-      <h2>{line.name} {title}</h2>
+    <Sheet label={e ? `${title} 수정` : arrival ? '지하철 알림 만들기' : `${title} 만들기`} full onClose={onClose}>
+      <h2>{lineName} {title}{e && ' 수정'}</h2>
       <div className="muted">{stationTitle(name)} · {dir.heading} 방면</div>
       {tt && <p className="muted">이 노선은 실시간 정보가 없어서 <b>시간표 기준</b>으로 알려드려요. 열차가 늦으면 실제와 다를 수 있어요.</p>}
 
-      {p.kind === 'last' ? (
+      {kind === 'last' ? (
         <>
-          <p>오늘 막차 <b>{clockText(p.last.time)} {p.last.dest}행</b> <span className="muted">({WEEK[p.week]} 시간표)</span></p>
+          {'last' in p && <p>오늘 막차 <b>{clockText(p.last.time)} {p.last.dest}행</b> <span className="muted">({WEEK[p.week]} 시간표)</span></p>}
           <p className="muted">막차가 떠나기 약 {LAST_MIN}분 전에 한 번 알려드려요. 요일에 맞는 시간표로 매일 다시 계산해요.</p>
         </>
-      ) : p.kind === 'first' ? (
+      ) : kind === 'first' ? (
         <>
-          <p>첫차 <b>{clockText(p.first.time)} {p.first.dest}행</b> <span className="muted">({WEEK[p.week]} 시간표)</span></p>
+          {'first' in p && <p>첫차 <b>{clockText(p.first.time)} {p.first.dest}행</b> <span className="muted">({WEEK[p.week]} 시간표)</span></p>}
           <div className="field">
             <label>언제 알려드릴까요?</label>
             <div className="seg">
@@ -132,7 +141,7 @@ export default function SubwayAlertSheet(p: Props) {
       {upgrade && <UpgradeLink />}
       <div className="sheet-actions">
         <button className="btn ghost" onClick={onClose} style={{ flex: 1 }}>취소</button>
-        <button className="btn" onClick={save} disabled={busy || days === 0} style={{ flex: 2 }}>{busy ? '저장 중…' : '알림 만들기'}</button>
+        <button className="btn" onClick={save} disabled={busy || days === 0} style={{ flex: 2 }}>{busy ? '저장 중…' : e ? '저장' : '알림 만들기'}</button>
       </div>
     </Sheet>
   );
