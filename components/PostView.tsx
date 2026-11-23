@@ -10,6 +10,7 @@ import { requestLogin } from '@/lib/fav-store.ts';
 import { buzz } from '@/lib/haptics.ts';
 import { postTag } from './PostList.tsx';
 import Sheet from './Sheet.tsx';
+import DeleteSheet from './DeleteSheet.tsx';
 import { Bus, MapPin, Megaphone, ThumbsUp, TrainFront } from 'lucide-react';
 
 type Post = PostRow & { hidden: boolean; mine: boolean };
@@ -27,6 +28,8 @@ export default function PostView({ id }: { id: string }) {
   const [busy, setBusy] = useState(false);
   const [flagging, setFlagging] = useState<Target | null>(null);
   const [menu, setMenu] = useState<Target | null>(null); // ⋯ for a post or comment
+  const [deleting, setDeleting] = useState<Target | null>(null); // the 지우기 confirm sheet
+  const [delBusy, setDelBusy] = useState(false);
   const [big, setBig] = useState<string | null>(null); // a photo shown full screen
 
   async function load() {
@@ -71,11 +74,14 @@ export default function PostView({ id }: { id: string }) {
       if (t.type === 'post') router.push('/town'); else load();
     }
   }
-  async function remove(t: Target) {
-    setMenu(null);
-    if (!confirm(t.type === 'post' ? '이 글을 지울까요? 댓글도 함께 지워져요.' : '이 댓글을 지울까요?')) return;
+  async function remove() {
+    if (!deleting || delBusy) return;
+    const t = deleting;
+    setDelBusy(true);
     const url = t.type === 'post' ? `/api/community/posts/${t.id}` : `/api/community/comments/${t.id}`;
-    if (await call(url, 'DELETE')) { if (t.type === 'post') router.push('/town'); else load(); }
+    const ok = await call(url, 'DELETE');
+    setDelBusy(false); setDeleting(null);
+    if (ok) { if (t.type === 'post') router.push('/town'); else load(); }
   }
 
   if (error) return <div className="page"><div className="cm-top"><Link href="/town">‹ 동네</Link></div><p className="muted">{error}</p></div>;
@@ -143,12 +149,16 @@ export default function PostView({ id }: { id: string }) {
       {menu && (
         <Sheet label="더 보기" onClose={() => setMenu(null)}>
           <div className="sheet-actions" style={{ flexDirection: 'column', position: 'static', margin: 0, padding: 0 }}>
-            {(menuMine || data.admin) && <button className="btn ghost block" onClick={() => remove(menu)}>{menu.type === 'post' ? '글 지우기' : '댓글 지우기'}</button>}
+            {(menuMine || data.admin) && <button className="btn ghost block" onClick={() => { setDeleting(menu); setMenu(null); }}>{menu.type === 'post' ? '글 지우기' : '댓글 지우기'}</button>}
             {!menuMine && <button className="btn ghost block" onClick={() => { setFlagging(menu); setMenu(null); }}>신고하기</button>}
             {!menuMine && <button className="btn ghost block" onClick={() => block(menu)}>이 사람 차단하기</button>}
             <button className="btn block" onClick={() => setMenu(null)}>닫기</button>
           </div>
         </Sheet>
+      )}
+      {deleting && (
+        <DeleteSheet type={deleting.type} comments={deleting.type === 'post' ? comments.length : 0} busy={delBusy}
+          onDelete={remove} onClose={() => setDeleting(null)} />
       )}
       {big && (
         <button className="pv-big" onClick={() => setBig(null)} aria-label="사진 닫기">

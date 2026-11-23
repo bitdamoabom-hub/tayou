@@ -1375,3 +1375,16 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .hs-note svg { vertical-align: -2px; margin-right: 3px; }
 .hs-go { display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 999px; color: #fff;
   background: linear-gradient(90deg, #0f7f9b, #15a2c4); box-shadow: 0 12px 24px -14px #0f7f9b; }
+
+/* 글·댓글 지우기 confirm sheet (components/DeleteSheet.tsx): title, warning line, what goes box, 삭제하기 / 닫기. */
+.sheet:has(.dl) { height: auto; } /* as tall as its content */
+.dl { padding-bottom: 8px; }
+.dl h2 { margin: 0 0 8px; font-size: 24px; font-weight: 800; letter-spacing: -.035em; }
+.dl-lead { margin: 0 0 18px; font-size: 15px; color: var(--sub); }
+.dl-box { display: flex; align-items: center; gap: 14px; padding: 14px 16px; margin-bottom: 26px; border-radius: 18px; background: var(--card-2);
+  font-size: 15px; color: var(--text-2); }
+.dl-ic { flex: none; width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--sub) 18%, transparent); color: var(--text-2); }
+.dl-go { display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 999px; color: #fff;
+  background: linear-gradient(90deg, #0f7f9b, #15a2c4); box-shadow: 0 12px 24px -14px #0f7f9b; }
+.dl-close { margin-top: 10px; border-radius: 999px; }
