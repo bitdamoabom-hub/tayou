@@ -8,8 +8,9 @@ export type TransferNext =
   | { kind: 'bus'; region: 'gg' | 'seoul'; stationId: string; stationName: string; routeId: string; routeName: string }
   | { kind: 'subway'; name: string; lineId: string; updn: string; heading: string };
 /** off = where I get off the first ride (bus: its seq on the route; subway: seq null), with its place for the nearby list;
- *  walk = minutes from there to the next ride. */
-export type Transfer = { off: { name: string; seq: number | null; lng: number; lat: number }; walk: number; next: TransferNext };
+ *  walk = minutes from there to the next ride;
+ *  dest = where I get off the next ride (optional; bus: its seq on that route, subway: seq null) — 탔어요 picks it for me. */
+export type Transfer = { off: { name: string; seq: number | null; lng: number; lat: number }; walk: number; next: TransferNext; dest?: { name: string; seq: number | null } };
 
 const text = (v: unknown, max: number) => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
 const digits = (v: unknown) => (typeof v === 'string' || typeof v === 'number') && /^\d{1,12}$/.test(String(v));
@@ -26,13 +27,17 @@ export function parseTransfer(b: any, first: { kind: 'bus'; staOrder: number } |
   if (first.kind === 'bus' ? !intIn(o.seq, first.staOrder + 1, 999) : o.seq != null || o.name === first.name) return { ok: false, error: '내리는 곳을 다시 골라 주세요.' };
   if (!intIn(b.walk, 1, 30)) return { ok: false, error: '갈아타러 걷는 시간은 1분에서 30분 사이로 정해 주세요.' };
   const off = { name: o.name, seq: first.kind === 'bus' ? o.seq : null, lng: o.lng, lat: o.lat };
+  const e = b.dest; // optional; a bus seq past the change stop is the screen's job (the server doesn't read the route)
+  if (e != null && (!text(e.name, 40) || (n?.kind === 'bus' ? !intIn(e.seq, 1, 999) : e.seq != null || e.name === n?.name)))
+    return { ok: false, error: '내릴 곳을 다시 골라 주세요.' };
+  const dest = e != null ? { dest: { name: e.name as string, seq: n.kind === 'bus' ? e.seq as number : null } } : {};
   if (n.kind === 'bus') {
     if (!['gg', 'seoul'].includes(n.region) || !digits(n.stationId) || !text(n.stationName, 100) || !digits(n.routeId) || !text(n.routeName, 20)) return bad;
     return { ok: true, value: { off, walk: b.walk, next: { kind: 'bus', region: n.region, stationId: String(n.stationId), stationName: n.stationName,
-      routeId: String(n.routeId), routeName: n.routeName } } };
+      routeId: String(n.routeId), routeName: n.routeName }, ...dest } };
   }
   if (n.kind !== 'subway' || !text(n.name, 30) || !Object.hasOwn(LINES, n.lineId) || !['상행', '하행', '내선', '외선'].includes(n.updn) || !text(n.heading, 30)) return bad;
-  return { ok: true, value: { off, walk: b.walk, next: { kind: 'subway', name: n.name, lineId: n.lineId, updn: n.updn, heading: n.heading } } };
+  return { ok: true, value: { off, walk: b.walk, next: { kind: 'subway', name: n.name, lineId: n.lineId, updn: n.updn, heading: n.heading }, ...dest } };
 }
 
 /** "당산역 2호선 홍대입구 방면", "염창역 6716번": what I change to. */

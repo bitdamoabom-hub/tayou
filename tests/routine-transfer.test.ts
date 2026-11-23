@@ -53,3 +53,23 @@ test('transferPicks: subway lines first, then busy bus stops, shown in ride orde
   assert.equal(offMinutes('subway', 3), 6); // 120 s a station
   assert.equal(offMinutes('bus', 0), 1);
 });
+
+test('parseTransfer keeps the next ride destination', () => {
+  const b = parseTransfer({ off, walk: 4, next: bus, dest: { name: '목동역', seq: 31 } }, { kind: 'bus', staOrder: 3 });
+  assert.deepEqual(b.ok && b.value?.dest, { name: '목동역', seq: 31 });
+  const s = parseTransfer({ off: { ...off, seq: null }, walk: 4, next: sub, dest: { name: '시청', seq: null } }, { kind: 'subway', name: '신도림' });
+  assert.deepEqual(s.ok && s.value?.dest, { name: '시청', seq: null });
+});
+test('parseTransfer without dest stays valid (older routines, skipped)', () => {
+  const r = parseTransfer({ off, walk: 4, next: bus }, { kind: 'bus', staOrder: 3 });
+  assert.equal(r.ok && r.value?.dest, undefined);
+  assert.ok(parseTransfer({ off, walk: 4, next: bus, dest: null }, { kind: 'bus', staOrder: 3 }).ok);
+});
+test('parseTransfer rejects a bad destination', () => {
+  const first = { kind: 'bus', staOrder: 3 } as const;
+  for (const dest of [{ name: '', seq: 3 }, { name: '목동역', seq: 0 }, { name: '목동역', seq: 1000 }, { name: '목동역', seq: 2.5 }, { name: '목동역', seq: null }])
+    assert.equal(parseTransfer({ off, walk: 4, next: bus, dest }, first).ok, false, JSON.stringify(dest));
+  const subFirst = { kind: 'subway', name: '신도림' } as const, so = { ...off, seq: null };
+  assert.equal(parseTransfer({ off: so, walk: 4, next: sub, dest: { name: '당산', seq: null } }, subFirst).ok, false); // = where I board it
+  assert.equal(parseTransfer({ off: so, walk: 4, next: sub, dest: { name: '시청', seq: 5 } }, subFirst).ok, false);
+});
