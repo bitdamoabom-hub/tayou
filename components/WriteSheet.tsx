@@ -14,6 +14,7 @@ import type { LatLng } from '@/lib/geo.ts';
 import Sheet from './Sheet.tsx';
 import LocationPicker, { type Picked } from './LocationPicker.tsx';
 import { CAT_ICON } from './PostList.tsx';
+import { track } from '@/lib/track.ts';
 import { Bus, Car, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock, Heart, ImagePlus, Info, Landmark, MapPin, MapPinned, Megaphone,
   MessageCircleMore, PenLine, Send, ShieldCheck, ShoppingBag, Smile, TrainFront, TriangleAlert, UserRound, Utensils, X, type LucideIcon } from 'lucide-react';
 
@@ -109,7 +110,7 @@ export default function WriteSheet({ places, place, category, kakao = false, me:
     setBusy(false);
     if (r?.status === 401) return requestLogin('글은 로그인하고 쓸 수 있어요');
     const d = await r?.json().catch(() => null);
-    if (r?.ok) { buzz(); reload(); return onSaved(d.id); }
+    if (r?.ok) { track('post_create', { category: cat, photos: shots.length, map: !!(withMap && picked) }); buzz(); reload(); return onSaved(d.id); }
     setError(d?.error ?? '올리지 못했어요. 잠시 후 다시 시도해 주세요.');
   }
 

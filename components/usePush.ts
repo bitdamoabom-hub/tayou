@@ -3,6 +3,7 @@
 // the 알림 tab PushRow and the 내 정보 PushCard. Alerts go only to the device last used: NativeBridge re-saves it on open.
 import { useEffect, useState } from 'react';
 import { isNativeApp } from '@/lib/native.ts';
+import { track } from '@/lib/track.ts';
 
 export type PushState = 'loading' | 'unsupported' | 'ios-home' | 'denied' | 'off' | 'on';
 
@@ -45,7 +46,7 @@ export function usePush({ onMessage }: { onMessage?: (m: string) => void } = {})
   async function enable() {
     if (isNativeApp()) {
       const ok = await import('@/lib/native-push.ts').then(p => p.enableNativePush()).catch(e => { console.error('native push', e); return false; });
-      if (ok) { setState('on'); say('휴대폰 알림을 켰어요.'); }
+      if (ok) { track('push_enable', { app: 'android' }); setState('on'); say('휴대폰 알림을 켰어요.'); }
       else { setState(await import('@/lib/native-push.ts').then(p => p.nativePushState()).catch(() => 'off' as const)); say('휴대폰 알림을 켜지 못했어요. 잠시 후 다시 시도해 주세요.'); }
       return;
     }
@@ -57,6 +58,7 @@ export function usePush({ onMessage }: { onMessage?: (m: string) => void } = {})
         ?? await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID) });
       const r = await savePush(sub);
       if (!r.ok) throw new Error(String(r.status));
+      track('push_enable', { app: 'web' });
       setState('on');
       say('휴대폰 알림을 켰어요.');
     } catch (e) {

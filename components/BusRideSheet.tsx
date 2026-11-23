@@ -11,6 +11,7 @@ import Sheet from './Sheet.tsx';
 import PushButton from './PushButton.tsx';
 import { BEFORE_TEXT } from './RideSheet.tsx';
 import { markTransfer } from '@/lib/routine.ts';
+import { track } from '@/lib/track.ts';
 
 export type BusRide = { routeId: string; routeName: string; plate: string; destName: string; before: 0 | 1 | 2 };
 export type BusRideFor = { routeId: string; routeName: string; stationId: string; staOrder: number | null; plate?: string | null };
@@ -72,6 +73,7 @@ export default function BusRideSheet({ bus, onClose, onSaved }: Props) {
     const d = await r?.json().catch(() => null);
     if (r?.ok) {
       saveLast(bus.routeId, ahead[destIdx].id);
+      track('ride_start', { mode: 'bus', transfer: !!d.transferOff });
       if (d.transferOff) markTransfer(d.transferOff); // home shows the next ride (lib/routine.ts)
       return onSaved({ routeId: bus.routeId, routeName: bus.routeName, plate: d.plate, destName: d.destName, before });
     }

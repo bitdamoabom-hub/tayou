@@ -24,7 +24,7 @@ export async function POST(req: Request) {
   const [u] = await getSql()`
     insert into users (firebase_uid, nickname, email) values (${uid}, ${name}, ${email})
     on conflict (firebase_uid) do update set nickname = excluded.nickname, email = excluded.email
-    returning id`;
+    returning id, (xmax = 0) as "isNew"`; // xmax 0 = inserted, not updated
   await setSession(Number(u.id));
-  return Response.json({ ok: true });
+  return Response.json({ ok: true, isNew: u.isNew === true });
 }

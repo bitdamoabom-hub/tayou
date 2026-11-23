@@ -6,6 +6,7 @@ import { finishGoogleLogin, startGoogleLogin } from '@/lib/firebase-client.ts';
 import LoginLoader from '@/components/LoginLoader.tsx';
 import { safeNext } from '@/lib/next-path.ts';
 import { isNativeApp, nativeGoogleIdToken } from '@/lib/native.ts';
+import { track } from '@/lib/track.ts';
 
 const DONE_MS = 600; // let the ✓ land before leaving
 const NEXT_KEY = 'tayou.next';
@@ -34,6 +35,7 @@ export default function LoginPage() {
     setState('exchanging');
     const r = await fetch('/api/auth/firebase', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) });
     if (!r.ok) return setState('error');
+    track((await r.json().catch(() => null))?.isNew ? 'sign_up' : 'login', { method: 'google' });
     setState('done');
     let next: string | null = null;
     try { next = sessionStorage.getItem(NEXT_KEY); sessionStorage.removeItem(NEXT_KEY); } catch { /* private mode */ }

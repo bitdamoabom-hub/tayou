@@ -9,6 +9,7 @@ import Sheet from './Sheet.tsx';
 import PushButton from './PushButton.tsx';
 import UpgradeLink from '@/components/UpgradeLink.tsx';
 import { Bell } from 'lucide-react';
+import { track } from '@/lib/track.ts';
 
 const mins = (sec: number | null) => (sec === null ? '정보 없음' : sec < 60 ? '곧 도착' : `${Math.round(sec / 60)}분`);
 
@@ -33,6 +34,7 @@ export default function OnceSheet({ station, arrivals, onClose, onSaved }: Props
     }).catch(() => null);
     const d = await r?.json().catch(() => null);
     setBusy(false);
+    if (r?.ok) track('alert_create', { mode: 'bus', kind: 'once' });
     if (r?.ok) return onSaved(when.leadMin ? `${pick.routeName}번, 나갈 시간이 되면 알려드릴게요 (${d.endTime}까지)` : `${pick.routeName}번이 ${when.threshold}정거장 전에 오면 알려드릴게요 (${d.endTime}까지)`);
     setError(d?.error ?? '만들지 못했어요. 잠시 후 다시 시도해 주세요.');
     setUpgrade(d?.upgrade === true);

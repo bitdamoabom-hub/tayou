@@ -6,6 +6,7 @@ import { isExpressKind } from '@/lib/subway-express.ts';
 import { markTransfer } from '@/lib/routine.ts';
 import Sheet from './Sheet.tsx';
 import PushButton from './PushButton.tsx';
+import { track } from '@/lib/track.ts';
 
 export type Ride = { lineId: string; updn: string; trainNo: string; destName: string; before: 0 | 1 | 2 };
 export const BEFORE_TEXT = { 2: '2정거장 전', 1: '1정거장 전', 0: '도착할 때' } as const;
@@ -36,6 +37,7 @@ export default function RideSheet({ name, line, dir, train, from, onClose, onSav
     }).catch(() => null);
     setBusy(false);
     const d = await r?.json().catch(() => null);
+    if (r?.ok) track('ride_start', { mode: 'subway', transfer: !!d?.transferOff });
     if (r?.ok && d?.transferOff) markTransfer(d.transferOff); // home shows the next ride (lib/routine.ts)
     if (r?.ok) return onSaved({ lineId: line.id, updn: dir.updn, trainNo: train.no, destName: dest, before });
     setError(d?.error ?? '저장하지 못했어요. 잠시 후 다시 시도해 주세요.');

@@ -16,6 +16,7 @@ import { buzz } from '@/lib/haptics.ts';
 import Sheet from './Sheet.tsx';
 import UpgradeLink from './UpgradeLink.tsx';
 import { Bell, Briefcase, Bus, Check, Clock, Copy, Footprints, MapPin, Route, Shuffle, Star, Sun, Sunset, TrainFront } from 'lucide-react';
+import { track } from '@/lib/track.ts';
 
 type Place = { kind: 'bus'; f: Favorite } | { kind: 'subway'; f: SubwayFav };
 type What = { kind: 'bus'; a: Arrival } | { kind: 'subway'; lineId: string; updn: string; heading: string; label: string };
@@ -170,6 +171,7 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
     const r = await fetch(edit ? `/api/routines/sets/${edit[0].setNo}` : '/api/routines/sets', { method: edit ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ go: body(drafts.go), back: withBack ? body(drafts.back) : null }) }).catch(() => null);
     setBusy(false);
+    if (r?.ok && !edit) track('routine_create', { back: withBack, transfer: !!(drafts.go.xfer.on || (withBack && drafts.back.xfer.on)) });
     if (r?.ok) { buzz(); onSaved(); return; }
     const j = await r?.json().catch(() => null);
     setError({ text: j?.error ?? '저장하지 못했어요.', upgrade: j?.upgrade === true });

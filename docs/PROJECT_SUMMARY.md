@@ -589,6 +589,17 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 - **운영 빌드에서만** 켜짐(`VERCEL_ENV === 'production'`): 개발 서버·미리보기 배포는 아무것도 안 보냄
 - 앱 안 화면 이동은 GA4 "향상된 측정"의 방문 기록 변경으로 셈(기본 켜짐). GA 화면에서 웹 스트림 → 향상된 측정이 켜져 있는지 확인
 - 개인정보처리방침: 운영에서 "이용 통계" 항목, 이용 목적, 맡기는 곳(Google Analytics), 시행일 11-23이 나옴
+- **핵심 이벤트** (`lib/track.ts` `track()` → `gtag('event')`, 태그가 없으면 아무것도 안 함). 값은 종류·예/아니오만, 이름·장소·id는 안 보냄
+  | 이벤트 | 언제 | 값 |
+  |---|---|---|
+  | `sign_up` / `login` | 구글 로그인 성공(처음이면 sign_up, `/api/auth/firebase`가 `isNew`) | method |
+  | `alert_create` | 버스·지하철 알림 새로 만들기(수정은 안 셈), 한 번만 알림 | mode, kind |
+  | `routine_create` | 출퇴근 루틴 세트 새로 만들기 | back, transfer |
+  | `ride_start` | 탔어요(하차 알림 시작) | mode, transfer |
+  | `push_enable` | 휴대폰 알림 켜기 성공 | app(web/android) |
+  | `post_create` | 동네 글 올리기 | category, photos, map |
+  | `report_create` | 길 위 제보 | kind |
+- GA 화면에서 할 것: 관리 → 이벤트에 이벤트가 한 번 들어온 뒤(최대 하루) `sign_up`·`alert_create`·`routine_create`·`ride_start`·`push_enable`을 **핵심 이벤트로 표시**
 
 ---
 

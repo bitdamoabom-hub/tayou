@@ -6,6 +6,7 @@ import { agoText, KINDS, kindsOf, type Mode, type ReportGroup } from '@/lib/comm
 import { requestLogin } from '@/lib/fav-store.ts';
 import { buzz } from '@/lib/haptics.ts';
 import Sheet from './Sheet.tsx';
+import { track } from '@/lib/track.ts';
 
 export type Target = { id: string; name: string };
 type Props = { place: string; placeName: string; mode: Mode; targets: Target[]; target?: string | null; onClose: () => void; onSaved: () => void };
@@ -28,7 +29,7 @@ export default function ReportSheet({ place, placeName, mode, targets, target, o
     }).catch(() => null);
     setBusy(false);
     if (r?.status === 401) return requestLogin('제보는 로그인하고 남길 수 있어요');
-    if (r?.ok) { buzz(); return onSaved(); }
+    if (r?.ok) { track('report_create', { kind }); buzz(); return onSaved(); }
     setError((await r?.json().catch(() => null))?.error ?? '보내지 못했어요. 잠시 후 다시 시도해 주세요.');
   }
 
