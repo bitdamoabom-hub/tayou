@@ -76,7 +76,9 @@ export function todayTimeline(x: {
   const items: TimelineItem[] = [...starts].map(([time, ns]) => ({ time, state: time <= t ? 'past' : 'later', cat: 'bus', title: '알림 시작', sub: names(ns) }));
   for (const l of x.legs) {
     if ((l.days & k.dayBit) === 0 || (holiday && l.skipHolidays) || l.pausedOn === k.date) continue;
-    items.push({ time: l.startTime, state: l.startTime <= t ? 'past' : 'later', cat: 'routine', title: `${l.label} 루틴`, sub: `${legWhat(l)} · 나갈 때 알려 드려요` });
+    const x = l.transfer, n = x?.next; // "버스 6716번 → 당산 환승 2호선"
+    const change = n ? ` → ${x!.off.name} 환승 ${n.kind === 'bus' ? `${n.routeName}번` : LINES[n.lineId]?.name ?? ''}`.trimEnd() : '';
+    items.push({ time: l.startTime, state: l.startTime <= t ? 'past' : 'later', cat: 'routine', title: `${l.label} 루틴`, sub: `${legWhat(l)}${change} · 나갈 때 알려 드려요` });
   }
   for (const g of x.got) {
     if (kstNow(new Date(g.sentAt)).date !== k.date) continue;

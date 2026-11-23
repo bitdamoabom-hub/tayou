@@ -49,11 +49,14 @@ export async function insertSet(sql: Sql, uid: number, no: number, { go, back }:
     if (!l) continue;
     if (l.kind === 'bus' && !(await sql`select 1 from stations where region = ${l.alert.region} and id = ${l.alert.stationId}`).length) throw reject('정류장을 찾을 수 없어요.');
     if (l.kind === 'subway' && !(await sql`select 1 from subway_stations where name = ${l.alert.name}`).length) throw reject('역을 찾을 수 없어요.');
+    const n = l.transfer?.next;
+    if (n?.kind === 'bus' && !(await sql`select 1 from stations where region = ${n.region} and id = ${n.stationId}`).length) throw reject('갈아탈 정류장을 찾을 수 없어요.');
+    if (n?.kind === 'subway' && !(await sql`select 1 from subway_stations where name = ${n.name}`).length) throw reject('갈아탈 역을 찾을 수 없어요.');
     const ids = await insertAlert(sql, uid, l);
     const w = legWindow(l);
-    await sql`insert into routines (user_id, label, days, start_time, end_time, skip_holidays, kind, target, set_no, leg, alert_id, subway_alert_id)
+    await sql`insert into routines (user_id, label, days, start_time, end_time, skip_holidays, kind, target, set_no, leg, alert_id, subway_alert_id, transfer)
       values (${uid}, ${LABEL[leg]}, ${w.days}, ${w.startTime}, ${w.endTime}, ${l.alert.skipHolidays}, ${l.kind}, ${legTarget(l)},
-              ${no}, ${leg}, ${ids.bus}, ${ids.subway})`;
+              ${no}, ${leg}, ${ids.bus}, ${ids.subway}, ${l.transfer ? sql.json(l.transfer) : null})`;
   }
 }
 

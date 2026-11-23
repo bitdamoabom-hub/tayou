@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { SubwayDirection, SubwayLine, SubwayTrain } from '@/lib/subway.ts';
 import { isExpressKind } from '@/lib/subway-express.ts';
+import { markTransfer } from '@/lib/routine.ts';
 import Sheet from './Sheet.tsx';
 import PushButton from './PushButton.tsx';
 
@@ -34,8 +35,10 @@ export default function RideSheet({ name, line, dir, train, from, onClose, onSav
       body: JSON.stringify({ lineId: line.id, updn: dir.updn, trainNo: train.no, board: name, dest, term: train.dest, express, special: train.kind === '특급', before }),
     }).catch(() => null);
     setBusy(false);
+    const d = await r?.json().catch(() => null);
+    if (r?.ok && d?.transferOff) markTransfer(d.transferOff); // home shows the next ride (lib/routine.ts)
     if (r?.ok) return onSaved({ lineId: line.id, updn: dir.updn, trainNo: train.no, destName: dest, before });
-    setError((await r?.json().catch(() => null))?.error ?? '저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    setError(d?.error ?? '저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
   }
 
   return (

@@ -1,9 +1,10 @@
 // 출퇴근 루틴: in a routine's days + time window the home header shows that favorite. Plan: docs/superpowers/plans/2026-11-18-commute-routine.md
 import type { KstNow } from './alert-logic.ts';
+import type { Transfer } from './routine-transfer.ts';
 
 /** target = the favorite's key: bus 'region:id', subway the station name. */
 export type Routine = { id: string; label: string; days: number; startTime: string; endTime: string; skipHolidays: boolean; kind: 'bus' | 'subway'; target: string;
-  pausedOn?: string | null }; // 오늘만 쉬기 (commute sets)
+  pausedOn?: string | null; transfer?: Transfer | null }; // 오늘만 쉬기 (commute sets); transfer: where this leg changes (lib/routine-transfer.ts)
 /** One screen open, kept on this device only (localStorage). key = 'bus:region:id' | 'subway:name'. */
 export type OpenEntry = { key: string; date: string; hour: number; weekday: boolean };
 
@@ -50,4 +51,19 @@ export function recordOpen(key: string, now: KstNow) {
     const log = JSON.parse(localStorage.getItem(ROUTINE_LOG_KEY) ?? '[]');
     localStorage.setItem(ROUTINE_LOG_KEY, JSON.stringify(logOpen(Array.isArray(log) ? log : [], key, now)));
   } catch { /* private mode */ }
+}
+
+// 환승 단계: 탔어요 on a ride that ends at my routine's transfer stop marks this device; for a while the home header shows the next ride.
+export const XFER_KEY = 'tayou.xfer';
+const XFER_MS = 2 * 3600_000; // a commute leg's ride, then the walk
+
+/** Browser only: I boarded the ride that ends at off (the ride POST said so). */
+export function markTransfer(off: string, now = Date.now()) {
+  try { localStorage.setItem(XFER_KEY, JSON.stringify({ off, at: now })); } catch { /* private mode */ }
+}
+
+/** The routine's transfer when its first ride was boarded lately (mark = the stored XFER_KEY value), else null. */
+export function transferStage(r: Routine | null, mark: { off?: unknown; at?: unknown } | null, now: number): Transfer | null {
+  const t = r?.transfer;
+  return t && mark && mark.off === t.off.name && typeof mark.at === 'number' && now - mark.at >= 0 && now - mark.at < XFER_MS ? t : null;
 }

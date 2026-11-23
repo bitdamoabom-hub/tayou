@@ -7,6 +7,8 @@ import { pushAll, pushCost, toPayload, type PushSub } from '../../lib/push.ts';
 import { fetchHedged } from '../../lib/http.ts';
 import { logOf, type NotifLog } from '../../lib/notifications.ts';
 import { logNotifications } from '../../lib/notifications-server.ts';
+import type { Transfer } from '../../lib/routine-transfer.ts';
+import { withTransfer } from './transfer.ts';
 
 type Env = { APP_URL: string; VAPID_PRIVATE_KEY: string; FCM_SERVICE_ACCOUNT?: string };
 const BUDGET = 300; // subrequests for this part of a round (the round itself stops at 1,000 of the run's 10,000)
@@ -24,13 +26,13 @@ const rideUrl = (app: string, r: { route_id: string; route_name: string; plate: 
 
 export async function busRideRound(env: Env, sql: ReturnType<typeof getSql>, now = Date.now()) {
   let used = 1;
-  const rides = await sql`select user_id, route_id::text, route_name, plate, dest_seq, dest_name, dest_station::text, before, seen_at, expires_at from bus_rides`;
+  const rides = await sql`select user_id, route_id::text, route_name, plate, dest_seq, dest_name, dest_station::text, before, seen_at, expires_at, transfer from bus_rides`;
   if (!rides.length) return;
   const routes = [...new Set(rides.map(r => r.route_id as string))].slice(0, BUDGET - 50);
   used += routes.length;
   const feeds = new Map(await Promise.all(routes.map(async id => [id, await positions(env.APP_URL, id)] as const)));
 
-  const sends: { userId: number; message: string; url: string; label: string; place: string }[] = [], done: number[] = [], seen: number[] = [];
+  const sends: { userId: number; message: string; url: string; label: string; place: string; transfer: Transfer | null; before: number }[] = [], done: number[] = [], seen: number[] = [];
   for (const r of rides) {
     const feed = feeds.get(r.route_id);
     if (!feed) continue; // not read or failed this round: neither found nor lost
@@ -38,7 +40,8 @@ export async function busRideRound(env: Env, sql: ReturnType<typeof getSql>, now
       seenAt: new Date(r.seen_at).getTime(), expiresAt: new Date(r.expires_at).getTime() };
     const bus = feed.find(b => b.plate === row.plate);
     const dec = busRideDecision(row, bus, now), uid = Number(r.user_id);
-    if (dec === 'notify' || dec === 'lost') sends.push({ userId: uid, message: busRideMessage(row, bus), url: rideUrl(env.APP_URL, r as any), label: `${r.route_name}번`, place: r.dest_name });
+    if (dec === 'notify' || dec === 'lost') sends.push({ userId: uid, message: busRideMessage(row, bus), url: rideUrl(env.APP_URL, r as any), label: `${r.route_name}번`, place: r.dest_name,
+      transfer: dec === 'notify' ? r.transfer : null, before: r.before }); // lost: no use telling what to catch
     if (dec === 'wait') { if (bus) seen.push(uid); } else done.push(uid);
   }
   const logs: NotifLog[] = [];
@@ -50,6 +53,7 @@ export async function busRideRound(env: Env, sql: ReturnType<typeof getSql>, now
       const cost = pushCost(subs);
       if (used + cost + 3 > BUDGET) { done.splice(done.indexOf(x.userId), 1); continue; } // no budget: keep the ride for the next round
       used += cost;
+      if (x.transfer && used + 4 <= BUDGET) { used++; x.message = await withTransfer(env.APP_URL, x.message, x.transfer, 'bus', x.before, now); }
       const ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(x.message, x.url, 'ride'), env.FCM_SERVICE_ACCOUNT);
       console.log('bus ride send', x.userId, ok ? 'ok' : 'FAILED', x.message);
       if (ok) logs.push(logOf({ userId: x.userId, mode: 'bus', kind: 'ride', label: x.label, message: x.message, url: x.url, place: x.place }));

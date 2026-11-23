@@ -20,7 +20,7 @@ import { secondsLeft, stationTitle, type SubwayLine, type SubwayStation } from '
 import { HERO_MODE_KEY, heroPick, parseMode, type HeroMode } from '@/lib/home-hero.ts';
 import { limitPlan, plansOn } from '@/lib/plan.ts';
 import { isHoliday } from '@/lib/holidays.ts';
-import { activeRoutine, suggestRoutine, ROUTINE_LOG_KEY, ROUTINE_NO_KEY, type Routine } from '@/lib/routine.ts';
+import { activeRoutine, suggestRoutine, transferStage, ROUTINE_LOG_KEY, ROUTINE_NO_KEY, XFER_KEY, type Routine } from '@/lib/routine.ts';
 import { useWeather } from '@/lib/use-weather.ts';
 import type { Station } from './StationSheet.tsx';
 import MyAlerts from './MyAlerts.tsx';
@@ -101,8 +101,15 @@ export default function HomePicker() {
   // 출퇴근 루틴: inside its window (and on 자동) the header shows that favorite instead of the first one.
   const now = kstNow(new Date());
   const routine = activeRoutine(routines ?? [], now, isHoliday(now.date));
-  const rBus = routine?.kind === 'bus' ? busFavs?.find(f => `${f.region}:${f.id}` === routine.target) : undefined;
-  const rSub = routine?.kind === 'subway' ? subFavs?.find(f => f.name === routine.target) : undefined;
+  // 환승 단계: after 탔어요 on the routine's first ride (lib/routine.ts markTransfer), the header shows where I change to.
+  const [xferMark, setXferMark] = useState<{ off?: unknown; at?: unknown } | null>(null);
+  useEffect(() => { try { setXferMark(JSON.parse(localStorage.getItem(XFER_KEY) ?? 'null')); } catch { /* private mode */ } }, []);
+  const xfer = transferStage(routine, xferMark, Date.now()), xn = xfer?.next;
+  const xBus: Favorite | undefined = xn?.kind === 'bus' ? { region: xn.region, id: xn.stationId, name: xn.stationName, mobile_no: null,
+    lng: xfer!.off.lng, lat: xfer!.off.lat, pinned: Number(xn.routeId), walkMin: xfer!.walk } : undefined; // off's place: close enough for weather
+  const xSub: SubwayStation | undefined = xn?.kind === 'subway' ? { name: xn.name, lines: [xn.lineId], realtime: true, lng: xfer!.off.lng, lat: xfer!.off.lat } : undefined;
+  const rBus = xfer ? xBus : routine?.kind === 'bus' ? busFavs?.find(f => `${f.region}:${f.id}` === routine.target) : undefined;
+  const rSub = xfer ? xSub : routine?.kind === 'subway' ? subFavs?.find(f => f.name === routine.target) : undefined;
   // "평일 8시쯤 자주 보시네요": from this device's open log (lib/routine.ts recordOpen), favorites only, once per place.
   useEffect(() => {
     // Only before the first commute set; the button opens the 알림 tab, where sets are made.
@@ -123,10 +130,10 @@ export default function HomePicker() {
     : (f => f && subwayFavLabel(f))(subFavs?.find(f => `subway:${f.name}` === suggest.key)));
   const watching = me ? alerts.filter(a => statusOf(a, me.pausedUntil) === 'watching') : [];
   const startKey = busFavs?.length ? pickStartStop(busFavs, watching) : null;
-  const busStop: (Favorite & { dist?: number }) | null | undefined = busSrc === 'favorite'
+  const busStop: (Favorite & { dist?: number }) | null | undefined = xBus ?? (busSrc === 'favorite'
     ? rBus ?? busFavs!.find(f => `${f.region}:${f.id}` === startKey) ?? busFavs![0]
-    : busSrc === 'nearby' ? nearStop : null;
-  const station = subSrc === 'favorite' ? rSub ?? subFavs![0] : subSrc === 'nearby' ? nearStation : null;
+    : busSrc === 'nearby' ? nearStop : null);
+  const station = xSub ?? (subSrc === 'favorite' ? rSub ?? subFavs![0] : subSrc === 'nearby' ? nearStation : null);
 
   const busLive = useLive(busStop ? `/api/stations/${busStop.region}/${busStop.id}/arrivals` : null, d => ({ list: d.arrivals as Arrival[], at: new Date() }));
   const soonest = busLive?.list.filter(x => x.predictTimeSec1 !== null).sort((x, y) => x.predictTimeSec1! - y.predictTimeSec1!)[0];
@@ -155,7 +162,7 @@ export default function HomePicker() {
   const last = useLive(lastAlert && night ? `/api/subway/last?name=${encodeURIComponent(lastAlert.name)}&line=${lastAlert.line_id}&updn=${encodeURIComponent(lastAlert.updn)}` : null,
     d => (d.last ? (d.last.time as string) : null));
   const lastMin = last ? minutesUntil(last, clock) : null;
-  const pick = busSrc === 'favorite' && busStop && busLive ? pickMyBus(busLive.list, busStop, watching) : null;
+  const pick = (busSrc === 'favorite' || xBus) && busStop && busLive ? pickMyBus(busLive.list, busStop, watching) : null;
   const kind = me ? nowKind({ notice, lastMin, bus: false }) : null; // my bus is in the header now
   const nowCard = kind === 'notice' ? <NowNotice station={myStation!.name} notice={notice!} />
     : kind === 'last' ? <NowLast last={{ name: lastAlert!.name, lineId: lastAlert!.line_id, heading: lastAlert!.heading, time: last!, minutes: lastMin!,
@@ -175,19 +182,22 @@ export default function HomePicker() {
   const busItem: HeroItem | null | undefined = !busStop ? (busStop === undefined || busSrc === 'wait' ? undefined : null)
     : busLive === undefined ? undefined : !heroBus ? null : {
       kind: 'bus', sec: heroBus.predictTimeSec1, at: busLive!.at.getTime(), stops: heroBus.locationNo1,
-      place: favLabel(busStop), badge: heroBus.routeName, color: '', href: busSrc === 'nearby' ? '/buses?stop=near' : `/buses?stop=${busStop.region}:${busStop.id}`, // nearby: same query as /buses, so its nearest
+      place: favLabel(busStop), badge: heroBus.routeName, color: '', href: xn?.kind === 'bus'
+        ? `/bus?${new URLSearchParams({ route: xn.routeId, name: xn.routeName, s: xn.stationId, rg: xn.region })}` : busSrc === 'nearby' ? '/buses?stop=near' : `/buses?stop=${busStop.region}:${busStop.id}`, // nearby: same query as /buses, so its nearest
       left: [heroBus.locationNo1 !== null ? `${heroBus.locationNo1}정거장 전` : `${heroBus.routeDestName} 방면`,
         heroBus.remainSeatCnt1 !== null && heroBus.remainSeatCnt1 >= 0 ? `${heroBus.remainSeatCnt1}석` : null].filter(Boolean).join(' · '),
       next: busLive!.list.filter(x => x !== heroBus && x.predictTimeSec1 !== null).sort((x, y) => x.predictTimeSec1! - y.predictTimeSec1!).slice(0, 2)
         .map(x => ({ key: `${x.routeId}`, badge: x.routeName, color: '', t: mins(x.predictTimeSec1!), s: x.locationNo1 !== null ? `${x.locationNo1}정거장 전` : '' })),
     };
-  const tb = trainLive?.best;
+  // changing to a train: only its line and way
+  const trains = xn?.kind === 'subway' ? trainLive?.all.filter(x => x.l.id === xn.lineId && x.heading === xn.heading) : trainLive?.all;
+  const tb = trains?.[0];
   const subItem: HeroItem | null | undefined = !station ? (station === undefined || subSrc === 'wait' ? undefined : null)
     : trainLive === undefined ? undefined : !tb ? null : {
       kind: 'subway', sec: tb.sec, at: tb.at, stops: tb.t.arriving ? 0 : tb.t.stops,
       place: `${stationTitle(station.name)} ${tb.heading} 방면`, badge: tb.l.name, color: tb.l.color,
       href: `/subway?station=${encodeURIComponent(station.name)}`, left: tb.t.now ? `${tb.t.now} · ${tb.t.dest}행` : `${tb.t.dest}행`,
-      next: trainLive!.all.slice(1, 3).map(x => ({ key: `${x.l.id}|${x.t.no}|${x.heading}`, badge: x.l.name, color: x.l.color, t: mins(x.sec), s: `${x.heading} 방면` })),
+      next: trains!.slice(1, 3).map(x => ({ key: `${x.l.id}|${x.t.no}|${x.heading}`, badge: x.l.name, color: x.l.color, t: mins(x.sec), s: `${x.heading} 방면` })),
     };
   const byRoutine = mode === 'auto' && (rBus || rSub) ? (rBus ? 'bus' : 'subway') : null;
   const hero = heroPick(byRoutine ?? mode, busItem, subItem);
@@ -218,7 +228,7 @@ export default function HomePicker() {
   return (
     <div className="page">
       <HomeHero item={hero} mode={mode} onMode={chooseMode} showSwitch={!!busStop && !!station} empty={heroEmpty} weather={weather} lastSoon={lastMin !== null}
-        sub={byRoutine && routine ? `${routine.label} 루틴 · ${routine.startTime}–${routine.endTime}`
+        sub={byRoutine && routine ? (xfer ? `${routine.label} 루틴 · ${xfer.off.name}에서 갈아타기 · 걸어서 ${xfer.walk}분` : `${routine.label} 루틴 · ${routine.startTime}–${routine.endTime}`)
           : lastMin !== null ? `오늘 막차 ${clockText(last!)} · ${lastMin >= 60 ? `${Math.floor(lastMin / 60)}시간 ${Math.round(lastMin % 60)}분` : `${Math.round(lastMin)}분`} 남음` : undefined}>
         {hero?.kind === 'bus' && pick && heroBus === pick.arrival && (
           <HeroVerdict paid={limitPlan(me?.plan ?? 'free', plansOn()) === 'paid'} weather={weather} a={pick.arrival} walkMin={(busStop as Favorite).walkMin ?? pick.alert?.lead_min ?? null} at={busLive!.at} />

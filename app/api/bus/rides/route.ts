@@ -45,7 +45,11 @@ export async function POST(req: Request) {
     on conflict (user_id) do update set route_id = excluded.route_id, route_name = excluded.route_name, plate = excluded.plate,
       board_seq = excluded.board_seq, dest_seq = excluded.dest_seq, dest_name = excluded.dest_name, dest_station = excluded.dest_station, before = excluded.before,
       created_at = now(), seen_at = now(), expires_at = now() + interval '3 hours'`;
-  return Response.json({ ok: true, destName: dest.name, plate: bus.plate }, { status: 201 });
+  // my routine rides this route and changes at this stop: the 하차 알림 will say what to catch there (lib/routine-transfer.ts)
+  const [x] = await sql`update bus_rides set transfer = (select r.transfer from routines r join alerts a on a.id = r.alert_id
+    where r.user_id = ${uid} and r.transfer is not null and a.route_id = ${r.routeId} and (r.transfer->'off'->>'seq')::int = ${r.destSeq} limit 1)
+    where user_id = ${uid} returning transfer->'off'->>'name' as off`;
+  return Response.json({ ok: true, destName: dest.name, plate: bus.plate, transferOff: x?.off ?? null }, { status: 201 });
 }
 
 // DELETE: stop my ride.

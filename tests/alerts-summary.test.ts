@@ -5,7 +5,7 @@ import type { SetLeg } from '../lib/routine-set.ts';
 
 const leg = (over: Partial<SetLeg> = {}): SetLeg => ({
   id: '1', setNo: 1, leg: 'go', label: '출근', skipHolidays: false, kind: 'bus', target: 'seoul:1', pausedOn: null, walkMin: 5,
-  region: 'seoul', stationId: '1', stationName: '염창역.서울도시가스', routeId: '100', routeName: '6716', staOrder: 12, lineId: null, updn: null, heading: null,
+  region: 'seoul', stationId: '1', stationName: '염창역.서울도시가스', routeId: '100', routeName: '6716', staOrder: 12, lineId: null, updn: null, heading: null, transfer: null,
   days: 127, startTime: '08:00', endTime: '09:00', ...over,
 });
 const go = leg(), back = leg({ id: '2', leg: 'back', label: '퇴근', startTime: '18:00', endTime: '19:30', routeName: '146' });
@@ -58,6 +58,9 @@ test('todayTimeline: alert windows grouped by start, legs, today\'s received ale
     ['09:30', 'later', '알림 시작', '146번'],
     ['18:00', 'later', '퇴근 루틴', '버스 146번 · 나갈 때 알려 드려요'],
   ]);
+  // a leg that changes on the way says where and to what
+  const xfer = { off: { name: '당산', seq: null, lng: 126.9, lat: 37.5 }, walk: 4, next: { kind: 'subway' as const, name: '당산', lineId: '1002', updn: '외선', heading: '합정' } };
+  assert.equal(todayTimeline({ bus: [], subway: [], legs: [{ ...back, transfer: xfer }], got: [], now, holiday: false })[0].sub, '버스 146번 → 당산 환승 2호선 · 나갈 때 알려 드려요');
   // a holiday: skip_holidays windows rest
   assert.deepEqual(todayTimeline({ bus: [], subway, legs: [], got: [], now, holiday: true }), []);
 });

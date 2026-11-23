@@ -8,6 +8,7 @@ import { ROUTINE_SETS } from '@/lib/plan.ts';
 import { buzz } from '@/lib/haptics.ts';
 import UpgradeLink from './UpgradeLink.tsx';
 import { legWhat } from '@/lib/alerts-summary.ts';
+import { transferWhat } from '@/lib/routine-transfer.ts';
 
 type Props = { legs: SetLeg[]; max: number; onMake: () => void; onEdit: (no: number) => void; onChange: () => void; onError: (m: string) => void };
 
@@ -46,7 +47,8 @@ export default function RoutineSets({ legs, max, onMake, onEdit, onChange, onErr
             <div className="al-set-h"><b>출퇴근{sets.length > 1 ? ` ${i + 1}` : ''}</b><span className={`pill${paused ? '' : ' on'}`}>{paused ? '오늘 쉬어요' : '켜짐'}</span></div>
             {g.map(l => (
               <div key={l.id} className="al-set-leg">
-                <b>{l.label}</b><span>{dayText(l.days)} {l.startTime}–{l.endTime} · {legWhat(l)} · 걸어서 {l.walkMin}분</span>
+                <b>{l.label}</b><span>{dayText(l.days)} {l.startTime}–{l.endTime} · {legWhat(l)} · 걸어서 {l.walkMin}분
+                  {l.transfer && <> · <span className="al-xfer">환승 {l.transfer.off.name} → {transferWhat(l.transfer.next)}</span></>}</span>
               </div>
             ))}
             <div className="al-set-foot">

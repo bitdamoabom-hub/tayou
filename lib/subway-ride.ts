@@ -45,6 +45,23 @@ export function stopsAhead(g: Graph, w: Where, svc: ExpressServices = {}): { nam
     .map((id, i, a) => ({ name: g.stations[id].name, sure: i === a.length - 1 || sure(id) }));
 }
 
+/** Every station ahead of board going updn, any train (루틴 환승: where I may get off), in order, branches after the trunk;
+ *  stops at the first repeat (circle lines). null when the graph doesn't know the station. */
+export function stationsAhead(g: Graph, lineId: string, board: string, updn: string, max = 80): string[] | null {
+  const start = findId(g, lineId, board);
+  if (!start) return null;
+  const seen = new Set([start]), names: string[] = [], queue = [start];
+  while (queue.length && names.length < max) {
+    for (const id of g.next[`${queue.shift()}|${updn}`] ?? []) {
+      if (seen.has(id)) continue;
+      seen.add(id); queue.push(id);
+      const n = g.stations[id]?.name;
+      if (n && !names.includes(n)) names.push(n);
+    }
+  }
+  return names;
+}
+
 /** The stop whose arrival fires the push: `before` stops ahead of dest (0 = dest itself), never before boarding. */
 export function planRide(g: Graph, times: Times, w: Where & { dest: string; before: 0 | 1 | 2 }, svc: ExpressServices = {}):
   { board: string; dest: string; trigger: string; destName: string } | { error: string } {

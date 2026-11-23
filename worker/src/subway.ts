@@ -23,6 +23,8 @@ import { noticeRound, type NoticeEnv } from './notice.ts';
 import { lineName } from '../../lib/subway-alert-logic.ts';
 import { logOf, type NotifLog } from '../../lib/notifications.ts';
 import { logNotifications } from '../../lib/notifications-server.ts';
+import type { Transfer } from '../../lib/routine-transfer.ts';
+import { withTransfer } from './transfer.ts';
 
 export const SUBWAY_CRON = '*/1 * * * *';
 
@@ -136,7 +138,7 @@ export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>
 /** 하차 알림: one position-feed call per line someone is riding, shared by all riders on it; fire, lose or expire each ride. */
 async function rideRound(env: SubwayEnv, key: string, sql: ReturnType<typeof getSql>, b: Budget, now: number) {
   b.used++;
-  const rides = await sql`select user_id, line_id, updn, train_no, trigger, dest, dest_name, seen_at, expires_at from subway_rides`;
+  const rides = await sql`select user_id, line_id, updn, train_no, trigger, dest, dest_name, before, seen_at, expires_at, transfer from subway_rides`;
   if (!rides.length) return;
   const lines = [...new Set(rides.map(r => r.line_id as string))].filter(l => POSITION_LINES[l]);
   if (b.used + 1 + lines.length + 3 > SUBREQUESTS) return;
@@ -145,7 +147,7 @@ async function rideRound(env: SubwayEnv, key: string, sql: ReturnType<typeof get
   const feeds = new Map<string, LiveTrain[] | null>(await Promise.all(lines.map(async l => [l, parsePositions(
     await fetch(positionUrl(key, POSITION_LINES[l]), { signal: AbortSignal.timeout(5000) }).then(r => r.json()).catch(() => null), rideGraph)] as const)));
 
-  const sends: { userId: number; message: string; label: string; place: string }[] = [], done: number[] = [], seen: number[] = [];
+  const sends: { userId: number; message: string; label: string; place: string; transfer: Transfer | null; before: number }[] = [], done: number[] = [], seen: number[] = [];
   for (const r of rides) {
     const feed = feeds.get(r.line_id);
     if (feed === null) continue; // the feed failed this round: neither found nor lost
@@ -154,7 +156,8 @@ async function rideRound(env: SubwayEnv, key: string, sql: ReturnType<typeof get
     const tr = feed?.find(t => t.no === row.trainNo && t.updn === row.updn);
     const dec = rideDecision(row, tr, rideGraph, now);
     const uid = Number(r.user_id);
-    if (dec === 'notify' || dec === 'lost') sends.push({ userId: uid, message: rideMessage(row, tr, rideGraph, expressServices), label: lineName(r.line_id), place: r.dest_name });
+    if (dec === 'notify' || dec === 'lost') sends.push({ userId: uid, message: rideMessage(row, tr, rideGraph, expressServices), label: lineName(r.line_id), place: r.dest_name,
+      transfer: dec === 'notify' ? r.transfer : null, before: r.before }); // lost: no use telling what to catch
     if (dec === 'wait') { if (tr) seen.push(uid); } else done.push(uid);
   }
   const logs: NotifLog[] = [];
@@ -166,6 +169,7 @@ async function rideRound(env: SubwayEnv, key: string, sql: ReturnType<typeof get
       const cost = pushCost(subs);
       if (b.used + cost + 3 > SUBREQUESTS) { done.splice(done.indexOf(x.userId), 1); continue; } // no budget: keep the ride for the next round
       b.used += cost;
+      if (x.transfer && b.used + 4 <= SUBREQUESTS) { b.used++; x.message = await withTransfer(env.APP_URL, x.message, x.transfer, 'subway', x.before, now); }
       const ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(x.message, `${env.APP_URL}/subway`, 'ride'), env.FCM_SERVICE_ACCOUNT);
       console.log('ride send', x.userId, ok ? 'ok' : 'FAILED', x.message);
       if (ok) logs.push(logOf({ userId: x.userId, mode: 'subway', kind: 'ride', label: x.label, message: x.message, url: `${env.APP_URL}/subway`, place: x.place }));

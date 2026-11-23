@@ -27,14 +27,19 @@ export async function POST(req: Request) {
   if (!POSITION_LINES[r.lineId]) return Response.json({ error: '이 노선은 열차 위치를 받을 수 없어서 하차 알림을 쓸 수 없어요.' }, { status: 400 });
   const plan = planRide(g, times, r, services);
   if ('error' in plan) return Response.json({ error: plan.error }, { status: 400 });
-  await getSql()`delete from bus_rides where user_id = ${uid}`; // one vehicle at a time
-  await getSql()`
+  const sql = getSql();
+  await sql`delete from bus_rides where user_id = ${uid}`; // one vehicle at a time
+  await sql`
     insert into subway_rides (user_id, line_id, updn, train_no, board, dest, trigger, dest_name, before)
     values (${uid}, ${r.lineId}, ${r.updn}, ${r.trainNo}, ${plan.board}, ${plan.dest}, ${plan.trigger}, ${plan.destName}, ${r.before})
     on conflict (user_id) do update set line_id = excluded.line_id, updn = excluded.updn, train_no = excluded.train_no, board = excluded.board,
       dest = excluded.dest, trigger = excluded.trigger, dest_name = excluded.dest_name, before = excluded.before,
       created_at = now(), seen_at = now(), expires_at = now() + interval '3 hours'`;
-  return Response.json({ ok: true, destName: plan.destName }, { status: 201 });
+  // my routine rides this line this way and changes at this station: the 하차 알림 will say what to catch there
+  const [x] = await sql`update subway_rides set transfer = (select r.transfer from routines r join subway_alerts s on s.id = r.subway_alert_id
+    where r.user_id = ${uid} and r.transfer is not null and s.line_id = ${r.lineId} and s.updn = ${r.updn} and r.transfer->'off'->>'name' = ${plan.destName} limit 1)
+    where user_id = ${uid} returning transfer->'off'->>'name' as off`;
+  return Response.json({ ok: true, destName: plan.destName, transferOff: x?.off ?? null }, { status: 201 });
 }
 
 // DELETE: stop my ride.

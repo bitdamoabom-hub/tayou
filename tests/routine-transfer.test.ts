@@ -1,0 +1,43 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { nextSecs, parseTransfer, readySec, transferText, type Transfer } from '../lib/routine-transfer.ts';
+
+const sub = { kind: 'subway', name: '당산', lineId: '1002', updn: '외선', heading: '영등포구청' };
+const bus = { kind: 'bus', region: 'seoul', stationId: '100', stationName: '염창역', routeId: '200', routeName: '6716' };
+const off = { name: '당산역', seq: 12, lng: 126.9, lat: 37.53 };
+
+test('parseTransfer: none, bus → subway, subway → bus', () => {
+  assert.deepEqual(parseTransfer(null, { kind: 'bus', staOrder: 3 }), { ok: true, value: null });
+  const a = parseTransfer({ off, walk: 4, next: sub, extra: 'x' }, { kind: 'bus', staOrder: 3 });
+  assert.deepEqual(a, { ok: true, value: { off, walk: 4, next: sub } });
+  const b = parseTransfer({ off: { ...off, name: '당산', seq: null }, walk: 3, next: bus }, { kind: 'subway', name: '홍대입구' });
+  assert.equal(b.ok && b.value?.next.kind, 'bus');
+});
+
+test('parseTransfer: refuses a get-off before my stop, the boarding station, a long walk, a bad next', () => {
+  assert.equal(parseTransfer({ off: { ...off, seq: 3 }, walk: 4, next: sub }, { kind: 'bus', staOrder: 3 }).ok, false);
+  assert.equal(parseTransfer({ off: { ...off, name: '당산', seq: null }, walk: 4, next: bus }, { kind: 'subway', name: '당산' }).ok, false);
+  assert.equal(parseTransfer({ off, walk: 31, next: sub }, { kind: 'bus', staOrder: 3 }).ok, false);
+  assert.equal(parseTransfer({ off, walk: 4, next: { ...sub, lineId: 'x' } }, { kind: 'bus', staOrder: 3 }).ok, false);
+  assert.equal(parseTransfer({ off: { ...off, lng: 0 }, walk: 4, next: sub }, { kind: 'bus', staOrder: 3 }).ok, false);
+});
+
+test('nextSecs: that route at the stop, that direction at the station', () => {
+  const a = (routeId: number, s1: number | null, s2: number | null) => ({ routeId, predictTimeSec1: s1, predictTimeSec2: s2 }) as any;
+  assert.deepEqual(nextSecs(bus as any, { arrivals: [a(200, 600, 120), a(9, 30, null), a(200, null, null)] }, 0), [120, 600]);
+  const now = 1_000_000;
+  const tr = (rawSec: number) => ({ rawSec, at: now, arriving: false, stops: null }) as any;
+  const lines = [{ id: '1002', directions: [{ updn: '외선', trains: [tr(300), tr(60)] }, { updn: '내선', trains: [tr(10)] }] }] as any;
+  assert.deepEqual(nextSecs(sub as any, { lines }, now), [60, 300]);
+  assert.deepEqual(nextSecs(sub as any, null, now), []);
+});
+
+test('transferText: first catchable ride with the one after, or say it is tight', () => {
+  const t = { off, walk: 4, next: sub } as Transfer;
+  const now = Date.parse('2026-11-24T08:00:00+09:00');
+  const ready = readySec('bus', 2, 4); // 2 stops × 90 s + 4 min = 420 s
+  assert.equal(ready, 420);
+  assert.equal(transferText(t, [120, 480, 900], ready, now), '🔁 갈아타기: 당산역 2호선 영등포구청 방면 · 걸어서 4분\n08:08 차 타면 돼요 (8분 뒤) · 놓치면 08:15');
+  assert.match(transferText(t, [120], ready, now), /빠듯해요/);
+  assert.match(transferText(t, [], ready, now), /못 찾았어요/);
+});

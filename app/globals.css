@@ -887,6 +887,7 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .rb-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .rb-chips button { height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 13.5px; font-weight: 700; }
 .rb-chips button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.rb-offs { max-height: 228px; overflow-y: auto; } /* 루틴 ④ 내릴 곳: a whole route's stops */
 .rb-walk { display: flex; align-items: center; justify-content: center; gap: 22px; margin-top: 12px; }
 .rb-walk button { width: 42px; height: 42px; border-radius: 50%; border: 0; background: var(--card-2); color: var(--text); font-size: 20px; font-weight: 800; }
 .rb-walk b { min-width: 60px; text-align: center; font-size: 24px; }
@@ -1346,6 +1347,7 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .al-set + .al-set { margin-top: 8px; }
 .al-set-h { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; } .al-set-h b { font-size: 14.5px; }
 .al-set-leg { display: flex; gap: 8px; padding: 4px 0; font-size: 13px; } .al-set-leg b { flex: none; } .al-set-leg span { color: var(--sub); }
+.al-set-leg .al-xfer { color: var(--text); font-weight: 700; }
 .al-set-foot { display: flex; gap: 4px; margin-top: 4px; border-top: 1px solid var(--line); }
 .al-set-foot .link-btn { padding: 9px 8px 4px; font-size: 13px; font-weight: 700; }
 .al-set-foot .link-btn:last-child { color: var(--danger); }

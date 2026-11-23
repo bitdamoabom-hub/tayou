@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { stopsAhead, planRide, rideDecision, rideMessage, parseRideInput, type RideRow } from '../lib/subway-ride.ts';
+import { stopsAhead, stationsAhead, planRide, rideDecision, rideMessage, parseRideInput, type RideRow } from '../lib/subway-ride.ts';
 import type { Graph } from '../lib/subway-graph.ts';
 import type { LiveTrain } from '../lib/subway-live.ts';
 
@@ -20,6 +20,15 @@ test('stopsAhead: the stops this train makes after boarding, to its terminal', (
   assert.deepEqual(names({ ...base, express: true }), ['C', 'E']);
   assert.deepEqual(names({ ...base, term: 'C' }), ['B', 'C']);
   assert.equal(stopsAhead(g, { ...base, board: 'Z' }), null);
+});
+
+test('stationsAhead: any train, every station that way; a circle stops at the repeat; branches after the trunk', () => {
+  assert.deepEqual(stationsAhead(g, '1004', 'B', '하행'), ['C', 'D', 'E']);
+  assert.equal(stationsAhead(g, '1004', 'Z', '하행'), null);
+  const loop: Graph = { ...g, next: { 'A|내선': ['B'], 'B|내선': ['C'], 'C|내선': ['A'] } };
+  assert.deepEqual(stationsAhead(loop, '1004', 'A', '내선'), ['B', 'C']);
+  const fork: Graph = { ...g, next: { 'A|하행': ['B'], 'B|하행': ['C', 'D'], 'C|하행': ['E'] } };
+  assert.deepEqual(stationsAhead(fork, '1004', 'A', '하행'), ['B', 'C', 'D', 'E']);
 });
 
 test('planRide: trigger is N stops before, one earlier when that last run is under 90 s', () => {

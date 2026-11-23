@@ -10,6 +10,7 @@ import { once } from './BusView.tsx';
 import Sheet from './Sheet.tsx';
 import PushButton from './PushButton.tsx';
 import { BEFORE_TEXT } from './RideSheet.tsx';
+import { markTransfer } from '@/lib/routine.ts';
 
 export type BusRide = { routeId: string; routeName: string; plate: string; destName: string; before: 0 | 1 | 2 };
 export type BusRideFor = { routeId: string; routeName: string; stationId: string; staOrder: number | null; plate?: string | null };
@@ -71,6 +72,7 @@ export default function BusRideSheet({ bus, onClose, onSaved }: Props) {
     const d = await r?.json().catch(() => null);
     if (r?.ok) {
       saveLast(bus.routeId, ahead[destIdx].id);
+      if (d.transferOff) markTransfer(d.transferOff); // home shows the next ride (lib/routine.ts)
       return onSaved({ routeId: bus.routeId, routeName: bus.routeName, plate: d.plate, destName: d.destName, before });
     }
     setError(d?.error ?? '저장하지 못했어요. 잠시 후 다시 시도해 주세요.');

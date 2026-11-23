@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { activeRoutine, overlaps, suggestRoutine, logOpen, type Routine } from '../lib/routine.ts';
+import { activeRoutine, overlaps, suggestRoutine, logOpen, transferStage, type Routine } from '../lib/routine.ts';
 
 const r = (o: Partial<Routine>): Routine => ({ id: '1', label: '출근', days: 31, startTime: '07:30', endTime: '09:00', skipHolidays: true, kind: 'bus', target: 'seoul:1', ...o });
 const MON = 1, SAT = 32;
@@ -54,4 +54,15 @@ test('logOpen: the same place in the same hour is logged once', () => {
   const now = { date: '2026-11-18', dayBit: 4, time: '08:05:00' };
   const once = logOpen([], 'bus:seoul:2', now);
   assert.equal(logOpen(once, 'bus:seoul:2', { ...now, time: '08:40:00' }).length, 1);
+});
+
+test('transferStage: the routine transfer for 2 hours after boarding the ride that ends at its stop', () => {
+  const transfer = { off: { name: '당산', seq: null, lng: 126.9, lat: 37.5 }, walk: 4, next: { kind: 'subway' as const, name: '당산', lineId: '1002', updn: '외선', heading: '합정' } };
+  const t0 = 1_800_000_000_000, rt = r({ transfer });
+  assert.equal(transferStage(rt, { off: '당산', at: t0 }, t0 + 30 * 60_000), transfer);
+  assert.equal(transferStage(rt, { off: '당산', at: t0 }, t0 + 2 * 3600_000), null); // too old
+  assert.equal(transferStage(rt, { off: '영등포구청', at: t0 }, t0 + 60_000), null); // another stop
+  assert.equal(transferStage(r({}), { off: '당산', at: t0 }, t0 + 60_000), null); // no transfer on this leg
+  assert.equal(transferStage(null, { off: '당산', at: t0 }, t0), null);
+  assert.equal(transferStage(rt, null, t0), null);
 });
