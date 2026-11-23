@@ -1,6 +1,6 @@
 'use client';
 // Making a commute set (launch switch on): ① 언제 + 무엇을 타는지 → ② 어디서 (a favorite stop or station) → ③ 노선·방면, 걸어서,
-// ④ 갈아타요 (optional: where I get off, what I take next), first 출근, then 퇴근 (or 출근만 저장). Saved with one POST /api/routines/sets. Design: docs/design/routine-builder.html (user's design, 11-20)
+// ④ 갈아타요 (optional, one page per question: where I get off, where and what I take next, how far it goes, the walk), first 출근, then 퇴근 (or 출근만 저장). Saved with one POST /api/routines/sets. Design: docs/design/routine-builder.html (user's design, 11-20)
 import { useEffect, useState } from 'react';
 import { useFavorites, favLabel, type Favorite } from '@/lib/favorites.ts';
 import { useSubwayFavorites, subwayFavLabel, type SubwayFav } from '@/lib/subway-favorites.ts';
@@ -9,21 +9,21 @@ import type { Arrival } from '@/lib/alert-logic.ts';
 import { MIN_STOPS } from '@/lib/alert-logic.ts';
 import { LINES, type SubwayLine } from '@/lib/subway.ts';
 import type { SetLeg } from '@/lib/routine-set.ts';
-import { offMatches, offMinutes, transferPicks, type OffItem, type Transfer } from '@/lib/routine-transfer.ts';
-import type { RouteStop } from '@/lib/bus-position.ts';
+import { canNext, offMatches, offMinutes, transferPicks, xferNext, xferNo, xferPrev, xferStart, type OffItem, type Transfer, type XferStep } from '@/lib/routine-transfer.ts';
+import { findMySeq, type RouteStop } from '@/lib/bus-position.ts';
 import { byDistance, formatDist } from '@/lib/geo.ts';
 import { buzz } from '@/lib/haptics.ts';
 import Sheet from './Sheet.tsx';
 import UpgradeLink from './UpgradeLink.tsx';
-import { Bell, Briefcase, Bus, Check, Clock, Copy, Footprints, MapPin, Route, Shuffle, Star, Sun, Sunset, TrainFront } from 'lucide-react';
+import { Bell, Briefcase, Bus, Check, Clock, Copy, Flag, Footprints, MapPin, Route, Shuffle, Star, Sun, Sunset, TrainFront } from 'lucide-react';
 import { track } from '@/lib/track.ts';
 
 type Place = { kind: 'bus'; f: Favorite } | { kind: 'subway'; f: SubwayFav };
 type What = { kind: 'bus'; a: Arrival } | { kind: 'subway'; lineId: string; updn: string; heading: string; label: string };
 /** ④ 갈아타요: where I get off the first ride, where and what I take next, the walk between (lib/routine-transfer.ts). */
 type Off = Transfer['off'];
-type Xfer = { on: boolean; off: Off | null; place: Place | null; what: What | null; walk: number };
-const NO_XFER: Xfer = { on: false, off: null, place: null, what: null, walk: 4 };
+type Xfer = { on: boolean; off: Off | null; place: Place | null; what: What | null; walk: number; dest: Transfer['dest'] | null };
+const NO_XFER: Xfer = { on: false, off: null, place: null, what: null, walk: 4, dest: null };
 type Draft = { days: number; startTime: string; endTime: string; skipHolidays: boolean; place: Place | null; what: What | null; walk: number; xfer: Xfer };
 const START: Record<'go' | 'back', Draft> = {
   go: { days: 31, startTime: '07:30', endTime: '09:00', skipHolidays: true, place: null, what: null, walk: 5, xfer: NO_XFER },
@@ -41,7 +41,7 @@ function transferBody(x: Xfer) {
   const next = x.what.kind === 'bus' && x.place.kind === 'bus'
     ? { kind: 'bus', region: x.place.f.region, stationId: x.place.f.id, stationName: x.place.f.name, routeId: String(x.what.a.routeId), routeName: x.what.a.routeName }
     : x.what.kind === 'subway' && x.place.kind === 'subway' ? { kind: 'subway', name: x.place.f.name, lineId: x.what.lineId, updn: x.what.updn, heading: x.what.heading } : null;
-  return next && { off: x.off, walk: x.walk, next };
+  return next && { off: x.off, walk: x.walk, next, ...(x.dest ? { dest: x.dest } : {}) };
 }
 
 const body = (d: Draft) => d.what?.kind === 'bus' && d.place?.kind === 'bus'
@@ -63,7 +63,7 @@ const draftOf = (l: SetLeg): Draft => ({
 
 function xferOf(t: Transfer): Xfer {
   const n = t.next;
-  return { on: true, off: t.off, walk: t.walk,
+  return { on: true, off: t.off, walk: t.walk, dest: t.dest ?? null,
     place: n.kind === 'bus' ? { kind: 'bus', f: { region: n.region, id: n.stationId, name: n.stationName } as Favorite } : { kind: 'subway', f: { name: n.name } as SubwayFav },
     what: n.kind === 'bus' ? { kind: 'bus', a: { routeId: Number(n.routeId), routeName: n.routeName } as Arrival }
       : { kind: 'subway', lineId: n.lineId, updn: n.updn, heading: n.heading, label: `${LINES[n.lineId]?.name ?? ''} ${n.heading} 방면`.trim() } };
@@ -94,6 +94,29 @@ function useOffs(d: Draft, on: boolean): OffItem[] | null {
   return list;
 }
 
+/** ④ 어디까지: where the next ride goes after I board it — the bus route's stops past the change stop, or the stations ahead on that line. */
+function useDests(x: Xfer, on: boolean): OffItem[] | null {
+  const [list, setList] = useState<OffItem[] | null>(null);
+  const p = x.place, w = x.what;
+  const key = p?.kind === 'bus' && w?.kind === 'bus' ? `b${w.a.routeId}:${p.f.id}` : p?.kind === 'subway' && w?.kind === 'subway' ? `s${w.lineId}${w.updn}${p.f.name}` : '';
+  useEffect(() => {
+    setList(null);
+    if (!on || !key || !p || !w) return;
+    let alive = true;
+    const load: Promise<OffItem[]> = p.kind === 'bus' && w.kind === 'bus'
+      ? json(`/api/routes/${w.a.routeId}/stops`).then(j => {
+        const stops = (j.data ?? []) as RouteStop[], mine = findMySeq(stops, p.f.id, w.a.staOrder ?? null);
+        return mine === null ? [] : stops.filter(s => s.seq > mine).map(s => ({ name: s.name, seq: s.seq, lng: s.x, lat: s.y, n: s.seq - mine, lines: [], routes: null }));
+      })
+      : w.kind === 'subway' ? json(`/api/subway/ride-stops?${new URLSearchParams({ line: w.lineId, updn: w.updn, board: p.f.name })}`)
+        .then(j => ((j.stops ?? []) as string[]).map((name, i) => ({ name, seq: null, lng: 0, lat: 0, n: i + 1, lines: (j.lines?.[name] ?? []) as string[], routes: null })))
+        : Promise.resolve([]);
+    load.then(l => alive && setList(l), () => alive && setList([]));
+    return () => { alive = false; };
+  }, [on, key]); // eslint-disable-line react-hooks/exhaustive-deps -- once per next ride
+  return list;
+}
+
 /** Line badges for a place to get off: its subway lines (short names), else how many bus routes stop there. */
 function OffBadges({ o, max = 4 }: { o: OffItem; max?: number }) {
   if (!o.lines.length && (o.routes ?? 0) < 8) return null;
@@ -103,6 +126,27 @@ function OffBadges({ o, max = 4 }: { o: OffItem; max?: number }) {
       {o.lines.length > max && <i className="more">+{o.lines.length - max}</i>}
       {!o.lines.length && <i className="bus">버스 {o.routes}</i>}
     </span>
+  );
+}
+
+/** ④ the whole list to pick from (where I get off, or where the next ride goes): search by name or line, then numbered rows. */
+function PlaceList({ items, kind, label, picked, onPick }: { items: OffItem[]; kind: 'bus' | 'subway'; label: string; picked: (o: OffItem) => boolean; onPick: (o: OffItem) => void }) {
+  const [q, setQ] = useState('');
+  const shown = items.filter(o => offMatches(o, q.trim()));
+  return (
+    <>
+      <input className="rb-xsearch" type="search" value={q} onChange={e => setQ(e.target.value)} enterKeyHint="search"
+        placeholder={`이름이나 노선으로 찾기 · ${items.length}곳`} aria-label={label} />
+      <div className="rb-xlist">
+        {shown.map(o => (
+          <button key={`${o.seq ?? ''}${o.name}`} className="rb-xrow" aria-pressed={picked(o)} onClick={() => onPick(o)}>
+            <span className="rb-xno">{o.n}</span><span className="grow"><b>{o.name}</b></span><OffBadges o={o} max={2} />
+            <small>약 {offMinutes(kind, o.n)}분</small><i className="rb-radio" />
+          </button>
+        ))}
+        {!shown.length && <p className="muted rb-xnone">&lsquo;{q.trim()}&rsquo;이(가) 들어간 곳이 없어요</p>}
+      </div>
+    </>
   );
 }
 
@@ -152,6 +196,7 @@ function useChoices(place: Place | null): What[] | null {
 export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetLeg[]; onClose: () => void; onSaved: () => void }) {
   const [leg, setLeg] = useState<'go' | 'back'>('go');
   const [step, setStep] = useState<0 | 1 | 2 | 3>(0);
+  const [sub, setSub] = useState<XferStep>('ask'); // ④'s page (lib/routine-transfer.ts)
   const [drafts, setDrafts] = useState(() => {
     const of = (k: 'go' | 'back') => { const l = edit?.find(x => x.leg === k); return l ? draftOf(l) : START[k]; };
     return { go: of('go'), back: of('back') };
@@ -168,18 +213,28 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
   const offs = useOffs(d, step === 3 && x.on);
   const near = useNear(step === 3 && x.on ? x.off : null);
   const xChoices = useChoices(step === 3 && x.on ? x.place : null);
-  const [offQ, setOffQ] = useState('');
-  const picks = offs ? transferPicks(offs) : [], shown = offs?.filter(o => offMatches(o, offQ.trim())) ?? [];
+  const dests = useDests(x, step === 3 && sub === 'dest');
+  const picks = offs ? transferPicks(offs) : [];
   const isOff = (o: OffItem) => x.off?.name === o.name && x.off?.seq === o.seq;
+  const isDest = (o: OffItem) => x.dest?.name === o.name && x.dest?.seq === o.seq;
+  const isNear = (n: Near) => x.place?.kind === n.kind && x.place.f.name === n.f.name && (n.kind !== 'bus' || (x.place.f as Favorite).id === n.f.id);
+  const after = { place: null, what: null, dest: null }; // a new get-off place: where and what I take next start over
   async function pickOff(item: OffItem) {
+    if (isOff(item)) return setSub('place');
     const o: Off = { name: item.name, seq: item.seq, lng: item.lng, lat: item.lat };
-    setX({ off: o, place: null, what: null });
-    if (o.lat) return;
+    setX({ off: o, ...after });
+    if (o.lat) return setSub('place');
     const j = await json(`/api/subway/stations/search?q=${encodeURIComponent(o.name)}`).catch(() => null); // subway stops come without a place
     const st = ((j?.stations ?? []) as SubwayFav[]).find(s => s.name === o.name);
-    if (st) set({ xfer: { ...x, off: { ...o, lng: st.lng, lat: st.lat }, place: null, what: null } });
+    if (st) set({ xfer: { ...x, off: { ...o, lng: st.lng, lat: st.lat }, ...after } });
+    setSub('place');
   }
-  const pickNear = (n: Near) => setX({ place: { kind: n.kind, f: n.f } as Place, what: null, walk: walkGuess(n.dist, n.kind === 'subway') });
+  const pickNear = (n: Near) => {
+    if (!isNear(n)) setX({ place: { kind: n.kind, f: n.f } as Place, what: null, dest: null, walk: walkGuess(n.dist, n.kind === 'subway') });
+    setSub('what');
+  };
+  const pickWhat = (w: What) => { if (!sameX(w)) setX({ what: w, dest: null }); setSub('dest'); };
+  const pickDest = (o: OffItem | null) => { setX({ dest: o && { name: o.name, seq: o.seq } }); setSub('walk'); };
   // the line or route I'm already on isn't something to change to
   const other = (w: What) => !(w.kind === 'bus' && d.what?.kind === 'bus' ? w.a.routeId === d.what.a.routeId : w.kind === 'subway' && d.what?.kind === 'subway' && w.lineId === d.what.lineId);
   const sameX = (w: What) => (x.what?.kind === 'bus' && w.kind === 'bus' ? x.what.a.routeId === w.a.routeId
@@ -201,12 +256,32 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
   const where = (x: Draft) => x.place ? (x.place.kind === 'bus' ? favLabel(x.place.f) : subwayFavLabel(x.place.f)) : '';
   const which = (x: Draft) => (x.what ? (x.what.kind === 'bus' ? `${x.what.a.routeName}번` : x.what.label) : '')
     + (transferBody(x.xfer) ? ` → ${x.xfer.off!.name}에서 갈아타기` : '');
-  const back = () => { setError(null); if (step > 0) setStep((step - 1) as 0 | 1 | 2); else if (leg === 'back') { setLeg('go'); setStep(3); } else onClose(); };
-  const next = () => { setError(null); if (step < 3) setStep((step + 1) as 1 | 2 | 3); else if (leg === 'go') { setLeg('back'); setStep(0); } else save(true); };
-  const ok = step === 0 ? !!d.days && d.startTime < d.endTime : step === 1 ? !!d.place : step === 2 ? !!d.what : !x.on || !!transferBody(x);
+  const leaveLeg = () => { if (leg === 'go') { setLeg('back'); setStep(0); } else save(true); };
+  const back = () => {
+    setError(null);
+    const prev = step === 3 ? xferPrev(sub) : null;
+    if (prev) setSub(prev);
+    else if (step > 0) setStep((step - 1) as 0 | 1 | 2);
+    else if (leg === 'back') { setLeg('go'); setStep(3); setSub(xferStart(go.xfer.on, true)); } else onClose();
+  };
+  const next = () => {
+    setError(null);
+    if (step === 3) { const n = xferNext(sub, x.on); if (n) setSub(n); else leaveLeg(); return; }
+    if (step === 2) setSub(xferStart(x.on, false));
+    setStep((step + 1) as 1 | 2 | 3);
+  };
+  const leaving = step === 3 && xferNext(sub, x.on) === null; // ④'s last page: 다음 goes to 퇴근, or saves
+  const ok = step === 0 ? !!d.days && d.startTime < d.endTime : step === 1 ? !!d.place : step === 2 ? !!d.what
+    : canNext(sub, { on: x.on, off: !!x.off, place: !!x.place, what: !!x.what }) && (!leaving || !x.on || !!transferBody(x));
+  const xWhat = x.what ? (x.what.kind === 'bus' ? `${x.what.a.routeName}번` : x.what.label) : '';
+  const xTitle = { ask: <><em>갈아타요</em>?</>, off: <><em>어디서</em> 내려요?</>, place: <><em>어디서</em> 갈아타요?</>,
+    what: x.place?.kind === 'subway' ? <><em>어느 방면</em>이요?</> : <><em>갈아탈 버스</em>요?</>, dest: <><em>어디까지</em> 가요?</>, walk: <>걸어서 <em>몇 분</em>이에요?</> }[sub];
+  const xLead = { ask: '정해 두면 탔어요를 눌렀을 때, 내리기 전에 갈아탈 차를 알려 드려요', off: '갈아탈 곳에서 가까운 곳을 골라 주세요',
+    place: `${x.off?.name ?? ''}에서 걸어갈 수 있는 곳이에요`, what: `${x.place?.f.name ?? ''}에서 타는 차예요`,
+    dest: '정해 두면 그 차에서 탔어요를 누를 때 내릴 곳을 미리 골라 둬요', walk: '내린 뒤 이만큼 걸어서 탈 수 있는 차를 알려 드려요' }[sub];
   const title = step === 0 ? <><em>{LABEL[leg]}</em>은 언제예요?</> : step === 1 ? <><em>어디서</em> 타세요?</>
-    : step === 3 ? <><em>갈아타요</em>?</> : d.place?.kind === 'bus' ? <><em>어떤 버스</em>요?</> : <><em>어느 방면</em>이요?</>;
-  const lead = step === 0 ? LEAD[leg] : step === 1 ? '즐겨찾기한 정류장·역에서 골라요' : step === 3 ? '정해 두면 탔어요를 눌렀을 때, 내리기 전에 갈아탈 차를 알려 드려요'
+    : step === 3 ? xTitle : d.place?.kind === 'bus' ? <><em>어떤 버스</em>요?</> : <><em>어느 방면</em>이요?</>;
+  const lead = step === 0 ? LEAD[leg] : step === 1 ? '즐겨찾기한 정류장·역에서 골라요' : step === 3 ? (xferNo(sub) ? `갈아타기 ${xferNo(sub)}/5 · ${xLead}` : xLead)
     : d.place?.kind === 'bus' ? '이 정류장에 서는 노선' : '이 역의 노선과 방면';
 
   return (
@@ -302,97 +377,87 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
             </div>
           </>
         )}
-        {step === 3 && (
-          <>
-            {x.on ? (
-              <div className="rb-yes"><Shuffle size={18} aria-hidden /><span className="grow"><b>{which({ ...d, xfer: NO_XFER })}</b> 타고 가다 갈아타요</span>
-                <button onClick={() => setX({ on: false })}>바꾸기</button></div>
-            ) : (
-              <div className="rb-card">
-                <div className="rb-ch"><Shuffle size={22} aria-hidden /><span><b>{which({ ...d, xfer: NO_XFER })} 타고 가다 갈아타요?</b><small>한 번 갈아타는 것까지 정할 수 있어요</small></span></div>
-                <div className="rb-chips">
-                  <button aria-pressed={!x.on} onClick={() => setX({ on: false })}>아니요, 바로 가요</button>
-                  <button aria-pressed={x.on} onClick={() => setX({ on: true })}>네, 갈아타요</button>
-                </div>
-              </div>
-            )}
-            {x.on && (
-              <div className="rb-card">
-                <div className="rb-ch"><MapPin size={22} aria-hidden /><span><b>어디서 내려요?</b><small>{x.off ? `${x.off.name}에서 내려요` : '갈아탈 곳에서 가까운 곳을 골라 주세요'}</small></span></div>
-                {offs === null ? <div className="skeleton card-skel" style={{ marginTop: 12 }} /> : !offs.length ? <p className="muted">내릴 곳을 불러오지 못했어요. 잠시 뒤 다시 해 주세요.</p> : (
+        {step === 3 && sub === 'ask' && (
+          <div className="rb-card">
+            <div className="rb-ch"><Shuffle size={22} aria-hidden /><span><b>{which({ ...d, xfer: NO_XFER })} 타고 가다 갈아타요?</b><small>한 번 갈아타는 것까지 정할 수 있어요</small></span></div>
+            <div className="rb-chips">
+              <button aria-pressed={!x.on} onClick={() => { setX({ on: false }); if (leg === 'go') leaveLeg(); }}>아니요, 바로 가요</button>
+              <button aria-pressed={x.on} onClick={() => { setX({ on: true }); setSub('off'); }}>네, 갈아타요</button>
+            </div>
+          </div>
+        )}
+        {step === 3 && sub === 'off' && (
+          <div className="rb-card">
+            <div className="rb-ch"><MapPin size={22} aria-hidden /><span><b>{which({ ...d, xfer: NO_XFER })}</b><small>{x.off ? `${x.off.name}에서 내려요` : '타고 가다 내릴 곳'}</small></span></div>
+            {offs === null ? <div className="skeleton card-skel" style={{ marginTop: 12 }} /> : !offs.length ? <p className="muted">내릴 곳을 불러오지 못했어요. 잠시 뒤 다시 해 주세요.</p> : (
+              <>
+                {picks.length > 0 && (
                   <>
-                    {picks.length > 0 && (
-                      <>
-                        <div className="rb-xsec">갈아타기 좋은 곳<small>{d.what?.kind === 'bus' ? '지하철역 앞 · 버스 많이 서는 곳' : '환승역'}</small></div>
-                        <div className="rb-xpicks">
-                          {picks.map(o => (
-                            <button key={`${o.seq ?? ''}${o.name}`} className="rb-xpick" aria-pressed={isOff(o)} onClick={() => pickOff(o)}>
-                              <OffBadges o={o} max={3} /><b>{o.name}</b><small>{o.n}정거장 · 약 {offMinutes(d.what!.kind, o.n)}분</small>
-                            </button>
-                          ))}
-                        </div>
-                      </>
-                    )}
-                    <input className="rb-xsearch" type="search" value={offQ} onChange={e => setOffQ(e.target.value)} enterKeyHint="search"
-                      placeholder={`이름이나 노선으로 찾기 · ${offs.length}곳`} aria-label="내릴 곳 찾기" />
-                    <div className="rb-xlist">
-                      {shown.map(o => (
-                        <button key={`${o.seq ?? ''}${o.name}`} className="rb-xrow" aria-pressed={isOff(o)} onClick={() => pickOff(o)}>
-                          <span className="rb-xno">{o.n}</span><span className="grow"><b>{o.name}</b></span><OffBadges o={o} max={2} />
-                          <small>약 {offMinutes(d.what!.kind, o.n)}분</small><i className="rb-radio" />
+                    <div className="rb-xsec">갈아타기 좋은 곳<small>{d.what?.kind === 'bus' ? '지하철역 앞 · 버스 많이 서는 곳' : '환승역'}</small></div>
+                    <div className="rb-xpicks">
+                      {picks.map(o => (
+                        <button key={`${o.seq ?? ''}${o.name}`} className="rb-xpick" aria-pressed={isOff(o)} onClick={() => pickOff(o)}>
+                          <OffBadges o={o} max={3} /><b>{o.name}</b><small>{o.n}정거장 · 약 {offMinutes(d.what!.kind, o.n)}분</small>
                         </button>
                       ))}
-                      {!shown.length && <p className="muted rb-xnone">&lsquo;{offQ.trim()}&rsquo;이(가) 들어간 곳이 없어요</p>}
                     </div>
                   </>
                 )}
-              </div>
-            )}
-            {x.on && x.off && (
-              <div className="rb-card">
-                <div className="rb-ch"><Route size={22} aria-hidden /><span><b>어디서 갈아타요?</b><small>{x.off.name} 근처</small></span></div>
-                {near === null && x.off.lat ? <div className="skeleton card-skel" style={{ marginTop: 12 }} /> : !near?.length && !x.place ? <p className="muted">가까운 정류장·역을 찾지 못했어요.</p> : (
-                  <div className="rb-opts">
-                    {x.place && !near?.some(n => n.kind === x.place!.kind && n.f.name === x.place!.f.name) && (
-                      <button className="rb-opt" aria-pressed><span className="grow"><b>{x.place.f.name}</b></span><i className="rb-radio" /></button>
-                    )}
-                    {(near ?? []).map(n => (
-                      <button key={`${n.kind}${n.kind === 'bus' ? n.f.id : n.f.name}`} className="rb-opt" onClick={() => pickNear(n)}
-                        aria-pressed={x.place?.kind === n.kind && x.place.f.name === n.f.name && (n.kind !== 'bus' || (x.place.f as Favorite).id === n.f.id)}>
-                        <span className={`rb-oic ${n.kind}`}>{n.kind === 'bus' ? <Bus size={20} aria-hidden /> : <TrainFront size={20} aria-hidden />}</span>
-                        <span className="grow"><b>{n.f.name}</b><small>{n.kind === 'bus' ? [n.f.toward && `${n.f.toward} 방면`, n.f.mobile_no?.trim()].filter(Boolean).join(' · ') || '정류장' : n.f.lines?.join(' · ')} · {formatDist(n.dist)}</small></span><i className="rb-radio" />
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-            {x.on && x.place && (
-              <>
-                <div className="rb-card">
-                  <div className="rb-ch"><Route size={22} aria-hidden /><span><b>{x.place.kind === 'bus' ? '갈아탈 버스' : '갈아탈 방면'}</b><small>{x.place.f.name}</small></span></div>
-                  {xChoices === null ? <div className="skeleton card-skel" style={{ marginTop: 12 }} /> : !xChoices.length && !x.what ? <p className="muted">지금 정보를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.</p> : (
-                    <div className="rb-chips">
-                      {x.what && !xChoices.some(sameX) && <button aria-pressed>{x.what.kind === 'bus' ? x.what.a.routeName : x.what.label}</button>}
-                      {xChoices.filter(other).map(w => (
-                        <button key={w.kind === 'bus' ? `${w.a.routeId}` : `${w.lineId}${w.updn}`} aria-pressed={sameX(w)} onClick={() => setX({ what: w })}>
-                          {w.kind === 'bus' ? w.a.routeName : w.label}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                <div className="rb-card">
-                  <div className="rb-ch"><Footprints size={22} aria-hidden /><span><b>갈아타러 걸어서 몇 분이에요?</b><small>내린 뒤 이만큼 걸어서 탈 수 있는 차를 알려 드려요</small></span></div>
-                  <div className="rb-walk">
-                    <button onClick={() => setX({ walk: Math.max(1, x.walk - 1) })} aria-label="1분 줄이기">−</button>
-                    <b>{x.walk}분</b>
-                    <button onClick={() => setX({ walk: Math.min(30, x.walk + 1) })} aria-label="1분 늘리기">＋</button>
-                  </div>
-                </div>
+                <PlaceList key="off" items={offs} kind={d.what!.kind} label="내릴 곳 찾기" picked={isOff} onPick={pickOff} />
               </>
             )}
-          </>
+          </div>
+        )}
+        {step === 3 && sub === 'place' && x.off && (
+          <div className="rb-card">
+            <div className="rb-ch"><Route size={22} aria-hidden /><span><b>{x.off.name} 근처</b><small>걸어서 갈 수 있는 정류장·역</small></span></div>
+            {near === null && x.off.lat ? <div className="skeleton card-skel" style={{ marginTop: 12 }} /> : !near?.length && !x.place ? <p className="muted">가까운 정류장·역을 찾지 못했어요.</p> : (
+              <div className="rb-opts">
+                {x.place && !near?.some(isNear) && (
+                  <button className="rb-opt" aria-pressed onClick={() => setSub('what')}><span className="grow"><b>{x.place.f.name}</b></span><i className="rb-radio" /></button>
+                )}
+                {(near ?? []).map(n => (
+                  <button key={`${n.kind}${n.kind === 'bus' ? n.f.id : n.f.name}`} className="rb-opt" onClick={() => pickNear(n)} aria-pressed={isNear(n)}>
+                    <span className={`rb-oic ${n.kind}`}>{n.kind === 'bus' ? <Bus size={20} aria-hidden /> : <TrainFront size={20} aria-hidden />}</span>
+                    <span className="grow"><b>{n.f.name}</b><small>{n.kind === 'bus' ? [n.f.toward && `${n.f.toward} 방면`, n.f.mobile_no?.trim()].filter(Boolean).join(' · ') || '정류장' : n.f.lines?.join(' · ')} · {formatDist(n.dist)}</small></span><i className="rb-radio" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+        {step === 3 && sub === 'what' && x.place && (
+          <div className="rb-card">
+            <div className="rb-ch"><Route size={22} aria-hidden /><span><b>{x.place.f.name}</b><small>{x.place.kind === 'bus' ? '이 정류장에 서는 노선' : '이 역의 노선과 방면'}</small></span></div>
+            {xChoices === null ? <div className="skeleton card-skel" style={{ marginTop: 12 }} /> : !xChoices.length && !x.what ? <p className="muted">지금 정보를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.</p> : (
+              <div className="rb-chips">
+                {x.what && !xChoices.some(sameX) && <button aria-pressed onClick={() => setSub('dest')}>{xWhat}</button>}
+                {xChoices.filter(other).map(w => (
+                  <button key={w.kind === 'bus' ? `${w.a.routeId}` : `${w.lineId}${w.updn}`} aria-pressed={sameX(w)} onClick={() => pickWhat(w)}>
+                    {w.kind === 'bus' ? w.a.routeName : w.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+        {step === 3 && sub === 'dest' && x.what && (
+          <div className="rb-card">
+            <div className="rb-ch"><Flag size={22} aria-hidden /><span><b>{xWhat}</b><small>{x.dest ? `${x.dest.name}에서 내려요` : `${x.place?.f.name ?? ''}에서 타고 가는 곳`}</small></span></div>
+            <button className="rb-xskip" onClick={() => pickDest(null)}>정하지 않을래요</button>
+            {dests === null ? <div className="skeleton card-skel" style={{ marginTop: 12 }} /> : !dests.length ? <p className="muted">갈 곳을 불러오지 못했어요. 정하지 않고 넘어가도 돼요.</p>
+              : <PlaceList key="dest" items={dests} kind={x.what.kind} label="내릴 곳 찾기" picked={isDest} onPick={pickDest} />}
+          </div>
+        )}
+        {step === 3 && sub === 'walk' && (
+          <div className="rb-card">
+            <p className="rb-xsum"><b>{x.off?.name}</b>에서 내려 → <b>{x.place?.f.name}</b>에서 <b>{xWhat}</b> → {x.dest ? <><b>{x.dest.name}</b>까지</> : '내릴 곳은 안 정했어요'}</p>
+            <div className="rb-walk">
+              <button onClick={() => setX({ walk: Math.max(1, x.walk - 1) })} aria-label="1분 줄이기">−</button>
+              <b>{x.walk}분</b>
+              <button onClick={() => setX({ walk: Math.min(30, x.walk + 1) })} aria-label="1분 늘리기">＋</button>
+            </div>
+          </div>
         )}
         {error && <p className="error">{error.text}</p>}
         {error?.upgrade && <UpgradeLink />}
@@ -402,7 +467,7 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
           ? <button className="btn ghost" disabled={busy} onClick={() => save(false)}>출근만 저장</button>
           : <button className="btn ghost" onClick={back}>{step === 0 ? '취소' : '이전'}</button>}
         <button className="btn rb-go" disabled={!ok || busy} onClick={next}>
-          {leg === 'back' && step === 3 ? <><Bell size={18} aria-hidden /> {busy ? '저장 중…' : '설정 완료'}</> : '다음'}
+          {leg === 'back' && leaving ? <><Bell size={18} aria-hidden /> {busy ? '저장 중…' : '설정 완료'}</> : '다음'}
         </button>
       </div>
     </Sheet>

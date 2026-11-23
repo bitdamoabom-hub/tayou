@@ -887,10 +887,9 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .rb-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .rb-chips button { height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 13.5px; font-weight: 700; }
 .rb-chips button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-/* 루틴 ④ 갈아타요: 한 줄로 접힌 질문, "어디서 내려요?" B안 (추천 카드 → 검색 → 전체 목록, docs/design/routine-transfer-off.html) */
-.rb-yes { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 16px; background: var(--accent-soft); color: var(--text); font-size: 13.5px; }
-.rb-yes > svg { color: var(--accent); flex: none; }
-.rb-yes button { border: 0; background: none; color: var(--accent); font-weight: 800; font-size: 13px; padding: 6px 2px; flex: none; }
+/* 루틴 ④ 갈아타요: 질문 하나씩 한 페이지, "어디서 내려요?" B안 (추천 카드 → 검색 → 전체 목록, docs/design/routine-transfer-off.html) */
+.rb-xsum { margin: 0; font-size: 14px; color: var(--sub); line-height: 1.6; } .rb-xsum b { color: var(--text); }
+.rb-xskip { width: 100%; height: 44px; margin-top: 12px; border: 1px dashed var(--line); border-radius: 14px; background: none; color: var(--sub); font-weight: 700; font-size: 14px; }
 .rb-xsec { margin-top: 12px; font-size: 12.5px; font-weight: 800; color: var(--sub); } .rb-xsec small { font-weight: 600; color: var(--faint); margin-left: 6px; }
 .rb-xpicks { display: flex; gap: 8px; overflow-x: auto; margin: 8px -14px 0; padding: 0 14px 2px; scrollbar-width: none; }
 .rb-xpick { flex: none; width: 148px; text-align: left; padding: 11px 12px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
