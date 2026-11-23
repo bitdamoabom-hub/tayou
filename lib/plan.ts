@@ -11,7 +11,7 @@ export const LIMITS: Record<Plan, Record<AlertClass, number>> = {
 };
 
 /** Commute sets (출근 + 퇴근, each leg with its own alert): everyone gets paid limits until the launch switch, then subscribers only. Spec: 2026-11-18-routine-alerts-design.md */
-export const ROUTINE_SETS: Record<Plan, number> = { free: 0, paid: 2 };
+export const ROUTINE_SETS: Record<Plan, number> = { free: 0, paid: 4 }; // paid 2 → 4 on 2026-11-23 (db/035)
 
 /** The active regular alerts a limit is checked against: paid counts bus + subway together, free each mode on its own. */
 export const regularCount = (plan: Plan, modeCount: number, totalCount: number) => (plan === 'paid' ? totalCount : modeCount);

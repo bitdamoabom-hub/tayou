@@ -38,7 +38,7 @@ export async function POST(req: Request) {
     const max = ROUTINE_SETS[(await planOf(sql, uid)).plan];
     if (!max) return limitResponse('출퇴근 루틴은 구독하면 쓸 수 있어요.');
     const used = (await sql`select distinct set_no from routines where user_id = ${uid} and set_no is not null`).map(r => r.set_no as number);
-    const setNo = [1, 2].slice(0, max).find(n => !used.includes(n));
+    const setNo = Array.from({ length: max }, (_, i) => i + 1).find(n => !used.includes(n));
     if (!setNo) return limitResponse(`출퇴근 루틴은 ${max}세트까지예요.`);
     await insertSet(sql, uid, setNo, parsed.value);
     return Response.json({ setNo }, { status: 201 });

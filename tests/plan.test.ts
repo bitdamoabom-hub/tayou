@@ -48,5 +48,5 @@ test('paid regular alerts are counted across bus + subway (4 in all); free per m
 });
 
 test('routine sets: subscribers only, 2 sets', () => {
-  assert.deepEqual(ROUTINE_SETS, { free: 0, paid: 2 });
+  assert.deepEqual(ROUTINE_SETS, { free: 0, paid: 4 });
 });

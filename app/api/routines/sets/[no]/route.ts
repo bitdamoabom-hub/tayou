@@ -10,7 +10,7 @@ import { planOf, limitResponse } from '@/lib/subscription.ts';
 
 type Ctx = { params: Promise<{ no: string }> };
 const login = () => Response.json({ error: 'login' }, { status: 401 });
-const setNoOf = async (ctx: Ctx) => { const { no } = await ctx.params; return no === '1' || no === '2' ? Number(no) : null; };
+const setNoOf = async (ctx: Ctx) => { const { no } = await ctx.params; return /^[1-4]$/.test(no) ? Number(no) : null; }; // db/035: set_no 1~4
 
 export async function DELETE(_req: Request, ctx: Ctx) {
   const uid = await getUserId();

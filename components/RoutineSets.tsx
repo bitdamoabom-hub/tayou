@@ -20,7 +20,7 @@ export default function RoutineSets({ legs, max, onMake, onEdit, onChange, onErr
       <UpgradeLink />
     </div>
   );
-  const sets = ([1, 2] as const).map(n => legs.filter(l => l.setNo === n)).filter(g => g.length);
+  const sets = [...new Set(legs.map(l => l.setNo))].sort((a, b) => a - b).map(n => legs.filter(l => l.setNo === n));
 
   async function call(no: number, init: RequestInit, fail: string) {
     const r = await fetch(`/api/routines/sets/${no}`, init).catch(() => null);
@@ -39,11 +39,11 @@ export default function RoutineSets({ legs, max, onMake, onEdit, onChange, onErr
   );
   return (
     <>
-      {sets.map(g => {
+      {sets.map((g, i) => {
         const no = g[0].setNo, paused = g.every(l => l.pausedOn === today);
         return (
           <section key={no} className="al-card al-set">
-            <div className="al-set-h"><b>출퇴근{sets.length > 1 ? ` ${no}` : ''}</b><span className={`pill${paused ? '' : ' on'}`}>{paused ? '오늘 쉬어요' : '켜짐'}</span></div>
+            <div className="al-set-h"><b>출퇴근{sets.length > 1 ? ` ${i + 1}` : ''}</b><span className={`pill${paused ? '' : ' on'}`}>{paused ? '오늘 쉬어요' : '켜짐'}</span></div>
             {g.map(l => (
               <div key={l.id} className="al-set-leg">
                 <b>{l.label}</b><span>{dayText(l.days)} {l.startTime}–{l.endTime} · {legWhat(l)} · 걸어서 {l.walkMin}분</span>
