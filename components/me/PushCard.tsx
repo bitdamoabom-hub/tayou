@@ -1,6 +1,6 @@
 'use client';
 // 휴대폰 알림 on 내 정보: a switch when this device can get alerts, else what to do (blocked, iPhone not on the home screen,
-// unsupported). Several devices getting my alerts: 이 기기만 남기기. Logic: components/usePush.ts.
+// unsupported). Logic: components/usePush.ts.
 import { Bell, BellOff } from 'lucide-react';
 import { isNativeApp } from '@/lib/native.ts';
 import { usePush } from '../usePush.ts';
@@ -12,7 +12,7 @@ const HELP: Record<'denied' | 'ios-home' | 'unsupported', [string, string]> = {
 };
 
 export default function PushCard({ onMessage }: { onMessage: (m: string) => void }) {
-  const { state, devices, enable, disable, keepOnly } = usePush({ onMessage, devices: true });
+  const { state, enable, disable } = usePush({ onMessage });
   if (state === 'loading') return <div className="skeleton me-push-skel" />;
   if (state === 'denied' || state === 'ios-home' || state === 'unsupported') {
     const [title, sub] = state === 'denied' && isNativeApp() ? [HELP.denied[0], '휴대폰 설정 → 앱 → 타유 → 알림에서 허용해 주세요'] : HELP[state];
@@ -25,21 +25,13 @@ export default function PushCard({ onMessage }: { onMessage: (m: string) => void
   }
   const on = state === 'on';
   return (
-    <>
-      <section className={`me-push${on ? '' : ' off'}`}>
-        <span className="me-push-ic">{on ? <Bell size={22} aria-hidden /> : <BellOff size={22} aria-hidden />}</span>
-        <span className="me-tx" id="push-label">
-          <b>휴대폰 알림 {on ? '켜짐' : '꺼짐'}</b>
-          <small>{on ? '이 기기로 버스·지하철 알림을 받고 있어요' : '켜면 버스·지하철이 다가올 때 알려 드려요'}</small>
-        </span>
-        <button className="switch" role="switch" aria-checked={on} aria-labelledby="push-label" onClick={on ? disable : enable} />
-      </section>
-      {on && devices > 1 && (
-        <div className="me-info">
-          <span className="grow">알림 받는 곳이 <b>{devices}곳</b>이에요. 같은 알림이 여러 번 온다면</span>
-          <button className="link-btn" onClick={keepOnly}>이 기기만 남기기 ›</button>
-        </div>
-      )}
-    </>
+    <section className={`me-push${on ? '' : ' off'}`}>
+      <span className="me-push-ic">{on ? <Bell size={22} aria-hidden /> : <BellOff size={22} aria-hidden />}</span>
+      <span className="me-tx" id="push-label">
+        <b>휴대폰 알림 {on ? '켜짐' : '꺼짐'}</b>
+        <small>{on ? '마지막으로 타유를 연 기기 한 곳에만 알림이 와요' : '켜면 버스·지하철이 다가올 때 알려 드려요'}</small>
+      </span>
+      <button className="switch" role="switch" aria-checked={on} aria-labelledby="push-label" onClick={on ? disable : enable} />
+    </section>
   );
 }

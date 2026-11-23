@@ -75,7 +75,7 @@ const CASES = [
   ['A2', '로그인 벽', '지하철 알림', 'GET', '/api/subway/alerts', 401, null],
   ['A3', '로그인 벽', '버스 탔어요', 'GET', '/api/bus/rides', 401, null],
   ['A4', '로그인 벽', '지하철 탔어요', 'GET', '/api/subway/rides', 401, null],
-  ['A5', '로그인 벽', '알림 기기 수', 'GET', '/api/push/subscribe', 401, null],
+  ['A5', '로그인 벽', '알림 기기 저장', 'POST', '/api/push/subscribe', 401, null, { body: {} }],
   ['A6', '로그인 벽', '동네 내 정보', 'GET', '/api/community/me', 401, null],
   ['A7', '로그인 벽', '내가 쓴 글', 'GET', '/api/community/activity', 401, null],
   ['A8', '로그인 벽', '운영자 API', 'GET', '/api/admin/community', 403, null],

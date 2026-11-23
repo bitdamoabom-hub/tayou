@@ -1,5 +1,5 @@
 'use client';
-// 휴대폰 알림 at the bottom of the 알림 tab: on (→ 내 정보 for devices), off (tap to turn on), or why it can't (blocked, iPhone home screen).
+// 휴대폰 알림 at the bottom of the 알림 tab: on (→ 내 정보), off (tap to turn on), or why it can't (blocked, iPhone home screen).
 import Link from 'next/link';
 import { Bell, BellOff, ChevronRight } from 'lucide-react';
 import { usePush } from '../usePush.ts';

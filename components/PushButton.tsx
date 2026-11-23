@@ -6,7 +6,7 @@ import { usePush } from './usePush.ts';
 /** "휴대폰 알림 켜기": registers the service worker and saves this device's push subscription (logic: usePush).
  * quiet (alert forms): renders nothing once push is on, and shows its own messages. */
 export default function PushButton({ onMessage, quiet = false }: { onMessage?: (m: string) => void; quiet?: boolean }) {
-  const { state, devices, msg: ownMsg, enable, disable, keepOnly } = usePush({ onMessage, devices: !quiet });
+  const { state, msg: ownMsg, enable, disable } = usePush({ onMessage });
   if (state === 'loading') return null;
   if (quiet && state === 'on') return ownMsg ? <p className="muted">{ownMsg}</p> : null;
   if (state === 'ios-home') return (
@@ -19,12 +19,6 @@ export default function PushButton({ onMessage, quiet = false }: { onMessage?: (
   if (state === 'on') return (
     <>
       <button className="btn ghost block" onClick={disable}><Bell size={16} aria-hidden /> 휴대폰 알림 켜짐 (끄기)</button>
-      {devices > 1 && (
-        <div className="banner" style={{ margin: 0 }}>
-          알림 받는 곳이 <b>{devices}곳</b>이에요. 같은 알림이 여러 번 온다면{' '}
-          <button className="link-btn" style={{ padding: 0, fontWeight: 700 }} onClick={keepOnly}>이 기기만 남기기 ›</button>
-        </div>
-      )}
       {ownMsg && <p className="muted">{ownMsg}</p>}
     </>
   );

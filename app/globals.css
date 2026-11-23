@@ -1241,8 +1241,6 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .me-push.blocked .me-push-ic { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); }
 .me-push .switch, .me-row .switch { flex: none; }
 .me-push-skel { height: 74px; border-radius: 20px; }
-.me-info { margin-top: 8px; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px; background: var(--accent-soft); font-size: 12.5px; }
-.me-info .link-btn { padding: 0; color: var(--accent); font-weight: 700; font-size: 12.5px; white-space: nowrap; }
 .me-sec { display: flex; align-items: center; gap: 8px; margin: 22px 2px 8px; font-size: 15px; font-weight: 800; letter-spacing: -.02em; }
 .me-sec::before { content: ''; width: 3px; height: 15px; border-radius: 2px; background: var(--accent); }
 .me-list { overflow: hidden; }

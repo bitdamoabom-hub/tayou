@@ -5,8 +5,9 @@ const CHANNEL = { id: 'tayou_alert', name: '버스·지하철 알림', importanc
 
 const plugin = () => import('@capacitor/push-notifications').then(m => m.PushNotifications);
 
-const saveToken = (fcmToken: string, only = false) =>
-  fetch('/api/push/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fcmToken, only }) });
+// The server then forgets my other devices: alerts go only to the device last used.
+const saveToken = (fcmToken: string) =>
+  fetch('/api/push/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fcmToken }) });
 
 /** 'on' = permission granted (the token is re-saved on every app start); 'denied' = blocked in Android settings. */
 export async function nativePushState(): Promise<'on' | 'off' | 'denied'> {
@@ -52,14 +53,4 @@ export async function disableNativePush(): Promise<void> {
 /** Tapping a notification opens its page in the app (also when the tap launched the app). */
 export async function onNotificationTap(open: (data: { url?: string; again?: string }) => void): Promise<void> {
   (await plugin()).addListener('pushNotificationActionPerformed', a => open(a.notification.data ?? {}));
-}
-
-/** 이 기기만 남기기: re-save this install's token and forget my other devices. */
-export async function keepOnlyNativePush(): Promise<boolean> {
-  const P = await plugin();
-  const token = await new Promise<string | null>(resolve => {
-    P.addListener('registration', t => resolve(t.value));
-    P.register().catch(() => resolve(null));
-  });
-  return !!token && (await saveToken(token, true)).ok;
 }

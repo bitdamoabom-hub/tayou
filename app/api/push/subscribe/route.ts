@@ -3,7 +3,6 @@ import { getUserId } from '@/lib/session.ts';
 import { fcmTokenOf } from '@/lib/push.ts';
 
 const B64U = /^[A-Za-z0-9_-]{16,200}$/;
-const MAX_DEVICES = 5;
 
 function parse(b: any): { endpoint: string; p256dh: string; auth: string } | null {
   const endpoint = b?.endpoint, p256dh = b?.keys?.p256dh, auth = b?.keys?.auth;
@@ -14,7 +13,8 @@ function parse(b: any): { endpoint: string; p256dh: string; auth: string } | nul
 
 // POST PushSubscription.toJSON() → save this browser for the logged-in user.
 // POST { fcmToken } → save this Android app install (FCM); the token is stored as the endpoint.
-// only: true → 이 기기만 남기기: also forget my other devices (the same alert rang once per device, e.g. two iPhone installs).
+// Alerts go to one device, the one in use: every device re-saves itself when Tayou opens or comes to the front (NativeBridge),
+// and saving forgets my other devices (before 11-23 each alert rang once per saved device).
 export async function POST(req: Request) {
   const uid = await getUserId();
   if (!uid) return Response.json({ error: 'login' }, { status: 401 });
@@ -25,19 +25,8 @@ export async function POST(req: Request) {
   const sql = getSql();
   await sql`insert into push_subscriptions (user_id, endpoint, p256dh, auth, kind) values (${uid}, ${s.endpoint}, ${s.p256dh}, ${s.auth}, ${fcm ? 'fcm' : 'web'})
     on conflict (endpoint) do update set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth, kind = excluded.kind, created_at = now()`;
-  // Keep the newest few devices so one user can't blow the Worker's per-run request budget.
-  await sql`delete from push_subscriptions where user_id = ${uid} and id not in
-    (select id from push_subscriptions where user_id = ${uid} order by created_at desc limit ${MAX_DEVICES})`;
-  if (body?.only === true) await sql`delete from push_subscriptions where user_id = ${uid} and endpoint <> ${s.endpoint}`;
+  await sql`delete from push_subscriptions where user_id = ${uid} and endpoint <> ${s.endpoint}`;
   return Response.json({ ok: true });
-}
-
-// GET → { count }: how many devices get my alerts (내 정보 offers 이 기기만 남기기 when more than one).
-export async function GET() {
-  const uid = await getUserId();
-  if (!uid) return Response.json({ error: 'login' }, { status: 401 });
-  const [r] = await getSql()`select count(*)::int as n from push_subscriptions where user_id = ${uid}`;
-  return Response.json({ count: r.n });
 }
 
 // DELETE { endpoint }
