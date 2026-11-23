@@ -8,7 +8,9 @@ import { CIRCLE, ME_HTML } from '@/lib/map-view.ts';
 import { kindEmoji, kindLabel, type SpotPin, type TownPin } from '@/lib/community.ts';
 import type { LatLng } from '@/lib/geo.ts';
 
-const LEVEL: Record<number, number> = { 500: 4, 1000: 5, 2000: 6 };
+// Kakao zoom per radius: close in on the streets around me (1km → level 3, a 50m scale bar; the user asked 11-23). The radius circle
+// can run past the card; pins in it still load.
+const LEVEL: Record<number, number> = { 500: 2, 1000: 3, 2000: 4 };
 
 function pinEl(p: TownPin, on: boolean, onPick: (key: string) => void) {
   const b = document.createElement('button');
@@ -38,7 +40,7 @@ export default function TownMap({ kakao, at, radius, pins, spots, picked, onPick
   const ll = (p: LatLng) => new kakao.maps.LatLng(p.lat, p.lng);
 
   useEffect(() => {
-    map.current = keptMap(kakao, 'stops', box.current!, at, LEVEL[radius] ?? 5).map;
+    map.current = keptMap(kakao, 'stops', box.current!, at, LEVEL[radius] ?? 3).map;
     return () => { [...me.current, ...dots.current].forEach(o => o.setMap(null)); me.current = []; dots.current = []; };
   }, [kakao]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -46,7 +48,7 @@ export default function TownMap({ kakao, at, radius, pins, spots, picked, onPick
     const m = map.current;
     me.current.forEach(o => o.setMap(null));
     m.relayout(); // the card's size, not the 지도 tab's
-    m.setLevel(LEVEL[radius] ?? 5);
+    m.setLevel(LEVEL[radius] ?? 3);
     m.setCenter(ll(at));
     me.current = [
       new kakao.maps.Circle({ center: ll(at), radius, map: m, strokeWeight: 1.5, strokeColor: CIRCLE.color, strokeOpacity: CIRCLE.line,
