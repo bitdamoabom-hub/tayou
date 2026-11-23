@@ -15,6 +15,9 @@ export const GONE_MS = 5 * 60_000;
 export const API_SEC_OFFSET: Record<string, number> = { '1002': 60 };
 
 /** tt = LINE_NUM in the Seoul timetable APIs (SearchSTNBySubwayLineInfo). */
+/** A direction and the other way on the same line. */
+export const OPPOSITE: Record<string, string> = { 상행: '하행', 하행: '상행', 내선: '외선', 외선: '내선' };
+
 export const LINES: Record<string, { name: string; color: string; tt: string }> = {
   '1001': { name: '1호선', color: '#0052A4', tt: '01호선' }, '1002': { name: '2호선', color: '#00A84D', tt: '02호선' }, '1003': { name: '3호선', color: '#EF7C1C', tt: '03호선' },
   '1004': { name: '4호선', color: '#00A5DE', tt: '04호선' }, '1005': { name: '5호선', color: '#996CAC', tt: '05호선' }, '1006': { name: '6호선', color: '#CD7C2F', tt: '06호선' },

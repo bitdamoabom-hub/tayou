@@ -1,3 +1,4 @@
+import { OPPOSITE } from './subway.ts';
 // The subway network as a graph of real-time station ids (statnId, one per line), built from the arrival feed's
 // previous/next station ids and checked into lib/subway-graph.json. Spec: docs/superpowers/specs/2026-11-17-subway-live-push-design.md §4-1.
 
@@ -10,7 +11,6 @@ export type Graph = {
 export type ArrivalRow = Record<'subwayId' | 'updnLine' | 'statnId' | 'statnFid' | 'statnTid' | 'statnNm' | 'btrainNo' | 'btrainSttus', string>;
 export type PositionRow = Record<'subwayId' | 'statnId' | 'statnNm' | 'trainNo' | 'recptnDt' | 'updnLine' | 'statnTid' | 'statnTnm' | 'trainSttus' | 'directAt' | 'lstcarAt', string>;
 
-const OPPOSITE: Record<string, string> = { 상행: '하행', 하행: '상행', 내선: '외선', 외선: '내선' };
 const DIR_ORDER = ['상행', '하행', '내선', '외선'];
 const MAX_HOPS = 120;
 /** Lines whose arrival rows carry the next station in statnFid and the previous one in statnTid (checked 2026-11-17 against

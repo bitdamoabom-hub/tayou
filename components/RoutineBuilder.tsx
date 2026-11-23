@@ -11,7 +11,7 @@ import { LINES, type SubwayLine } from '@/lib/subway.ts';
 import type { SetLeg } from '@/lib/routine-set.ts';
 import { canNext, offMatches, offMinutes, transferPicks, xferNext, xferNo, xferPrev, xferStart, type LegDest, type OffItem, type Transfer, type XferStep } from '@/lib/routine-transfer.ts';
 import { findMySeq, type RouteStop } from '@/lib/bus-position.ts';
-import { goRides, reverseBusRide, reverseSubwayRide } from '@/lib/routine-reverse.ts';
+import { backLeg, backText, goRides, reverseGoBus, reverseSubwayRide, turnedLabel, type Turned } from '@/lib/routine-reverse.ts';
 import { byDistance, formatDist } from '@/lib/geo.ts';
 import { buzz } from '@/lib/haptics.ts';
 import Sheet from './Sheet.tsx';
@@ -86,8 +86,9 @@ function useOffs(d: Draft, on: boolean): OffItem[] | null {
     (w.kind === 'bus'
       ? Promise.all([json(`/api/routes/${w.a.routeId}/stops`), json(`/api/routes/${w.a.routeId}/hubs`).catch(() => ({}))]).then(([j, h]) => {
         const hub = new Map(((h.data ?? []) as { id: string; routes: number; lines: string[] }[]).map(x => [x.id, x])); // no hubs: a plain list
-        return ((j.data ?? []) as RouteStop[]).filter(s => s.seq > w.a.staOrder).map(s => ({ name: s.name, seq: s.seq, lng: s.x, lat: s.y,
-          n: s.seq - w.a.staOrder, lines: hub.get(s.id)?.lines ?? [], routes: hub.get(s.id)?.routes ?? null }));
+        const stops = (j.data ?? []) as RouteStop[], mine = findMySeq(stops, (d.place as Place & { kind: 'bus' }).f.id, w.a.staOrder) ?? w.a.staOrder;
+        return stops.filter(s => s.seq > Math.max(mine, w.a.staOrder)).map(s => ({ name: s.name, seq: s.seq, lng: s.x, lat: s.y, // > staOrder: lib/routine-transfer.ts
+          n: s.seq - mine, lines: hub.get(s.id)?.lines ?? [], routes: hub.get(s.id)?.routes ?? null }));
       })
       : json(`/api/subway/ride-stops?${new URLSearchParams({ line: w.lineId, updn: w.updn, board })}`)
         .then(j => ((j.stops ?? []) as string[]).map((name, i) => ({ name, seq: null, lng: 0, lat: 0, n: i + 1, lines: (j.lines?.[name] ?? []) as string[], routes: null }))) // place looked up when picked
@@ -194,15 +195,14 @@ function useChoices(place: Place | null): What[] | null {
   return list;
 }
 
-type Turned = { kind: 'bus'; region: string; routeId: string; routeName: string; board: RouteStop; off: RouteStop }
-  | { kind: 'subway'; board: string; lineId: string; updn: string; heading: string; off: string };
 type Rev = { text: string; back: Pick<Draft, 'place' | 'what' | 'dest' | 'xfer'> };
 const placeOf = (t: Turned): Place => (t.kind === 'bus' ? { kind: 'bus', f: { region: t.region, id: t.board.id, name: t.board.name } as Favorite }
   : { kind: 'subway', f: { name: t.board } as SubwayFav });
 const whatOf = (t: Turned): What => (t.kind === 'bus' ? { kind: 'bus', a: { routeId: Number(t.routeId), routeName: t.routeName, staOrder: t.board.seq } as Arrival }
-  : { kind: 'subway', lineId: t.lineId, updn: t.updn, heading: t.heading, label: `${LINES[t.lineId]?.name ?? ''} ${t.heading} 방면`.trim() });
-const endOf = (t: Turned): LegDest => (t.kind === 'bus' ? { name: t.off.name, seq: t.off.seq } : { name: t.off, seq: null });
-const whatText = (w: What) => (w.kind === 'bus' ? `${w.a.routeName}번` : w.label);
+  : { kind: 'subway', lineId: t.lineId, updn: t.updn, heading: t.heading, label: turnedLabel(t) });
+/** A bus stop the save will accept: in our stop list (lib/routine-save.ts checks stations), within 1 km of where the route has it. */
+const knownStop = async (t: Turned) => t.kind === 'subway'
+  || ((await json(`/api/stations?near=${t.board.x},${t.board.y}&r=1000`)).stations as { region: string; id: string }[]).some(s => s.region === t.region && s.id === t.board.id);
 
 /** 퇴근 ①: the way out turned around (lib/routine-reverse.ts) — null while loading, or when it has no end or can't be turned. */
 function useReverse(go: Draft, on: boolean): Rev | null {
@@ -216,29 +216,19 @@ function useReverse(go: Draft, on: boolean): Rev | null {
     (async () => {
       const turned = await Promise.all(rides.map(async (r): Promise<Turned | null> => {
         if (r.kind === 'subway') { const t = reverseSubwayRide(r); return t && { kind: 'subway', ...t }; }
-        if (r.to.seq === null) return null;
-        const stops = ((await json(`/api/routes/${r.routeId}/stops`)).data ?? []) as RouteStop[];
-        const from = r.from.seq ?? Math.max(...stops.filter(s => s.id === r.from.id && s.seq < r.to.seq!).map(s => s.seq)); // -Infinity: not on it
-        const t = Number.isFinite(from) ? reverseBusRide(stops, from, r.to.seq) : null;
+        const t = reverseGoBus(((await json(`/api/routes/${r.routeId}/stops`)).data ?? []) as RouteStop[], r);
         return t && { kind: 'bus', region: r.region, routeId: r.routeId, routeName: r.routeName, ...t };
       }));
-      if (!turned.every(Boolean)) return;
-      const [a, b] = (turned as Turned[]).reverse(); // the way back rides the last ride first
-      let xfer = NO_XFER, dest: LegDest | null = endOf(a);
-      if (b) {
-        let off: Off = a.kind === 'bus' ? { name: a.off.name, seq: a.off.seq, lng: a.off.x, lat: a.off.y } : { name: a.off, seq: null, lng: 0, lat: 0 };
-        if (a.kind === 'subway') { // a station's place, for the server's check and the nearby list
-          const j = await json(`/api/subway/stations/search?q=${encodeURIComponent(a.off)}`);
-          const st = ((j.stations ?? []) as SubwayFav[]).find(s => s.name === a.off);
-          if (!st) return;
-          off = { ...off, lng: st.lng, lat: st.lat };
-        }
-        xfer = { on: true, off, place: placeOf(b), what: whatOf(b), walk: go.xfer.walk, dest: endOf(b) };
-        dest = null;
+      if (!turned.every(Boolean) || !(await Promise.all((turned as Turned[]).map(knownStop))).every(Boolean)) return; // no card
+      const b = backLeg(turned as Turned[]), c = b.change;
+      if (c && c.off.seq === null) { // a station's place, for the server's check and the nearby list
+        const j = await json(`/api/subway/stations/search?q=${encodeURIComponent(c.off.name)}`);
+        const st = ((j.stations ?? []) as SubwayFav[]).find(s => s.name === c.off.name);
+        if (!st) return;
+        c.off = { ...c.off, lng: st.lng, lat: st.lat };
       }
-      const text = `${placeOf(a).f.name}에서 ${whatText(whatOf(a))}` + (b ? ` → ${xfer.off!.name}에서 갈아타기 → ${whatText(xfer.what!)}` : '')
-        + ` → ${(b ? xfer.dest! : dest!).name}까지`;
-      if (alive) setRev({ text, back: { place: placeOf(a), what: whatOf(a), xfer, dest } });
+      const xfer: Xfer = c ? { on: true, off: c.off, place: placeOf(c.next), what: whatOf(c.next), walk: go.xfer.walk, dest: b.dest } : NO_XFER;
+      if (alive) setRev({ text: backText(b), back: { place: placeOf(b.first), what: whatOf(b.first), xfer, dest: c ? null : b.dest } });
     })().catch(() => {}); // no card
     return () => { alive = false; };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps -- once per way out

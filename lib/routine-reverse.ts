@@ -1,11 +1,11 @@
 // 퇴근 루틴을 출근 반대로 채우기: the rides of the way out, turned around. Subway: same stations, the other direction.
 // Bus: the same route, boarding near where the way out ended and getting off near where it began (seq order kept). Pure.
 // Plan: docs/superpowers/plans/2026-11-23-routine-reverse-back.md
-import type { RouteStop } from './bus-position.ts';
+import { findMySeq, type RouteStop } from './bus-position.ts';
 import { distM } from './geo.ts';
 import type { LegDest } from './routine-transfer.ts';
+import { LINES, OPPOSITE } from './subway.ts';
 
-const OPPOSITE: Record<string, string> = { 상행: '하행', 하행: '상행', 내선: '외선', 외선: '내선' };
 export const oppositeUpdn = (u: string): string | null => OPPOSITE[u] ?? null;
 
 /** One ride of the way out: where I boarded and where I got off. A bus `from.seq` null = find it on the route. */
@@ -53,9 +53,38 @@ export function reverseBusRide(stops: RouteStop[], from: number, to: number, max
   return best && { board: best.board, off: best.off };
 }
 
+/** reverseBusRide for a bus ride of the way out. Where I boarded is found on the route (the saved stop order can be off or
+ *  missing, and a circular route passes my stop twice): the pass nearest that order, before where I got off. */
+export function reverseGoBus(stops: RouteStop[], r: GoRide & { kind: 'bus' }) {
+  const to = r.to.seq;
+  if (to === null) return null;
+  const from = findMySeq(stops.filter(s => s.seq < to), r.from.id, r.from.seq ?? to);
+  return from === null ? null : reverseBusRide(stops, from, to);
+}
+
 /** The way back on the same line: board where the way out ended, the other direction, off where it began.
  *  heading is for display only (alerts match line + direction). */
 export function reverseSubwayRide(r: GoRide & { kind: 'subway' }) {
   const updn = oppositeUpdn(r.updn);
   return updn ? { board: r.to, lineId: r.lineId, updn, heading: r.from, off: r.from } : null;
 }
+
+/** One ride of the way out, turned around (reverseGoBus / reverseSubwayRide plus what the builder shows). */
+export type Turned = { kind: 'bus'; region: string; routeId: string; routeName: string; board: RouteStop; off: RouteStop }
+  | { kind: 'subway'; board: string; lineId: string; updn: string; heading: string; off: string };
+/** The way back: its first ride, where it changes to the next (a station's place is 0,0 until looked up), and where it ends. */
+export type Back = { first: Turned; change: { off: { name: string; seq: number | null; lng: number; lat: number }; next: Turned } | null; dest: LegDest };
+
+const endOf = (t: Turned): LegDest => (t.kind === 'bus' ? { name: t.off.name, seq: t.off.seq } : { name: t.off, seq: null });
+export const boardName = (t: Turned) => (t.kind === 'bus' ? t.board.name : t.board);
+export const turnedLabel = (t: Turned) => (t.kind === 'bus' ? `${t.routeName}번` : `${LINES[t.lineId]?.name ?? ''} ${t.heading} 방면`.trim());
+
+/** The turned rides in way-out order → the way back, which rides the last one first. */
+export function backLeg(turned: Turned[]): Back {
+  const [a, b] = [...turned].reverse();
+  const off = a.kind === 'bus' ? { name: a.off.name, seq: a.off.seq, lng: a.off.x, lat: a.off.y } : { name: a.off, seq: null, lng: 0, lat: 0 };
+  return { first: a, change: b ? { off, next: b } : null, dest: endOf(b ?? a) };
+}
+
+export const backText = (b: Back) => `${boardName(b.first)}에서 ${turnedLabel(b.first)}`
+  + (b.change ? ` → ${b.change.off.name}에서 갈아타기 → ${turnedLabel(b.change.next)}` : '') + ` → ${b.dest.name}까지`;

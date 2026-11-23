@@ -1,6 +1,7 @@
 // Scheduled stop-to-stop and dwell times from the Seoul timetable (SearchSTNTimeTableByIDService): the start values the
 // live collector's ETA uses before it has learned from real trains. Spec: docs/superpowers/specs/2026-11-17-subway-live-push-design.md §4-3.
 import type { Graph } from './subway-graph.ts';
+import { OPPOSITE } from './subway.ts';
 
 /** Seconds. run `${fromStatnId}>${toStatnId}`, dwell `${statnId}|${updn}`. */
 export type Times = { run: Record<string, number>; dwell: Record<string, number> };
@@ -85,7 +86,6 @@ export function tagoDirection(g: Graph, fromId: string, updn: string, terminals:
   return false;
 }
 
-const OPPOSITE: Record<string, string> = { 상행: '하행', 하행: '상행', 내선: '외선', 외선: '내선' };
 /** One TAGO row goes `updn` from `fromId` when its terminal is ahead that way and not the other way. Row by row, because on some
  *  lines (신분당, 신림 on 2026-11-18) TAGO's U and D lists each hold both directions. */
 export const tagoToward = (g: Graph, fromId: string, updn: string, end: string): boolean =>
