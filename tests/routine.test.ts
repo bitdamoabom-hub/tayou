@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { activeRoutine, overlaps, suggestRoutine, logOpen, transferStage, type Routine } from '../lib/routine.ts';
+import { activeRoutine, forgetMyRoutines, myRoutines, overlaps, suggestRoutine, logOpen, transferStage, type Routine } from '../lib/routine.ts';
 
 const r = (o: Partial<Routine>): Routine => ({ id: '1', label: '출근', days: 31, startTime: '07:30', endTime: '09:00', skipHolidays: true, kind: 'bus', target: 'seoul:1', ...o });
 const MON = 1, SAT = 32;
@@ -65,4 +65,20 @@ test('transferStage: the routine transfer for 2 hours after boarding the ride th
   assert.equal(transferStage(r({}), { off: '당산', at: t0 }, t0 + 60_000), null); // no transfer on this leg
   assert.equal(transferStage(null, { off: '당산', at: t0 }, t0), null);
   assert.equal(transferStage(rt, null, t0), null);
+});
+
+test('myRoutines: one /api/routines read for a minute, again after forgetMyRoutines or a minute', async () => {
+  const real = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = (async () => { calls++; return new Response(JSON.stringify({ routines: [r({})] })); }) as typeof fetch;
+  try {
+    const a = await myRoutines(1000), b = await myRoutines(30_000);
+    assert.equal(calls, 1);
+    assert.equal(a.length, 1);
+    assert.equal(b, a);
+    await myRoutines(62_000); assert.equal(calls, 2);
+    forgetMyRoutines(); await myRoutines(62_500); assert.equal(calls, 3);
+    globalThis.fetch = (async () => new Response('{}', { status: 401 })) as typeof fetch;
+    forgetMyRoutines(); assert.deepEqual(await myRoutines(70_000), []);
+  } finally { globalThis.fetch = real; forgetMyRoutines(); }
 });

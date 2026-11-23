@@ -1,6 +1,7 @@
 'use client';
 // 알림 tab › 출퇴근 루틴: [루틴 만들기] when there's none, each set's 출근·퇴근 in short with 오늘만 쉬기, 수정 and 삭제, a lock card for free users.
 import { AlarmClock, Lock } from 'lucide-react';
+import { forgetMyRoutines } from '@/lib/routine.ts';
 import type { SetLeg } from '@/lib/routine-set.ts';
 import { dayText } from '@/lib/alerts-client.ts';
 import { kstNow } from '@/lib/alert-logic.ts';
@@ -25,6 +26,7 @@ export default function RoutineSets({ legs, max, onMake, onEdit, onChange, onErr
 
   async function call(no: number, init: RequestInit, fail: string) {
     const r = await fetch(`/api/routines/sets/${no}`, init).catch(() => null);
+    forgetMyRoutines(); // 탔어요 reads them fresh
     if (!r?.ok) onError(fail);
     buzz(); onChange();
   }

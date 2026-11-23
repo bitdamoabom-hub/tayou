@@ -10,7 +10,7 @@ import { once } from './BusView.tsx';
 import Sheet from './Sheet.tsx';
 import PushButton from './PushButton.tsx';
 import { BEFORE_TEXT } from './RideSheet.tsx';
-import { markTransfer } from '@/lib/routine.ts';
+import { markTransfer, myRoutines } from '@/lib/routine.ts';
 import { track } from '@/lib/track.ts';
 import { nearestAhead, rideDests } from '@/lib/routine-transfer.ts';
 
@@ -44,8 +44,7 @@ export default function BusRideSheet({ bus, onClose, onSaved }: Props) {
   const [lastId] = useState(() => readLast()[bus.routeId]);
   const [mine, setMine] = useState<number[]>([]); // where my routines get off this route (seqs), picked for me
   useEffect(() => {
-    fetch('/api/routines').then(r => (r.ok ? r.json() : null)).then(j => j && setMine(rideDests(j.routines ?? [], { kind: 'bus', routeId: bus.routeId })
-      .flatMap(d => (d.seq === null ? [] : [d.seq]))), () => {});
+    myRoutines().then(rs => setMine(rideDests(rs, { kind: 'bus', routeId: bus.routeId }).flatMap(d => (d.seq === null ? [] : [d.seq]))));
   }, [bus.routeId]);
 
   useEffect(() => { once<RouteStop[]>(`/api/routes/${bus.routeId}/stops`).then(setStops, () => setStops(null)); }, [bus.routeId]);
@@ -62,7 +61,7 @@ export default function BusRideSheet({ bus, onClose, onSaved }: Props) {
 
   useEffect(() => { // nothing picked yet: my routine's stop, the first one still ahead (nearest first: round routes count past the turnaround)
     const seq = nearestAhead(ahead.map(s => s.seq), mine);
-    if (dest === null && seq !== undefined) pick(seq, true);
+    if (dest === null && seq !== undefined) pick(seq, !q.trim()); // a search I already typed stays
   }, [ahead.length, mine]); // eslint-disable-line react-hooks/exhaustive-deps -- once the stops and my routines are in
 
   function pick(seq: number, scroll: boolean) {

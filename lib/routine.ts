@@ -68,3 +68,12 @@ export function transferStage(r: Routine | null, mark: { off?: unknown; at?: unk
   const t = r?.transfer;
   return t && mark && mark.off === t.off.name && typeof mark.at === 'number' && now - mark.at >= 0 && now - mark.at < XFER_MS ? t : null;
 }
+
+// 탔어요 sheets read my routine legs to pick where I get off: one /api/routines read a minute on this page, dropped on save.
+let mine: { at: number; p: Promise<Routine[]> } | null = null;
+export function myRoutines(now = Date.now()): Promise<Routine[]> {
+  if (!mine || now - mine.at > 60_000)
+    mine = { at: now, p: fetch('/api/routines').then(r => (r.ok ? r.json() : { routines: [] })).then(j => (j.routines ?? []) as Routine[], () => []) };
+  return mine.p;
+}
+export const forgetMyRoutines = () => { mine = null; };

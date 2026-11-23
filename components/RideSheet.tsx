@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { SubwayDirection, SubwayLine, SubwayTrain } from '@/lib/subway.ts';
 import { isExpressKind } from '@/lib/subway-express.ts';
-import { markTransfer } from '@/lib/routine.ts';
+import { markTransfer, myRoutines } from '@/lib/routine.ts';
 import Sheet from './Sheet.tsx';
 import PushButton from './PushButton.tsx';
 import { track } from '@/lib/track.ts';
@@ -30,8 +30,7 @@ export default function RideSheet({ name, line, dir, train, from, onClose, onSav
   }, [line.id, dir.updn, name, train.dest, express, train.kind, from]);
   const [mine, setMine] = useState<string[]>([]); // where my routines get off this line and direction, picked for me
   useEffect(() => {
-    fetch('/api/routines').then(r => (r.ok ? r.json() : null)).then(j => j && setMine(rideDests(j.routines ?? [], { kind: 'subway', lineId: line.id, updn: dir.updn })
-      .map(d => d.name)), () => {});
+    myRoutines().then(rs => setMine(rideDests(rs, { kind: 'subway', lineId: line.id, updn: dir.updn }).map(d => d.name)));
   }, [line.id, dir.updn]);
   useEffect(() => { const n = nearestAhead(stops ?? [], mine); if (n) setDest(d => d || n); }, [stops, mine]);
 

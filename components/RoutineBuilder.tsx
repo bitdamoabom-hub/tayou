@@ -1,7 +1,7 @@
 'use client';
 // Making a commute set (launch switch on): ① 언제 + 무엇을 타는지 → ② 어디서 (a favorite stop or station) → ③ 노선·방면, 걸어서,
 // ④ 갈아타요 (optional, one page per question: where I get off, where and what I take next, how far it goes, the walk), first 출근, then 퇴근 (or 출근만 저장). Saved with one POST /api/routines/sets. Design: docs/design/routine-builder.html (user's design, 11-20)
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useFavorites, favLabel, type Favorite } from '@/lib/favorites.ts';
 import { useSubwayFavorites, subwayFavLabel, type SubwayFav } from '@/lib/subway-favorites.ts';
 import { DAYS, dayText } from '@/lib/alerts-client.ts';
@@ -17,6 +17,7 @@ import Sheet from './Sheet.tsx';
 import UpgradeLink from './UpgradeLink.tsx';
 import { Bell, Briefcase, Bus, Check, Clock, Copy, Flag, Footprints, MapPin, Route, Shuffle, Star, Sun, Sunset, TrainFront } from 'lucide-react';
 import { track } from '@/lib/track.ts';
+import { forgetMyRoutines } from '@/lib/routine.ts';
 
 type Place = { kind: 'bus'; f: Favorite } | { kind: 'subway'; f: SubwayFav };
 type What = { kind: 'bus'; a: Arrival } | { kind: 'subway'; lineId: string; updn: string; heading: string; label: string };
@@ -219,12 +220,15 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
   const isDest = (o: OffItem) => x.dest?.name === o.name && x.dest?.seq === o.seq;
   const isNear = (n: Near) => x.place?.kind === n.kind && x.place.f.name === n.f.name && (n.kind !== 'bus' || (x.place.f as Favorite).id === n.f.id);
   const after = { place: null, what: null, dest: null }; // a new get-off place: where and what I take next start over
+  const offTap = useRef(0); // a later tap (or 이전) while a station's place loads: that lookup is dropped
   async function pickOff(item: OffItem) {
     if (isOff(item)) return setSub('place');
     const o: Off = { name: item.name, seq: item.seq, lng: item.lng, lat: item.lat };
     setX({ off: o, ...after });
     if (o.lat) return setSub('place');
+    const tap = ++offTap.current;
     const j = await json(`/api/subway/stations/search?q=${encodeURIComponent(o.name)}`).catch(() => null); // subway stops come without a place
+    if (tap !== offTap.current) return;
     const st = ((j?.stations ?? []) as SubwayFav[]).find(s => s.name === o.name);
     if (st) set({ xfer: { ...x, off: { ...o, lng: st.lng, lat: st.lat }, ...after } });
     setSub('place');
@@ -246,7 +250,7 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
       body: JSON.stringify({ go: body(drafts.go), back: withBack ? body(drafts.back) : null }) }).catch(() => null);
     setBusy(false);
     if (r?.ok && !edit) track('routine_create', { back: withBack, transfer: !!(drafts.go.xfer.on || (withBack && drafts.back.xfer.on)) });
-    if (r?.ok) { buzz(); onSaved(); return; }
+    if (r?.ok) { forgetMyRoutines(); buzz(); onSaved(); return; }
     const j = await r?.json().catch(() => null);
     setError({ text: j?.error ?? '저장하지 못했어요.', upgrade: j?.upgrade === true });
   }
@@ -258,7 +262,7 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
     + (transferBody(x.xfer) ? ` → ${x.xfer.off!.name}에서 갈아타기` : '');
   const leaveLeg = () => { if (leg === 'go') { setLeg('back'); setStep(0); } else save(true); };
   const back = () => {
-    setError(null);
+    setError(null); offTap.current++;
     const prev = step === 3 ? xferPrev(sub) : null;
     if (prev) setSub(prev);
     else if (step > 0) setStep((step - 1) as 0 | 1 | 2);
@@ -445,6 +449,9 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
           <div className="rb-card">
             <div className="rb-ch"><Flag size={22} aria-hidden /><span><b>{xWhat}</b><small>{x.dest ? `${x.dest.name}에서 내려요` : `${x.place?.f.name ?? ''}에서 타고 가는 곳`}</small></span></div>
             <button className="rb-xskip" onClick={() => pickDest(null)}>정하지 않을래요</button>
+            {x.dest && dests !== null && !dests.some(isDest) && ( // saved before, not in today's list: still shown as picked
+              <div className="rb-xlist"><button className="rb-xrow" aria-pressed onClick={() => setSub('walk')}><span className="grow"><b>{x.dest.name}</b></span><i className="rb-radio" /></button></div>
+            )}
             {dests === null ? <div className="skeleton card-skel" style={{ marginTop: 12 }} /> : !dests.length ? <p className="muted">갈 곳을 불러오지 못했어요. 정하지 않고 넘어가도 돼요.</p>
               : <PlaceList key="dest" items={dests} kind={x.what.kind} label="내릴 곳 찾기" picked={isDest} onPick={pickDest} />}
           </div>
