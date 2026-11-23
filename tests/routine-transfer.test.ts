@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canNext, rideDests, nextSecs, xferNext, xferNo, xferPrev, xferStart, type XferStep, offMatches, offMinutes, parseTransfer, transferPicks, readySec, transferText, type OffItem, type Transfer } from '../lib/routine-transfer.ts';
+import { canNext, nearestAhead, rideDests, nextSecs, xferNext, xferNo, xferPrev, xferStart, type XferStep, offMatches, offMinutes, parseTransfer, transferPicks, readySec, transferText, type OffItem, type Transfer } from '../lib/routine-transfer.ts';
 
 const sub = { kind: 'subway', name: '당산', lineId: '1002', updn: '외선', heading: '영등포구청' };
 const bus = { kind: 'bus', region: 'seoul', stationId: '100', stationName: '염창역', routeId: '200', routeName: '6716' };
@@ -119,4 +119,11 @@ test('rideDests: the same bus route both ways gives both candidates', () => {
   const back: Transfer = { off: { ...off, name: '집앞', seq: 40 }, walk: 4, next: bus as any };
   const rs = [{ transfer: go, routeId: '500', lineId: null, updn: null }, { transfer: back, routeId: '500', lineId: null, updn: null }, { transfer: null, routeId: '500', lineId: null, updn: null }];
   assert.deepEqual(rideDests(rs, { kind: 'bus', routeId: '500' }).map(d => d.seq), [12, 40]);
+});
+
+test('nearestAhead: the routine stop closest ahead wins, not the first routine listed', () => {
+  const ahead = [4, 5, 12, 30, 55, 60]; // a round route: seqs keep counting past the turnaround
+  assert.equal(nearestAhead(ahead, [55, 12]), 12);
+  assert.equal(nearestAhead(ahead, [2, 99]), undefined);
+  assert.equal(nearestAhead(['문래', '신도림', '대림'], ['대림', '신도림']), '신도림');
 });

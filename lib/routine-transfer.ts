@@ -127,3 +127,7 @@ export function rideDests(routines: RideRoutine[], ride: RideKey): { name: strin
     ...ts.filter(({ r }) => is(r)).map(({ t }) => ({ name: t.off.name, seq: t.off.seq }))];
   return out.filter((d, i) => out.findIndex(x => x.name === d.name && x.seq === d.seq) === i);
 }
+
+/** The routine stop to pick: the first of the stops ahead (ride order) that is one of mine — a round route counts seqs past
+ *  the turnaround, so the routine order would pick the way back. */
+export const nearestAhead = <T>(ahead: T[], mine: T[]): T | undefined => ahead.find(a => mine.includes(a));

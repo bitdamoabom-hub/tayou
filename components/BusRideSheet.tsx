@@ -12,7 +12,7 @@ import PushButton from './PushButton.tsx';
 import { BEFORE_TEXT } from './RideSheet.tsx';
 import { markTransfer } from '@/lib/routine.ts';
 import { track } from '@/lib/track.ts';
-import { rideDests } from '@/lib/routine-transfer.ts';
+import { nearestAhead, rideDests } from '@/lib/routine-transfer.ts';
 
 export type BusRide = { routeId: string; routeName: string; plate: string; destName: string; before: 0 | 1 | 2 };
 export type BusRideFor = { routeId: string; routeName: string; stationId: string; staOrder: number | null; plate?: string | null };
@@ -60,8 +60,8 @@ export default function BusRideSheet({ bus, onClose, onSaved }: Props) {
   const shown = searching ? ahead.filter(s => stopMatches(s.name, q)) : all ? ahead : ahead.slice(0, SHOW);
   const at = alertStopName(ahead, destIdx, before);
 
-  useEffect(() => { // nothing picked yet: my routine's stop, the first one still ahead (the same route can run both ways)
-    const seq = mine.find(m => ahead.some(s => s.seq === m));
+  useEffect(() => { // nothing picked yet: my routine's stop, the first one still ahead (nearest first: round routes count past the turnaround)
+    const seq = nearestAhead(ahead.map(s => s.seq), mine);
     if (dest === null && seq !== undefined) pick(seq, true);
   }, [ahead.length, mine]); // eslint-disable-line react-hooks/exhaustive-deps -- once the stops and my routines are in
 
