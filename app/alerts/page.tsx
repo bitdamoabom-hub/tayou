@@ -12,6 +12,7 @@ import TodayCard from '@/components/alerts/TodayCard.tsx';
 import RoutineCard from '@/components/alerts/RoutineCard.tsx';
 import PushRow from '@/components/alerts/PushRow.tsx';
 import VacationCard from '@/components/alerts/VacationCard.tsx';
+import LoginCard from '@/components/alerts/LoginCard.tsx';
 import { useMyAlerts } from '@/components/alerts/useMyAlerts.ts';
 import { useNotifications } from '@/components/alerts/useNotifications.ts';
 import { scheduleText, statusOf, whenText, subwayScheduleText, subwayStatusOf, subwayWhenText } from '@/lib/alerts-client.ts';
@@ -42,16 +43,15 @@ export default function AlertsPage() {
 
   return (
     <div className="page af al">
-      <SkyHeader className="al-hero">
-        <div className="af-eyebrow">알림</div>
-        <h1>기다리지 말고, 알림 받고 나가요</h1>
+      <SkyHeader className={`al-hero${me === null ? ' al-hero-out' : ''}`}>
+        <div className="af-eyebrow al-eyebrow">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" /><path d="M10 20.5a2 2 0 0 0 4 0" /></svg>
+          알림
+        </div>
+        {me === null ? <h1 className="al-out-h">기다리지 말고,<br /><em>알림</em> 받고 나가요</h1> : <h1>기다리지 말고, 알림 받고 나가요</h1>}
       </SkyHeader>
-      {me === undefined || (me && m.alerts === null) ? <div className="skeleton af-card-skel" /> : !me ? (
-        <section className="af-sum af-login">
-          <p>버스·지하철이 다가오면 <b>휴대폰 알림</b>으로 알려 드려요. 먼저 로그인해 주세요.</p>
-          <a className="btn block google" href="/login?go=1">Google로 시작하기</a>
-        </section>
-      ) : (
+      {me === undefined || (me && m.alerts === null) ? <div className="skeleton af-card-skel" /> : !me ? <LoginCard /> : (
         <>
           {m.msg && <p className="error">{m.msg}</p>}
           {m.msg && m.upgrade && <UpgradeLink />}
