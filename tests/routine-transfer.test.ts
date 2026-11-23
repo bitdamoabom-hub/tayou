@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { nextSecs, parseTransfer, readySec, transferText, type Transfer } from '../lib/routine-transfer.ts';
+import { nextSecs, offMatches, offMinutes, parseTransfer, transferPicks, readySec, transferText, type OffItem, type Transfer } from '../lib/routine-transfer.ts';
 
 const sub = { kind: 'subway', name: '당산', lineId: '1002', updn: '외선', heading: '영등포구청' };
 const bus = { kind: 'bus', region: 'seoul', stationId: '100', stationName: '염창역', routeId: '200', routeName: '6716' };
@@ -40,4 +40,16 @@ test('transferText: first catchable ride with the one after, or say it is tight'
   assert.equal(transferText(t, [120, 480, 900], ready, now), '🔁 갈아타기: 당산역 2호선 영등포구청 방면 · 걸어서 4분\n08:08 차 타면 돼요 (8분 뒤) · 놓치면 08:15');
   assert.match(transferText(t, [120], ready, now), /빠듯해요/);
   assert.match(transferText(t, [], ready, now), /못 찾았어요/);
+});
+
+test('transferPicks: subway lines first, then busy bus stops, shown in ride order; offMatches; offMinutes', () => {
+  const o = (name: string, n: number, lines: string[] = [], routes: number | null = null): OffItem => ({ name, seq: n + 10, lng: 127, lat: 37.5, n, lines, routes });
+  const items = [o('quiet', 1, [], 3), o('busy', 2, [], 20), o('one', 3, ['1004'], 5), o('two', 4, ['1004', '1006'], 2), o('bit busy', 5, [], 8)];
+  assert.deepEqual(transferPicks(items).map(x => x.name), ['busy', 'one', 'two', 'bit busy']);
+  assert.deepEqual(transferPicks(items, 2).map(x => x.name), ['one', 'two']); // the two with subway lines win, then ride order
+  assert.ok(offMatches(items[3], '6호선') && offMatches(items[3], 'tw') && offMatches(items[3], ''));
+  assert.ok(!offMatches(items[0], '2호선'));
+  assert.equal(offMinutes('bus', 4), 6); // 90 s a stop
+  assert.equal(offMinutes('subway', 3), 6); // 120 s a station
+  assert.equal(offMinutes('bus', 0), 1);
 });

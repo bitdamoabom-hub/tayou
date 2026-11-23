@@ -9,7 +9,7 @@ import type { Arrival } from '@/lib/alert-logic.ts';
 import { MIN_STOPS } from '@/lib/alert-logic.ts';
 import { LINES, type SubwayLine } from '@/lib/subway.ts';
 import type { SetLeg } from '@/lib/routine-set.ts';
-import type { Transfer } from '@/lib/routine-transfer.ts';
+import { offMatches, offMinutes, transferPicks, type OffItem, type Transfer } from '@/lib/routine-transfer.ts';
 import type { RouteStop } from '@/lib/bus-position.ts';
 import { byDistance, formatDist } from '@/lib/geo.ts';
 import { buzz } from '@/lib/haptics.ts';
@@ -72,8 +72,8 @@ function xferOf(t: Transfer): Xfer {
 const json = (url: string) => fetch(url).then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))));
 
 /** ④: where the first ride can drop me — the bus route's stops after mine (with places), or every station ahead on that line. */
-function useOffs(d: Draft, on: boolean): Off[] | null {
-  const [list, setList] = useState<Off[] | null>(null);
+function useOffs(d: Draft, on: boolean): OffItem[] | null {
+  const [list, setList] = useState<OffItem[] | null>(null);
   const key = d.what?.kind === 'bus' ? `b${d.what.a.routeId}:${d.what.a.staOrder}` : d.what ? `s${d.what.lineId}${d.what.updn}${d.place?.f.name}` : '';
   useEffect(() => {
     setList(null);
@@ -81,14 +81,29 @@ function useOffs(d: Draft, on: boolean): Off[] | null {
     let alive = true;
     const w = d.what, board = d.place.f.name;
     (w.kind === 'bus'
-      ? json(`/api/routes/${w.a.routeId}/stops`).then(j => ((j.data ?? []) as RouteStop[]).filter(s => s.seq > w.a.staOrder)
-        .map(s => ({ name: s.name, seq: s.seq, lng: s.x, lat: s.y })))
+      ? Promise.all([json(`/api/routes/${w.a.routeId}/stops`), json(`/api/routes/${w.a.routeId}/hubs`).catch(() => ({}))]).then(([j, h]) => {
+        const hub = new Map(((h.data ?? []) as { id: string; routes: number; lines: string[] }[]).map(x => [x.id, x])); // no hubs: a plain list
+        return ((j.data ?? []) as RouteStop[]).filter(s => s.seq > w.a.staOrder).map(s => ({ name: s.name, seq: s.seq, lng: s.x, lat: s.y,
+          n: s.seq - w.a.staOrder, lines: hub.get(s.id)?.lines ?? [], routes: hub.get(s.id)?.routes ?? null }));
+      })
       : json(`/api/subway/ride-stops?${new URLSearchParams({ line: w.lineId, updn: w.updn, board })}`)
-        .then(j => ((j.stops ?? []) as string[]).map(name => ({ name, seq: null, lng: 0, lat: 0 }))) // place looked up when picked
+        .then(j => ((j.stops ?? []) as string[]).map((name, i) => ({ name, seq: null, lng: 0, lat: 0, n: i + 1, lines: (j.lines?.[name] ?? []) as string[], routes: null }))) // place looked up when picked
     ).then(l => alive && setList(l), () => alive && setList([]));
     return () => { alive = false; };
   }, [on, key]); // eslint-disable-line react-hooks/exhaustive-deps -- once per first ride
   return list;
+}
+
+/** Line badges for a place to get off: its subway lines (short names), else how many bus routes stop there. */
+function OffBadges({ o, max = 4 }: { o: OffItem; max?: number }) {
+  if (!o.lines.length && (o.routes ?? 0) < 8) return null;
+  return (
+    <span className="rb-xbadges">
+      {o.lines.slice(0, max).map(id => <i key={id} style={{ background: LINES[id]?.color }}>{(LINES[id]?.name ?? '').replace(/호선$/, '')}</i>)}
+      {o.lines.length > max && <i className="more">+{o.lines.length - max}</i>}
+      {!o.lines.length && <i className="bus">버스 {o.routes}</i>}
+    </span>
+  );
 }
 
 type Near = Place & { dist: number };
@@ -153,7 +168,11 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
   const offs = useOffs(d, step === 3 && x.on);
   const near = useNear(step === 3 && x.on ? x.off : null);
   const xChoices = useChoices(step === 3 && x.on ? x.place : null);
-  async function pickOff(o: Off) {
+  const [offQ, setOffQ] = useState('');
+  const picks = offs ? transferPicks(offs) : [], shown = offs?.filter(o => offMatches(o, offQ.trim())) ?? [];
+  const isOff = (o: OffItem) => x.off?.name === o.name && x.off?.seq === o.seq;
+  async function pickOff(item: OffItem) {
+    const o: Off = { name: item.name, seq: item.seq, lng: item.lng, lat: item.lat };
     setX({ off: o, place: null, what: null });
     if (o.lat) return;
     const j = await json(`/api/subway/stations/search?q=${encodeURIComponent(o.name)}`).catch(() => null); // subway stops come without a place
@@ -246,7 +265,7 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
             <div className="rb-opts">
               {bus.map(f => (
                 <button key={`b${f.region}:${f.id}`} className="rb-opt" aria-pressed={d.place?.kind === 'bus' && d.place.f.id === f.id} onClick={() => pickPlace({ kind: 'bus', f })}>
-                  <span className="rb-oic bus"><Bus size={20} aria-hidden /></span><span className="grow"><b>{favLabel(f)}</b><small>{f.mobile_no?.trim() || f.name}</small></span><i className="rb-radio" />
+                  <span className="rb-oic bus"><Bus size={20} aria-hidden /></span><span className="grow"><b>{favLabel(f)}</b><small>{[f.toward && `${f.toward} 방면`, f.mobile_no?.trim()].filter(Boolean).join(' · ') || f.name}</small></span><i className="rb-radio" />
                 </button>
               ))}
               {subway.map(f => (
@@ -285,20 +304,47 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
         )}
         {step === 3 && (
           <>
-            <div className="rb-card">
-              <div className="rb-ch"><Shuffle size={22} aria-hidden /><span><b>{which({ ...d, xfer: NO_XFER })} 타고 가다 갈아타요?</b><small>한 번 갈아타는 것까지 정할 수 있어요</small></span></div>
-              <div className="rb-chips">
-                <button aria-pressed={!x.on} onClick={() => setX({ on: false })}>아니요, 바로 가요</button>
-                <button aria-pressed={x.on} onClick={() => setX({ on: true })}>네, 갈아타요</button>
+            {x.on ? (
+              <div className="rb-yes"><Shuffle size={18} aria-hidden /><span className="grow"><b>{which({ ...d, xfer: NO_XFER })}</b> 타고 가다 갈아타요</span>
+                <button onClick={() => setX({ on: false })}>바꾸기</button></div>
+            ) : (
+              <div className="rb-card">
+                <div className="rb-ch"><Shuffle size={22} aria-hidden /><span><b>{which({ ...d, xfer: NO_XFER })} 타고 가다 갈아타요?</b><small>한 번 갈아타는 것까지 정할 수 있어요</small></span></div>
+                <div className="rb-chips">
+                  <button aria-pressed={!x.on} onClick={() => setX({ on: false })}>아니요, 바로 가요</button>
+                  <button aria-pressed={x.on} onClick={() => setX({ on: true })}>네, 갈아타요</button>
+                </div>
               </div>
-            </div>
+            )}
             {x.on && (
               <div className="rb-card">
-                <div className="rb-ch"><MapPin size={22} aria-hidden /><b>어디서 내려요?</b></div>
+                <div className="rb-ch"><MapPin size={22} aria-hidden /><span><b>어디서 내려요?</b><small>{x.off ? `${x.off.name}에서 내려요` : '갈아탈 곳에서 가까운 곳을 골라 주세요'}</small></span></div>
                 {offs === null ? <div className="skeleton card-skel" style={{ marginTop: 12 }} /> : !offs.length ? <p className="muted">내릴 곳을 불러오지 못했어요. 잠시 뒤 다시 해 주세요.</p> : (
-                  <div className="rb-chips rb-offs">
-                    {offs.map(o => <button key={`${o.seq ?? ''}${o.name}`} aria-pressed={x.off?.name === o.name && x.off?.seq === o.seq} onClick={() => pickOff(o)}>{o.name}</button>)}
-                  </div>
+                  <>
+                    {picks.length > 0 && (
+                      <>
+                        <div className="rb-xsec">갈아타기 좋은 곳<small>{d.what?.kind === 'bus' ? '지하철역 앞 · 버스 많이 서는 곳' : '환승역'}</small></div>
+                        <div className="rb-xpicks">
+                          {picks.map(o => (
+                            <button key={`${o.seq ?? ''}${o.name}`} className="rb-xpick" aria-pressed={isOff(o)} onClick={() => pickOff(o)}>
+                              <OffBadges o={o} max={3} /><b>{o.name}</b><small>{o.n}정거장 · 약 {offMinutes(d.what!.kind, o.n)}분</small>
+                            </button>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                    <input className="rb-xsearch" type="search" value={offQ} onChange={e => setOffQ(e.target.value)} enterKeyHint="search"
+                      placeholder={`이름이나 노선으로 찾기 · ${offs.length}곳`} aria-label="내릴 곳 찾기" />
+                    <div className="rb-xlist">
+                      {shown.map(o => (
+                        <button key={`${o.seq ?? ''}${o.name}`} className="rb-xrow" aria-pressed={isOff(o)} onClick={() => pickOff(o)}>
+                          <span className="rb-xno">{o.n}</span><span className="grow"><b>{o.name}</b></span><OffBadges o={o} max={2} />
+                          <small>약 {offMinutes(d.what!.kind, o.n)}분</small><i className="rb-radio" />
+                        </button>
+                      ))}
+                      {!shown.length && <p className="muted rb-xnone">&lsquo;{offQ.trim()}&rsquo;이(가) 들어간 곳이 없어요</p>}
+                    </div>
+                  </>
                 )}
               </div>
             )}
@@ -314,7 +360,7 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
                       <button key={`${n.kind}${n.kind === 'bus' ? n.f.id : n.f.name}`} className="rb-opt" onClick={() => pickNear(n)}
                         aria-pressed={x.place?.kind === n.kind && x.place.f.name === n.f.name && (n.kind !== 'bus' || (x.place.f as Favorite).id === n.f.id)}>
                         <span className={`rb-oic ${n.kind}`}>{n.kind === 'bus' ? <Bus size={20} aria-hidden /> : <TrainFront size={20} aria-hidden />}</span>
-                        <span className="grow"><b>{n.f.name}</b><small>{n.kind === 'bus' ? n.f.mobile_no?.trim() || '정류장' : n.f.lines?.join(' · ')} · {formatDist(n.dist)}</small></span><i className="rb-radio" />
+                        <span className="grow"><b>{n.f.name}</b><small>{n.kind === 'bus' ? [n.f.toward && `${n.f.toward} 방면`, n.f.mobile_no?.trim()].filter(Boolean).join(' · ') || '정류장' : n.f.lines?.join(' · ')} · {formatDist(n.dist)}</small></span><i className="rb-radio" />
                       </button>
                     ))}
                   </div>

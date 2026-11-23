@@ -65,3 +65,24 @@ export function transferText(t: Transfer, secs: number[], ready: number, now: nu
   const after = secs[i + 1];
   return `${head}\n${clock(now + secs[i] * 1000)} 차 타면 돼요 (${Math.max(1, Math.round(secs[i] / 60))}분 뒤)` + (after != null ? ` · 놓치면 ${clock(now + after * 1000)}` : '');
 }
+
+// ---- 루틴 ④ "어디서 내려요?" (B안, docs/design/routine-transfer-off.html): good places to change first, then the whole list ----
+
+/** A place the first ride can drop me: n = stops after boarding, lines = subway lines there (or a short walk from the bus stop,
+ *  my own line left out), routes = bus routes at the stop (bus rides only). */
+export type OffItem = { name: string; seq: number | null; lng: number; lat: number; n: number; lines: string[]; routes: number | null };
+
+export const offMinutes = (kind: 'bus' | 'subway', n: number) => Math.max(1, Math.round((n * (kind === 'bus' ? PER_STOP_SEC : SUBWAY_PER_STOP_SEC)) / 60));
+
+const BUS_HUB = 8; // routes at a stop that make it worth suggesting for a bus-to-bus change
+
+/** Up to max places worth changing at — more subway lines, then more bus routes — shown in ride order. */
+export function transferPicks(items: OffItem[], max = 6): OffItem[] {
+  const score = (o: OffItem) => o.lines.length * 100 + (o.routes ?? 0);
+  return items.filter(o => o.lines.length > 0 || (o.routes ?? 0) >= BUS_HUB)
+    .sort((a, b) => score(b) - score(a) || a.n - b.n).slice(0, max).sort((a, b) => a.n - b.n);
+}
+
+/** The search box: part of the place's name, or of a line's name ("2호선", "신분당"). */
+export const offMatches = (o: OffItem, q: string) =>
+  !q || o.name.includes(q) || o.lines.some(id => (LINES[id]?.name ?? '').includes(q.replace(/선$/, '')));

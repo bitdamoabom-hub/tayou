@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>갈아타요 · 내릴 곳 고르기 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<style>
+  /* 루틴 만들기 ④ 갈아타요 → "어디서 내려요?" 3안 (11-23). 지금: 정류장 이름 칩 수십 개를 순서 없이 늘어놓음, 검색 없음. components/RoutineBuilder.tsx */
+  :root { --page: #050608; --page-sub: #959ba6; --page-line: #262a31; }
+  .screen { --bg: #0b0c0f; --card: #16181d; --card-2: #1e2127; --text: #eceef1; --sub: #959ba6; --faint: #5f6570; --line: #262a31;
+    --accent: #3ddcff; --accent-ink: #00161c; --accent-soft: rgba(61, 220, 255, .14); --c-bus: #34d27b; --c-subway: #5b9dff; }
+  .light .screen { --bg: #f2f3f8; --card: #ffffff; --card-2: #eef0f6; --text: #14161a; --sub: #5b616c; --faint: #8a909a; --line: #e3e5ee;
+    --accent: #007a96; --accent-ink: #ffffff; --accent-soft: rgba(0, 122, 150, .10); --c-bus: #16a34a; --c-subway: #2f6fe0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: #eceef1; font-family: 'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; -webkit-font-smoothing: antialiased; }
+  body.light { --page: #dfe2e7; --page-sub: #5b616c; --page-line: #c9cdd3; color: #14161a; }
+  button, input { font: inherit; color: inherit; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1.t { font-size: 24px; margin: 0 0 6px; letter-spacing: -.03em; }
+  .lead { color: var(--page-sub); font-size: 14px; line-height: 1.6; margin: 0; max-width: 980px; }
+  .ctrl { margin: 16px 0 26px; display: flex; gap: 10px; align-items: center; font-size: 13px; color: var(--page-sub); }
+  .seg-p { display: inline-flex; background: rgba(127,127,127,.12); border: 1px solid var(--page-line); border-radius: 999px; padding: 3px; gap: 2px; }
+  .seg-p button { border: 0; background: none; color: var(--page-sub); font-size: 13px; font-weight: 700; padding: 7px 13px; border-radius: 999px; cursor: pointer; }
+  .seg-p button[aria-pressed="true"] { background: #3ddcff; color: #00161c; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(370px, 1fr)); gap: 36px 24px; justify-items: center; }
+  .col { width: 100%; max-width: 380px; }
+  .col h2 { font-size: 17px; margin: 0 0 4px; letter-spacing: -.02em; }
+  .col p.what { margin: 0 0 14px; font-size: 13px; line-height: 1.55; color: var(--page-sub); min-height: 80px; }
+  .col ul.pc { margin: 14px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.6; color: var(--page-sub); }
+  .col ul.pc b { color: inherit; }
+
+  .phone { position: relative; width: 380px; max-width: 100%; height: 800px; border-radius: 40px; overflow: hidden; border: 1px solid var(--page-line); box-shadow: 0 30px 60px -30px rgba(0,0,0,.6); background: #20243a; }
+  .screen { position: absolute; inset: 0; }
+  .sheet { position: absolute; inset: 14px 0 0; border-radius: 28px 28px 0 0; background: var(--bg); color: var(--text); font-size: 14px; display: flex; flex-direction: column; overflow: hidden; }
+
+  .hero { position: relative; padding: 14px 20px 22px; background: linear-gradient(180deg, #101a46 0%, #26306a 70%, var(--bg) 100%); color: #fff; flex: none; }
+  .light .hero { background: linear-gradient(180deg, #cfe2f7 0%, #e9f1fb 70%, var(--bg) 100%); color: #14161a; }
+  .grip { width: 40px; height: 5px; border-radius: 3px; background: rgba(127,127,127,.45); margin: 0 auto 10px; }
+  .x { position: absolute; top: 12px; right: 16px; font-size: 20px; opacity: .6; }
+  .hero h3 { margin: 4px 0 4px; font-size: 23px; letter-spacing: -.035em; } .hero h3 em { font-style: normal; color: var(--accent); }
+  .hero p { margin: 0; font-size: 12.5px; opacity: .8; }
+  .steps { display: flex; gap: 4px; margin-top: 10px; width: 120px; }
+  .steps i { flex: 1; height: 4px; border-radius: 99px; background: var(--accent); }
+
+  .content { flex: 1; min-height: 0; padding: 0 14px; margin-top: -8px; display: flex; flex-direction: column; gap: 10px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 12px 14px; }
+  /* "네, 갈아타요"를 고른 뒤엔 질문 카드를 한 줄로 접음 */
+  .yes { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 16px; background: var(--accent-soft); font-size: 13px; flex: none; }
+  .yes b { font-size: 13.5px; } .yes .ch { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--accent); }
+  .badge { display: inline-grid; place-items: center; min-width: 32px; height: 20px; padding: 0 6px; border-radius: 6px; background: var(--c-bus); color: #fff; font-size: 11.5px; font-weight: 800; }
+
+  .search { display: flex; align-items: center; gap: 8px; padding: 0 12px; height: 44px; border-radius: 14px; background: var(--card-2); border: 1px solid var(--line); flex: none; }
+  .search svg { width: 18px; height: 18px; color: var(--sub); flex: none; }
+  .search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 14.5px; }
+  .search input::placeholder { color: var(--faint); }
+  .search .clr { border: 0; background: var(--line); width: 20px; height: 20px; border-radius: 50%; font-size: 12px; line-height: 1; cursor: pointer; color: var(--sub); }
+  .fl { display: flex; gap: 6px; flex: none; }
+  .fl button { padding: 7px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-size: 12.5px; font-weight: 700; cursor: pointer; color: var(--sub); }
+  .fl button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+  .ln { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; color: #fff; font-size: 10.5px; font-weight: 800; letter-spacing: -.03em; }
+  .lns { display: inline-flex; gap: 3px; vertical-align: 1px; }
+  mark { background: none; color: var(--accent); font-weight: 800; }
+  .muted { color: var(--sub); }
+  .empty { padding: 22px 8px; text-align: center; color: var(--sub); font-size: 13px; line-height: 1.6; }
+
+  .acts { display: flex; gap: 8px; padding: 10px 14px 14px; flex: none; border-top: 1px solid var(--line); background: var(--bg); }
+  .btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 13px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-weight: 800; font-size: 14.5px; cursor: pointer; }
+  .btn.pri { flex: 2.2; border: 0; background: linear-gradient(90deg, #0f7f9b, #15a2c4); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .btn.pri:disabled { opacity: .4; cursor: default; }
+
+  /* A안: 노선도 */
+  .route { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 2px 8px; }
+  .stop { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 10px 9px 34px; border: 0; background: none; text-align: left; cursor: pointer; border-radius: 14px; }
+  .stop::before { content: ''; position: absolute; left: 16px; top: 0; bottom: 0; width: 4px; background: var(--c-bus); opacity: .55; }
+  .stop:first-child::before { top: 50%; } .stop:last-child::before { bottom: 50%; }
+  .stop .dot { position: absolute; left: 11px; top: 50%; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%; background: var(--bg); border: 3px solid var(--c-bus); }
+  .stop.hub .dot { width: 16px; height: 16px; margin-top: -8px; left: 10px; border-color: var(--c-subway); }
+  .stop.board { opacity: .55; cursor: default; } .stop.board .dot { background: var(--c-bus); }
+  .stop .nm { flex: 1; min-width: 0; } .stop .nm b { display: block; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stop .nm small { display: block; font-size: 11.5px; color: var(--sub); margin-top: 2px; }
+  .stop .eta { font-size: 12px; color: var(--sub); white-space: nowrap; text-align: right; }
+  .stop.on { background: var(--accent-soft); } .stop.on .dot { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+  .stop.on .nm b { color: var(--accent); }
+  .stop.dim { display: none; }
+  .gap { padding: 2px 0 2px 34px; font-size: 11.5px; color: var(--faint); position: relative; }
+  .gap::before { content: ''; position: absolute; left: 16px; top: 0; bottom: 0; width: 4px; background: repeating-linear-gradient(var(--c-bus) 0 3px, transparent 3px 7px); opacity: .55; }
+
+  /* B안: 추천 + 검색 */
+  .picks { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; flex: none; scrollbar-width: none; }
+  .pick { flex: none; width: 150px; text-align: left; padding: 12px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); cursor: pointer; }
+  .pick b { display: block; font-size: 14.5px; margin: 6px 0 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pick small { font-size: 12px; color: var(--sub); }
+  .pick.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: var(--accent-soft); }
+  .sec { font-size: 12.5px; font-weight: 800; color: var(--sub); margin: 2px 2px -2px; flex: none; display: flex; align-items: center; gap: 6px; }
+  .sec .tip { font-weight: 600; color: var(--faint); }
+  .list { flex: 1; min-height: 0; overflow-y: auto; border-radius: 16px; border: 1px solid var(--line); background: var(--card); }
+  .row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 12px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; cursor: pointer; }
+  .row:last-child { border-bottom: 0; }
+  .row .no { width: 24px; flex: none; font-size: 12px; font-weight: 800; color: var(--faint); text-align: center; }
+  .row .nm { flex: 1; min-width: 0; font-size: 14px; } .row .nm b { font-weight: 700; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .eta { font-size: 12px; color: var(--sub); white-space: nowrap; }
+  .row .radio { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line); flex: none; }
+  .row.on { background: var(--accent-soft); } .row.on .radio { border: 5px solid var(--accent); } .row.on .nm b { color: var(--accent); }
+
+  /* C안: 지도 */
+  .map { position: relative; flex: none; height: 250px; border-radius: 20px; overflow: hidden; border: 1px solid var(--line); background: #1a1f2b; }
+  .light .map { background: #e8edf3; }
+  .map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .map .river { fill: none; stroke: #1d3a5c; stroke-width: 26; } .light .map .river { stroke: #b9d4ee; }
+  .map .road { fill: none; stroke: rgba(127,127,127,.18); stroke-width: 3; }
+  .map .rt { fill: none; stroke: var(--c-bus); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+  .map .done { stroke: var(--faint); stroke-dasharray: 2 6; }
+  .map circle.s { fill: var(--bg); stroke: var(--c-bus); stroke-width: 3; cursor: pointer; }
+  .map circle.s.hub { stroke: var(--c-subway); stroke-width: 4; }
+  .map circle.s.on { fill: var(--accent); stroke: var(--accent); }
+  .map circle.s.hit { stroke: var(--accent); stroke-width: 5; }
+  .map text { font-size: 10.5px; font-weight: 700; fill: var(--text); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; pointer-events: none; }
+  .map .me { fill: var(--c-bus); }
+  .map .zoom { position: absolute; right: 8px; top: 8px; display: grid; gap: 4px; }
+  .map .zoom span { width: 28px; height: 28px; border-radius: 8px; background: var(--card); border: 1px solid var(--line); display: grid; place-items: center; font-weight: 800; color: var(--sub); }
+  .over { position: relative; flex: none; }
+  .drop { position: absolute; left: 0; right: 0; top: 48px; z-index: 3; max-height: 260px; overflow-y: auto; border-radius: 16px; border: 1px solid var(--line); background: var(--card); box-shadow: 0 18px 36px -14px rgba(0,0,0,.6); }
+  .chosen { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; border: 1px solid var(--accent); background: var(--accent-soft); flex: none; }
+  .chosen .pin { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-weight: 900; flex: none; }
+  .chosen b { display: block; font-size: 15px; } .chosen small { font-size: 12px; color: var(--sub); }
+  .near { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .near span { padding: 5px 9px; border-radius: 999px; background: var(--card-2); font-size: 12px; font-weight: 700; display: inline-flex; gap: 5px; align-items: center; }
+  .nudge { flex: none; text-align: center; font-size: 12.5px; color: var(--sub); padding: 6px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 class="t">갈아타요 → 어디서 내려요? 시안 3개</h1>
+  <p class="lead">지금은 502번이 지나는 정류장 수십 개를 이름 칩으로만 늘어놓아서, 순서도 거리도 안 보이고 찾기 어려워요. 세 안 모두 <b>검색</b>(이름 일부, 초성 아님), <b>몇 정거장·약 몇 분 뒤</b>,
+    <b>지하철로 갈아탈 수 있는 곳 표시</b>, 고르면 [다음] 버튼에 이름이 들어가는 것은 같고, 목록을 보여 주는 방식이 달라요. "네, 갈아타요"를 고른 뒤엔 질문 카드를 한 줄로 접어 목록 자리를 넓혔어요.
+    검색창에 <b>서빙</b>, <b>용산</b>, <b>역</b>을 쳐 보세요. 정류장 예시는 502번(총신대입구 → 서울역 쪽).</p>
+  <div class="ctrl">화면 <span class="seg-p"><button data-th="dark" aria-pressed="true">다크</button><button data-th="light" aria-pressed="false">라이트</button></span></div>
+  <div class="grid" id="grid"></div>
+</div>
+<script>
+// 502번, 총신대입구역에서 탐. sub = 근처 지하철(내리면 걸어서 갈아탈 수 있는 역)
+const L = { '1': ['#0052A4', '1'], '2': ['#00A84D', '2'], '4': ['#00A5DE', '4'], '5': ['#996CAC', '5'], '6': ['#CD7C2F', '6'], '7': ['#747F00', '7'], 'K': ['#77C4A3', '경의'], 'A': ['#0090D2', '공항'] };
+const S = [
+  { n: '총신대입구역.남성사계시장입구앞', sub: ['4', '7'], x: 40, y: 228 },
+  { n: '경문고등학교', x: 62, y: 212 }, { n: '정금마을', x: 84, y: 196 }, { n: '이수교', x: 104, y: 180 },
+  { n: '동작대교전망카페', x: 124, y: 160 }, { n: '서빙고역1번출구', sub: ['K'], x: 150, y: 132 }, { n: '서빙고역교차로', sub: ['K'], x: 172, y: 122 },
+  { n: '국립중앙박물관.용산가족공원', x: 192, y: 112 }, { n: '이촌역', sub: ['4', 'K'], x: 214, y: 104 }, { n: '용산세무서', x: 232, y: 96 },
+  { n: '용산역사박물관.용산철도고등학교', x: 246, y: 86 }, { n: '신용산역', sub: ['4'], x: 254, y: 74 }, { n: '용산우체국', x: 262, y: 64 },
+  { n: '삼각지역.전쟁기념관', sub: ['4', '6'], x: 272, y: 54 }, { n: '숙대입구.서울시교육청역', sub: ['4'], x: 284, y: 44 }, { n: '동자동', x: 296, y: 36 },
+  { n: '서울역버스환승센터.강우규의거터', sub: ['1', '4', 'K', 'A'], x: 308, y: 28 }, { n: '봉래동.소공동주민센터입구', x: 322, y: 22 },
+  { n: '남대문시장', x: 336, y: 18 }, { n: '시청앞.덕수궁', sub: ['1', '2'], x: 350, y: 14 },
+].map((s, i) => ({ ...s, k: i, min: Math.round(i * 1.6) }));
+const AFTER = S.slice(1);
+const lns = s => s.sub ? `<span class="lns">${s.sub.map(c => `<i class="ln" style="background:${L[c][0]}">${L[c][1]}</i>`).join('')}</span>` : '';
+const when = s => `${s.k}정거장 · 약 ${s.min}분`;
+const hl = (n, q) => q ? n.replace(q, `<mark>${q}</mark>`) : n;
+const subName = s => s.sub ? s.sub.map(c => L[c][1] === '경의' ? '경의중앙' : L[c][1] === '공항' ? '공항철도' : `${L[c][1]}호선`).join('·') : '';
+const ic = { search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>' };
+const head = `<div class="hero"><div class="grip"></div><span class="x">✕</span><h3><em>갈아타요</em>?</h3><p>정해 두면 탔어요를 눌렀을 때, 내리기 전에 갈아탈 차를 알려 드려요</p><div class="steps"><i></i><i></i><i></i><i></i></div></div>`;
+const yes = `<div class="yes"><span class="badge">502</span><span><b>갈아타요</b> · 총신대입구역에서 탐</span><span class="ch">바꾸기</span></div>`;
+const searchBox = ph => `<label class="search">${ic.search}<input placeholder="${ph}" aria-label="내릴 곳 찾기"><button class="clr" hidden aria-label="지우기">✕</button></label>`;
+const acts = `<div class="acts"><button class="btn">이전</button><button class="btn pri" disabled>내릴 곳을 골라 주세요</button></div>`;
+
+const V = [
+  { id: 'a', title: 'A안 · 노선도', what: '버스 노선도처럼 세로 줄에 탄 곳부터 차례로. 정류장마다 몇 정거장·몇 분 뒤인지, 지하철 갈아타는 곳은 파란 점과 노선 배지. 검색하면 맞는 정류장만 남고 사이는 "⋯ 3곳"으로 접혀 위치 감각은 유지돼요.',
+    pc: ['<b>좋은 점</b> 순서·거리가 한눈에, 내릴 곳을 "지나가는 길"로 떠올리기 쉬움. 지금 화면(버스 노선 보기)과 같은 말투', '<b>아쉬운 점</b> 정류장이 60곳 넘는 긴 노선은 스크롤이 길어짐 → 검색·"지하철만" 필터로 보완'],
+    body: () => `${head}<div class="content">${yes}${searchBox('정류장·역 이름으로 찾기')}
+      <div class="fl"><button data-f="all" aria-pressed="true">전체 ${AFTER.length}곳</button><button data-f="hub" aria-pressed="false">지하철 갈아타는 곳만</button></div>
+      <div class="route"></div></div>${acts}` },
+  { id: 'b', title: 'B안 · 추천 먼저', what: '지하철로 갈아탈 수 있는 정류장을 위에 큰 카드로 먼저 보여 주고(대부분 여기서 고름), 그 아래 검색과 번호 붙은 전체 목록. 고르면 카드·목록이 같이 표시돼요.',
+    pc: ['<b>좋은 점</b> 흔한 경우(버스 → 지하철)는 한 번에. 처음 보는 사람도 뭘 골라야 할지 바로 앎', '<b>아쉬운 점</b> 버스 → 버스 환승은 추천이 덜 맞음 → 나중에 "정류장에 오는 노선 수"로 추천을 늘릴 수 있음'],
+    body: () => `${head}<div class="content">${yes}
+      <div class="sec">갈아타기 좋은 곳 <span class="tip">지하철역 바로 앞</span></div><div class="picks"></div>
+      ${searchBox('다른 정류장 찾기')}<div class="sec">전체 정류장 <span class="tip">타는 곳부터 차례로</span></div><div class="list"></div></div>${acts}` },
+  { id: 'c', title: 'C안 · 지도', what: '위는 지도에 502번 길과 정류장 점, 아래는 검색. 지도 점을 누르거나 검색 결과를 고르면 그 정류장이 켜지고, 아래 카드에 근처에서 갈아탈 수 있는 지하철이 미리 보여요(다음 단계 미리보기).',
+    pc: ['<b>좋은 점</b> "내가 아는 그 동네"로 고를 수 있음. 다음 단계(근처 정류장·역)와 연결이 자연스러움', '<b>아쉬운 점</b> 카카오 지도를 한 번 더 띄움(화면 무게), 작은 폰에선 점이 촘촘함 → 확대 필요'],
+    body: () => `${head}<div class="content">${yes}
+      <div class="over">${searchBox('정류장·역 이름으로 찾기')}<div class="drop" hidden></div></div>
+      <div class="map"></div><div class="slot"></div></div>${acts}` },
+];
+
+document.getElementById('grid').innerHTML = V.map(v => `<section class="col"><h2>${v.title}</h2><p class="what">${v.what}</p>
+  <div class="phone"><div class="screen" data-v="${v.id}"><div class="sheet">${v.body()}</div></div></div><ul class="pc">${v.pc.map(x => `<li>${x}</li>`).join('')}</ul></section>`).join('');
+
+function wire(root, render) {
+  const st = { q: '', pick: null, f: 'all' };
+  const inp = root.querySelector('input'), clr = root.querySelector('.clr'), go = root.querySelector('.btn.pri');
+  const draw = () => {
+    render(st);
+    clr.hidden = !st.q;
+    go.disabled = st.pick == null;
+    go.textContent = st.pick == null ? '내릴 곳을 골라 주세요' : `다음 · ${S[st.pick].n.split('.')[0]}에서 내려요`;
+  };
+  inp.addEventListener('input', () => { st.q = inp.value.trim(); draw(); });
+  clr.addEventListener('click', e => { e.preventDefault(); inp.value = ''; st.q = ''; draw(); inp.focus(); });
+  root.addEventListener('click', e => {
+    const p = e.target.closest('[data-k]'); if (p) { st.pick = Number(p.dataset.k); if (root.dataset.v === 'c') { st.q = ''; inp.value = ''; } draw(); }
+    const f = e.target.closest('[data-f]'); if (f) { st.f = f.dataset.f; root.querySelectorAll('[data-f]').forEach(b => b.setAttribute('aria-pressed', String(b === f))); draw(); }
+  });
+  draw();
+}
+const match = (s, q) => !q || s.n.includes(q) || subName(s).includes(q);
+
+// A: 노선도, 검색·필터에 안 맞는 정류장은 "⋯ N곳"으로 접음
+wire(document.querySelector('[data-v="a"]'), st => {
+  const box = document.querySelector('[data-v="a"] .route');
+  let html = `<div class="stop board"><span class="dot"></span><span class="nm"><b>${S[0].n}</b><small>여기서 타요</small></span></div>`, skip = 0;
+  for (const s of AFTER) {
+    const ok = match(s, st.q) && (st.f === 'all' || s.sub);
+    if (!ok) { skip++; continue; }
+    if (skip) { html += `<div class="gap">⋯ ${skip}곳</div>`; skip = 0; }
+    html += `<button class="stop${s.sub ? ' hub' : ''}${st.pick === s.k ? ' on' : ''}" data-k="${s.k}"><span class="dot"></span>
+      <span class="nm"><b>${hl(s.n, st.q)}</b><small>${s.sub ? `${lns(s)} ${subName(s)} 갈아타기` : '버스 정류장'}</small></span><span class="eta">${s.k}정거장<br>약 ${s.min}분</span></button>`;
+  }
+  if (skip) html += `<div class="gap">⋯ ${skip}곳</div>`;
+  if (!AFTER.some(s => match(s, st.q) && (st.f === 'all' || s.sub))) html = `<div class="empty">"${st.q}"(이)가 들어간 정류장이 이 노선에 없어요.<br>역 이름은 "역" 없이 찾아도 돼요.</div>`;
+  box.innerHTML = html;
+});
+
+// B: 추천 카드(지하철 갈아타는 곳) + 전체 목록
+wire(document.querySelector('[data-v="b"]'), st => {
+  const r = document.querySelector('[data-v="b"]');
+  const hubs = AFTER.filter(s => s.sub && (s.sub.length > 1 || s.n.endsWith('역'))).slice(0, 5);
+  r.querySelector('.picks').innerHTML = hubs.map(s => `<button class="pick${st.pick === s.k ? ' on' : ''}" data-k="${s.k}">${lns(s)}<b>${s.n.split('.')[0]}</b><small>${when(s)}</small></button>`).join('');
+  const rows = AFTER.filter(s => match(s, st.q));
+  r.querySelector('.list').innerHTML = rows.length ? rows.map(s => `<button class="row${st.pick === s.k ? ' on' : ''}" data-k="${s.k}"><span class="no">${s.k}</span>
+    <span class="nm"><b>${hl(s.n, st.q)}</b></span>${lns(s)}<span class="eta">약 ${s.min}분</span><span class="radio"></span></button>`).join('')
+    : `<div class="empty">"${st.q}"(이)가 들어간 정류장이 없어요</div>`;
+});
+
+// C: 지도 + 검색 드롭다운 + 고른 곳 카드
+wire(document.querySelector('[data-v="c"]'), st => {
+  const r = document.querySelector('[data-v="c"]');
+  const pts = S.map(s => `${s.x},${s.y}`).join(' ');
+  const hits = st.q ? AFTER.filter(s => match(s, st.q)) : [];
+  r.querySelector('.map').innerHTML = `<svg viewBox="0 0 352 250" preserveAspectRatio="xMidYMid slice">
+    <path class="river" d="M-10 170 C 80 150, 140 175, 200 150 S 300 140, 370 120"/>
+    <path class="road" d="M0 60 L 352 90 M 60 0 L 120 250 M 230 0 L 260 250 M 0 230 L 352 200"/>
+    <polyline class="rt done" points="${S.slice(0, 1).concat(S[1]).map(s => `${s.x},${s.y}`).join(' ')}"/>
+    <polyline class="rt" points="${pts}"/>
+    ${S.map(s => `<circle class="s${s.sub ? ' hub' : ''}${st.pick === s.k ? ' on' : ''}${hits.includes(s) ? ' hit' : ''}" cx="${s.x}" cy="${s.y}" r="${s.sub ? 6 : 4.5}" ${s.k ? `data-k="${s.k}"` : ''}/>`).join('')}
+    <circle class="me" cx="${S[0].x}" cy="${S[0].y}" r="7"/><text x="${S[0].x + 10}" y="${S[0].y + 4}">타는 곳</text>
+    ${S.filter(s => s.sub && s.k).map(s => `<text x="${s.x - 8}" y="${s.y + 18}" text-anchor="end">${s.n.split('.')[0].replace('버스환승센터', '')}</text>`).join('')}
+  </svg><div class="zoom"><span>+</span><span>−</span></div>`;
+  const drop = r.querySelector('.drop');
+  drop.hidden = !st.q;
+  drop.innerHTML = hits.length ? hits.map(s => `<button class="row" data-k="${s.k}"><span class="no">${s.k}</span><span class="nm"><b>${hl(s.n, st.q)}</b></span>${lns(s)}<span class="eta">약 ${s.min}분</span></button>`).join('')
+    : `<div class="empty">"${st.q}"(이)가 들어간 정류장이 없어요</div>`;
+  const p = st.pick != null ? S[st.pick] : null;
+  r.querySelector('.slot').innerHTML = p ? `<div class="chosen"><span class="pin">${p.k}</span><div style="min-width:0"><b>${p.n.split('.')[0]}</b><small>${when(p)} 뒤에 내려요</small>
+      <div class="near">${p.sub ? p.sub.map(c => `<span><i class="ln" style="background:${L[c][0]}">${L[c][1]}</i>${L[c][1].length > 1 ? (L[c][1] === '경의' ? '경의중앙' : '공항철도') : `${L[c][1]}호선`}</span>`).join('') : ''}<span>버스 정류장 4곳</span></div></div></div>`
+    : `<div class="nudge">지도의 점을 누르거나 위에서 찾아 골라 주세요 · <span style="color:var(--c-subway);font-weight:800">●</span> 지하철 갈아타는 곳</div>`;
+});
+
+document.querySelectorAll('[data-th]').forEach(b => b.addEventListener('click', () => {
+  document.body.classList.toggle('light', b.dataset.th === 'light');
+  document.querySelectorAll('[data-th]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+}));
+</script>
+</body>
+</html>

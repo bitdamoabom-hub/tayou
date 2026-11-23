@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { stopsAhead, stationsAhead, planRide, rideDecision, rideMessage, parseRideInput, type RideRow } from '../lib/subway-ride.ts';
+import { stopsAhead, stationsAhead, linesByName, planRide, rideDecision, rideMessage, parseRideInput, type RideRow } from '../lib/subway-ride.ts';
 import type { Graph } from '../lib/subway-graph.ts';
 import type { LiveTrain } from '../lib/subway-live.ts';
 
@@ -127,4 +127,12 @@ test('stopsAhead: stops only some fitting services make are marked unsure', () =
 test('stopsAhead: a boarding stop no service lists falls back to every service of that kind', () => {
   const xw = { '1001': [svc['1001'][0], { name: 'W', special: false, stops: ['A', 'D', 'E'] }] };
   assert.deepEqual(stopsAhead(g1, { ...ex1, board: 'B' }, xw), [{ name: 'C', sure: false }, { name: 'D', sure: false }, { name: 'E', sure: true }]);
+});
+
+test('linesByName: every line the graph has at a station name, once each', () => {
+  const two: Graph = { ...g, stations: { ...g.stations, X: { name: 'B', api: 'B', line: '1002' }, Y: { name: 'B', api: 'B', line: '1002' } } };
+  const m = linesByName(two);
+  assert.deepEqual(m.get('B'), ['1004', '1002']);
+  assert.deepEqual(m.get('A'), ['1004']);
+  assert.equal(m.get('Z'), undefined);
 });

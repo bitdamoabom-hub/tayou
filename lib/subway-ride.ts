@@ -110,3 +110,10 @@ export function parseRideInput(b: any): { ok: true; value: RideInput } | { ok: f
   const { lineId, updn, trainNo, board, dest, term, express, before } = b;
   return { ok: true, value: { lineId, updn, trainNo, board, dest, term, express, before, special: b.special ?? null } };
 }
+
+/** Station name → the lines (subwayIds) the graph has there: 환승역 badges for the 루틴 환승 picker. */
+export function linesByName(g: Graph): Map<string, string[]> {
+  const m = new Map<string, string[]>();
+  for (const s of Object.values(g.stations)) if (!m.get(s.name)?.includes(s.line)) m.set(s.name, [...(m.get(s.name) ?? []), s.line]);
+  return m;
+}

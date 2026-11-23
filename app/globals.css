@@ -855,7 +855,7 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .rb-hero p { position: relative; margin: 0; font-size: 13px; opacity: .8; }
 .rb-steps { position: relative; display: flex; gap: 4px; width: 120px; margin-top: 12px; }
 .rb-steps i { flex: 1; height: 4px; border-radius: 99px; background: rgba(127,127,127,.35); } .rb-steps i.on { background: var(--accent); }
-.rb-body { position: relative; display: grid; gap: 10px; margin-top: -12px; }
+.rb-body { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: -12px; }
 .rb-card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 14px; box-shadow: 0 10px 26px rgb(var(--shadow-rgb) / calc(.18 * var(--shadow-k))); }
 .rb-ch { display: flex; align-items: center; gap: 10px; }
 .rb-ch > svg { color: var(--accent); flex: none; }
@@ -887,7 +887,31 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .rb-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .rb-chips button { height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 13.5px; font-weight: 700; }
 .rb-chips button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.rb-offs { max-height: 228px; overflow-y: auto; } /* 루틴 ④ 내릴 곳: a whole route's stops */
+/* 루틴 ④ 갈아타요: 한 줄로 접힌 질문, "어디서 내려요?" B안 (추천 카드 → 검색 → 전체 목록, docs/design/routine-transfer-off.html) */
+.rb-yes { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 16px; background: var(--accent-soft); color: var(--text); font-size: 13.5px; }
+.rb-yes > svg { color: var(--accent); flex: none; }
+.rb-yes button { border: 0; background: none; color: var(--accent); font-weight: 800; font-size: 13px; padding: 6px 2px; flex: none; }
+.rb-xsec { margin-top: 12px; font-size: 12.5px; font-weight: 800; color: var(--sub); } .rb-xsec small { font-weight: 600; color: var(--faint); margin-left: 6px; }
+.rb-xpicks { display: flex; gap: 8px; overflow-x: auto; margin: 8px -14px 0; padding: 0 14px 2px; scrollbar-width: none; }
+.rb-xpick { flex: none; width: 148px; text-align: left; padding: 11px 12px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
+.rb-xpick b { display: block; font-size: 14.5px; margin: 7px 0 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rb-xpick small { font-size: 12px; color: var(--sub); }
+.rb-xpick[aria-pressed='true'] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: var(--accent-soft); }
+.rb-xsearch { width: 100%; height: 44px; margin-top: 12px; border: 1px solid var(--line); border-radius: 14px; padding: 0 14px; background: var(--bg); color: var(--text); font-size: 15px; }
+.rb-xsearch:focus { outline: none; border-color: var(--accent); } .rb-xsearch::placeholder { color: var(--faint); }
+.rb-xlist { margin-top: 8px; max-height: 300px; overflow-y: auto; border: 1px solid var(--line); border-radius: 16px; }
+.rb-xrow { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--text); text-align: left; }
+.rb-xrow:last-child { border-bottom: 0; }
+.rb-xrow .grow { flex: 1; min-width: 0; }
+.rb-xrow b { display: block; font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rb-xrow small { font-size: 12px; color: var(--sub); white-space: nowrap; }
+.rb-xrow[aria-pressed='true'] { background: var(--accent-soft); } .rb-xrow[aria-pressed='true'] b { color: var(--accent); }
+.rb-xrow[aria-pressed='true'] .rb-radio { border: 5px solid var(--accent); }
+.rb-xno { width: 22px; flex: none; text-align: center; font-size: 12px; font-weight: 800; color: var(--faint); }
+.rb-xbadges { display: inline-flex; gap: 3px; flex: none; }
+.rb-xbadges i { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; color: #fff; font-style: normal; font-size: 10.5px; font-weight: 800; white-space: nowrap; }
+.rb-xbadges i.bus { background: var(--c-bus); } .rb-xbadges i.more { background: var(--faint); }
+.rb-xnone { padding: 16px; text-align: center; margin: 0; }
 .rb-walk { display: flex; align-items: center; justify-content: center; gap: 22px; margin-top: 12px; }
 .rb-walk button { width: 42px; height: 42px; border-radius: 50%; border: 0; background: var(--card-2); color: var(--text); font-size: 20px; font-weight: 800; }
 .rb-walk b { min-width: 60px; text-align: center; font-size: 24px; }

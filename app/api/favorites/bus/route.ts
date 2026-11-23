@@ -9,12 +9,12 @@ export async function GET() {
   const uid = await getUserId();
   if (!uid) return login();
   const rows = await getSql()`
-    select s.region, s.id::text, s.name, s.mobile_no, st_x(s.geom::geometry) as lng, st_y(s.geom::geometry) as lat,
+    select s.region, s.id::text, s.name, s.mobile_no, s.toward, st_x(s.geom::geometry) as lng, st_y(s.geom::geometry) as lat,
            f.alias, f.walk_min, f.pinned_route::text
     from bus_favorites f join stations s on s.region = f.region and s.id = f.station_id
     where f.user_id = ${uid} order by f.sort nulls last, f.created_at, f.station_id`;
   const favorites = rows.map(r => ({
-    region: r.region, id: r.id, name: r.name, mobile_no: r.mobile_no, lng: r.lng, lat: r.lat,
+    region: r.region, id: r.id, name: r.name, mobile_no: r.mobile_no, lng: r.lng, lat: r.lat, toward: r.toward,
     ...(r.alias ? { alias: r.alias } : {}), ...(r.walk_min ? { walkMin: r.walk_min } : {}), ...(r.pinned_route ? { pinned: Number(r.pinned_route) } : {}),
   }));
   return Response.json({ favorites });
