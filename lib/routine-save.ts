@@ -54,9 +54,9 @@ export async function insertSet(sql: Sql, uid: number, no: number, { go, back }:
     if (n?.kind === 'subway' && !(await sql`select 1 from subway_stations where name = ${n.name}`).length) throw reject('갈아탈 역을 찾을 수 없어요.');
     const ids = await insertAlert(sql, uid, l);
     const w = legWindow(l);
-    await sql`insert into routines (user_id, label, days, start_time, end_time, skip_holidays, kind, target, set_no, leg, alert_id, subway_alert_id, transfer)
+    await sql`insert into routines (user_id, label, days, start_time, end_time, skip_holidays, kind, target, set_no, leg, alert_id, subway_alert_id, transfer, dest)
       values (${uid}, ${LABEL[leg]}, ${w.days}, ${w.startTime}, ${w.endTime}, ${l.alert.skipHolidays}, ${l.kind}, ${legTarget(l)},
-              ${no}, ${leg}, ${ids.bus}, ${ids.subway}, ${l.transfer ? sql.json(l.transfer) : null})`;
+              ${no}, ${leg}, ${ids.bus}, ${ids.subway}, ${l.transfer ? sql.json(l.transfer) : null}, ${l.dest ? sql.json(l.dest) : null})`;
   }
 }
 

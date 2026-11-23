@@ -3,18 +3,18 @@
 import { parseAlertInput, type AlertInput } from './alert-input.ts';
 import { parseSubwayAlertInput, type SubwayAlertInput } from './subway-alert-input.ts';
 import { overlaps } from './routine.ts';
-import { parseTransfer, type Transfer } from './routine-transfer.ts';
+import { parseLegDest, parseTransfer, type LegDest, type Transfer } from './routine-transfer.ts';
 import type { KstNow } from './alert-logic.ts';
 
 /** transfer: where I get off and what I take next (lib/routine-transfer.ts), null = straight there. */
-export type Leg = ({ kind: 'bus'; alert: AlertInput } | { kind: 'subway'; alert: SubwayAlertInput }) & { transfer: Transfer | null };
+export type Leg = ({ kind: 'bus'; alert: AlertInput } | { kind: 'subway'; alert: SubwayAlertInput }) & { transfer: Transfer | null; dest: LegDest | null }; // dest: a straight leg's end (null when changing)
 export type RoutineSetInput = { go: Leg; back: Leg | null };
 type Window = { days: number; startTime: string; endTime: string };
 /** A leg as GET /api/routines/sets returns it (with what its alert watches). */
 export type SetLeg = Window & {
   id: string; setNo: number; leg: 'go' | 'back'; label: string; skipHolidays: boolean; kind: 'bus' | 'subway'; target: string; pausedOn: string | null;
   walkMin: number | null; region: 'gg' | 'seoul' | null; stationId: string | null; stationName: string | null; routeId: string | null; routeName: string | null; staOrder: number | null;
-  lineId: string | null; updn: string | null; heading: string | null; transfer: Transfer | null;
+  lineId: string | null; updn: string | null; heading: string | null; transfer: Transfer | null; dest?: LegDest | null;
 };
 
 export const legWindow = (l: Leg): Window => ({ days: l.alert.days, startTime: l.alert.startTime!, endTime: l.alert.endTime! });
@@ -27,14 +27,14 @@ function parseLeg(b: any): { ok: true; value: Leg } | { ok: false; error: string
   if (b.kind === 'bus') {
     const p = parseAlertInput({ ...b.alert, kind: 'arrival', minSeats: null });
     if (!p.ok) return p;
-    const t = parseTransfer(b.transfer, { kind: 'bus', staOrder: p.value.staOrder });
-    return t.ok ? { ok: true, value: { kind: 'bus', alert: p.value, transfer: t.value } } : t;
+    const first = { kind: 'bus', staOrder: p.value.staOrder } as const, t = parseTransfer(b.transfer, first), e = parseLegDest(b.dest, first);
+    return !t.ok ? t : !e.ok ? e : { ok: true, value: { kind: 'bus', alert: p.value, transfer: t.value, dest: t.value ? null : e.value } };
   }
   if (b.kind === 'subway') {
     const p = parseSubwayAlertInput({ ...b.alert, kind: 'arrival', threshold: null, expressOnly: false });
     if (!p.ok) return p;
-    const t = parseTransfer(b.transfer, { kind: 'subway', name: p.value.name });
-    return t.ok ? { ok: true, value: { kind: 'subway', alert: p.value, transfer: t.value } } : t;
+    const first = { kind: 'subway', name: p.value.name } as const, t = parseTransfer(b.transfer, first), e = parseLegDest(b.dest, first);
+    return !t.ok ? t : !e.ok ? e : { ok: true, value: { kind: 'subway', alert: p.value, transfer: t.value, dest: t.value ? null : e.value } };
   }
   return { ok: false, error: '잘못된 요청이에요.' };
 }

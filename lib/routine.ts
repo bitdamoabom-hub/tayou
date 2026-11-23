@@ -1,11 +1,11 @@
 // 출퇴근 루틴: in a routine's days + time window the home header shows that favorite. Plan: docs/superpowers/plans/2026-11-18-commute-routine.md
 import type { KstNow } from './alert-logic.ts';
-import type { Transfer } from './routine-transfer.ts';
+import type { LegDest, Transfer } from './routine-transfer.ts';
 
 /** target = the favorite's key: bus 'region:id', subway the station name. */
 export type Routine = { id: string; label: string; days: number; startTime: string; endTime: string; skipHolidays: boolean; kind: 'bus' | 'subway'; target: string;
   pausedOn?: string | null; transfer?: Transfer | null; // 오늘만 쉬기 (commute sets); transfer: where this leg changes (lib/routine-transfer.ts)
-  routeId?: string | null; lineId?: string | null; updn?: string | null }; // the first ride (/api/routines), for 탔어요's rideDests
+  routeId?: string | null; lineId?: string | null; updn?: string | null; dest?: LegDest | null }; // dest: a straight leg's end // the first ride (/api/routines), for 탔어요's rideDests
 /** One screen open, kept on this device only (localStorage). key = 'bus:region:id' | 'subway:name'. */
 export type OpenEntry = { key: string; date: string; hour: number; weekday: boolean };
 

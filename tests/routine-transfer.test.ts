@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canNext, nearestAhead, rideDests, nextSecs, xferNext, xferNo, xferPrev, xferStart, type XferStep, offMatches, offMinutes, parseTransfer, transferPicks, readySec, transferText, type OffItem, type Transfer } from '../lib/routine-transfer.ts';
+import { canNext, parseLegDest, nearestAhead, rideDests, nextSecs, xferNext, xferNo, xferPrev, xferStart, type XferStep, offMatches, offMinutes, parseTransfer, transferPicks, readySec, transferText, type OffItem, type Transfer } from '../lib/routine-transfer.ts';
 
 const sub = { kind: 'subway', name: '당산', lineId: '1002', updn: '외선', heading: '영등포구청' };
 const bus = { kind: 'bus', region: 'seoul', stationId: '100', stationName: '염창역', routeId: '200', routeName: '6716' };
@@ -126,4 +126,18 @@ test('nearestAhead: the routine stop closest ahead wins, not the first routine l
   assert.equal(nearestAhead(ahead, [55, 12]), 12);
   assert.equal(nearestAhead(ahead, [2, 99]), undefined);
   assert.equal(nearestAhead(['문래', '신도림', '대림'], ['대림', '신도림']), '신도림');
+});
+
+test('parseLegDest keeps a straight leg destination', () => {
+  assert.deepEqual(parseLegDest({ name: '목동역', seq: 31 }, { kind: 'bus', staOrder: 3 }), { ok: true, value: { name: '목동역', seq: 31 } });
+  assert.deepEqual(parseLegDest({ name: '시청', seq: null }, { kind: 'subway', name: '신도림' }), { ok: true, value: { name: '시청', seq: null } });
+  assert.deepEqual(parseLegDest(null, { kind: 'bus', staOrder: 3 }), { ok: true, value: null });
+  assert.deepEqual(parseLegDest(undefined, { kind: 'subway', name: '신도림' }), { ok: true, value: null });
+});
+test('parseLegDest rejects a bad destination', () => {
+  const first = { kind: 'bus', staOrder: 3 } as const;
+  for (const v of [{ name: '목동역', seq: 3 }, { name: '목동역', seq: 2 }, { name: '목동역', seq: 1000 }, { name: '목동역', seq: null }, { name: '', seq: 9 }])
+    assert.equal(parseLegDest(v, first).ok, false, JSON.stringify(v));
+  assert.equal(parseLegDest({ name: '신도림', seq: null }, { kind: 'subway', name: '신도림' }).ok, false);
+  assert.equal(parseLegDest({ name: '시청', seq: 5 }, { kind: 'subway', name: '신도림' }).ok, false);
 });

@@ -54,3 +54,15 @@ test('activeLeg: inside the window, not when paused today or a holiday', () => {
   assert.equal(activeLeg([leg({ pausedOn: '2026-11-18' })], now, false), null);
   assert.equal(activeLeg([leg({})], now, true), null);
 });
+
+test('parseRoutineSet: a straight leg keeps its destination; a changing leg ends at transfer.dest instead', () => {
+  const r = parseRoutineSet({ go: { ...bus(), dest: { name: '과천청사', seq: 40 } } });
+  assert.ok(r.ok && r.value.go.dest?.name === '과천청사' && r.value.go.dest.seq === 40);
+  const t = { off: { name: '인덕원', seq: 9, lng: 126.98, lat: 37.4 }, walk: 3,
+    next: { kind: 'subway', name: '인덕원', lineId: '1004', updn: '상행', heading: '과천' } };
+  const x = parseRoutineSet({ go: { ...bus(), transfer: t, dest: { name: '과천청사', seq: 40 } } });
+  assert.ok(x.ok && x.value.go.dest === null && x.value.go.transfer);
+  assert.ok(!parseRoutineSet({ go: { ...bus(), dest: { name: '과천청사', seq: 2 } } }).ok);
+  const plain = parseRoutineSet({ go: bus() });
+  assert.ok(plain.ok && plain.value.go.dest === null);
+});

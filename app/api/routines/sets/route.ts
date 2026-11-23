@@ -20,7 +20,7 @@ export async function GET() {
     select r.id::text, r.set_no as "setNo", r.leg, r.label, r.days, to_char(r.start_time, 'HH24:MI') as "startTime",
            to_char(r.end_time, 'HH24:MI') as "endTime", r.skip_holidays as "skipHolidays", r.kind, r.target, r.paused_on::text as "pausedOn",
            coalesce(a.lead_min, s.lead_min) as "walkMin", a.region, a.station_id::text as "stationId", a.station_name as "stationName",
-           a.route_id::text as "routeId", a.route_name as "routeName", a.sta_order as "staOrder", s.line_id as "lineId", s.updn, s.heading, r.transfer
+           a.route_id::text as "routeId", a.route_name as "routeName", a.sta_order as "staOrder", s.line_id as "lineId", s.updn, s.heading, r.transfer, r.dest
     from routines r left join alerts a on a.id = r.alert_id left join subway_alerts s on s.id = r.subway_alert_id
     where r.user_id = ${uid} and r.set_no is not null and r.set_no <= ${max} order by r.set_no, r.leg desc`; // 'go' before 'back'
   return Response.json({ legs, max });
