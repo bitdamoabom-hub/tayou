@@ -5,13 +5,14 @@ import { useEffect, useState } from 'react';
 import { findMySeq, type RouteStop } from '@/lib/bus-position.ts';
 import { alertStopName, stopMatches } from '@/lib/bus-ride.ts';
 import { useFavorites } from '@/lib/favorites.ts';
-import { Bell, History, Star } from 'lucide-react';
+import { Bell, History, Route, Star } from 'lucide-react';
 import { once } from './BusView.tsx';
 import Sheet from './Sheet.tsx';
 import PushButton from './PushButton.tsx';
 import { BEFORE_TEXT } from './RideSheet.tsx';
 import { markTransfer } from '@/lib/routine.ts';
 import { track } from '@/lib/track.ts';
+import { rideDests } from '@/lib/routine-transfer.ts';
 
 export type BusRide = { routeId: string; routeName: string; plate: string; destName: string; before: 0 | 1 | 2 };
 export type BusRideFor = { routeId: string; routeName: string; stationId: string; staOrder: number | null; plate?: string | null };
@@ -41,6 +42,11 @@ export default function BusRideSheet({ bus, onClose, onSaved }: Props) {
   const [busy, setBusy] = useState(false);
   const favs = useFavorites();
   const [lastId] = useState(() => readLast()[bus.routeId]);
+  const [mine, setMine] = useState<number[]>([]); // where my routines get off this route (seqs), picked for me
+  useEffect(() => {
+    fetch('/api/routines').then(r => (r.ok ? r.json() : null)).then(j => j && setMine(rideDests(j.routines ?? [], { kind: 'bus', routeId: bus.routeId })
+      .flatMap(d => (d.seq === null ? [] : [d.seq]))), () => {});
+  }, [bus.routeId]);
 
   useEffect(() => { once<RouteStop[]>(`/api/routes/${bus.routeId}/stops`).then(setStops, () => setStops(null)); }, [bus.routeId]);
   useEffect(() => { if (jump !== null) document.getElementById(`br-${jump}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, [jump]);
@@ -48,11 +54,16 @@ export default function BusRideSheet({ bus, onClose, onSaved }: Props) {
   const ahead = stops && boardSeq !== null ? stops.filter(s => s.seq > boardSeq) : [];
   const destIdx = ahead.findIndex(s => s.seq === dest);
   const favIds = new Set((favs ?? []).map(f => f.id));
-  const mark = (s: RouteStop) => (favIds.has(s.id) ? '★' : s.id === lastId ? '최근' : null);
+  const mark = (s: RouteStop) => (favIds.has(s.id) ? '★' : mine.includes(s.seq) ? '루틴' : s.id === lastId ? '최근' : null);
   const quick = ahead.filter((s, i) => mark(s) && ahead.findIndex(x => x.id === s.id) === i).slice(0, 3);
   const searching = !!q.trim();
   const shown = searching ? ahead.filter(s => stopMatches(s.name, q)) : all ? ahead : ahead.slice(0, SHOW);
   const at = alertStopName(ahead, destIdx, before);
+
+  useEffect(() => { // nothing picked yet: my routine's stop, the first one still ahead (the same route can run both ways)
+    const seq = mine.find(m => ahead.some(s => s.seq === m));
+    if (dest === null && seq !== undefined) pick(seq, true);
+  }, [ahead.length, mine]); // eslint-disable-line react-hooks/exhaustive-deps -- once the stops and my routines are in
 
   function pick(seq: number, scroll: boolean) {
     setDest(seq); setError(null);
@@ -92,7 +103,7 @@ export default function BusRideSheet({ bus, onClose, onSaved }: Props) {
           {!searching && quick.length > 0 && (
             <div className="br-quick">
               {quick.map(s => (
-                <button key={s.seq} className="br-chip" aria-pressed={dest === s.seq} onClick={() => pick(s.seq, true)}>{mark(s) === '★' ? <Star size={14} aria-hidden /> : <History size={14} aria-hidden />} {s.name} <span className="br-n">{ahead.indexOf(s) + 1}정거장</span></button>
+                <button key={s.seq} className="br-chip" aria-pressed={dest === s.seq} onClick={() => pick(s.seq, true)}>{mark(s) === '★' ? <Star size={14} aria-hidden /> : mark(s) === '루틴' ? <Route size={14} aria-hidden /> : <History size={14} aria-hidden />} {s.name} <span className="br-n">{ahead.indexOf(s) + 1}정거장</span></button>
               ))}
             </div>
           )}
@@ -105,7 +116,7 @@ export default function BusRideSheet({ bus, onClose, onSaved }: Props) {
                 <li key={s.seq} id={`br-${s.seq}`} className={`br-row${cls}`}>
                   <button aria-pressed={i === destIdx} onClick={() => pick(s.seq, searching)}>
                     <span className="br-dot" />
-                    <span className="br-name">{s.name}{m && <span className="br-mark">{m === '★' ? <Star size={13} aria-label="즐겨찾기" /> : '최근'}</span>}
+                    <span className="br-name">{s.name}{m && <span className="br-mark">{m === '★' ? <Star size={13} aria-label="즐겨찾기" /> : m}</span>}
                       {destIdx >= 0 && before > 0 && i === destIdx - before && <span className="br-mark bell"><Bell size={13} aria-label="여기서 알림" /></span>}</span>
                     <span className="br-n">{i + 1}정거장</span>
                   </button>

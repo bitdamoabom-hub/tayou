@@ -7,6 +7,7 @@ import { markTransfer } from '@/lib/routine.ts';
 import Sheet from './Sheet.tsx';
 import PushButton from './PushButton.tsx';
 import { track } from '@/lib/track.ts';
+import { rideDests } from '@/lib/routine-transfer.ts';
 
 export type Ride = { lineId: string; updn: string; trainNo: string; destName: string; before: 0 | 1 | 2 };
 export const BEFORE_TEXT = { 2: '2정거장 전', 1: '1정거장 전', 0: '도착할 때' } as const;
@@ -27,6 +28,12 @@ export default function RideSheet({ name, line, dir, train, from, onClose, onSav
     const ahead = (xs: string[]) => (from && xs.includes(from) ? xs.slice(xs.indexOf(from) + 1) : xs);
     fetch(`/api/subway/ride-stops?${q}`).then(r => r.json()).then(d => setStops(d.stops ? ahead(d.stops) : null), () => setStops(null));
   }, [line.id, dir.updn, name, train.dest, express, train.kind, from]);
+  const [mine, setMine] = useState<string[]>([]); // where my routines get off this line and direction, picked for me
+  useEffect(() => {
+    fetch('/api/routines').then(r => (r.ok ? r.json() : null)).then(j => j && setMine(rideDests(j.routines ?? [], { kind: 'subway', lineId: line.id, updn: dir.updn })
+      .map(d => d.name)), () => {});
+  }, [line.id, dir.updn]);
+  useEffect(() => { const n = mine.find(m => stops?.includes(m)); if (n) setDest(d => d || n); }, [stops, mine]);
 
   async function save() {
     if (!dest) return setError('내릴 역을 골라 주세요.');

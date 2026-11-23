@@ -4,7 +4,8 @@ import type { Transfer } from './routine-transfer.ts';
 
 /** target = the favorite's key: bus 'region:id', subway the station name. */
 export type Routine = { id: string; label: string; days: number; startTime: string; endTime: string; skipHolidays: boolean; kind: 'bus' | 'subway'; target: string;
-  pausedOn?: string | null; transfer?: Transfer | null }; // 오늘만 쉬기 (commute sets); transfer: where this leg changes (lib/routine-transfer.ts)
+  pausedOn?: string | null; transfer?: Transfer | null; // 오늘만 쉬기 (commute sets); transfer: where this leg changes (lib/routine-transfer.ts)
+  routeId?: string | null; lineId?: string | null; updn?: string | null }; // the first ride (/api/routines), for 탔어요's rideDests
 /** One screen open, kept on this device only (localStorage). key = 'bus:region:id' | 'subway:name'. */
 export type OpenEntry = { key: string; date: string; hour: number; weekday: boolean };
 

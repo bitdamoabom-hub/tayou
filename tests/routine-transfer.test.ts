@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canNext, nextSecs, xferNext, xferNo, xferPrev, xferStart, type XferStep, offMatches, offMinutes, parseTransfer, transferPicks, readySec, transferText, type OffItem, type Transfer } from '../lib/routine-transfer.ts';
+import { canNext, rideDests, nextSecs, xferNext, xferNo, xferPrev, xferStart, type XferStep, offMatches, offMinutes, parseTransfer, transferPicks, readySec, transferText, type OffItem, type Transfer } from '../lib/routine-transfer.ts';
 
 const sub = { kind: 'subway', name: '당산', lineId: '1002', updn: '외선', heading: '영등포구청' };
 const bus = { kind: 'bus', region: 'seoul', stationId: '100', stationName: '염창역', routeId: '200', routeName: '6716' };
@@ -98,4 +98,25 @@ test('next is on only once the sub-step has its pick; dest can be skipped', () =
   assert.equal(canNext('dest', none), true);
   assert.equal(canNext('ask', { ...none, on: false }), true);
   assert.deepEqual(['ask', 'off', 'walk'].map(s => xferNo(s as XferStep)), [0, 1, 5]);
+});
+
+test('rideDests: the changed-to ride gets its destination, the first ride its get-off', () => {
+  const t: Transfer = { off, walk: 4, next: bus as any, dest: { name: '목동역', seq: 31 } };
+  const rs = [{ transfer: t, routeId: '500', lineId: null, updn: null }];
+  assert.deepEqual(rideDests(rs, { kind: 'bus', routeId: '200' }), [{ name: '목동역', seq: 31 }]);
+  assert.deepEqual(rideDests(rs, { kind: 'bus', routeId: '500' }), [{ name: '당산역', seq: 12 }]);
+  assert.deepEqual(rideDests(rs, { kind: 'bus', routeId: '999' }), []);
+});
+test('rideDests: subway matches line and direction, no dest gives nothing for the second ride', () => {
+  const t: Transfer = { off: { ...off, seq: null }, walk: 4, next: sub as any };
+  const rs = [{ transfer: t, routeId: null, lineId: '1001', updn: '상행' }];
+  assert.deepEqual(rideDests(rs, { kind: 'subway', lineId: '1002', updn: '외선' }), []);
+  assert.deepEqual(rideDests(rs, { kind: 'subway', lineId: '1001', updn: '하행' }), []);
+  assert.deepEqual(rideDests(rs, { kind: 'subway', lineId: '1001', updn: '상행' }), [{ name: '당산역', seq: null }]);
+});
+test('rideDests: the same bus route both ways gives both candidates', () => {
+  const go: Transfer = { off: { ...off, seq: 12 }, walk: 4, next: bus as any };
+  const back: Transfer = { off: { ...off, name: '집앞', seq: 40 }, walk: 4, next: bus as any };
+  const rs = [{ transfer: go, routeId: '500', lineId: null, updn: null }, { transfer: back, routeId: '500', lineId: null, updn: null }, { transfer: null, routeId: '500', lineId: null, updn: null }];
+  assert.deepEqual(rideDests(rs, { kind: 'bus', routeId: '500' }).map(d => d.seq), [12, 40]);
 });
