@@ -91,3 +91,22 @@ export function transferPicks(items: OffItem[], max = 6): OffItem[] {
 /** The search box: part of the place's name, or of a line's name ("2호선", "신분당"). */
 export const offMatches = (o: OffItem, q: string) =>
   !q || o.name.includes(q) || o.lines.some(id => (LINES[id]?.name ?? '').includes(q.replace(/선$/, '')));
+
+// ---- 루틴 ④ one page per question: ask → off → place → what → dest → walk (picking moves on; dest can be skipped) ----
+
+export type XferStep = 'ask' | 'off' | 'place' | 'what' | 'dest' | 'walk';
+export const XFER_STEPS: XferStep[] = ['ask', 'off', 'place', 'what', 'dest', 'walk'];
+/** What the builder's draft has picked so far (dest is optional, so not here). */
+export type XferPicks = { on: boolean; off: boolean; place: boolean; what: boolean };
+
+/** The next page, or null when ④ is done (not changing, or after the walk). */
+export const xferNext = (s: XferStep, on: boolean): XferStep | null =>
+  s === 'ask' && !on ? null : XFER_STEPS[XFER_STEPS.indexOf(s) + 1] ?? null;
+/** The page before, or null to leave ④ for ③. */
+export const xferPrev = (s: XferStep): XferStep | null => XFER_STEPS[XFER_STEPS.indexOf(s) - 1] ?? null;
+/** Entering ④: from ③ at the question; back from the return leg at the last page I saw. */
+export const xferStart = (on: boolean, fromEnd: boolean): XferStep => (fromEnd && on ? 'walk' : 'ask');
+/** 다음 is on once this page has its pick (dest and walk always). */
+export const canNext = (s: XferStep, p: XferPicks) => (s === 'off' || s === 'place' || s === 'what' ? p[s] : true);
+/** "갈아타기 n/5" (0 = the question page, no number). */
+export const xferNo = (s: XferStep) => XFER_STEPS.indexOf(s);

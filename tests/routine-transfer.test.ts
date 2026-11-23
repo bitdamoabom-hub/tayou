@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { nextSecs, offMatches, offMinutes, parseTransfer, transferPicks, readySec, transferText, type OffItem, type Transfer } from '../lib/routine-transfer.ts';
+import { canNext, nextSecs, xferNext, xferNo, xferPrev, xferStart, type XferStep, offMatches, offMinutes, parseTransfer, transferPicks, readySec, transferText, type OffItem, type Transfer } from '../lib/routine-transfer.ts';
 
 const sub = { kind: 'subway', name: '당산', lineId: '1002', updn: '외선', heading: '영등포구청' };
 const bus = { kind: 'bus', region: 'seoul', stationId: '100', stationName: '염창역', routeId: '200', routeName: '6716' };
@@ -72,4 +72,30 @@ test('parseTransfer rejects a bad destination', () => {
   const subFirst = { kind: 'subway', name: '신도림' } as const, so = { ...off, seq: null };
   assert.equal(parseTransfer({ off: so, walk: 4, next: sub, dest: { name: '당산', seq: null } }, subFirst).ok, false); // = where I board it
   assert.equal(parseTransfer({ off: so, walk: 4, next: sub, dest: { name: '시청', seq: 5 } }, subFirst).ok, false);
+});
+
+test('transfer sub-steps go forward in order and end after walk', () => {
+  assert.equal(xferNext('ask', true), 'off');
+  assert.equal(xferNext('ask', false), null);
+  assert.deepEqual(['off', 'place', 'what', 'dest'].map(s => xferNext(s as XferStep, true)), ['place', 'what', 'dest', 'walk']);
+  assert.equal(xferNext('walk', true), null);
+});
+test('transfer sub-steps go back one at a time, ask leaves to step 3', () => {
+  assert.equal(xferPrev('walk'), 'dest');
+  assert.equal(xferPrev('off'), 'ask');
+  assert.equal(xferPrev('ask'), null);
+});
+test('coming back from the return leg lands on the last sub-step', () => {
+  assert.equal(xferStart(true, true), 'walk');
+  assert.equal(xferStart(false, true), 'ask');
+  assert.equal(xferStart(true, false), 'ask');
+});
+test('next is on only once the sub-step has its pick; dest can be skipped', () => {
+  const none = { on: true, off: false, place: false, what: false };
+  assert.equal(canNext('off', none), false);
+  assert.equal(canNext('off', { ...none, off: true }), true);
+  assert.equal(canNext('what', { ...none, off: true, place: true }), false);
+  assert.equal(canNext('dest', none), true);
+  assert.equal(canNext('ask', { ...none, on: false }), true);
+  assert.deepEqual(['ask', 'off', 'walk'].map(s => xferNo(s as XferStep)), [0, 1, 5]);
 });
