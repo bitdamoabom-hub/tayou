@@ -34,12 +34,20 @@ export const statusOf = (a: AlertItem, pausedUntil: string | null = null): Alert
 
 export const STATUS_TEXT: Record<AlertStatus, string> = { watching: '감시 중', sent: '오늘 보냄', waiting: '대기', off: '꺼짐', ended: '종료', rest: '쉬는 날' };
 
+// A failed load throws, so the screen can say so and offer 다시 시도. Until 11-23 a failure looked like "logged out" or "no alerts".
+async function getJson(url: string) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url} ${r.status}`);
+  return r.json();
+}
+
+/** null = logged out (the API answers 200 with no user); throws when it can't tell. */
 export async function loadMe(): Promise<Me> {
-  return (await fetch('/api/me').then(r => r.json()).catch(() => ({ user: null }))).user ?? null;
+  return (await getJson('/api/me')).user ?? null;
 }
 
 export async function loadAlerts(): Promise<AlertItem[]> {
-  return (await fetch('/api/alerts').then(r => r.json()).catch(() => ({ alerts: [] }))).alerts ?? [];
+  return (await getJson('/api/alerts')).alerts ?? [];
 }
 
 export type SubwayAlertItem = {
@@ -50,7 +58,7 @@ export type SubwayAlertItem = {
 };
 
 export async function loadSubwayAlerts(): Promise<SubwayAlertItem[]> {
-  return (await fetch('/api/subway/alerts').then(r => r.json()).catch(() => ({ alerts: [] }))).alerts ?? [];
+  return (await getJson('/api/subway/alerts')).alerts ?? [];
 }
 
 /** "막차 20분 전", "3정거장 전", "걸어서 7분". */

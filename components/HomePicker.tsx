@@ -27,6 +27,7 @@ import MyAlerts from './MyAlerts.tsx';
 import FavRow from './FavRow.tsx';
 import FavEditSheet from './FavEditSheet.tsx';
 import HomeIntro from './HomeIntro.tsx';
+import LoadError from './LoadError.tsx';
 import { NowLast, NowNotice, type NoticeNow } from './HomeNow.tsx';
 import HomeHero, { HeroVerdict, type HeroItem } from './HomeHero.tsx';
 import { usePlace } from './PlaceTicker.tsx';
@@ -70,7 +71,18 @@ export default function HomePicker() {
   useEffect(() => { try { setMode(parseMode(localStorage.getItem(HERO_MODE_KEY))); } catch {} }, []);
   const chooseMode = (m: HeroMode) => { setMode(m); try { localStorage.setItem(HERO_MODE_KEY, m); } catch {} };
 
-  useEffect(() => { loadMe().then(async u => { setMe(u); if (u) { loadSubwayAlerts().then(setSubAlerts); fetch('/api/routines').then(r => (r.ok ? r.json() : { routines: [] })).then(d => setRoutines(d.routines), () => setRoutines([])); setAlerts(await loadAlerts()); } }); }, []);
+  const [loadErr, setLoadErr] = useState(false); // login or my alerts failed: say so (not "logged out" / "no alerts"), arrivals still show
+  const loadMine = () => {
+    setLoadErr(false);
+    loadMe().then(async u => {
+      setMe(u);
+      if (!u) return;
+      fetch('/api/routines').then(r => (r.ok ? r.json() : { routines: [] })).then(d => setRoutines(d.routines), () => setRoutines([]));
+      const [b, s] = await Promise.all([loadAlerts(), loadSubwayAlerts()]);
+      setAlerts(b); setSubAlerts(s);
+    }).catch(() => setLoadErr(true));
+  };
+  useEffect(loadMine, []);
   useEffect(() => {
     const p = geo.pos;
     if (!p) return;
@@ -82,8 +94,9 @@ export default function HomePicker() {
   }, [geo.pos]);
 
   const loggedIn = !!me;
-  const busSrc = me === undefined || busFavs === null ? 'wait' : previewSource({ loggedIn, favCount: busFavs.length, geo: geo.state });
-  const subSrc = me === undefined || subFavs === null ? 'wait' : previewSource({ loggedIn, favCount: subFavs.length, geo: geo.state });
+  const meWait = me === undefined && !loadErr; // login unknown after a failure: show what's nearby meanwhile
+  const busSrc = meWait || busFavs === null ? 'wait' : previewSource({ loggedIn, favCount: busFavs.length, geo: geo.state });
+  const subSrc = meWait || subFavs === null ? 'wait' : previewSource({ loggedIn, favCount: subFavs.length, geo: geo.state });
 
   // 출퇴근 루틴: inside its window (and on 자동) the header shows that favorite instead of the first one.
   const now = kstNow(new Date());
@@ -194,7 +207,10 @@ export default function HomePicker() {
         </div>
       </div>
     )
-    : <span>지금 오는 버스·열차 정보가 없어요</span>;
+    // null live = refreshes failed for over KEEP_STALE_MS (useLive keeps trying every 30 s)
+    : (busStop && busLive === null) || (station && trainLive === null)
+      ? <span>도착정보를 불러오지 못했어요. 잠시 후 자동으로 다시 불러올게요.</span>
+      : <span>지금 오는 버스·열차 정보가 없어요</span>;
 
   const busSub = me ? `즐겨찾기 ${busFavs?.length ?? 0}곳 · 알림 ${alerts.length}개` : '내 주변 정류장';
   const subSub = subSrc === 'favorite' ? `즐겨찾기 ${subFavs!.length}곳` : nearStation ? `가까운 역 · ${nearStation.name} ${formatDist(nearStation.dist ?? 0)}` : '내 주변 역';
@@ -247,7 +263,8 @@ export default function HomePicker() {
         </div>
       </div>
 
-      {me === null ? <HomeIntro /> : <MyAlerts me={me} alerts={alerts} subway={subAlerts} home />}
+      {loadErr ? <><div className="section-title"><span>내 알림</span></div><LoadError what="내 알림을" onRetry={loadMine} /></>
+        : me === null ? <HomeIntro /> : <MyAlerts me={me} alerts={alerts} subway={subAlerts} home />}
       </div>
     </div>
   );

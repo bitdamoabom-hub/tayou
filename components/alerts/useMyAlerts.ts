@@ -18,12 +18,18 @@ export function useMyAlerts() {
   const [undo, setUndo] = useState<{ label: string; restore: () => void } | null>(null);
   const pending = useRef<{ url: string; timer: ReturnType<typeof setTimeout> } | null>(null);
   const [sets, setSets] = useState<{ legs: SetLeg[]; max: number }>({ legs: [], max: 0 });
-  const loadSets = () => fetch('/api/routines/sets').then(r => r.json()).then(d => setSets({ legs: d.legs ?? [], max: d.max ?? 0 }), () => {});
+  const [failed, setFailed] = useState(false); // the page shows 다시 시도 instead of "logged out" or empty lists
+  const fetchSets = () => fetch('/api/routines/sets').then(r => { if (!r.ok) throw new Error(`sets ${r.status}`); return r.json(); })
+    .then(d => setSets({ legs: d.legs ?? [], max: d.max ?? 0 }));
+  const loadSets = () => fetchSets().catch(() => {}); // a reload after a change keeps what's shown
 
   async function load() {
-    const u = await loadMe();
-    setMe(u);
-    if (u) { const [b, s] = await Promise.all([loadAlerts(), loadSubwayAlerts(), loadSets()]); setAlerts(b); setSubAlerts(s); }
+    setFailed(false);
+    try {
+      const u = await loadMe();
+      setMe(u);
+      if (u) { const [b, s] = await Promise.all([loadAlerts(), loadSubwayAlerts(), fetchSets()]); setAlerts(b); setSubAlerts(s); }
+    } catch { setFailed(true); }
   }
   useEffect(() => { load(); }, []);
 
@@ -90,5 +96,5 @@ export function useMyAlerts() {
   }, []);
 
 
-  return { me, alerts, subAlerts, sets, msg, setMsg, upgrade, undo, load, loadSets, toggle, toggleSubway, remove, removeSubway, restore, pause };
+  return { me, failed, alerts, subAlerts, sets, msg, setMsg, upgrade, undo, load, loadSets, toggle, toggleSubway, remove, removeSubway, restore, pause };
 }

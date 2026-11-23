@@ -37,6 +37,7 @@ import WalkSheet from './WalkSheet.tsx';
 import type { Station } from './StationSheet.tsx';
 import AlertForm from './AlertForm.tsx';
 import MyAlerts from './MyAlerts.tsx';
+import LoadError from './LoadError.tsx';
 import OnceSheet from './OnceSheet.tsx';
 import Sheet from './Sheet.tsx';
 import BusView from './BusView.tsx';
@@ -111,8 +112,14 @@ export default function MyBuses() {
   const place = usePlace(placeKey);
   const groups = place.groups ?? [];
 
-  const reloadAlerts = () => loadAlerts().then(setAlerts);
-  useEffect(() => { saveMode('bus'); loadMe().then(async u => { setMe(u); if (u) { loadBusRide().then(r => setRide(r ?? null)); await reloadAlerts(); } setReady(true); }); }, []);
+  const reloadAlerts = () => loadAlerts().then(setAlerts, () => {}); // after a save: a failed reload keeps the list shown
+  const [meErr, setMeErr] = useState(false); // login or my alerts failed: arrivals still show, the alert status can't
+  const loadMine = () => {
+    setMeErr(false);
+    loadMe().then(async u => { setMe(u); if (u) { loadBusRide().then(r => setRide(r ?? null)); setAlerts(await loadAlerts()); } })
+      .catch(() => setMeErr(true)).finally(() => setReady(true));
+  };
+  useEffect(() => { saveMode('bus'); loadMine(); }, []);
 
   const alertFor = (a: Arrival) => sel && alerts.find(x => sameStop({ region: x.region, id: x.station_id }, sel) && x.route_id === String(a.routeId) && x.kind !== 'last');
   // 탔어요 once the bus is at my stop or one away (the server finds which bus by plate, ±1 stop). Cards only when it's about to
@@ -233,6 +240,7 @@ export default function MyBuses() {
       </header>
 
       <div className="sub-over">
+        {meErr && <LoadError what="내 알림을" onRetry={loadMine} />}
         {me === null && localCount > 0 && (
           <div className="card nudge-band">
             <p>로그인하면 저장해 둔 정류장 {localCount}곳을 계속 쓸 수 있어요.</p>

@@ -10,6 +10,7 @@ import { crowdAdvice } from '@/lib/crowd-advice.ts';
 import { walkWithWeather, weatherWord, type Weather } from '@/lib/weather.ts';
 import { greeting, sceneAt, skyWeather, type Scene } from '@/lib/sky-scene.ts';
 import { skySvg } from '@/lib/sky-svg.ts';
+import { staleLabel } from '@/lib/stale.ts';
 import { useDeparture, VERDICT } from './MyBusHero.tsx';
 
 /** sec is as of `at` (epoch ms); the header counts it down. color '' = a bus (brand badge). */
@@ -61,6 +62,7 @@ export default function HomeHero({ item, mode, onMode, showSwitch, empty, sub, l
   const word = weather && weatherWord(weather);
   const sec = item && item.sec !== null ? Math.max(0, item.sec - (now - item.at) / 1000) : null;
   const fill = item ? barFill(item.stops) : 0;
+  const stale = item ? staleLabel(item.at, now) : null; // refreshes failing: "1분 전 정보" until the value is dropped
   return (
     <>
       <header className={`hh${scene ? ` sky-${scene}` : ''}${wx === 'clear' ? '' : ' wet'}`}>
@@ -95,7 +97,8 @@ export default function HomeHero({ item, mode, onMode, showSwitch, empty, sub, l
           : (
             <>
               <Link className="hh-main" href={item.href}>
-                <div className="hh-stop"><b>{item.place}</b><span>더보기 ›</span></div>
+                <div className="hh-stop"><b>{item.place}</b>
+                  {stale ? <span className="hh-stale">{stale}</span> : <span>더보기 ›</span>}</div>
                 <div className="hh-row">
                   <span className={`hh-badge${item.color ? '' : ' bus'}`} style={item.color ? { background: item.color } : undefined}>{item.badge}</span>
                   <span className="hh-num">

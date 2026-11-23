@@ -20,6 +20,7 @@ import PushCard from '@/components/me/PushCard.tsx';
 import SettingRow from '@/components/me/SettingRow.tsx';
 import TownCard from '@/components/me/TownCard.tsx';
 import ThemePicker from '@/components/me/ThemePicker.tsx';
+import LoadError from '@/components/LoadError.tsx';
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => <section><h2 className="me-sec">{title}</h2>{children}</section>;
 
@@ -35,7 +36,9 @@ export default function MePage() {
   const [welcome, setWelcome] = useState(false);
   const [ios, setIos] = useState(false);
   const [geoOpen, setGeoOpen] = useState(false);
-  useEffect(() => { setWelcome(new URLSearchParams(location.search).has('welcome')); setIos(isIos()); loadMe().then(setMe); }, []);
+  const [failed, setFailed] = useState(false);
+  const reload = () => { setFailed(false); loadMe().then(setMe, () => setFailed(true)); };
+  useEffect(() => { setWelcome(new URLSearchParams(location.search).has('welcome')); setIos(isIos()); reload(); }, []);
   const sum = useAlertSummary(!!me);
 
   async function logout() {
@@ -73,7 +76,7 @@ export default function MePage() {
         <h1>내 정보</h1>
       </SkyHeader>
       <div className="me-over">
-        {me === undefined ? <div className="skeleton me-card-skel" /> : me ? <ProfileCard name={me.nickname} email={me.email} /> : (
+        {failed ? <LoadError what="내 정보를" onRetry={reload} /> : me === undefined ? <div className="skeleton me-card-skel" /> : me ?<ProfileCard name={me.nickname} email={me.email} /> : (
           <section className="me-card me-login">
             <b>로그인하고 알림 받기</b>
             <p>버스·지하철이 다가오면 휴대폰 알림으로 알려 드려요. 알림과 즐겨찾기는 어느 기기에서나 그대로예요.</p>
@@ -86,11 +89,11 @@ export default function MePage() {
       {me && (
         <>
           <PushCard onMessage={setMsg} />
-          {plansOn() && <PlanCard me={me} onChange={() => loadMe().then(setMe)} />}
+          {plansOn() && <PlanCard me={me} onChange={() => loadMe().then(setMe, () => setMsg('구독 상태를 불러오지 못했어요. 다시 열어 주세요.'))} />}
           <Section title="교통 알림 설정">
             <div className="me-card me-list">
               <SettingRow icon={ListChecks} title="내 알림 관리" pill={vacationText(me.pausedUntil)} pillWarn href="/alerts"
-                sub={sum ? countsText(sum.counts) ?? '아직 만든 알림이 없어요' : '불러오는 중…'} />
+                sub={sum ? countsText(sum.counts) ?? '아직 만든 알림이 없어요' : sum === false ? '불러오지 못했어요' : '불러오는 중…'} />
               <SettingRow icon={TrainFront} tone="subway" title={<span id="notice-label">지하철 운행 알림</span>}
                 sub="즐겨찾기·알림한 노선에 지연이나 무정차가 생기면 알려 드려요 (1~8호선)"
                 right={<button className="switch" role="switch" aria-checked={me.subwayNotice !== false} aria-labelledby="notice-label" onClick={toggleNotice} />} />

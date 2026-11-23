@@ -21,7 +21,7 @@ export default function HandleSheet() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => { if (onboarded()) loadMe().then(u => setOpen(!!u && !u.handle)); }, []);
+  useEffect(() => { if (onboarded()) loadMe().then(u => setOpen(!!u && !u.handle), () => {}); }, []); // unknown: ask next time
   if (!open || path === '/login') return null;
 
   async function save(e: FormEvent) {

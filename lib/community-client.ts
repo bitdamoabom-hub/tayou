@@ -37,7 +37,9 @@ export function useMyPlaces(on = true): MyPlace[] | undefined {
   const bus = useFavorites(), sub = useSubwayFavorites();
   const [alerts, setAlerts] = useState<{ bus: AlertItem[]; sub: SubwayAlertItem[] } | null>(null);
   useEffect(() => {
-    if (on) loadMe().then(async u => setAlerts(u ? { bus: await loadAlerts(), sub: await loadSubwayAlerts() } : { bus: [], sub: [] }));
+    // a failed load falls back to favorites only (내 장소 is a convenience; the town tab still works)
+    if (on) loadMe().then(async u => setAlerts(u ? { bus: await loadAlerts(), sub: await loadSubwayAlerts() } : { bus: [], sub: [] }))
+      .catch(() => setAlerts({ bus: [], sub: [] }));
   }, [on]);
   if (!bus || !sub || !alerts) return undefined;
   return myPlaces(bus, sub, alerts.bus, alerts.sub);

@@ -13,6 +13,7 @@ import RoutineCard from '@/components/alerts/RoutineCard.tsx';
 import PushRow from '@/components/alerts/PushRow.tsx';
 import VacationCard from '@/components/alerts/VacationCard.tsx';
 import LoginCard from '@/components/alerts/LoginCard.tsx';
+import LoadError from '@/components/LoadError.tsx';
 import { useMyAlerts } from '@/components/alerts/useMyAlerts.ts';
 import { useNotifications } from '@/components/alerts/useNotifications.ts';
 import { scheduleText, statusOf, whenText, subwayScheduleText, subwayStatusOf, subwayWhenText } from '@/lib/alerts-client.ts';
@@ -51,7 +52,8 @@ export default function AlertsPage() {
         </div>
         {me === null ? <h1 className="al-out-h">기다리지 말고,<br /><em>알림</em> 받고 나가요</h1> : <h1>기다리지 말고, 알림 받고 나가요</h1>}
       </SkyHeader>
-      {me === undefined || (me && m.alerts === null) ? <div className="skeleton af-card-skel" /> : !me ? <LoginCard /> : (
+      {m.failed ? <div className="al-sec"><LoadError what="내 알림을" onRetry={m.load} /></div>
+        : me === undefined || (me && m.alerts === null) ? <div className="skeleton af-card-skel" /> : !me ? <LoginCard /> : (
         <>
           {m.msg && <p className="error">{m.msg}</p>}
           {m.msg && m.upgrade && <UpgradeLink />}
