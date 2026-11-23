@@ -76,18 +76,23 @@ test('parseTransfer rejects a bad destination', () => {
 
 test('transfer sub-steps go forward in order and end after walk', () => {
   assert.equal(xferNext('ask', true), 'off');
-  assert.equal(xferNext('ask', false), null);
+  assert.equal(xferNext('ask', false), 'dest');
+  assert.equal(xferNext('dest', false), null);
+  assert.equal(xferNext('dest', true), 'walk');
   assert.deepEqual(['off', 'place', 'what', 'dest'].map(s => xferNext(s as XferStep, true)), ['place', 'what', 'dest', 'walk']);
   assert.equal(xferNext('walk', true), null);
 });
 test('transfer sub-steps go back one at a time, ask leaves to step 3', () => {
-  assert.equal(xferPrev('walk'), 'dest');
-  assert.equal(xferPrev('off'), 'ask');
-  assert.equal(xferPrev('ask'), null);
+  assert.equal(xferPrev('walk', true), 'dest');
+  assert.equal(xferPrev('off', true), 'ask');
+  assert.equal(xferPrev('ask', true), null);
+  assert.equal(xferPrev('ask', false), null);
+  assert.equal(xferPrev('dest', false), 'ask');
+  assert.equal(xferPrev('dest', true), 'what');
 });
 test('coming back from the return leg lands on the last sub-step', () => {
   assert.equal(xferStart(true, true), 'walk');
-  assert.equal(xferStart(false, true), 'ask');
+  assert.equal(xferStart(false, true), 'dest');
   assert.equal(xferStart(true, false), 'ask');
 });
 test('next is on only once the sub-step has its pick; dest can be skipped', () => {

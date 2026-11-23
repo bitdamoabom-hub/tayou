@@ -9,7 +9,7 @@ import type { Arrival } from '@/lib/alert-logic.ts';
 import { MIN_STOPS } from '@/lib/alert-logic.ts';
 import { LINES, type SubwayLine } from '@/lib/subway.ts';
 import type { SetLeg } from '@/lib/routine-set.ts';
-import { canNext, offMatches, offMinutes, transferPicks, xferNext, xferNo, xferPrev, xferStart, type OffItem, type Transfer, type XferStep } from '@/lib/routine-transfer.ts';
+import { canNext, offMatches, offMinutes, transferPicks, xferNext, xferNo, xferPrev, xferStart, type LegDest, type OffItem, type Transfer, type XferStep } from '@/lib/routine-transfer.ts';
 import { findMySeq, type RouteStop } from '@/lib/bus-position.ts';
 import { byDistance, formatDist } from '@/lib/geo.ts';
 import { buzz } from '@/lib/haptics.ts';
@@ -25,10 +25,11 @@ type What = { kind: 'bus'; a: Arrival } | { kind: 'subway'; lineId: string; updn
 type Off = Transfer['off'];
 type Xfer = { on: boolean; off: Off | null; place: Place | null; what: What | null; walk: number; dest: Transfer['dest'] | null };
 const NO_XFER: Xfer = { on: false, off: null, place: null, what: null, walk: 4, dest: null };
-type Draft = { days: number; startTime: string; endTime: string; skipHolidays: boolean; place: Place | null; what: What | null; walk: number; xfer: Xfer };
+type Draft = { days: number; startTime: string; endTime: string; skipHolidays: boolean; place: Place | null; what: What | null; walk: number; xfer: Xfer;
+  dest: LegDest | null }; // dest: where a straight leg gets off (changing: xfer.dest)
 const START: Record<'go' | 'back', Draft> = {
-  go: { days: 31, startTime: '07:30', endTime: '09:00', skipHolidays: true, place: null, what: null, walk: 5, xfer: NO_XFER },
-  back: { days: 31, startTime: '18:00', endTime: '19:30', skipHolidays: true, place: null, what: null, walk: 5, xfer: NO_XFER },
+  go: { days: 31, startTime: '07:30', endTime: '09:00', skipHolidays: true, place: null, what: null, walk: 5, xfer: NO_XFER, dest: null },
+  back: { days: 31, startTime: '18:00', endTime: '19:30', skipHolidays: true, place: null, what: null, walk: 5, xfer: NO_XFER, dest: null },
 };
 const LABEL = { go: '출근', back: '퇴근' } as const;
 const LEAD = { go: '매일 아침, 타유가 출근길을 함께해요', back: '저녁엔 집에 가는 길을 챙겨요' } as const;
@@ -46,10 +47,10 @@ function transferBody(x: Xfer) {
 }
 
 const body = (d: Draft) => d.what?.kind === 'bus' && d.place?.kind === 'bus'
-  ? { kind: 'bus', transfer: transferBody(d.xfer), alert: { region: d.place.f.region, stationId: d.place.f.id, stationName: d.place.f.name, routeId: d.what.a.routeId, routeName: d.what.a.routeName,
+  ? { kind: 'bus', transfer: transferBody(d.xfer), dest: d.xfer.on ? null : d.dest, alert: { region: d.place.f.region, stationId: d.place.f.id, stationName: d.place.f.name, routeId: d.what.a.routeId, routeName: d.what.a.routeName,
       staOrder: d.what.a.staOrder, threshold: MIN_STOPS, days: d.days, startTime: d.startTime, endTime: d.endTime, leadMin: d.walk, skipHolidays: d.skipHolidays } }
   : d.what?.kind === 'subway' && d.place?.kind === 'subway'
-    ? { kind: 'subway', transfer: transferBody(d.xfer), alert: { name: d.place.f.name, lineId: d.what.lineId, updn: d.what.updn, heading: d.what.heading, days: d.days,
+    ? { kind: 'subway', transfer: transferBody(d.xfer), dest: d.xfer.on ? null : d.dest, alert: { name: d.place.f.name, lineId: d.what.lineId, updn: d.what.updn, heading: d.what.heading, days: d.days,
         startTime: d.startTime, endTime: d.endTime, leadMin: d.walk, skipHolidays: d.skipHolidays } }
     : null;
 
@@ -59,7 +60,7 @@ const draftOf = (l: SetLeg): Draft => ({
   place: l.kind === 'bus' ? { kind: 'bus', f: { region: l.region!, id: l.stationId!, name: l.stationName! } as Favorite } : { kind: 'subway', f: { name: l.target } as SubwayFav },
   what: l.kind === 'bus' ? { kind: 'bus', a: { routeId: Number(l.routeId), routeName: l.routeName!, staOrder: l.staOrder! } as Arrival }
     : { kind: 'subway', lineId: l.lineId!, updn: l.updn!, heading: l.heading!, label: `${LINES[l.lineId!]?.name ?? ''} ${l.heading} 방면`.trim() },
-  xfer: l.transfer ? xferOf(l.transfer) : NO_XFER,
+  xfer: l.transfer ? xferOf(l.transfer) : NO_XFER, dest: l.dest ?? null,
 });
 
 function xferOf(t: Transfer): Xfer {
@@ -95,10 +96,9 @@ function useOffs(d: Draft, on: boolean): OffItem[] | null {
   return list;
 }
 
-/** ④ 어디까지: where the next ride goes after I board it — the bus route's stops past the change stop, or the stations ahead on that line. */
-function useDests(x: Xfer, on: boolean): OffItem[] | null {
+/** ④ 어디까지: where a ride (the changed-to one, or the first when going straight) goes after I board it — the bus route's stops past the change stop, or the stations ahead on that line. */
+function useDests(p: Place | null, w: What | null, on: boolean): OffItem[] | null {
   const [list, setList] = useState<OffItem[] | null>(null);
-  const p = x.place, w = x.what;
   const key = p?.kind === 'bus' && w?.kind === 'bus' ? `b${w.a.routeId}:${p.f.id}` : p?.kind === 'subway' && w?.kind === 'subway' ? `s${w.lineId}${w.updn}${p.f.name}` : '';
   useEffect(() => {
     setList(null);
@@ -214,7 +214,7 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
   const offs = useOffs(d, step === 3 && x.on);
   const near = useNear(step === 3 && x.on ? x.off : null);
   const xChoices = useChoices(step === 3 && x.on ? x.place : null);
-  const dests = useDests(x, step === 3 && sub === 'dest');
+  const dests = useDests(x.on ? x.place : d.place, x.on ? x.what : d.what, step === 3 && sub === 'dest');
   const picks = offs ? transferPicks(offs) : [];
   const isOff = (o: OffItem) => x.off?.name === o.name && x.off?.seq === o.seq;
   const isDest = (o: OffItem) => x.dest?.name === o.name && x.dest?.seq === o.seq;
@@ -239,6 +239,9 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
   };
   const pickWhat = (w: What) => { if (!sameX(w)) setX({ what: w, dest: null }); setSub('dest'); };
   const pickDest = (o: OffItem | null) => { setX({ dest: o && { name: o.name, seq: o.seq } }); setSub('walk'); };
+  // going straight: the first ride's end; 출근 moves on to 퇴근, 퇴근 stays for 설정 완료 (a tap never saves)
+  const pickEnd = (o: OffItem | null) => { set({ dest: o && { name: o.name, seq: o.seq } }); if (leg === 'go') leaveLeg(); };
+  const isEnd = (o: OffItem) => d.dest?.name === o.name && d.dest?.seq === o.seq;
   // the line or route I'm already on isn't something to change to
   const other = (w: What) => !(w.kind === 'bus' && d.what?.kind === 'bus' ? w.a.routeId === d.what.a.routeId : w.kind === 'subway' && d.what?.kind === 'subway' && w.lineId === d.what.lineId);
   const sameX = (w: What) => (x.what?.kind === 'bus' && w.kind === 'bus' ? x.what.a.routeId === w.a.routeId
@@ -254,7 +257,7 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
     const j = await r?.json().catch(() => null);
     setError({ text: j?.error ?? '저장하지 못했어요.', upgrade: j?.upgrade === true });
   }
-  const pickPlace = (p: Place) => set({ place: p, what: null, walk: p.f.walkMin ?? d.walk, xfer: NO_XFER });
+  const pickPlace = (p: Place) => set({ place: p, what: null, walk: p.f.walkMin ?? d.walk, xfer: NO_XFER, dest: null });
   const same = (w: What) => (d.what?.kind === 'bus' && w.kind === 'bus' ? d.what.a.routeId === w.a.routeId
     : d.what?.kind === 'subway' && w.kind === 'subway' ? d.what.lineId === w.lineId && d.what.updn === w.updn : false);
   const where = (x: Draft) => x.place ? (x.place.kind === 'bus' ? favLabel(x.place.f) : subwayFavLabel(x.place.f)) : '';
@@ -263,7 +266,7 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
   const leaveLeg = () => { if (leg === 'go') { setLeg('back'); setStep(0); } else save(true); };
   const back = () => {
     setError(null); offTap.current++;
-    const prev = step === 3 ? xferPrev(sub) : null;
+    const prev = step === 3 ? xferPrev(sub, x.on) : null;
     if (prev) setSub(prev);
     else if (step > 0) setStep((step - 1) as 0 | 1 | 2);
     else if (leg === 'back') { setLeg('go'); setStep(3); setSub(xferStart(go.xfer.on, true)); } else onClose();
@@ -277,15 +280,18 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
   const leaving = step === 3 && xferNext(sub, x.on) === null; // ④'s last page: 다음 goes to 퇴근, or saves
   const ok = step === 0 ? !!d.days && d.startTime < d.endTime : step === 1 ? !!d.place : step === 2 ? !!d.what
     : canNext(sub, { on: x.on, off: !!x.off, place: !!x.place, what: !!x.what }) && (!leaving || !x.on || !!transferBody(x));
+  const end = x.on // ④ 어디까지: the changed-to ride, or the first ride going straight
+    ? { what: x.what, label: x.what ? (x.what.kind === 'bus' ? `${x.what.a.routeName}번` : x.what.label) : '', at: x.place?.f.name ?? '', dest: x.dest, picked: isDest, pick: pickDest }
+    : { what: d.what, label: which({ ...d, xfer: NO_XFER }), at: d.place?.f.name ?? '', dest: d.dest, picked: isEnd, pick: pickEnd };
   const xWhat = x.what ? (x.what.kind === 'bus' ? `${x.what.a.routeName}번` : x.what.label) : '';
   const xTitle = { ask: <><em>갈아타요</em>?</>, off: <><em>어디서</em> 내려요?</>, place: <><em>어디서</em> 갈아타요?</>,
     what: x.place?.kind === 'subway' ? <><em>어느 방면</em>이요?</> : <><em>갈아탈 버스</em>요?</>, dest: <><em>어디까지</em> 가요?</>, walk: <>걸어서 <em>몇 분</em>이에요?</> }[sub];
   const xLead = { ask: '정해 두면 탔어요를 눌렀을 때, 내리기 전에 갈아탈 차를 알려 드려요', off: '갈아탈 곳에서 가까운 곳을 골라 주세요',
     place: `${x.off?.name ?? ''}에서 걸어갈 수 있는 곳이에요`, what: `${x.place?.f.name ?? ''}에서 타는 차예요`,
-    dest: '정해 두면 그 차에서 탔어요를 누를 때 내릴 곳을 미리 골라 둬요', walk: '내린 뒤 이만큼 걸어서 탈 수 있는 차를 알려 드려요' }[sub];
+    dest: x.on ? '정해 두면 그 차에서 탔어요를 누를 때 내릴 곳을 미리 골라 둬요' : '정해 두면 탔어요를 누를 때 내릴 곳을 미리 골라 두고, 퇴근길을 반대로 채워 드려요', walk: '내린 뒤 이만큼 걸어서 탈 수 있는 차를 알려 드려요' }[sub];
   const title = step === 0 ? <><em>{LABEL[leg]}</em>은 언제예요?</> : step === 1 ? <><em>어디서</em> 타세요?</>
     : step === 3 ? xTitle : d.place?.kind === 'bus' ? <><em>어떤 버스</em>요?</> : <><em>어느 방면</em>이요?</>;
-  const lead = step === 0 ? LEAD[leg] : step === 1 ? '즐겨찾기한 정류장·역에서 골라요' : step === 3 ? (xferNo(sub) ? `갈아타기 ${xferNo(sub)}/5 · ${xLead}` : xLead)
+  const lead = step === 0 ? LEAD[leg] : step === 1 ? '즐겨찾기한 정류장·역에서 골라요' : step === 3 ? (x.on && xferNo(sub) ? `갈아타기 ${xferNo(sub)}/5 · ${xLead}` : xLead)
     : d.place?.kind === 'bus' ? '이 정류장에 서는 노선' : '이 역의 노선과 방면';
 
   return (
@@ -364,7 +370,7 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
               {choices === null ? <div className="skeleton card-skel" style={{ marginTop: 12 }} /> : !choices.length ? <p className="muted">지금 정보를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.</p> : (
                 <div className="rb-chips">
                   {choices.map(w => (
-                    <button key={w.kind === 'bus' ? `${w.a.routeId}` : `${w.lineId}${w.updn}`} aria-pressed={same(w)} onClick={() => !same(w) && set({ what: w, xfer: NO_XFER })}>
+                    <button key={w.kind === 'bus' ? `${w.a.routeId}` : `${w.lineId}${w.updn}`} aria-pressed={same(w)} onClick={() => !same(w) && set({ what: w, xfer: NO_XFER, dest: null })}>
                       {w.kind === 'bus' ? w.a.routeName : w.label}
                     </button>
                   ))}
@@ -385,7 +391,7 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
           <div className="rb-card">
             <div className="rb-ch"><Shuffle size={22} aria-hidden /><span><b>{which({ ...d, xfer: NO_XFER })} 타고 가다 갈아타요?</b><small>한 번 갈아타는 것까지 정할 수 있어요</small></span></div>
             <div className="rb-chips">
-              <button aria-pressed={!x.on} onClick={() => { setX({ on: false }); if (leg === 'go') leaveLeg(); }}>아니요, 바로 가요</button>
+              <button aria-pressed={!x.on} onClick={() => { setX({ on: false }); setSub('dest'); }}>아니요, 바로 가요</button>
               <button aria-pressed={x.on} onClick={() => { setX({ on: true }); setSub('off'); }}>네, 갈아타요</button>
             </div>
           </div>
@@ -445,15 +451,16 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
             )}
           </div>
         )}
-        {step === 3 && sub === 'dest' && x.what && (
+        {step === 3 && sub === 'dest' && end.what && (
           <div className="rb-card">
-            <div className="rb-ch"><Flag size={22} aria-hidden /><span><b>{xWhat}</b><small>{x.dest ? `${x.dest.name}에서 내려요` : `${x.place?.f.name ?? ''}에서 타고 가는 곳`}</small></span></div>
-            <button className="rb-xskip" onClick={() => pickDest(null)}>정하지 않을래요</button>
-            {x.dest && dests !== null && !dests.some(isDest) && ( // saved before, not in today's list: still shown as picked
-              <div className="rb-xlist"><button className="rb-xrow" aria-pressed onClick={() => setSub('walk')}><span className="grow"><b>{x.dest.name}</b></span><i className="rb-radio" /></button></div>
+            <div className="rb-ch"><Flag size={22} aria-hidden /><span><b>{end.label}</b><small>{end.dest ? `${end.dest.name}에서 내려요` : `${end.at}에서 타고 가는 곳`}</small></span></div>
+            <button className="rb-xskip" onClick={() => end.pick(null)}>정하지 않을래요</button>
+            {end.dest && dests !== null && !dests.some(end.picked) && ( // saved before, not in today's list: still shown as picked
+              <div className="rb-xlist"><button className="rb-xrow" aria-pressed onClick={() => end.pick({ ...end.dest!, lng: 0, lat: 0, n: 0, lines: [], routes: null })}>
+                <span className="grow"><b>{end.dest.name}</b></span><i className="rb-radio" /></button></div>
             )}
             {dests === null ? <div className="skeleton card-skel" style={{ marginTop: 12 }} /> : !dests.length ? <p className="muted">갈 곳을 불러오지 못했어요. 정하지 않고 넘어가도 돼요.</p>
-              : <PlaceList key="dest" items={dests} kind={x.what.kind} label="내릴 곳 찾기" picked={isDest} onPick={pickDest} />}
+              : <PlaceList key="dest" items={dests} kind={end.what.kind} label="내릴 곳 찾기" picked={end.picked} onPick={end.pick} />}
           </div>
         )}
         {step === 3 && sub === 'walk' && (
