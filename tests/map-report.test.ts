@@ -45,5 +45,7 @@ test('inArea: 서울·경기·인천 (islands too), not 부산', () => {
 test('kindLabel: map report kinds and the old categories by one name', () => {
   assert.equal(kindLabel('stop_issue'), '정류장 문제');
   assert.equal(kindLabel('food'), '맛집·카페');
+  assert.equal(kindLabel('boarding'), '승하차 불편');
+  assert.equal(kindLabel('lost'), '분실물'); // older posts keep their name
   assert.equal(kindLabel('??'), '이야기');
 });

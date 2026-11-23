@@ -135,13 +135,16 @@ export function chipsFor(groups: ReportGroup[], targetId: string): { text: strin
 
 // ── 2단계: 길 위 이야기 ──────────────────────────────────────────────────────────────────────────
 
+/** 동네 이야기 kinds a new post can take, in the write sheet's order (user's design, 11-23). */
 export const CATEGORIES: Record<string, { label: string; emoji: string }> = {
-  question: { label: '질문', emoji: '❓' },
-  lost: { label: '분실물', emoji: '🔎' },
-  safety: { label: '안전', emoji: '⚠️' },
-  news: { label: '동네 소식', emoji: '📢' },
   food: { label: '맛집·카페', emoji: '🍙' },
+  life: { label: '생활정보', emoji: '🛍️' },
+  daily: { label: '일상·취미', emoji: '❤️' },
+  question: { label: '질문·답변', emoji: '❓' },
+  news: { label: '동네 소식', emoji: '📢' },
 };
+/** Kinds new posts can no longer take (before 11-23); older posts keep their name. */
+const OLD_CATEGORIES: Record<string, { label: string; emoji: string }> = { lost: { label: '분실물', emoji: '🔎' }, safety: { label: '안전', emoji: '⚠️' } };
 /** 지도에서 바로 제보: an event location is required and the pin leaves the map after `hours` (spec 2026-11-20-map-report-design.md).
  *  official = also show the 안전신문고 link (타유 only tells neighbours; it isn't an official report). */
 export const SPOTS: Record<string, { label: string; emoji: string; hours: number; official?: true }> = {
@@ -150,10 +153,11 @@ export const SPOTS: Record<string, { label: string; emoji: string; hours: number
   animal: { label: '유기동물', emoji: '🐕', hours: 24 * 7 },
   found: { label: '습득물', emoji: '👜', hours: 24 * 14 },
   stop_issue: { label: '정류장 문제', emoji: '🚏', hours: 72 },
+  boarding: { label: '승하차 불편', emoji: '🚗', hours: 72 },
 };
 /** Any post kind's name and emoji (map reports and the old categories). */
-export const kindLabel = (cat: string) => SPOTS[cat]?.label ?? CATEGORIES[cat]?.label ?? '이야기';
-export const kindEmoji = (cat: string) => SPOTS[cat]?.emoji ?? CATEGORIES[cat]?.emoji ?? '💬';
+export const kindLabel = (cat: string) => SPOTS[cat]?.label ?? CATEGORIES[cat]?.label ?? OLD_CATEGORIES[cat]?.label ?? '이야기';
+export const kindEmoji = (cat: string) => SPOTS[cat]?.emoji ?? CATEGORIES[cat]?.emoji ?? OLD_CATEGORIES[cat]?.emoji ?? '💬';
 /** When a map report's pin leaves the map; null = the old categories, which stay. */
 export const spotEnds = (cat: string, now: Date) => (SPOTS[cat] ? new Date(now.getTime() + SPOTS[cat].hours * 3600_000) : null);
 /** 서울·경기·인천 (with the islands) as a box: event locations outside it are refused. */
@@ -190,7 +194,7 @@ const BLOCKED = '전화번호·링크·계좌번호와 욕설은 쓸 수 없어�
 const given = (v: unknown) => v != null && v !== '';
 
 /** The POST /api/community/posts body: a title (1–40) and a body (0–500); map reports also an event location in 서울·경기·인천 and
- *  its address line. 분실물 keeps a route and an HH:MM; 맛집·카페 a walk in minutes. */
+ *  its address line. 맛집·카페 keeps a walk in minutes. (Route and time were for 분실물, which new posts can't take since 11-23.) */
 export function parsePostInput(b: any): { ok: true; value: PostInput } | { ok: false; error: string } {
   const bad = { ok: false as const, error: '잘못된 요청이에요.' };
   if (!b || typeof b !== 'object' || !parsePlace(b.place) || !short(b.placeName, 40) || !(CATEGORIES[b.category] || SPOTS[b.category])
@@ -204,16 +208,11 @@ export function parsePostInput(b: any): { ok: true; value: PostInput } | { ok: f
   if (board && (!CATEGORIES[b.category] || at)) return bad; // 문의·건의: no map reports, no location
   const spot = at && given(b.spot) ? b.spot : null;
   if (spot !== null && !short(spot, SPOT_MAX)) return bad;
-  const lost = b.category === 'lost', food = b.category === 'food';
-  const routeName = lost && given(b.routeName) ? b.routeName : null;
-  const happenedAt = lost && given(b.happenedAt) ? b.happenedAt : null;
-  const walkMin = food && given(b.walkMin) ? b.walkMin : null;
-  if (routeName !== null && !short(routeName, 20)) return bad;
-  if (happenedAt !== null && (typeof happenedAt !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(happenedAt))) return bad;
+  const walkMin = b.category === 'food' && given(b.walkMin) ? b.walkMin : null;
   if (walkMin !== null && (!Number.isInteger(walkMin) || walkMin < 0 || walkMin > 60)) return bad;
-  if (blockedText(title) || blockedText(body) || (routeName && blockedText(routeName))) return { ok: false, error: BLOCKED };
-  return { ok: true, value: { place: b.place, placeName: board ? BOARD.name : b.placeName.trim(), category: b.category, title, body, routeName: routeName?.trim() ?? null,
-    happenedAt, walkMin, at: at && { lat: at.lat, lng: at.lng }, spot: spot?.trim() ?? null } };
+  if (blockedText(title) || blockedText(body)) return { ok: false, error: BLOCKED };
+  return { ok: true, value: { place: b.place, placeName: board ? BOARD.name : b.placeName.trim(), category: b.category, title, body, routeName: null,
+    happenedAt: null, walkMin, at: at && { lat: at.lat, lng: at.lng }, spot: spot?.trim() ?? null } };
 }
 
 export function parseCommentInput(b: any): { ok: true; value: { body: string } } | { ok: false; error: string } {

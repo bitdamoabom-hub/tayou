@@ -1,6 +1,8 @@
 'use client';
 // ✏️ 글쓰기, 5 steps: kind → where (map pin, or one of 내 장소) → photos (2, optional) → title·text → preview and post.
 // Map reports (SPOTS) need a map location; other kinds pick a place as before and may add one. Posted under my 닉네임.
+// Step 1 (user's design, 11-23; mockup docs/design/write-step1.html): [지도에 제보하기] → the report kinds list, 동네 이야기 chips,
+// and shortcuts straight to 유기동물·승하차 불편·정류장 문제.
 // Spec: docs/superpowers/specs/2026-11-20-map-report-design.md (and 2026-11-19-community-plan.md §3).
 import { useEffect, useState } from 'react';
 import { CATEGORIES, kindLabel, POST_MAX, SPOTS, TITLE_MAX, type MyPlace } from '@/lib/community.ts';
@@ -12,8 +14,8 @@ import type { LatLng } from '@/lib/geo.ts';
 import Sheet from './Sheet.tsx';
 import LocationPicker, { type Picked } from './LocationPicker.tsx';
 import { CAT_ICON } from './PostList.tsx';
-import { Bus, ChevronLeft, ChevronRight, Clock, ImagePlus, Info, Landmark, MapPin, MapPinned, Megaphone, PenLine, Send, ShieldCheck, TrainFront,
-  UserRound, X } from 'lucide-react';
+import { Bus, Car, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock, Heart, ImagePlus, Info, Landmark, MapPin, MapPinned, Megaphone,
+  MessageCircleMore, PenLine, Send, ShieldCheck, ShoppingBag, Smile, TrainFront, TriangleAlert, UserRound, Utensils, X, type LucideIcon } from 'lucide-react';
 
 const PlaceIcon = ({ mode }: { mode: MyPlace['mode'] }) => (mode === 'bus' ? <Bus size={14} aria-hidden /> : mode === 'dong' ? <MapPin size={14} aria-hidden /> : <TrainFront size={14} aria-hidden />);
 // each step's hero title: [before, highlighted, after] and the line under it
@@ -21,8 +23,13 @@ const HERO: [string, string, string][] = [['무엇을 ', '올릴까요?', ''], [
   ['', '제목', '과 내용을 적어 주세요'], ['이렇게 ', '올라가요', '']];
 const SUB = ['우리 동네에 소식을 전해 보세요', '', '한 장이면 상황이 훨씬 잘 전해져요', '제목 한 줄만 있어도 올릴 수 있어요', '올리기 전에 한 번 더 확인해 주세요'];
 const MAX_PHOTOS = 2, MAX_BYTES = 600 * 1024;
-const KIND_SUB: Record<string, string> = { parking: '단속 요청', hazard: '도로 위험', animal: '발견·보호', found: '주인 찾기',
-  stop_issue: '시설 불편', question: '궁금해요', lost: '잃어버림', safety: '위험·사고', news: '지역 정보', food: '맛집 추천' };
+// 동네 이야기 chips (design icons), the report kinds' line under the name, and the shortcuts under the chips
+const STORY_ICON: Record<string, LucideIcon> = { food: Utensils, life: ShoppingBag, daily: Heart, question: CircleHelp, news: Smile };
+const SPOT_SUB: Record<string, string> = { parking: '단속이 필요해요 · 안전신문고 안내', hazard: '도로·인도 위험 · 안전신문고 안내',
+  animal: '발견했어요 · 보호가 필요해요', found: '주인을 찾아요', stop_issue: '시설 불편 · 고장', boarding: '정차·타고 내리기가 불편해요' };
+const QUICK: [string, LucideIcon, string][] = [['animal', TriangleAlert, '함께 찾아주세요'], ['boarding', Car, '불편한 점을 알려주세요'],
+  ['stop_issue', ShieldCheck, '정류장 관련 문제를 제보해주세요']];
+const pinFor = (h: number) => (h % 24 ? `${h}시간` : `${h / 24}일`);
 type Shot = { blob: Blob; w: number; h: number; url: string };
 
 /** board: 문의·건의 on 타유 운영 (places = [that board]) — starts at 사진, a 질문, no kind or location steps. */
@@ -34,14 +41,14 @@ export default function WriteSheet({ places, place, category, kakao = false, me:
   const first = board ? 2 : 0; // the board skips 무엇을 and 어디예요
   const [step, setStep] = useState(first);
   const [key, setKey] = useState(place ?? places[0]?.key ?? '');
-  const [cat, setCat] = useState(category && CATEGORIES[category] ? category : 'question');
+  const [cat, setCat] = useState(board ? 'question' : category && CATEGORIES[category] ? category : ''); // '' = not picked yet
+  const [spotList, setSpotList] = useState(false); // step 1 showing the 지도에 제보하기 kinds
+  const [storyOpen, setStoryOpen] = useState(true);
   const [useMap, setUseMap] = useState(false); // a non-report kind with a map location too
   const [picked, setPicked] = useState<Picked | null>(null);
   const [shots, setShots] = useState<Shot[]>([]);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
-  const [routeName, setRouteName] = useState('');
-  const [happenedAt, setHappenedAt] = useState('');
   const [walkMin, setWalkMin] = useState('');
   const [handle, setHandle] = useState<string | null>(null); // non-null = editing my 닉네임
   const [error, setError] = useState<string | null>(null);
@@ -76,6 +83,7 @@ export default function WriteSheet({ places, place, category, kakao = false, me:
   }
 
   function check(n: number): string | null { // what keeps step n from moving on
+    if (n === 0 && !cat) return spotList ? '제보할 종류를 골라 주세요.' : '올릴 종류를 골라 주세요.';
     if (n === 1) {
       if (withMap && !picked) return kakao ? '지도에서 위치를 맞춰 주세요.' : '현재 위치를 써 주세요.';
       if (!where) return spot ? '어느 동네·정류장 이야기인지 골라 주세요.' : '어디 이야기인지 골라 주세요.';
@@ -95,7 +103,7 @@ export default function WriteSheet({ places, place, category, kakao = false, me:
     const f = new FormData();
     f.set('data', JSON.stringify({ place: where.key, placeName: where.name, category: cat, title, body,
       at: withMap && picked ? picked.at : null, spot: withMap && picked ? picked.spot : null,
-      routeName: routeName || null, happenedAt: happenedAt || null, walkMin: walkMin === '' ? null : Number(walkMin) }));
+      walkMin: walkMin === '' ? null : Number(walkMin) }));
     shots.forEach((s, i) => { f.set(`photo${i}`, s.blob, `photo${i}.jpg`); f.set(`w${i}`, String(s.w)); f.set(`h${i}`, String(s.h)); });
     const r = await fetch('/api/community/posts', { method: 'POST', body: f }).catch(() => null);
     setBusy(false);
@@ -108,16 +116,10 @@ export default function WriteSheet({ places, place, category, kakao = false, me:
   const area = places.find(x => x.mode === 'dong')?.name;
   const KindIcon = CAT_ICON[cat];
   const last = HERO.length - 1;
-  const sub = step === 1 ? (withMap ? '지도를 움직여 핀을 정확한 곳에 맞춰 주세요' : '어느 곳 이야기인지 골라 주세요') : SUB[step];
-  const kindTile = (k: string) => {
-    const Icon = CAT_ICON[k];
-    return (
-      <button key={k} className="ws-kind" aria-pressed={cat === k} onClick={() => setCat(k)}>
-        <span className={`ws-ic ${k}`}><Icon size={20} aria-hidden /></span>
-        <b>{kindLabel(k)}</b><small>{KIND_SUB[k]}</small>
-      </button>
-    );
-  };
+  const sub = step === 1 ? (withMap ? '지도를 움직여 핀을 정확한 곳에 맞춰 주세요' : '어느 곳 이야기인지 골라 주세요')
+    : step === 0 && spotList ? '고른 위치에 핀으로 보여요 · 알림은 가지 않아요' : SUB[step];
+  const hero = step === 0 && spotList ? ['어떤 걸 ', '제보', '할까요?'] : HERO[step];
+  const go = (k: string) => { setCat(k); setError(null); setStep(1); }; // a shortcut: straight to 어디예요
 
   const placeChooser = (
     places.length ? (
@@ -139,24 +141,58 @@ export default function WriteSheet({ places, place, category, kakao = false, me:
             <div className="ws-prog" aria-hidden>{HERO.slice(first).map((_, i) => <i key={i} data-on={i + first <= step || undefined} />)}</div>
           </>
         )}
-        <h2>{HERO[step][0]}<em>{HERO[step][1]}</em>{HERO[step][2]}</h2>
+        <h2>{hero[0]}<em>{hero[1]}</em>{hero[2]}</h2>
         <p>{sub}</p>
       </div>
 
-      {step === 0 && (
-        <>
-          <div className="ws-card">
-            <div className="ws-card-h"><Megaphone size={16} aria-hidden /> <b>지도에 제보하기</b><span className="ws-badge"><MapPin size={11} aria-hidden /> 지도에 핀으로 보여요</span></div>
-            <div className="ws-grid">{Object.keys(SPOTS).map(kindTile)}</div>
-            <div className="ws-card-h sub"><b>동네 이야기</b></div>
-            <div className="ws-grid">{Object.keys(CATEGORIES).map(kindTile)}</div>
-          </div>
-          <button className="ws-free" onClick={() => { setCat('news'); setError(null); setStep(1); }}>
-            <span className="ws-ic free"><PenLine size={18} aria-hidden /></span>
-            <span className="grow"><b>자유로운 글쓰기</b><small>자유롭게 이야기를 나눠 보세요</small></span>
-            <ChevronRight size={18} aria-hidden />
+      {step === 0 && !spotList && (
+        <div className="wk">
+          <button className="wk-row" onClick={() => { setSpotList(true); setError(null); if (!SPOTS[cat]) setCat(''); }}>
+            <span className="wk-ic"><Megaphone size={26} aria-hidden /></span>
+            <span className="grow"><b>지도에 제보하기</b><small>버스, 지하철, 도로 상황을 알려주세요</small></span>
+            <ChevronRight size={20} aria-hidden />
           </button>
-        </>
+          <section className="wk-story">
+            <button className="wk-story-h" aria-expanded={storyOpen} onClick={() => setStoryOpen(!storyOpen)}>
+              <span className="wk-ic round"><MessageCircleMore size={26} aria-hidden /></span>
+              <span className="grow"><b>동네 이야기</b><span className="wk-badge">총 {Object.keys(CATEGORIES).length}개 카테고리</span>
+                <small>우리 동네의 다양한 이야기를 나눠요</small></span>
+              <ChevronDown size={20} className="wk-fold" aria-hidden />
+            </button>
+            {storyOpen && (
+              <div className="wk-chips">
+                {Object.keys(CATEGORIES).map(k => {
+                  const Icon = STORY_ICON[k];
+                  return <button key={k} className={`wk-chip ${k}`} aria-pressed={cat === k} onClick={() => { setCat(k); setError(null); }}><Icon size={19} aria-hidden /> {CATEGORIES[k].label}</button>;
+                })}
+              </div>
+            )}
+          </section>
+          {QUICK.map(([k, Icon, line]) => (
+            <button key={k} className="wk-row" onClick={() => go(k)}>
+              <span className="wk-ic plain"><Icon size={28} aria-hidden /></span>
+              <span className="grow"><b>{SPOTS[k].label}</b><small>{line}</small></span>
+              <ChevronRight size={20} aria-hidden />
+            </button>
+          ))}
+        </div>
+      )}
+
+      {step === 0 && spotList && (
+        <div className="wk">
+          <button className="wk-back" onClick={() => { setSpotList(false); setError(null); }}><ChevronLeft size={16} aria-hidden /> 무엇을 올릴까요</button>
+          {Object.keys(SPOTS).map(k => {
+            const Icon = CAT_ICON[k];
+            return (
+              <button key={k} className="wk-spot" aria-pressed={cat === k} onClick={() => { setCat(k); setError(null); }}>
+                <span className={`ws-ic ${k}`}><Icon size={20} aria-hidden /></span>
+                <span className="grow"><b>{SPOTS[k].label}</b><small>{SPOT_SUB[k]}</small></span>
+                <span className="wk-ttl">{pinFor(SPOTS[k].hours)}</span>
+                <span className="wk-radio" aria-hidden />
+              </button>
+            );
+          })}
+        </div>
       )}
 
       {step === 1 && (
@@ -231,15 +267,6 @@ export default function WriteSheet({ places, place, category, kakao = false, me:
               <input id="cm-title" className="rp-input" value={title} onChange={e => setTitle(e.target.value)} maxLength={TITLE_MAX}
                 placeholder={board ? '예: 알림이 두 번 와요' : spot ? `예: ${SPOTS[cat].label} 있어요` : '한 줄로 적어 주세요'} />
             </div>
-            {cat === 'lost' && (
-              <div className="ws-field">
-                <label><span>노선과 대략 시각<i>선택</i></span></label>
-                <div className="cm-two">
-                  <input className="rp-input" value={routeName} onChange={e => setRouteName(e.target.value)} maxLength={20} placeholder="노선·호선 (예: 2호선 내선)" aria-label="노선이나 호선" />
-                  <input className="rp-input" type="time" value={happenedAt} onChange={e => setHappenedAt(e.target.value)} aria-label="대략 시각" />
-                </div>
-              </div>
-            )}
             {cat === 'food' && (
               <div className="ws-field">
                 <label htmlFor="cm-walk"><span>{p?.mode === 'dong' ? '걸어서 몇 분 거리예요?' : '정류장·역에서 걸어서 몇 분이에요?'}<i>선택</i></span></label>
@@ -269,7 +296,7 @@ export default function WriteSheet({ places, place, category, kakao = false, me:
           </article>
           {spot && (
             <div className="ws-tip"><Clock size={16} aria-hidden />
-              <p>지도와 목록에서 <b>{SPOTS[cat].hours >= 48 ? `${SPOTS[cat].hours / 24}일` : `${SPOTS[cat].hours}시간`}</b> 동안 보여요.</p></div>
+              <p>지도와 목록에서 <b>{pinFor(SPOTS[cat].hours)}</b> 동안 보여요.</p></div>
           )}
           {SPOTS[cat]?.official && (
             <div className="ws-tip warn"><Landmark size={16} aria-hidden />
@@ -282,8 +309,9 @@ export default function WriteSheet({ places, place, category, kakao = false, me:
       <div className="sheet-actions">
         {step > first && <button className="btn ghost ws-back" onClick={() => { setError(null); setStep(step - 1); }} style={{ flex: 1 }}><ChevronLeft size={16} aria-hidden /> 이전</button>}
         {step < last
-          ? <button className="btn ws-go" onClick={next} style={{ flex: 2 }}>
-              {step === 0 && <Send size={16} aria-hidden />} {step === 2 && !shots.length ? '사진 없이 다음' : '다음 단계로'} <ChevronRight size={16} aria-hidden /></button>
+          ? <button className={`btn ws-go${step === 0 && !cat ? ' dim' : ''}`} onClick={next} style={{ flex: 2 }}>
+              {step === 0 && (spotList ? <MapPin size={17} aria-hidden /> : <PenLine size={17} aria-hidden />)}
+              {step === 0 && spotList ? '위치 고르기' : step === 2 && !shots.length ? '사진 없이 다음' : '다음 단계로'} <ChevronRight size={16} aria-hidden /></button>
           : <button className="btn ws-go" onClick={send} disabled={busy} style={{ flex: 2 }}><Send size={16} aria-hidden /> {busy ? '올리는 중…' : '올리기'}</button>}
       </div>
     </Sheet>

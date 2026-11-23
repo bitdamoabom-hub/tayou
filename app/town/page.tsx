@@ -19,7 +19,7 @@ import WriteSheet from '@/components/WriteSheet.tsx';
 import TownMap from '@/components/TownMap.tsx';
 import StationSheet, { type Station } from '@/components/StationSheet.tsx';
 import { ReportList } from '@/components/ReportSheet.tsx';
-import { Bus, ChevronRight, CircleHelp, House, MapPin, Megaphone, MessageCircle, PenLine, Search, ShieldAlert, TrainFront, Utensils,
+import { Bus, ChevronRight, CircleHelp, House, MapPin, Megaphone, MessageCircle, PenLine, ShoppingBag, Heart, TrainFront, Utensils,
   X, type LucideIcon } from 'lucide-react';
 
 type Feed = { groups: ReportGroup[]; posts: PostRow[]; more: boolean };
@@ -27,9 +27,9 @@ type Dong = { key: string; name: string; area: string };
 const RADIUS_KEY = 'town-radius';
 
 const CHIPS: [string, string, LucideIcon][] = [['all', '전체', House], ['food', '맛집·카페', Utensils], ['news', '동네 소식', Megaphone],
-  ['question', '질문', CircleHelp], ['lost', '분실물', Search], ['safety', '안전', ShieldAlert], ['report', '교통 제보', TrainFront]];
+  ['question', '질문·답변', CircleHelp], ['life', '생활정보', ShoppingBag], ['daily', '일상·취미', Heart], ['report', '교통 제보', TrainFront]];
 const TILES: [string, string, string, LucideIcon][] = [['food', '맛집·카페', '근처 맛집 추천', Utensils], ['news', '동네 소식', '우리 동네 이야기', MessageCircle],
-  ['question', '질문', '궁금한 것 묻기', CircleHelp], ['lost', '분실물', '잃어버린 물건', Search]];
+  ['question', '질문·답변', '궁금한 것 묻기', CircleHelp], ['life', '생활정보', '알아 두면 좋은 것', ShoppingBag]];
 
 const pinName = (p: TownPin) => (p.mode === 'subway' ? stationTitle(p.name) : p.name);
 const walkMin = (m: number) => Math.max(1, Math.round(m / 70));
@@ -217,9 +217,6 @@ export default function TownPage() {
         </div>
       )}
       {error && <p className="error">불러오지 못했어요. 잠시 후 다시 열어 주세요.</p>}
-      {cat === 'lost' && (
-        <div className="card cm-note">🔎 잃어버린 물건은 여기 글과 함께 <b>버스 회사·역 유실물센터</b>에도 알려 보세요. 노선과 시각을 적으면 찾기 쉬워요.</div>
-      )}
 
       {ready && (feed === null ? <div className="skeleton card-skel" /> : (
         <>

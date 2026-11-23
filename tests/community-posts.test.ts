@@ -16,10 +16,10 @@ test('parsePostInput: place, category and a body up to 500 characters', () => {
   assert.deepEqual(parsePostInput({ title: '제목', place: 'subway_station:시청', placeName: '시청', category: 'news', body: 'x'.repeat(501) }), { ok: false, error: '글은 500자까지 쓸 수 있어요.' });
 });
 
-test('parsePostInput: 분실물 keeps the route and time, 맛집 the walk; other categories drop them', () => {
-  const lost = parsePostInput({ title: '제목', place: 'subway_station:시청', placeName: '시청', category: 'lost', body: '검은 우산', routeName: '2호선 내선', happenedAt: '08:10' });
-  assert.ok(lost.ok && lost.value.routeName === '2호선 내선' && lost.value.happenedAt === '08:10');
-  assert.equal(parsePostInput({ title: '제목', place: 'subway_station:시청', placeName: '시청', category: 'lost', body: 'x', happenedAt: '8시' }).ok, false);
+test('parsePostInput: 맛집 keeps the walk; other kinds drop it. 분실물·안전 are gone for new posts (11-23), 생활정보·일상·취미 are new', () => {
+  assert.equal(parsePostInput({ title: '제목', place: 'subway_station:시청', placeName: '시청', category: 'lost', body: '검은 우산' }).ok, false);
+  assert.equal(parsePostInput({ title: '제목', place: 'subway_station:시청', placeName: '시청', category: 'safety', body: 'x' }).ok, false);
+  for (const category of ['life', 'daily']) assert.ok(parsePostInput({ title: '제목', place: 'dong:1165010800', placeName: '서초동', category, body: '' }).ok);
   const food = parsePostInput({ title: '제목', place: 'bus_stop:gg:200000078', placeName: '역', category: 'food', body: '김밥집', walkMin: 2 });
   assert.ok(food.ok && food.value.walkMin === 2);
   const q = parsePostInput({ title: '제목', place: 'bus_stop:gg:200000078', placeName: '역', category: 'question', body: '?', walkMin: 2, routeName: '721' });
