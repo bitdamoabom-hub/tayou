@@ -48,3 +48,10 @@ test('reverseSubwayRide boards where the way out ended, the other way', () => {
   assert.deepEqual(reverseSubwayRide({ kind: 'subway', lineId: '1002', updn: '외선', from: '신도림', to: '당산' }),
     { board: '당산', lineId: '1002', updn: '내선', heading: '신도림', off: '신도림' });
 });
+
+test('reverseBusRide never rides the way out again on a very short trip', () => {
+  // 가는1 → 가는2 is ~90 m: outbound stops are within 300 m of both ends, but the way back must get closer to where I began
+  const short = [...out.map(s => ({ ...s, x: 127 + (s.seq - 1) * 0.001 })), ...back.map(s => ({ ...s, x: 127 + (10 - s.seq) * 0.001, y: 37.5018 }))]; // way back on a road 200 m north
+  const r = reverseBusRide(short, 1, 2);
+  assert.deepEqual(r && [r.board.seq, r.off.seq], [9, 10]); // on the way back, not 가는1→2 or 가는2→3 again
+});

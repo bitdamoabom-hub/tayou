@@ -37,7 +37,8 @@ export function goRides(d: GoDraft): GoRide[] | null {
 }
 
 /** The way back on the same bus route: board within maxM of where the way out ended (seq `to`), get off within maxM of where
- *  it began (seq `from`), boarding before getting off. Fewest stops wins (not the stop I got off at, ridden round the loop),
+ *  it began (seq `from`), boarding before getting off and ending closer to the start (a trip shorter than maxM would
+ *  otherwise ride the way out again). Fewest stops wins (not the stop I got off at, ridden round the loop),
  *  then the shortest walks. Null when the route doesn't come back that way. */
 export function reverseBusRide(stops: RouteStop[], from: number, to: number, maxM = 300): { board: RouteStop; off: RouteStop } | null {
   const F = stops.find(s => s.seq === from), T = stops.find(s => s.seq === to);
@@ -46,8 +47,8 @@ export function reverseBusRide(stops: RouteStop[], from: number, to: number, max
   const near = (p: RouteStop) => stops.map(s => ({ s, d: distM(at(s), at(p)) })).filter(c => c.d <= maxM);
   let best: { board: RouteStop; off: RouteStop; n: number; d: number } | null = null;
   for (const b of near(T)) for (const a of near(F)) {
-    const n = a.s.seq - b.s.seq, d = b.d + a.d;
-    if (n > 0 && (!best || n < best.n || (n === best.n && d < best.d))) best = { board: b.s, off: a.s, n, d };
+    const n = a.s.seq - b.s.seq, d = b.d + a.d, closer = a.d < distM(at(b.s), at(F)); // the ride takes me toward where I began
+    if (n > 0 && closer && (!best || n < best.n || (n === best.n && d < best.d))) best = { board: b.s, off: a.s, n, d };
   }
   return best && { board: best.board, off: best.off };
 }
