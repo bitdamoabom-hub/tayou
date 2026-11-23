@@ -1,17 +1,19 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { plansOn } from '@/lib/plan.ts';
+import { TAG_ID } from '@/lib/analytics.ts';
 
 export const metadata: Metadata = { title: '개인정보처리방침 · tayou' };
 
 // Play Console requires this URL (https://tayou.co.kr/privacy). Keep it in step with the 데이터 보안 form there.
 export default function PrivacyPage() {
   const plans = plansOn(); // subscription and ad lines only once plans launch (docs/PROJECT_SUMMARY.md 8-3)
+  const ga = !!TAG_ID; // Google Analytics lines only where app/layout.tsx loads it
   return (
     <div className="page">
       <Link href="/me" className="link-btn" style={{ display: 'inline-block', marginLeft: -10 }}>‹ 내 정보</Link>
       <h1>개인정보처리방침</h1>
-      <p className="muted">시행일 2026년 11월 16일</p>
+      <p className="muted">시행일 2026년 11월 {ga ? 23 : 16}일</p>
       <p>타유(tayou, 이하 &lsquo;서비스&rsquo;)는 버스·지하철 도착 정보와 알림을 제공하기 위해 꼭 필요한 정보만 처리합니다.</p>
 
       <h2>1. 처리하는 정보</h2>
@@ -24,11 +26,12 @@ export default function PrivacyPage() {
         <li><b>동네(길 위 이야기)</b>: 닉네임, 내가 쓴 글·댓글·제보, 도움됐어요·저도요·신고·차단 기록. 글과 댓글은 닉네임으로 다른 이용자에게 보이고, 제보는 이름 없이 보입니다. Google 이름과 이메일은 다른 이용자에게 보이지 않습니다.</li>
         <li><b>사진과 사건 위치</b>: 글에 붙인 사진(최대 2장)과, 지도 제보에서 직접 고른 사건 위치·주소. 글과 함께 다른 이용자에게 보입니다. 사진의 촬영 정보(Exif: 촬영 위치·기기)는 지우고 저장합니다.</li>
         <li><b>위치</b>: 주변 정류장·역을 찾을 때만 기기에서 쓰고, 서버에는 약 100m 단위로 반올림한 위치로 요청합니다. 위치를 저장하지 않습니다.</li>
+        {ga && <li><b>이용 통계</b>: 어떤 화면을 열었는지, 기기·브라우저 종류, 대략적인 지역(도시 단위) 같은 이용 기록을 Google Analytics가 쿠키로 모읍니다. 이름·이메일·알림 내용·정확한 위치는 보내지 않습니다.</li>}
         {plans && <li><b>광고 식별자</b>: 안드로이드 앱의 무료 이용자에게 광고를 보여 주기 위해 Google AdMob이 광고 ID를 사용할 수 있습니다.</li>}
       </ul>
 
       <h2>2. 이용 목적</h2>
-      <p>로그인, 알림 만들기와 발송, 즐겨찾기 저장, 동네 글·제보 보여 주기와 신고 처리{plans && ', 구독 확인, (무료 이용자 대상) 광고 표시'}에만 씁니다.</p>
+      <p>로그인, 알림 만들기와 발송, 즐겨찾기 저장, 동네 글·제보 보여 주기와 신고 처리{ga && ', 서비스 개선을 위한 이용 통계'}{plans && ', 구독 확인, (무료 이용자 대상) 광고 표시'}에만 씁니다.</p>
 
       <h2>3. 보관과 삭제</h2>
       <p>계정을 삭제할 때까지 보관합니다. <b>내 정보 → 계정 삭제</b>를 누르면 계정, 알림, 즐겨찾기, 기기 정보{plans ? ', 구독 기록이' : '가'} 바로 지워집니다.
@@ -38,7 +41,7 @@ export default function PrivacyPage() {
 
       <h2>4. 처리를 맡기는 곳</h2>
       <ul>
-        <li>Google (Firebase 인증, Firebase Cloud Messaging{plans && ', Google Play 결제, AdMob'})</li>
+        <li>Google (Firebase 인증, Firebase Cloud Messaging{ga && ', Google Analytics'}{plans && ', Google Play 결제, AdMob'})</li>
         <li>Supabase (데이터베이스), Vercel (웹 서버), Cloudflare (알림 발송 서버)</li>
         <li>Kakao (지도 표시)</li>
       </ul>

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import Script from 'next/script';
 import TabBar from '@/components/TabBar.tsx';
 import Splash from '@/components/Splash.tsx';
 import Onboarding from '@/components/Onboarding.tsx';
@@ -6,6 +7,7 @@ import LoginNudge from '@/components/LoginNudge.tsx';
 import NativeBridge from '@/components/NativeBridge.tsx';
 import HandleSheet from '@/components/handle/HandleSheet.tsx';
 import { themeScript } from '@/lib/theme.ts';
+import { TAG_ID } from '@/lib/analytics.ts';
 import './globals.css';
 
 const SHARE_TITLE = 'TAYOU · 지금 나가면 탈 수 있을까?';
@@ -42,6 +44,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <HandleSheet />
         <Splash />
         <NativeBridge />
+        {TAG_ID && <>{/* Google's snippet for this tag; in-app page changes count as history events (GA4 enhanced measurement) */}
+          <Script src={`https://www.googletagmanager.com/gtm.js?id=${TAG_ID}`} strategy="afterInteractive" />
+          <Script id="gtag" strategy="afterInteractive">{"window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());"}</Script>
+        </>}
       </body>
     </html>
   );
