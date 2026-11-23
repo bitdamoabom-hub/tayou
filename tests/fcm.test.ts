@@ -22,7 +22,7 @@ function mockFetch(respond: (url: string) => Response) {
 }
 
 test('fcmMessage: title, body, url, channel, ttl like web push', () => {
-  const m = fcmMessage('tok', toPayload('🚌 502번이 3정거장 전이에요\n수원역', 'https://tayou.co.kr/bus?route=1')).message;
+  const m = fcmMessage('tok', toPayload('🚌 502번이 3정거장 전이에요\n수원역', 'https://tayou.co.kr/bus?route=1', 'bus-1')).message;
   assert.equal(m.token, 'tok');
   assert.deepEqual(m.notification, { title: '🚌 502번이 3정거장 전이에요', body: '수원역' });
   assert.equal(m.data.url, 'https://tayou.co.kr/bus?route=1');
@@ -30,10 +30,11 @@ test('fcmMessage: title, body, url, channel, ttl like web push', () => {
   assert.equal(m.android.notification.channel_id, 'tayou_alert');
   assert.equal(m.android.ttl, '600s');
   assert.equal(m.android.priority, 'high');
+  assert.equal(m.android.notification.tag, 'bus-1'); // per alert, so two alerts don't replace each other
 });
 
 test('fcmMessage: again goes into data as JSON (FCM data values are strings)', () => {
-  const m = fcmMessage('tok', toPayload('a\nb', 'u', { id: 7, plate: '경기70바1234' })).message;
+  const m = fcmMessage('tok', toPayload('a\nb', 'u', 'bus-7', { id: 7, plate: '경기70바1234' })).message;
   assert.deepEqual(JSON.parse(m.data.again), { id: 7, plate: '경기70바1234' });
 });
 
@@ -61,7 +62,7 @@ test('googleAccessToken: fetches once, then reuses the cached token', async () =
 test('sendFcm maps responses: ok, gone (UNREGISTERED / 404), fail', async () => {
   const { sa } = await serviceAccount();
   const saJson = JSON.stringify({ ...sa, client_email: 'other@x' }); // own cache entry
-  const p = toPayload('a\nb', 'u');
+  const p = toPayload('a\nb', 'u', 't');
   const run = async (send: Response) => {
     const m = mockFetch(url => url.includes('oauth2') ? Response.json({ access_token: 'at', expires_in: 3599 }) : send);
     try { return { r: await sendFcm(saJson, 'tok', p), calls: m.calls }; } finally { m.restore(); }

@@ -109,7 +109,7 @@ export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>
       const url = subwayUrl(env.APP_URL, d.row.name) + (train ? `&ride=${encodeURIComponent(train)}&line=${d.row.lineId}&updn=${encodeURIComponent(d.row.updn)}` : '');
       if (b.used + cost + FINAL_WRITES <= SUBREQUESTS) {
         b.used += cost;
-        ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(message, url), env.FCM_SERVICE_ACCOUNT);
+        ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(message, url, `subway-${d.row.id}`), env.FCM_SERVICE_ACCOUNT);
       }
       if (ok) logs.push(logOf({ userId: d.userId, mode: 'subway', kind: d.row.kind, routine: d.routine, label: lineName(d.row.lineId),
         message, url, place: stationTitle(d.row.name) }));
@@ -166,7 +166,7 @@ async function rideRound(env: SubwayEnv, key: string, sql: ReturnType<typeof get
       const cost = pushCost(subs);
       if (b.used + cost + 3 > SUBREQUESTS) { done.splice(done.indexOf(x.userId), 1); continue; } // no budget: keep the ride for the next round
       b.used += cost;
-      const ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(x.message, `${env.APP_URL}/subway`), env.FCM_SERVICE_ACCOUNT);
+      const ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(x.message, `${env.APP_URL}/subway`, 'ride'), env.FCM_SERVICE_ACCOUNT);
       console.log('ride send', x.userId, ok ? 'ok' : 'FAILED', x.message);
       if (ok) logs.push(logOf({ userId: x.userId, mode: 'subway', kind: 'ride', label: x.label, message: x.message, url: `${env.APP_URL}/subway`, place: x.place }));
     }

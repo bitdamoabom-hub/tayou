@@ -4,7 +4,9 @@ import { sendFcm } from './fcm.ts';
 
 // kind 'fcm' = the Android app: endpoint holds the FCM token and p256dh/auth are null.
 export type PushSub = { endpoint: string; p256dh: string | null; auth: string | null; kind?: 'web' | 'fcm' };
-export type PushPayload = { title: string; body: string; url: string; again?: { id: number; plate: string | null } };
+/** tag: notifications with the same tag replace each other on the phone. One per alert (bus-12, subway-3, notice-<id>) so
+ *  different alerts never wipe each other; 'ride' is shared so a newer 하차 message replaces the older one. */
+export type PushPayload = { title: string; body: string; url: string; tag: string; again?: { id: number; plate: string | null } };
 type Bytes = Uint8Array<ArrayBuffer>;
 type Sql = (s: TemplateStringsArray, ...v: any[]) => Promise<unknown>;
 
@@ -50,9 +52,9 @@ async function vapidAuth(privateJWK: string, endpoint: string, contact: string):
 }
 
 /** Alert message → notification: first line is the title, the rest the body. again = offer "놓쳤어요, 다음 차도 알려줘". */
-export function toPayload(message: string, url: string, again?: { id: number; plate: string | null }): PushPayload {
+export function toPayload(message: string, url: string, tag: string, again?: { id: number; plate: string | null }): PushPayload {
   const [title, ...rest] = message.split('\n');
-  return { title, body: rest.join('\n'), url, ...(again && { again }) };
+  return { title, body: rest.join('\n'), url, tag, ...(again && { again }) };
 }
 
 /** 'gone' = the browser dropped this subscription (404/410): delete it. */

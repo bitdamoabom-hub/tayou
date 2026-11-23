@@ -85,7 +85,7 @@ export async function noticeRound(env: NoticeEnv, sql: ReturnType<typeof getSql>
     const cost = pushCost(subs);
     if (used + cost + 2 > SUBREQUESTS) break; // the rest get it on a later run (nothing recorded for them); 2 = sends + 받은 알림 writes
     used += cost;
-    const ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(noticeMessage(notice), `${env.APP_URL}/subway`), env.FCM_SERVICE_ACCOUNT);
+    const ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(noticeMessage(notice), `${env.APP_URL}/subway`, `notice-${notice.id}`), env.FCM_SERVICE_ACCOUNT);
     console.log('notice send', notice.id, userId, ok ? 'ok' : 'FAILED');
     if (ok) { sentIds.push(notice.id); sentUsers.push(userId); logs.push(logOf({ userId, mode: 'subway', kind: 'notice', label: notice.lines.join('·') || '지하철',
       message: noticeMessage(notice), url: `${env.APP_URL}/subway` })); }

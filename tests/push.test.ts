@@ -45,16 +45,16 @@ function mockFetch(statusFor: (url: string) => number) {
 }
 
 test('toPayload: first line is the title, the rest is the body', () => {
-  assert.deepEqual(toPayload('🚌 502번이 3정거장 전이에요\n수원역', 'https://x.app/alerts'),
-    { title: '🚌 502번이 3정거장 전이에요', body: '수원역', url: 'https://x.app/alerts' });
-  assert.deepEqual(toPayload('한 줄', 'u'), { title: '한 줄', body: '', url: 'u' });
+  assert.deepEqual(toPayload('🚌 502번이 3정거장 전이에요\n수원역', 'https://x.app/alerts', 'bus-1'),
+    { title: '🚌 502번이 3정거장 전이에요', body: '수원역', url: 'https://x.app/alerts', tag: 'bus-1' });
+  assert.deepEqual(toPayload('한 줄', 'u', 't'), { title: '한 줄', body: '', url: 'u', tag: 't' });
 });
 
 test('sendPush encrypts with aes128gcm (RFC 8291) and signs VAPID (RFC 8292)', async () => {
   const k = await keys();
   const m = mockFetch(() => 201);
   try {
-    const p = toPayload('🚌 502번이 3정거장 전이에요\n수원역', 'https://x.app/alerts');
+    const p = toPayload('🚌 502번이 3정거장 전이에요\n수원역', 'https://x.app/alerts', 'bus-1');
     assert.equal(await sendPush(k.jwk, k.sub('https://push.test/abc'), p, 'https://x.app'), 'ok');
     const { url, init } = m.calls[0];
     assert.equal(url, 'https://push.test/abc');
@@ -81,7 +81,7 @@ test('sendPush maps status codes', async () => {
   const { jwk, sub } = await keys();
   const m = mockFetch(u => (u.endsWith('/gone') ? 410 : u.endsWith('/nf') ? 404 : u.endsWith('/err') ? 500 : 201));
   try {
-    const p = toPayload('a\nb', 'https://x.app');
+    const p = toPayload('a\nb', 'https://x.app', 't');
     assert.equal(await sendPush(jwk, sub('https://push.test/ok'), p, 'https://x.app'), 'ok');
     assert.equal(await sendPush(jwk, sub('https://push.test/gone'), p, 'https://x.app'), 'gone');
     assert.equal(await sendPush(jwk, sub('https://push.test/nf'), p, 'https://x.app'), 'gone');
@@ -94,7 +94,7 @@ test('sendPush returns fail (not throw) for a broken subscription', async () => 
   const { jwk } = await keys();
   const m = mockFetch(() => 201);
   try {
-    assert.equal(await sendPush(jwk, { endpoint: 'https://push.test/x', p256dh: 'bad', auth: 'bad' }, toPayload('a', 'u'), 'https://x.app'), 'fail');
+    assert.equal(await sendPush(jwk, { endpoint: 'https://push.test/x', p256dh: 'bad', auth: 'bad' }, toPayload('a', 'u', 't'), 'https://x.app'), 'fail');
   } finally { m.restore(); }
 });
 
@@ -104,10 +104,10 @@ test('pushAll: true if any device got it, deletes gone subscriptions', async () 
   const deleted: unknown[] = [];
   const sql = ((_s: TemplateStringsArray, ...v: unknown[]) => { deleted.push(v[0]); return Promise.resolve([]); }) as any;
   try {
-    assert.equal(await pushAll(sql, jwk, 'https://x.app', [sub('https://push.test/ok'), sub('https://push.test/gone')], toPayload('a', 'u')), true);
+    assert.equal(await pushAll(sql, jwk, 'https://x.app', [sub('https://push.test/ok'), sub('https://push.test/gone')], toPayload('a', 'u', 't')), true);
     assert.deepEqual(deleted, [['https://push.test/gone']]);
     deleted.length = 0;
-    assert.equal(await pushAll(sql, jwk, 'https://x.app', [sub('https://push.test/gone')], toPayload('a', 'u')), false);
-    assert.equal(await pushAll(sql, jwk, 'https://x.app', [], toPayload('a', 'u')), false);
+    assert.equal(await pushAll(sql, jwk, 'https://x.app', [sub('https://push.test/gone')], toPayload('a', 'u', 't')), false);
+    assert.equal(await pushAll(sql, jwk, 'https://x.app', [], toPayload('a', 'u', 't')), false);
   } finally { m.restore(); }
 });

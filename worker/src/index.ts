@@ -198,7 +198,7 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
     if (!fits[i]) return false;
     const paid = limitPlan(x.item.paid ? 'paid' : 'free', env.PLANS_ON === '1') === 'paid';
     const again = paid && x.item.row.kind !== 'last' ? { id: x.s.alertId, plate: x.s.plate } : undefined; // 놓쳤어요 is paid only (everyone while plans are off)
-    return pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, x.subs, toPayload(x.s.message, busUrl(env.APP_URL, x.item, x.s.plate), again), env.FCM_SERVICE_ACCOUNT);
+    return pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, x.subs, toPayload(x.s.message, busUrl(env.APP_URL, x.item, x.s.plate), `bus-${x.s.alertId}`, again), env.FCM_SERVICE_ACCOUNT);
   }));
   const ok = new Map(all.map((x, i) => [x, sent[i]]));
 

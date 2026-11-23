@@ -50,7 +50,7 @@ export async function busRideRound(env: Env, sql: ReturnType<typeof getSql>, now
       const cost = pushCost(subs);
       if (used + cost + 3 > BUDGET) { done.splice(done.indexOf(x.userId), 1); continue; } // no budget: keep the ride for the next round
       used += cost;
-      const ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(x.message, x.url), env.FCM_SERVICE_ACCOUNT);
+      const ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(x.message, x.url, 'ride'), env.FCM_SERVICE_ACCOUNT);
       console.log('bus ride send', x.userId, ok ? 'ok' : 'FAILED', x.message);
       if (ok) logs.push(logOf({ userId: x.userId, mode: 'bus', kind: 'ride', label: x.label, message: x.message, url: x.url, place: x.place }));
     }

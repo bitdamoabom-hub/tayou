@@ -13,7 +13,7 @@ export function fcmMessage(token: string, p: PushPayload) {
     data: { url: p.url, again: p.again ? JSON.stringify(p.again) : '' },
     // TTL 10 min like web push: a bus alert is useless later.
     android: { priority: 'high', ttl: '600s',
-      notification: { channel_id: ALERT_CHANNEL, sound: 'tayou_chime', tag: 'bus-alert', icon: 'ic_stat_tayou' } },
+      notification: { channel_id: ALERT_CHANNEL, sound: 'tayou_chime', tag: p.tag, icon: 'ic_stat_tayou' } },
   } };
 }
 
