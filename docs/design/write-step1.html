@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>글쓰기 1단계 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root { --bg: #f4f5f7; --card: #fff; --card-2: #f1f3f7; --line: #e3e6ec; --text: #14161a; --sub: #6b7280; --faint: #a0a6b0;
+    --accent: #0a8aa3; --accent-soft: #e3f4f8; --sky1: #9fc3e6; --sky2: #dfeaf6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px 48px; background: #e9ebef; font-family: 'Pretendard Variable', Pretendard, sans-serif; color: var(--text); word-break: keep-all; }
+  h1 { font-size: 20px; margin: 0 0 4px; } .lead { color: #4b5563; margin: 0 0 20px; font-size: 14px; line-height: 1.6; max-width: 900px; }
+  .row { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; }
+  .cap { font-size: 13px; font-weight: 700; margin: 0 0 8px; } .cap small { display: block; font-weight: 500; color: #6b7280; margin-top: 2px; max-width: 360px; line-height: 1.5; }
+  .phone { width: 360px; height: 760px; border-radius: 34px; overflow: hidden; position: relative; background: var(--bg); box-shadow: 0 20px 50px rgba(0,0,0,.18); }
+  .phone.dark { --bg: #0b0c0f; --card: #16181d; --card-2: #1e2127; --line: #262a31; --text: #eceef1; --sub: #959ba6; --faint: #5f6570;
+    --accent: #3ddcff; --accent-soft: rgba(61,220,255,.14); --sky1: #1b2a5c; --sky2: #2b3a70; color: var(--text); }
+  .sky { height: 210px; background: linear-gradient(180deg, var(--sky1), var(--sky2)); position: relative; padding: 26px 22px; }
+  .sky::after { content: ''; position: absolute; right: 0; bottom: 30px; width: 55%; height: 80px; opacity: .35;
+    background: linear-gradient(90deg, transparent 0 8%, #6f8fbf 8% 18%, transparent 18% 24%, #6f8fbf 24% 36%, transparent 36% 42%, #6f8fbf 42% 52%, transparent 52% 60%, #6f8fbf 60% 74%, transparent 74% 80%, #6f8fbf 80% 92%, transparent 92%); }
+  .area { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; background: rgba(255,255,255,.45); font-size: 13px; font-weight: 700; }
+  .dark .area { background: rgba(255,255,255,.12); }
+  .sky h2 { margin: 16px 0 6px; font-size: 25px; letter-spacing: -.04em; } .sky h2 em { font-style: normal; color: var(--accent); }
+  .sky p { margin: 0; font-size: 13.5px; color: var(--sub); }
+  .x { position: absolute; right: 18px; top: 20px; color: var(--sub); }
+  .sheet { position: absolute; left: 0; right: 0; top: 182px; bottom: 0; background: var(--card); border-radius: 26px 26px 0 0; padding: 8px 16px 0; display: flex; flex-direction: column; }
+  .grip { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 4px auto 10px; }
+  .scroll { flex: 1; overflow: hidden; display: flex; flex-direction: column; gap: 10px; }
+  .opt { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); }
+  .opt b { display: block; font-size: 15.5px; letter-spacing: -.02em; } .opt small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--sub); }
+  .opt .grow { flex: 1; min-width: 0; } .opt.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .ic { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; flex: none; color: #fff; }
+  .ic.line { background: var(--accent-soft); color: var(--accent); }
+  .grp { border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line)); border-radius: 20px; padding: 14px; background: color-mix(in srgb, var(--accent) 5%, var(--card)); }
+  .grp-h { display: flex; align-items: center; gap: 12px; } .grp-h .grow { flex: 1; min-width: 0; }
+  .grp-h b { font-size: 15.5px; } .badge { display: inline-block; margin-left: 6px; padding: 3px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 11.5px; font-weight: 700; vertical-align: 2px; }
+  .grp-h small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--sub); }
+  .chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .chip { display: flex; align-items: center; justify-content: center; gap: 6px; height: 42px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-size: 13.5px; font-weight: 600; white-space: nowrap; }
+  .chip.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .go { margin: 10px 0 18px; height: 54px; border-radius: 999px; display: flex; align-items: center; justify-content: center; gap: 8px; color: #fff; font-weight: 800; font-size: 16px;
+    background: linear-gradient(90deg, #0f7f9b, #15a2c4); box-shadow: 0 12px 24px -14px #0f7f9b; }
+  .go.off { opacity: .45; }
+  .back { display: inline-flex; align-items: center; gap: 4px; font-size: 13.5px; font-weight: 700; color: var(--sub); margin: 0 0 6px; }
+  .rt { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 18px; }
+  .rt b { font-size: 15px; } .rt small { display: block; font-size: 12px; color: var(--sub); margin-top: 2px; }
+  .rt .grow { flex: 1; min-width: 0; } .rt.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; background: color-mix(in srgb, var(--accent) 5%, var(--card)); }
+  .ttl { flex: none; font-size: 11px; font-weight: 700; color: var(--sub); background: var(--card-2); padding: 4px 8px; border-radius: 999px; }
+  .radio { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); flex: none; }
+  .rt.on .radio { border: 7px solid var(--accent); }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tile { border: 1px solid var(--line); border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 8px; min-height: 118px; position: relative; }
+  .tile b { font-size: 15px; } .tile small { font-size: 12px; color: var(--sub); line-height: 1.4; }
+  .tile.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .tile .ttl { position: absolute; right: 10px; top: 12px; }
+  .note { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: 14px; background: var(--card-2); font-size: 12px; color: var(--sub); line-height: 1.5; }
+  .red { background: linear-gradient(135deg, #ff6b6b, #e8414e); } .orange { background: linear-gradient(135deg, #ffa24d, #f47b20); }
+  .yellow { background: linear-gradient(135deg, #ffd04d, #f0ae16); } .purple { background: linear-gradient(135deg, #b18cff, #8a5cf6); }
+  .blue { background: linear-gradient(135deg, #5ea8ff, #2f7cf0); }
+  svg { display: block; }
+  .tabbar { height: 56px; border-top: 1px solid var(--line); display: flex; justify-content: space-around; align-items: center; font-size: 11px; color: var(--sub); background: var(--card); }
+  .k { margin: 26px 0 0; padding: 16px 18px; background: #fff; border-radius: 16px; max-width: 900px; font-size: 14px; line-height: 1.7; }
+  .k h3 { margin: 0 0 6px; font-size: 15px; } .k ol { margin: 0; padding-left: 20px; }
+</style>
+</head>
+<body>
+<h1>글쓰기 1단계 · 지도에 제보하기 시안</h1>
+<p class="lead">사용자 시안(맨 위 행) 모양으로 1단계를 바꾸고, [지도에 제보하기]를 누르면 제보 종류를 고르는 화면이 시트 안에서 이어집니다(②A·②B 중 하나).
+기존 기능(지도 제보 5종, 동네 이야기, 운영 게시판 모드, 정류장·역에서 열 때 미리 고른 종류)은 그대로 이어집니다.</p>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-mega" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 12-8 12s-8-7-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+    <symbol id="i-food" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></symbol>
+    <symbol id="i-q" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.7 9a1 1 0 0 1-.6 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.2-2.7a1.2 1.2 0 0 1 1.6 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4M12 16h.01"/></symbol>
+    <symbol id="i-siren" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18v-6a5 5 0 1 1 10 0v6"/><path d="M5 21a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v1H5zM21 12h1M18.5 4.5 18 5M2 12h1M12 2v1M4.9 4.9l.7.7M12 12v6"/></symbol>
+    <symbol id="i-cone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="8" rx="1"/><path d="M17 14v7M7 14v7M17 3v3M7 3v3M10 14 2.3 6.3M14 6l7.7 7.7M8 6l8 8"/></symbol>
+    <symbol id="i-paw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.8 1.2 2.5 2.5 0 0 0-1.5-1.5A3.5 3.5 0 0 1 7 11.3 5 5 0 0 1 9 10Z"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
+    <symbol id="i-bus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6M15 6v6M2 12h19.6M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  </defs>
+</svg>
+
+<div class="row">
+
+  <!-- ① step 1 -->
+  <div>
+    <p class="cap">① 1단계 (사용자 시안)<small>[지도에 제보하기]는 줄 전체가 버튼 → ②로. 동네 이야기는 칩을 고르고 [다음 단계로]. 아무것도 안 고르면 버튼이 흐림.</small></p>
+    <div class="phone">
+      <div class="sky"><span class="area"><svg width="14" height="14"><use href="#i-pin"/></svg> 갈현동</span><span class="x">✕</span>
+        <h2>무엇을 <em>올릴까요?</em></h2><p>우리 동네에 소식을 전해 보세요</p></div>
+      <div class="sheet"><div class="grip"></div>
+        <div class="scroll">
+          <div class="opt"><span class="ic line"><svg width="24" height="24"><use href="#i-mega"/></svg></span>
+            <span class="grow"><b>지도에 제보하기</b><small>불법 주차·위험물·유기동물을 핀으로 알려요</small></span><svg width="20" height="20" style="color:var(--sub)"><use href="#i-right"/></svg></div>
+          <div class="grp">
+            <div class="grp-h"><span class="ic line" style="border-radius:50%"><svg width="24" height="24"><use href="#i-chat"/></svg></span>
+              <span class="grow"><b>동네 이야기</b><span class="badge">5개</span><small>우리 동네의 다양한 이야기를 나눠요</small></span><svg width="20" height="20" style="color:var(--sub)"><use href="#i-down"/></svg></div>
+            <div class="chips">
+              <span class="chip on"><svg width="16" height="16"><use href="#i-food"/></svg>맛집·카페</span>
+              <span class="chip"><svg width="16" height="16"><use href="#i-q"/></svg>질문</span>
+              <span class="chip"><svg width="16" height="16"><use href="#i-search"/></svg>분실물</span>
+              <span class="chip"><svg width="16" height="16"><use href="#i-shield"/></svg>안전</span>
+              <span class="chip"><svg width="16" height="16"><use href="#i-mega"/></svg>동네 소식</span>
+            </div>
+          </div>
+        </div>
+        <div class="go"><svg width="18" height="18"><use href="#i-pen"/></svg> 다음 단계로 <svg width="16" height="16"><use href="#i-right"/></svg></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ② A -->
+  <div>
+    <p class="cap">②A [지도에 제보하기] → 목록형<small>줄마다 색 아이콘 + 한 줄 설명 + "핀이 며칠 보이는지". 불법 주차·위험물은 안전신문고 안내가 붙는다는 표시. ‹ 로 ①로 돌아감.</small></p>
+    <div class="phone">
+      <div class="sky"><span class="area"><svg width="14" height="14"><use href="#i-pin"/></svg> 갈현동</span><span class="x">✕</span>
+        <h2>어떤 걸 <em>제보</em>할까요?</h2><p>고른 위치에 핀으로 보여요 · 알림은 가지 않아요</p></div>
+      <div class="sheet"><div class="grip"></div>
+        <span class="back"><svg width="16" height="16"><use href="#i-left"/></svg> 무엇을 올릴까요</span>
+        <div class="scroll" style="gap:8px">
+          <div class="rt on"><span class="ic red"><svg width="22" height="22"><use href="#i-siren"/></svg></span><span class="grow"><b>불법 주차</b><small>단속이 필요해요 · 안전신문고 안내</small></span><span class="ttl">1일</span><span class="radio"></span></div>
+          <div class="rt"><span class="ic orange"><svg width="22" height="22"><use href="#i-cone"/></svg></span><span class="grow"><b>위험한 장애물</b><small>도로·인도 위험 · 안전신문고 안내</small></span><span class="ttl">3일</span><span class="radio"></span></div>
+          <div class="rt"><span class="ic yellow"><svg width="22" height="22"><use href="#i-paw"/></svg></span><span class="grow"><b>유기동물</b><small>발견했어요 · 보호가 필요해요</small></span><span class="ttl">7일</span><span class="radio"></span></div>
+          <div class="rt"><span class="ic purple"><svg width="22" height="22"><use href="#i-wallet"/></svg></span><span class="grow"><b>습득물</b><small>주인을 찾아요</small></span><span class="ttl">14일</span><span class="radio"></span></div>
+          <div class="rt"><span class="ic blue"><svg width="22" height="22"><use href="#i-bus"/></svg></span><span class="grow"><b>정류장 문제</b><small>시설 불편 · 고장</small></span><span class="ttl">3일</span><span class="radio"></span></div>
+        </div>
+        <div class="go"><svg width="18" height="18"><use href="#i-pin"/></svg> 위치 고르기 <svg width="16" height="16"><use href="#i-right"/></svg></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ② B -->
+  <div>
+    <p class="cap">②B [지도에 제보하기] → 큰 타일형<small>두 칸 타일, 설명을 두 줄로. 위에 짧은 안내 상자. 타일을 누르면 바로 다음 단계(버튼 없이 한 번에).</small></p>
+    <div class="phone">
+      <div class="sky"><span class="area"><svg width="14" height="14"><use href="#i-pin"/></svg> 갈현동</span><span class="x">✕</span>
+        <h2>어떤 걸 <em>제보</em>할까요?</h2><p>누르면 바로 위치를 고를 수 있어요</p></div>
+      <div class="sheet"><div class="grip"></div>
+        <span class="back"><svg width="16" height="16"><use href="#i-left"/></svg> 무엇을 올릴까요</span>
+        <div class="scroll">
+          <div class="note"><svg width="16" height="16" style="flex:none;margin-top:1px"><use href="#i-info"/></svg>고른 위치에 핀으로 보여요. 주변 사람에게 알림은 가지 않고, 정해진 날이 지나면 핀이 사라져요.</div>
+          <div class="tiles">
+            <div class="tile on"><span class="ttl">1일</span><span class="ic red"><svg width="22" height="22"><use href="#i-siren"/></svg></span><b>불법 주차</b><small>단속이 필요해요</small></div>
+            <div class="tile"><span class="ttl">3일</span><span class="ic orange"><svg width="22" height="22"><use href="#i-cone"/></svg></span><b>위험한 장애물</b><small>도로·인도 위험</small></div>
+            <div class="tile"><span class="ttl">7일</span><span class="ic yellow"><svg width="22" height="22"><use href="#i-paw"/></svg></span><b>유기동물</b><small>발견·보호</small></div>
+            <div class="tile"><span class="ttl">14일</span><span class="ic purple"><svg width="22" height="22"><use href="#i-wallet"/></svg></span><b>습득물</b><small>주인을 찾아요</small></div>
+            <div class="tile" style="grid-column: span 2; min-height: 0; flex-direction: row; align-items: center"><span class="ttl">3일</span><span class="ic blue"><svg width="22" height="22"><use href="#i-bus"/></svg></span><span><b>정류장 문제</b><br><small>시설 불편 · 고장</small></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ① dark -->
+  <div>
+    <p class="cap">① 다크 모드<small>같은 화면, 앱 다크 색. 칩을 고르기 전이라 버튼이 흐림.</small></p>
+    <div class="phone dark">
+      <div class="sky"><span class="area"><svg width="14" height="14"><use href="#i-pin"/></svg> 갈현동</span><span class="x">✕</span>
+        <h2>무엇을 <em>올릴까요?</em></h2><p>우리 동네에 소식을 전해 보세요</p></div>
+      <div class="sheet"><div class="grip"></div>
+        <div class="scroll">
+          <div class="opt"><span class="ic line"><svg width="24" height="24"><use href="#i-mega"/></svg></span>
+            <span class="grow"><b>지도에 제보하기</b><small>불법 주차·위험물·유기동물을 핀으로 알려요</small></span><svg width="20" height="20" style="color:var(--sub)"><use href="#i-right"/></svg></div>
+          <div class="grp">
+            <div class="grp-h"><span class="ic line" style="border-radius:50%"><svg width="24" height="24"><use href="#i-chat"/></svg></span>
+              <span class="grow"><b>동네 이야기</b><span class="badge">5개</span><small>우리 동네의 다양한 이야기를 나눠요</small></span><svg width="20" height="20" style="color:var(--sub)"><use href="#i-down"/></svg></div>
+            <div class="chips">
+              <span class="chip"><svg width="16" height="16"><use href="#i-food"/></svg>맛집·카페</span>
+              <span class="chip"><svg width="16" height="16"><use href="#i-q"/></svg>질문</span>
+              <span class="chip"><svg width="16" height="16"><use href="#i-search"/></svg>분실물</span>
+              <span class="chip"><svg width="16" height="16"><use href="#i-shield"/></svg>안전</span>
+              <span class="chip"><svg width="16" height="16"><use href="#i-mega"/></svg>동네 소식</span>
+            </div>
+          </div>
+        </div>
+        <div class="go off"><svg width="18" height="18"><use href="#i-pen"/></svg> 다음 단계로 <svg width="16" height="16"><use href="#i-right"/></svg></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="k">
+  <h3>시안과 다르게 둔 것 (정할 것)</h3>
+  <ol>
+    <li><b>동네 이야기 종류</b>: 시안은 맛집·카페 / 생활정보 / 일상·취미 / 질문·답변 / 동네 소식. 목업은 <b>지금 있는 5개(질문·분실물·안전·동네 소식·맛집·카페)</b>를 그대로 둠.
+      시안대로 바꾸면 생활정보·일상·취미가 새로 생기고 분실물·안전이 빠짐(기존 글의 종류, 동네 탭 필터 칩도 같이 바꿔야 함).</li>
+    <li><b>시안 아래의 유기동물·승하차 불편·정류장 문제 줄</b>: 유기동물·정류장 문제는 [지도에 제보하기] 안에 이미 있어 겹쳐서 목업에선 뺌. "승하차 불편"은 지금 없는 종류.</li>
+    <li><b>자유로운 글쓰기</b>: 시안에 없어서 뺌(동네 소식 칩과 같은 기능).</li>
+    <li><b>제보 종류 화면</b>: ②A 목록형(골라서 [위치 고르기]) 또는 ②B 큰 타일형(누르면 바로 다음).</li>
+  </ol>
+</div>
+</body>
+</html>
