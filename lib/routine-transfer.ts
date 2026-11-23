@@ -126,16 +126,17 @@ export const xferNo = (s: XferStep) => XFER_STEPS.indexOf(s);
 
 export type RideKey = { kind: 'bus'; routeId: string } | { kind: 'subway'; lineId: string; updn: string };
 /** A routine leg as /api/routines gives it: its transfer and the first ride it takes (bus route, or line + direction). */
-type RideRoutine = { transfer?: Transfer | null; routeId?: string | null; lineId?: string | null; updn?: string | null };
+type RideRoutine = { transfer?: Transfer | null; dest?: LegDest | null; routeId?: string | null; lineId?: string | null; updn?: string | null };
 
 /** Places to get off this ride, from my routines: the changed-to ride's dest, then the first ride's get-off place. Several when
- *  the same route runs both ways (go and back) — the sheet takes the first one still ahead of me. */
+ *  the same route runs both ways (go and back) — the sheet takes the nearest one still ahead of me. A straight leg gives its dest. */
 export function rideDests(routines: RideRoutine[], ride: RideKey): { name: string; seq: number | null }[] {
   const is = (k: { routeId?: string | null; lineId?: string | null; updn?: string | null }) =>
     ride.kind === 'bus' ? k.routeId === ride.routeId : k.lineId === ride.lineId && k.updn === ride.updn;
   const ts = routines.flatMap(r => (r.transfer ? [{ r, t: r.transfer }] : []));
   const out = [...ts.filter(({ t }) => t.dest && is(t.next.kind === 'bus' ? { routeId: t.next.routeId } : t.next)).map(({ t }) => t.dest!),
-    ...ts.filter(({ r }) => is(r)).map(({ t }) => ({ name: t.off.name, seq: t.off.seq }))];
+    ...ts.filter(({ r }) => is(r)).map(({ t }) => ({ name: t.off.name, seq: t.off.seq })),
+    ...routines.filter(r => !r.transfer && r.dest && is(r)).map(r => r.dest!)]; // a straight leg: its own end
   return out.filter((d, i) => out.findIndex(x => x.name === d.name && x.seq === d.seq) === i);
 }
 

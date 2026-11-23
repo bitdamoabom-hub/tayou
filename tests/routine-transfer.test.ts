@@ -141,3 +141,12 @@ test('parseLegDest rejects a bad destination', () => {
   assert.equal(parseLegDest({ name: '신도림', seq: null }, { kind: 'subway', name: '신도림' }).ok, false);
   assert.equal(parseLegDest({ name: '시청', seq: 5 }, { kind: 'subway', name: '신도림' }).ok, false);
 });
+
+test('rideDests: a straight routine gives its own destination', () => {
+  const rs = [{ transfer: null, dest: { name: '목동역', seq: 31 }, routeId: '500', lineId: null, updn: null }];
+  assert.deepEqual(rideDests(rs, { kind: 'bus', routeId: '500' }), [{ name: '목동역', seq: 31 }]);
+  assert.deepEqual(rideDests(rs, { kind: 'bus', routeId: '200' }), []);
+  const ss = [{ transfer: null, dest: { name: '시청', seq: null }, routeId: null, lineId: '1002', updn: '내선' }];
+  assert.deepEqual(rideDests(ss, { kind: 'subway', lineId: '1002', updn: '내선' }), [{ name: '시청', seq: null }]);
+  assert.deepEqual(rideDests(ss, { kind: 'subway', lineId: '1002', updn: '외선' }), []);
+});
