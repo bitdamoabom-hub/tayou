@@ -2,7 +2,7 @@
 import { kstNow, isDue, planStation, nextCheckAt, secondRoundDelay, markGgLast, fitSends, needsConfirm, planTagoFallback, routesOf, type AlertRow, type Send, type Arrival } from '../../lib/alert-logic.ts';
 import { fetchStationArrivals, ARRIVAL_API, REGIONS, type Region } from '../../lib/arrivals.ts';
 import { fetchRouteLast } from '../../lib/gbis.ts';
-import { stationFromRoutes, routeArrivalsUrl } from '../../lib/seoul.ts';
+import { stationFromRoutes, routeArrivalsUrl, planSeoulStops, fetchSeoulRouteStopArrivals } from '../../lib/seoul.ts';
 import { fetchTagoArrivals, parseTagoArrivals } from '../../lib/tago.ts';
 import { fetchHedged } from '../../lib/http.ts';
 import { countCall, getSql } from '../../lib/db.ts';
@@ -95,17 +95,34 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
     .sort((a, b) => (nextAt.get(a) ?? 0) - (nextAt.get(b) ?? 0))
     .slice(0, MAX_STATIONS);
 
-  // Seoul stops read their routes' shared 20 s copy (one upstream call per route for screens and alerts alike). The stop's own
-  // call (getStationByUid, 10,000/day) is only the fallback, when a route fails or doesn't list the stop.
-  const seoulRoutes = [...new Set(ready.flatMap(k => byStation.get(k)!).filter(i => i.region === 'seoul').flatMap(i => routesOf(i.row).map(r => r.routeId)))];
-  used += seoulRoutes.length;
-  const routeData = new Map(await Promise.all(seoulRoutes.map(async id => [id, await fetchRouteArrivals(env.APP_URL, id)] as const)));
-  const fromRoutes = new Map<string, Arrival[]>();
-  for (const k of ready) {
-    const items = byStation.get(k)!;
-    if (items[0].region !== 'seoul') continue;
-    const got = stationFromRoutes(items, items[0].stationId, routeData);
-    if (got) fromRoutes.set(k, got);
+  // Seoul stops, each on its own 10,000/day API (spec 2026-11-24-seoul-bus-api-split): a route watched at 3+ due stops → its shared
+  // 20 s route-wide copy; one route with a stop order → getArrInfoByRoute; the rest, and whatever those miss → getStationByUid.
+  const seoulKeys = ready.filter(k => byStation.get(k)![0].region === 'seoul');
+  const watchOf = (k: string) => {
+    const seen = new Map<number, number>();
+    for (const i of byStation.get(k)!) for (const r of routesOf(i.row)) if (!seen.has(r.routeId)) seen.set(r.routeId, r.staOrder ?? i.staOrder);
+    return [...seen].map(([routeId, ord]) => ({ routeId, ord }));
+  };
+  const { pick, busy } = planSeoulStops(new Map(seoulKeys.map(k => [k, watchOf(k)])));
+  used += busy.length;
+  const routeData = new Map(await Promise.all(busy.map(async id => [id, await fetchRouteArrivals(env.APP_URL, id)] as const)));
+  const seoulGot = new Map<string, { src: string; arr: Arrival[] }>();
+  for (const k of seoulKeys) {
+    if (pick.get(k) !== 'route') continue;
+    const got = stationFromRoutes(byStation.get(k)!, byStation.get(k)![0].stationId, routeData);
+    if (got) seoulGot.set(k, { src: 'route', arr: got });
+  }
+  const pairs = seoulKeys.filter(k => pick.get(k) === 'pair');
+  if (pairs.length) {
+    used++;
+    const over = Math.max(0, (await countCall(sql, 'seoul_route_stop', pairs.length)) - LIMITS.seoul_route_stop.worker!);
+    const asked = pairs.slice(0, pairs.length - over);
+    used += asked.length;
+    await Promise.all(asked.map(async k => {
+      const [w] = watchOf(k);
+      const got = await fetchSeoulRouteStopArrivals(byStation.get(k)![0].stationId, w.routeId, w.ord, env.DATA_GO_KR_SERVICE_KEY);
+      if (got?.length) seoulGot.set(k, { src: 'pair', arr: got }); // empty may be a stale stop order: the stop's own call decides
+    }));
   }
 
   // Gyeonggi stops watch TAGO (one call per TAGO city of the alerts' routes, ~500,000/day). GBIS (10,000/day) only confirms
@@ -141,7 +158,7 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
   // Gyeonggi stop with TAGO judges on TAGO one stop early (planTagoFallback); any other stop is skipped this round.
   const direct: Record<Region, string[]> = {
     gg: ggKeys.filter(k => !tagoOf.has(k) || needsConfirm(rowsOf(k), tagoOf.get(k)!)),
-    seoul: ready.filter(k => byStation.get(k)![0].region === 'seoul' && !fromRoutes.has(k)),
+    seoul: seoulKeys.filter(k => !seoulGot.has(k)),
   };
   const refused = new Set<string>();
   for (const region of REGIONS) {
@@ -152,7 +169,16 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
     const over = Math.max(0, total - LIMITS[ARRIVAL_API[region]].worker!);
     for (const k of mine.slice(mine.length - over)) refused.add(k);
   }
-  ready = ready.filter(k => !refused.has(k) || tagoOf.has(k));
+  // A Seoul stop refused its own call: its routes' copies (the ones not fetched above) before skipping the round.
+  const refusedSeoul = direct.seoul.filter(k => refused.has(k));
+  const moreRoutes = [...new Set(refusedSeoul.flatMap(k => watchOf(k).map(w => w.routeId)))].filter(id => !routeData.has(id));
+  used += moreRoutes.length;
+  for (const [id, data] of await Promise.all(moreRoutes.map(async id => [id, await fetchRouteArrivals(env.APP_URL, id)] as const))) routeData.set(id, data);
+  for (const k of refusedSeoul) {
+    const got = stationFromRoutes(byStation.get(k)!, byStation.get(k)![0].stationId, routeData);
+    if (got) seoulGot.set(k, { src: 'route', arr: got });
+  }
+  ready = ready.filter(k => !refused.has(k) || tagoOf.has(k) || seoulGot.has(k));
   if (!ready.length) return;
   const calls = new Set([...direct.gg, ...direct.seoul].filter(k => !refused.has(k)));
 
@@ -165,7 +191,7 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
     Promise.all(ready.map(async k => {
       const f = byStation.get(k)![0], rows = rowsOf(k), tago = tagoOf.get(k);
       const own = calls.has(k) ? await fetchStationArrivals(f.region, f.stationId, f.mobileNo, env.DATA_GO_KR_SERVICE_KEY) : null;
-      if (f.region === 'seoul') return { k, src: fromRoutes.has(k) ? 'route' : 'stop', plan: planStation(rows, fromRoutes.get(k) ?? own) };
+      if (f.region === 'seoul') { const g = seoulGot.get(k); return { k, src: g?.src ?? 'stop', plan: planStation(rows, g?.arr ?? own) }; }
       if (own) return { k, src: 'gbis', plan: planStation(rows, markGgLast(own, lastDep, now.time)) };
       if (!tago) return { k, src: 'fail', plan: planStation(rows, null) };
       // GBIS wanted but refused or failed: TAGO one stop early. Otherwise TAGO only sets when to look again.
