@@ -6,7 +6,7 @@ import type { LegDest, Transfer } from './routine-transfer.ts';
 export type Routine = { id: string; label: string; days: number; startTime: string; endTime: string; skipHolidays: boolean; kind: 'bus' | 'subway'; target: string;
   pausedOn?: string | null; transfer?: Transfer | null; // 오늘만 쉬기 (commute sets); transfer: where this leg changes (lib/routine-transfer.ts)
   routeId?: string | null; lineId?: string | null; updn?: string | null; dest?: LegDest | null;
-  alsoRoutes?: { routeId: number }[] | null }; // a bus leg's extra buses at the same stop // dest: a straight leg's end // the first ride (/api/routines), for 탔어요's rideDests
+  alsoRoutes?: { routeId: number }[] | null }; // a bus leg's extra buses at the same stop (탔어요 finds their get-off by distance) // dest: a straight leg's end // the first ride (/api/routines), for 탔어요's rideDests
 /** One screen open, kept on this device only (localStorage). key = 'bus:region:id' | 'subway:name'. */
 export type OpenEntry = { key: string; date: string; hour: number; weekday: boolean };
 

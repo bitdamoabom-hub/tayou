@@ -33,7 +33,7 @@ export function parseAlertInput(b: any): { ok: true; value: AlertInput } | { ok:
   const also = b.alsoRoutes ?? [];
   if (!Array.isArray(also) || also.length > MAX_ALSO
     || !also.every(r => r && typeof r === 'object' && int(r.routeId) && shortText(r.routeName, 20) && int(r.staOrder))
-    || new Set([String(b.routeId), ...also.map(r => String(r.routeId))]).size !== also.length + 1) return fail('함께 볼 버스 정보가 올바르지 않아요.');
+    || new Set([Number(b.routeId), ...also.map(r => Number(r.routeId))]).size !== also.length + 1) return fail('함께 볼 버스 정보가 올바르지 않아요.');
   return { ok: true, value: {
     region: b.region, stationId: Number(b.stationId), stationName: b.stationName, routeId: Number(b.routeId), routeName: b.routeName,
     staOrder: Number(b.staOrder), threshold: b.threshold, days: b.days, startTime: b.startTime, endTime: b.endTime,

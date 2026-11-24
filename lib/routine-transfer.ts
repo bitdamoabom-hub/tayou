@@ -137,7 +137,7 @@ export function rideTransfer(routines: { transfer?: Transfer | null; routeId?: s
 export type RideKey = { kind: 'bus'; routeId: string } | { kind: 'subway'; lineId: string; updn: string };
 /** A routine leg as /api/routines gives it: its transfer and the first ride it takes (bus route, or line + direction). */
 type RideRoutine = { transfer?: Transfer | null; dest?: LegDest | null; routeId?: string | null; lineId?: string | null; updn?: string | null;
-  alsoRoutes?: { routeId: number }[] | null }; // a bus leg's extra buses: same get-off place, found by name (seq is the own route's)
+  alsoRoutes?: { routeId: number }[] | null }; // a bus leg's extra buses: get off near the own route's stop (rideDests near; seq is the own route's)
 
 /** Places to get off this ride, from my routines: the changed-to ride's dest, then the first ride's get-off place. Several when
  *  the same route runs both ways (go and back) — the sheet takes the nearest one still ahead of me. A straight leg gives its dest. */

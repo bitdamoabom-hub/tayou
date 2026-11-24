@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSeoulArrivals, routeItemsAt, parseSeoulRoutePositions } from '../lib/seoul.ts';
+import { parseSeoulArrivals, routeItemsAt, parseSeoulRoutePositions, stationFromRoutes } from '../lib/seoul.ts';
+import type { AlertRow, Arrival } from '../lib/alert-logic.ts';
 
 // Trimmed from a real getStationByUid response (arsId 22009, 2026-11-14).
 const item = (o: object) => ({ busRouteId: '100100019', rtNm: '140', adirection: 'AT센터', staOrd: '37',
@@ -58,4 +59,14 @@ test('Seoul route positions, one per plate', () => {
     rItem({ staOrd: '6', plainNo1: '서울74사4573', sectOrd1: '4', plainNo2: '서울74사4600', sectOrd2: '1' }),
   ]));
   assert.deepEqual(buses.map(b => [b.plate, b.seq, b.at]).sort(), [['서울74사4573', 4, false], ['서울74사4600', 1, false]]);
+});
+
+test('stationFromRoutes: 추가 노선까지 노선 사본에서 모으고, 하나라도 정류장이 없으면 null(정류장 자체 호출로)', () => {
+  const a = (routeId: number, staOrder: number, stationId = 'S1') => ({ routeId, staOrder, stationId } as unknown as Arrival);
+  const row = (routeId: number, also: AlertRow['alsoRoutes'] = null) => ({ routeId, routeName: String(routeId), alsoRoutes: also } as AlertRow);
+  const items = [{ row: row(1), staOrder: 5 }, { row: row(2, [{ routeId: 3, routeName: '3', staOrder: 40 }]), staOrder: 7 }];
+  const full = new Map([[1, [a(1, 5)]], [2, [a(2, 7)]], [3, [a(3, 12), a(3, 40)]]]);
+  assert.deepEqual(stationFromRoutes(items, 'S1', full)?.map(x => `${x.routeId}:${x.staOrder}`), ['1:5', '2:7', '3:40']); // extra route: its own order
+  assert.equal(stationFromRoutes(items, 'S1', new Map([[1, [a(1, 5)]], [2, [a(2, 7)]], [3, [a(3, 9, 'OTHER')]]])), null);
+  assert.equal(stationFromRoutes(items, 'S1', new Map([[1, [a(1, 5)]], [2, [a(2, 7)]]])), null); // the extra route's copy failed
 });

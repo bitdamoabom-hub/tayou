@@ -304,3 +304,17 @@ test('planStation: 추가 노선으로 울리면 Send에 그 노선(링크·기�
   const own = planStation([multi], [arr({ locationNo1: 2, predictTimeSec1: 300 })]);
   assert.deepEqual(own.sends[0].route, { routeId: 200000120, routeName: '7770', staOrder: null });
 });
+
+test('planTagoFallback: 놓쳤어요 뒤 다른 노선의 정류장 앞 버스는 그대로 본다', () => {
+  const again = { ...multi, skipPlate: '경기70사1' };
+  const tago = [arr({ locationNo1: 0, predictTimeSec1: 20 }), extra({ locationNo1: 1, predictTimeSec1: 120 })];
+  const p = planTagoFallback([again], tago); // missed the 7770 at the stop; the 6512 a stop away is catchable
+  assert.ok(p.sends[0]?.message.includes('6512번'));
+});
+
+test('planTagoFallback: 놓친 차는 노선들 중 정류장에 가장 가까운 한 대', () => {
+  const again = { ...multi, skipPlate: '경기70사1' };
+  const tago = [arr({ locationNo1: 1, predictTimeSec1: 100, locationNo2: 9, predictTimeSec2: 1500 }), extra({ locationNo1: 0, predictTimeSec1: 10, locationNo2: 9, predictTimeSec2: 1400 })];
+  const p = planTagoFallback([again], tago); // the 6512 at the stop is the one missed; the 7770 a stop away still counts
+  assert.ok(p.sends[0]?.message.includes('7770번'));
+});

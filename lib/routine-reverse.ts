@@ -3,7 +3,7 @@
 // Plan: docs/superpowers/plans/2026-11-23-routine-reverse-back.md
 import { findMySeq, type RouteStop } from './bus-position.ts';
 import { distM } from './geo.ts';
-import type { LegDest } from './routine-transfer.ts';
+import { nearestAhead, type LegDest } from './routine-transfer.ts';
 import { LINES, OPPOSITE } from './subway.ts';
 
 export const oppositeUpdn = (u: string): string | null => OPPOSITE[u] ?? null;
@@ -66,6 +66,14 @@ export function reverseGoBus(stops: RouteStop[], r: GoRide & { kind: 'bus' }) {
  *  the same street often use different exits: 남구로역3번출구 / 남구로역2번출구). */
 export const firstNear = (stops: RouteStop[], after: number, at: { x: number; y: number }, maxM = 300) =>
   stops.find(s => s.seq > after && distM({ lng: s.x, lat: s.y }, { lng: at.x, lat: at.y }) <= maxM);
+
+/** 탔어요: my routines' get-off stops on this ride (ahead = stops past where I boarded) — their stop orders on this route, and for a
+ *  routine's extra bus the stop near the own route's get-off (`near`). */
+export const routineStops = (ahead: RouteStop[], mine: number[], near: RouteStop[]) =>
+  [...mine, ...near.flatMap(p => firstNear(ahead, -Infinity, p)?.seq ?? [])];
+/** The one to pick for me: the first ahead (ride order — a round route counts past the turnaround). */
+export const ridePick = (ahead: RouteStop[], mine: number[], near: RouteStop[]) =>
+  nearestAhead(ahead.map(s => s.seq), routineStops(ahead, mine, near));
 
 /** A routine's extra bus turned around: where it boards (`from`, found by id near its saved order), off near the own route's
  *  get-off (`offAt`), then back — kept only when the way back boards at the own route's stop. */

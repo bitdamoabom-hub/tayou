@@ -226,7 +226,16 @@ export function withoutMissed(a: Arrival): Arrival {
 /** planStation on TAGO when GBIS can't confirm: one stop early, and "놓쳤어요" alerts skip the bus at the stop by order. */
 export function planTagoFallback(alerts: AlertRow[], tago: Arrival[]): { sends: Send[]; nextMin: number | null } {
   const fb = tagoFallback(alerts);
-  const a = planStation(fb.filter(r => !r.skipPlate), tago), b = planStation(fb.filter(r => r.skipPlate), tago.map(withoutMissed));
-  const mins = [a.nextMin, b.nextMin].filter((m): m is number => m !== null);
-  return { sends: [...a.sends, ...b.sends], nextMin: mins.length ? Math.min(...mins) : null };
+  const plans = [planStation(fb.filter(r => !r.skipPlate), tago), ...fb.filter(r => r.skipPlate).map(r => planStation([r], missedOut(r, tago)))];
+  const mins = plans.map(p => p.nextMin).filter((m): m is number => m !== null);
+  return { sends: plans.flatMap(p => p.sends), nextMin: mins.length ? Math.min(...mins) : null };
+}
+
+/** The bus just missed, without a plate: of the alert's routes, the one bus at or a stop from the stop nearest to it (its own
+ *  route first on a tie). Other routes' buses stay catchable. */
+function missedOut(a: AlertRow, tago: Arrival[]): Arrival[] {
+  const near = routesOf(a).map(r => tago.find(t => t.routeId === r.routeId))
+    .filter((t): t is Arrival => !!t && t.locationNo1 !== null && t.locationNo1 <= 1)
+    .sort((x, y) => x.locationNo1! - y.locationNo1!)[0];
+  return tago.map(t => (t === near ? withoutMissed(t) : t));
 }

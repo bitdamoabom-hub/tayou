@@ -1,5 +1,5 @@
 // 서울 버스정보(ws.bus.go.kr) API. fetch only, so the Worker can use it too.
-import type { Arrival } from './alert-logic.ts';
+import { routesOf, type AlertRow, type Arrival } from './alert-logic.ts';
 import type { BusPos } from './bus-position.ts';
 import { fetchHedged } from './http.ts';
 
@@ -53,6 +53,15 @@ export function routeItemsAt(items: Arrival[], stationId: string, staOrder: numb
   const at = items.filter(a => a.stationId === stationId);
   const mine = at.filter(a => a.staOrder === staOrder);
   return mine.length ? mine : at.slice(0, 1);
+}
+
+/** A Seoul stop's arrivals from its alerts' route-wide copies (a routine's extra routes too, each at its own stop order); null
+ *  when any route failed or doesn't list the stop — the Worker then asks the stop itself. */
+export function stationFromRoutes(items: { row: AlertRow; staOrder: number }[], stationId: string, routeData: Map<number, Arrival[] | null>): Arrival[] | null {
+  const at = new Map<number, number>(); // route → this stop's order on it
+  for (const i of items) for (const r of routesOf(i.row)) if (!at.has(r.routeId)) at.set(r.routeId, r.staOrder ?? i.staOrder);
+  const parts = [...at].map(([id, order]) => routeItemsAt(routeData.get(id) ?? [], stationId, order || null));
+  return parts.every(p => p.length) ? parts.flat() : null;
 }
 
 /** Buses on the route from the same route-wide response: each stop names its next two buses (plate, current stop order). */

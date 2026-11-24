@@ -2,7 +2,7 @@
 import { kstNow, isDue, planStation, nextCheckAt, secondRoundDelay, markGgLast, fitSends, needsConfirm, planTagoFallback, routesOf, type AlertRow, type Send, type Arrival } from '../../lib/alert-logic.ts';
 import { fetchStationArrivals, ARRIVAL_API, REGIONS, type Region } from '../../lib/arrivals.ts';
 import { fetchRouteLast } from '../../lib/gbis.ts';
-import { routeItemsAt, routeArrivalsUrl } from '../../lib/seoul.ts';
+import { stationFromRoutes, routeArrivalsUrl } from '../../lib/seoul.ts';
 import { fetchTagoArrivals, parseTagoArrivals } from '../../lib/tago.ts';
 import { fetchHedged } from '../../lib/http.ts';
 import { countCall, getSql } from '../../lib/db.ts';
@@ -104,10 +104,8 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
   for (const k of ready) {
     const items = byStation.get(k)!;
     if (items[0].region !== 'seoul') continue;
-    const at = new Map<number, number>(); // route → this stop's order on it (an extra route carries its own)
-    for (const i of items) for (const r of routesOf(i.row)) if (!at.has(r.routeId)) at.set(r.routeId, r.staOrder ?? i.staOrder);
-    const parts = [...at].map(([id, order]) => routeItemsAt(routeData.get(id) ?? [], items[0].stationId, order || null));
-    if (parts.every(p => p.length)) fromRoutes.set(k, parts.flat());
+    const got = stationFromRoutes(items, items[0].stationId, routeData);
+    if (got) fromRoutes.set(k, got);
   }
 
   // Gyeonggi stops watch TAGO (one call per TAGO city of the alerts' routes, ~500,000/day). GBIS (10,000/day) only confirms

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { backLeg, backText, goRides, oppositeUpdn, reverseBusRide, firstNear, reverseAlso, reverseGoBus, reverseSubwayRide, type Turned } from '../lib/routine-reverse.ts';
+import { backLeg, backText, goRides, oppositeUpdn, reverseBusRide, firstNear, ridePick, reverseAlso, reverseGoBus, reverseSubwayRide, type Turned } from '../lib/routine-reverse.ts';
 import type { RouteStop } from '../lib/bus-position.ts';
 
 // A straight two-way route: out along lat 37.5 (seq 1~5, east), back 30 m north of it (seq 6~10, west).
@@ -105,4 +105,13 @@ test('reverseAlso: 돌아오는 정류장이 다르면 null', () => {
 
 test('reverseAlso: 내린 곳 근처를 안 지나면 null', () => {
   assert.equal(reverseAlso(other, { id: 'o1', seq: 1 }, { x: 128, y: 37.5 }, 'b7'), null);
+});
+
+test('ridePick: 내 루틴 하차 후보(순번, 또는 추가 노선이면 본 노선 하차 정류장 300m 안) 중 내 앞 가장 가까운 것', () => {
+  const ahead = other.filter(s => s.seq > 1);
+  assert.equal(ridePick(ahead, [5], []), 5);
+  assert.equal(ridePick(ahead, [5], [out[3]]), 4);
+  assert.equal(ridePick(ahead, [], [out[3]]), 4); // 다른4, 60 m from 가는4
+  assert.equal(ridePick(ahead, [], [{ ...out[3], x: 128 }]), undefined);
+  assert.equal(ridePick(ahead, [], []), undefined);
 });

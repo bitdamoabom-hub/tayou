@@ -76,3 +76,8 @@ test('막차 알림은 alsoRoutes를 버림', () => {
   const p = parseAlertInput({ ...good, kind: 'last', alsoRoutes: also(1) });
   assert.ok(p.ok && p.value.alsoRoutes.length === 0);
 });
+
+test('alsoRoutes 중복은 숫자로 본다(앞자리 0)', () => {
+  assert.equal(parseAlertInput({ ...good, alsoRoutes: [{ routeId: `0${good.routeId}`, routeName: '7770', staOrder: 5 }] }).ok, false);
+  assert.equal(parseAlertInput({ ...good, alsoRoutes: [{ routeId: '0123', routeName: 'a', staOrder: 1 }, { routeId: 123, routeName: 'b', staOrder: 2 }] }).ok, false);
+});
