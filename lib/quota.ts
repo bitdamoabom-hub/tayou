@@ -3,21 +3,34 @@
 // Spec: docs/superpowers/specs/2026-11-17-bus-quota-design.md.
 import { countCall, getSql } from './db.ts';
 
-/** Per counter (api_usage.api): screens stop at `screen`; the Worker stops the day's total at `worker` (none = never). */
-export const LIMITS: Record<string, { screen: number; worker?: number }> = {
+/** Per counter (api_usage.api): screens stop at `screen`; the Worker stops the day's total at `worker` (none = never).
+ *  paced: screens may only spend the share of `screen` the day has reached so far (pacedShare), most of it at commute hours. */
+export const LIMITS: Record<string, { screen: number; worker?: number; paced?: boolean }> = {
   // ~500,000/day 운영계정 (2026-11-17)
   tago_arrival: { screen: 480_000, worker: 495_000 },
   tago_location: { screen: 480_000, worker: 495_000 },
   tago_route: { screen: 480_000 },
   seoul_route_arrival: { screen: 480_000, worker: 495_000 },
-  // 10,000/day and never more (user, 2026-11-17): alert confirmation, seats near the stop, fallback
-  gbis_arrival: { screen: 3_000, worker: 9_800 },
-  gbis_location: { screen: 9_500 },
+  // 10,000/day and never more (user, 2026-11-17): alert confirmation, seats near the stop, fallback. Seats, crowding, plates and
+  // low-floor on screens are spent mostly at commute hours (user, 2026-11-24): a morning rush can't leave the evening none.
+  gbis_arrival: { screen: 3_000, worker: 9_800, paced: true },
+  gbis_location: { screen: 9_500, paced: true },
   seoul_arrival: { screen: 9_500, worker: 9_800 },
   seoul_location: { screen: 9_500 },
   gbis_route: { screen: 9_500, worker: 9_800 },
   seoul_route: { screen: 9_500 },
 };
+
+/** Commute hours (KST, 06~09시·17~20시) get 70% of a paced day, the other 18 hours 30%, spread evenly within each hour. */
+const PEAK = new Set([6, 7, 8, 17, 18, 19]);
+const HOUR_SHARE = Array.from({ length: 24 }, (_, h) => (PEAK.has(h) ? 0.7 / 6 : 0.3 / 18));
+
+/** The share of a paced day's budget usable by KST minute-of-day m (0..1440); what an hour leaves unused carries forward. */
+export function pacedShare(m: number): number {
+  const h = Math.min(23, Math.floor(m / 60));
+  return HOUR_SHARE.slice(0, h).reduce((a, b) => a + b, 0) + HOUR_SHARE[h] * Math.min(1, (m - h * 60) / 60);
+}
+const kstMinute = (ms: number) => (Math.floor(ms / 60_000) + 9 * 60) % 1440;
 
 // Unsynced calls die with their instance (Vercel recycles them): a small daily limit syncs every few calls (10,000/day → 9).
 const SYNC_MS = 5000, SYNC_CALLS = 50;
@@ -28,8 +41,9 @@ export function createQuota(flush: (api: string, n: number) => Promise<number>, 
   return {
     /** Counts n calls and says whether they're allowed. The total can run over by what other instances spent since their last sync. */
     async spend(api: string, who: 'screen' | 'worker', n = 1): Promise<boolean> {
-      const limit = LIMITS[api]?.[who];
-      if (limit === undefined) return false;
+      const l = LIMITS[api], base = l?.[who];
+      if (base === undefined) return false;
+      const limit = l.paced && who === 'screen' ? Math.floor(base * pacedShare(kstMinute(now()))) : base;
       let s = state.get(api);
       if (!s) state.set(api, s = { total: 0, pending: 0, syncedAt: -Infinity, syncing: null });
       // One sync at a time: requests arriving while it writes wait for it instead of sending the same pending calls again

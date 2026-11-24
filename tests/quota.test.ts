@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createQuota, LIMITS } from '../lib/quota.ts';
+import { createQuota, LIMITS, pacedShare } from '../lib/quota.ts';
 
 /** A counter like api_usage: flush adds n and returns the new total. */
 function fakeDb(start = 0) {
@@ -80,4 +80,29 @@ test('requests arriving while a sync is still writing are counted once, never fl
   await q.spend('t9', 'screen'); allowed++; // sends what's left
   assert.equal(flushed.some(n => n < 0), false, `negative flush: ${flushed}`);
   assert.equal(total, allowed - 1); // every call but the last (still pending) is in the DB exactly once
+});
+
+// KST hh:mm as a Date.now() value (KST = UTC+9, no DST).
+const kst = (h: number, m = 0) => Date.UTC(2026, 10, 24, h - 9, m);
+
+test('pacedShare: 출퇴근 6시간(06~09시, 17~20시)에 70%, 나머지 18시간에 30%, 하루 끝에 100%', () => {
+  const close = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} vs ${b}`);
+  close(pacedShare(0), 0);
+  close(pacedShare(6 * 60), 0.1); // 00~06시: 6 × 30%/18
+  close(pacedShare(9 * 60), 0.45); // + 06~09시 3 × 70%/6
+  close(pacedShare(7 * 60 + 30), 0.1 + 1.5 * 0.7 / 6); // 시간 안에서는 고르게
+  close(pacedShare(17 * 60), 0.45 + 8 * 0.3 / 18);
+  close(pacedShare(20 * 60), 0.45 + 8 * 0.3 / 18 + 0.35);
+  close(pacedShare(24 * 60), 1);
+});
+
+test('paced 한도: 화면 몫은 지금 시각까지의 몫만 쓰고, 남은 건 뒤로 넘어간다', async () => {
+  LIMITS.tp = { screen: 1000, worker: 2000, paced: true };
+  let now = kst(3); // 새벽 3시: 1000 × 5% = 50
+  const q = createQuota(fakeDb(49).flush, () => now);
+  assert.equal(await q.spend('tp', 'screen'), true); // 50
+  assert.equal(await q.spend('tp', 'screen'), false);
+  assert.equal(await q.spend('tp', 'worker'), true); // the Worker's alerts are not paced
+  now = kst(8); // 08시: 1000 × (10% + 2 × 70%/6) ≈ 333
+  assert.equal(await q.spend('tp', 'screen'), true);
 });
