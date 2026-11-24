@@ -26,7 +26,8 @@ android {
     buildTypes {
         // Widgets read /api/widget from here. Debug talks to the dev server on the host (emulator alias, cleartext allowed only in src/debug).
         debug {
-            buildConfigField "String", "API_BASE", '"http://10.0.2.2:3000"'
+            // A USB phone: ./gradlew installDebug -PapiBase=http://localhost:3000 with `adb reverse tcp:3000 tcp:3000`.
+            buildConfigField "String", "API_BASE", "\"${project.findProperty('apiBase') ?: 'http://10.0.2.2:3000'}\""
         }
         release {
             buildConfigField "String", "API_BASE", '"https://tayou.co.kr"'

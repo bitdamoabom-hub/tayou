@@ -20,7 +20,8 @@ import org.json.JSONObject;
 
 /**
  * The one lock-screen notification (tag "live") drawn from a LivePayload (lib/live.ts): waiting, riding, or gone on `end`.
- * Updates are silent on tayou_live; a payload with `ring` re-posts the same notification on tayou_alert so it sounds once.
+ * Updates are silent on tayou_live (default importance, no sound or vibration: a low-importance channel shows only as an icon on the
+ * Pixel lock screen); a payload with `ring` re-posts the same notification on tayou_alert so it sounds once.
  */
 final class LiveNotifier {
     static final String TAG = "live";
@@ -172,7 +173,7 @@ final class LiveNotifier {
             .setSmallIcon(R.drawable.ic_stat_tayou)
             .setStyle(new NotificationCompat.DecoratedCustomViewStyle())
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setPriority(ring ? NotificationCompat.PRIORITY_HIGH : NotificationCompat.PRIORITY_LOW)
+            .setPriority(ring ? NotificationCompat.PRIORITY_HIGH : NotificationCompat.PRIORITY_DEFAULT)
             .setOnlyAlertOnce(!ring)
             .setShowWhen(false)
             // shortcut: Android 7 (API 24-25) ignores the timeout, so a stale notification stays there until the next push; fine while few users run 7.
@@ -213,13 +214,14 @@ final class LiveNotifier {
         c.getSystemService(NotificationManager.class).cancel(TAG, ID);
     }
 
-    /** tayou_live (quiet), and tayou_alert as lib/native-push.ts makes it, in case the app hasn't been opened since install. */
+    /** tayou_live (shown on the lock screen, silent), and tayou_alert as lib/native-push.ts makes it, in case the app hasn't been opened since install. */
     private static void channels(Context c, NotificationManager nm) {
         if (Build.VERSION.SDK_INT < 26) return;
         if (nm.getNotificationChannel(LIVE_CHANNEL) == null) {
-            NotificationChannel live = new NotificationChannel(LIVE_CHANNEL, "실시간 도착", NotificationManager.IMPORTANCE_LOW);
+            NotificationChannel live = new NotificationChannel(LIVE_CHANNEL, "실시간 도착", NotificationManager.IMPORTANCE_DEFAULT);
             live.setDescription("기다리거나 타고 있는 동안 잠금화면에 보이는 도착 정보");
             live.setSound(null, null);
+            live.enableVibration(false);
             live.setShowBadge(false);
             live.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
             nm.createNotificationChannel(live);
