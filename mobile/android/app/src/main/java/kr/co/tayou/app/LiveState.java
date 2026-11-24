@@ -27,7 +27,7 @@ final class LiveState {
      *  A ring is the alert itself (it replaced the alert push), so it always sounds: whatever the phone clock says, and as plain
      *  text when a newer push is already up. `now - at` mixes the server's and the phone's clocks, so it only drops quiet updates. */
     static Action action(long lastAt, long at, long now, boolean ring, boolean end) {
-        if (ring) return accept(lastAt, at) ? Action.SHOW : Action.BASIC;
+        if (ring) return at == lastAt ? Action.DROP : accept(lastAt, at) ? Action.SHOW : Action.BASIC; // equal `at` = FCM redelivered this ring
         if (!accept(lastAt, at)) return Action.DROP;
         if (end) return Action.CANCEL;
         return now - at >= STALE_MS ? Action.DROP : Action.SHOW; // already old: the one on screen times out by itself
@@ -36,8 +36,12 @@ final class LiveState {
     /** Where a tap goes: the line's own page (LiveWait.url, the alert push's page) when it is a same-site page, else the mode's list.
      *  Not "//" (another host) and not "/api" (not a page). */
     static String page(String url, boolean subway) {
-        boolean ok = url != null && url.startsWith("/") && !url.startsWith("//") && !url.startsWith("/api");
-        return ok ? url : subway ? "/subway" : "/buses";
+        return isPage(url) ? url : subway ? "/subway" : "/buses";
+    }
+
+    /** A page on the app's own site: starts with "/", not "//" (another host) and not "/api" (not a page). MainActivity uses it too. */
+    static boolean isPage(String path) {
+        return path != null && path.startsWith("/") && !path.startsWith("//") && !path.startsWith("/api");
     }
 
     static String hhmm(long ms) {

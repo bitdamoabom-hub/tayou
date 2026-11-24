@@ -3,18 +3,10 @@ package kr.co.tayou.app;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.Context;
-import android.content.Intent;
 import android.os.Bundle;
 
-/** 2×1 home-screen widget: one place. Also receives ↻ and the "dim old card" redraw for both sizes. */
+/** 2×1 home-screen widget: one place. ↻ and the dim redraw go to WidgetActionReceiver (this one is exported for the launcher). */
 public class TayouWidgetSmall extends AppWidgetProvider {
-    @Override
-    public void onReceive(Context c, Intent i) {
-        if (WidgetUpdater.ACTION_REFRESH.equals(i.getAction())) WidgetUpdater.refreshAll(c);
-        else if (WidgetUpdater.ACTION_RENDER.equals(i.getAction())) WidgetUpdater.renderAll(c);
-        else super.onReceive(c, i);
-    }
-
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
         WidgetUpdater.renderAll(c);

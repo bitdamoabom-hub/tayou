@@ -17,7 +17,8 @@ import java.util.concurrent.Executors;
  */
 public class LiveActionReceiver extends BroadcastReceiver {
     static final String METHOD = "method", PATH = "path", BODY = "body", DISMISS = "dismiss", DONE = "done", OPEN = "open";
-    private static final int TIMEOUT_MS = 10_000;
+    // goAsync gives a receiver about 10 s in all: connect + read must fit, with time left to post the note.
+    private static final int CONNECT_MS = 4_000, READ_MS = 5_000;
     private static final ExecutorService NET = Executors.newSingleThreadExecutor();
 
     @Override
@@ -48,8 +49,9 @@ public class LiveActionReceiver extends BroadcastReceiver {
         try {
             h = (HttpURLConnection) new URL(url).openConnection();
             h.setRequestMethod(method);
-            h.setConnectTimeout(TIMEOUT_MS);
-            h.setReadTimeout(TIMEOUT_MS);
+            h.setConnectTimeout(CONNECT_MS);
+            h.setReadTimeout(READ_MS);
+            h.setInstanceFollowRedirects(false); // the login cookie goes to the API only; a redirect counts as failure (note → app)
             h.setRequestProperty("Cookie", cookie);
             if (body != null) {
                 h.setDoOutput(true);

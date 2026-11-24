@@ -54,11 +54,17 @@ final class LiveNotifier {
                 channels(c, nm);
                 nm.notify(TAG, ID, "ride".equals(kind) ? ride(c, p, at) : waiting(c, p, at, now));
             }
-            if (!"ride".equals(kind)) WidgetUpdater.refreshAll(c);
         } catch (Exception e) {
             // A sounding alert now depends on this code (spec 3): never lose it, even if drawing failed.
             JSONObject ring = p == null ? null : p.optJSONObject("ring");
             if (ring != null) basic(c, ring.optString("message", "지금 나가세요"));
+            return;
+        }
+        // Outside the try above: a widget failure after a ring was posted must not post the fallback and sound a second time.
+        try {
+            if (!"ride".equals(p.optString("kind"))) WidgetUpdater.refreshAll(c);
+        } catch (Exception ignored) {
+            // the widgets refresh on their own 15-minute schedule
         }
     }
 

@@ -66,11 +66,11 @@ function WidgetSyncer({ plan }: { plan: Plan }) {
   // Widgets set to 자동 read this: write it once the favorites are in and whenever the page goes to the background. Alerts and
   // routines are read when it is written (one GET each), not polled. Logged out: the favorites lists are empty, so it is too.
   useEffect(() => {
-    if (!isNativeApp() || !busFavs || !subFavs) return;
+    if (!isNativeApp() || !busFavs || !subFavs || !plan) return; // plan unknown yet: a paid user must never be written as free
     const sync = async () => {
       const [alerts, subAlerts, routines] = await Promise.all([loadAlerts().catch(() => []), loadSubwayAlerts().catch(() => []), myRoutines(Date.now() + 61_000)]);
       const now = new Date(), favs = { bus: busFavs, subway: subFavs }, { slots, fallback } = widgetSlots(favs, alerts, subAlerts, routines, now);
-      await syncWidget({ favorites: widgetFavorites(favs, alerts, subAlerts), slots, fallback, plan: plan ?? 'free', plansOn: plansOn(), savedAt: now.toISOString() });
+      await syncWidget({ favorites: widgetFavorites(favs, alerts, subAlerts), slots, fallback, plan, plansOn: plansOn(), savedAt: now.toISOString() });
     };
     const onHide = () => { if (document.visibilityState === 'hidden') sync().catch(() => {}); };
     sync().catch(() => {});

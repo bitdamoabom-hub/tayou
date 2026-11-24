@@ -44,7 +44,11 @@ public class LiveStateTest {
     @Test
     public void olderRingStillSounds() { // out of order: a newer quiet update came first; the ring rings as plain text
         assertEquals(LiveState.Action.BASIC, LiveState.action(AT, AT - 30_000, AT, true, false));
-        assertEquals(LiveState.Action.BASIC, LiveState.action(AT, AT, AT, true, false));
+    }
+
+    @Test
+    public void sameRingDeliveredTwiceSoundsOnce() { // every ring gets its own `at` (Worker ringAt), so an equal one is FCM redelivering it
+        assertEquals(LiveState.Action.DROP, LiveState.action(AT, AT, AT, true, false));
     }
 
     @Test

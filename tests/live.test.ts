@@ -23,6 +23,13 @@ test('waitLive merges same place into one line', () => {
   assert.equal(p.items[0].label, '11-5 08:12, 11-3 08:15');
 });
 
+test('waitLive keeps the 5 soonest places (FCM data is capped at 4 KB; an oversize send loses the device token)', () => {
+  const many = Array.from({ length: 8 }, (_, i) => w(`B${i}`, `p${i}`, `08:${10 + i}`, null)).reverse();
+  const p = waitLive(many, 0);
+  assert.ok(p.kind === 'wait');
+  assert.deepEqual(p.items.map((i) => i.label), ['B0', 'B1', 'B2', 'B3', 'B4']);
+});
+
 test('liveSig ignores 20s drift but not 40s, and ignores at', () => {
   const sig = (s: number, at = 0) => liveSig(waitLive([{ ...w('A', 'x', '08:12', null), arriveAt: kst('08:12') + s * 1000 }], at));
   assert.equal(sig(0), sig(20, 999));

@@ -17,6 +17,7 @@ export type LivePayload =
   | { type: 'live'; kind: 'end'; at: number };
 
 const sortKey = (i: LiveWait) => i.leaveAt ?? i.arriveAt;
+const MAX_LINES = 5;
 const hhmm = (ms: number) => new Date(ms + 9 * 3600_000).toISOString().slice(11, 16); // KST
 
 // 나갈 시각(없으면 도착) 이른 순. 같은 place는 한 줄로 붙인다(앞선 줄의 stopsAway·ref 유지).
@@ -33,7 +34,8 @@ export function waitLive(items: LiveWait[], at: number, ring?: LiveRing): LivePa
     const g = merged.get(line.place)!;
     if (g.length > 1) line.label = g.map((i) => `${i.label} ${hhmm(i.arriveAt)}`).join(', ');
   }
-  return { type: 'live', kind: 'wait', at, items: out, ...(ring && { ring }) };
+  // 5 soonest places: each line carries a url, and FCM data over 4 KB fails and costs the device its token.
+  return { type: 'live', kind: 'wait', at, items: out.slice(0, MAX_LINES), ...(ring && { ring }) };
 }
 
 export function rideLive(r: { mode: 'bus' | 'subway'; label: string; dest: string; boardSeq: number | null; destSeq: number | null; busSeq: number | null; url?: string }, at: number, ring?: LiveRing): LivePayload {

@@ -20,8 +20,8 @@ public class MainActivity extends BridgeActivity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         String path = intent == null ? null : intent.getStringExtra(EXTRA_PATH);
-        // The activity is exported: only a same-site path, so another app can't point the WebView elsewhere.
-        if (bridge == null || path == null || !path.startsWith("/") || path.startsWith("//")) return;
+        // The activity is exported: only a same-site page, so another app can't point the WebView elsewhere or at the API.
+        if (bridge == null || !LiveState.isPage(path)) return;
         intent.removeExtra(EXTRA_PATH);
         Uri app = Uri.parse(bridge.getAppUrl());
         String url = app.getScheme() + "://" + app.getAuthority() + path;

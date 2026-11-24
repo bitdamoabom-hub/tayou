@@ -28,12 +28,13 @@ public class WidgetConfigActivity extends Activity {
         super.onCreate(b);
         id = getIntent().getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
         setResult(RESULT_CANCELED, new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)); // back = don't place
-        if (id == AppWidgetManager.INVALID_APPWIDGET_ID) {
+        AppWidgetProviderInfo info = id == AppWidgetManager.INVALID_APPWIDGET_ID ? null : AppWidgetManager.getInstance(this).getAppWidgetInfo(id);
+        // Exported for the launcher: only an id that is one of our own widgets, so another app can't write configs for made-up ids.
+        if (info == null || !getPackageName().equals(info.provider.getPackageName())) {
             finish();
             return;
         }
-        AppWidgetProviderInfo info = AppWidgetManager.getInstance(this).getAppWidgetInfo(id);
-        boolean large = info != null && TayouWidgetLarge.class.getName().equals(info.provider.getClassName());
+        boolean large = TayouWidgetLarge.class.getName().equals(info.provider.getClassName());
 
         List<String> labels = new ArrayList<>();
         keys.add(WidgetPick.AUTO);

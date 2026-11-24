@@ -96,7 +96,7 @@ public final class WidgetUpdater {
     }
 
     static PendingIntent broadcast(Context c, String action) {
-        Intent i = new Intent(c, TayouWidgetSmall.class).setAction(action);
+        Intent i = new Intent(c, WidgetActionReceiver.class).setAction(action);
         return PendingIntent.getBroadcast(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 }

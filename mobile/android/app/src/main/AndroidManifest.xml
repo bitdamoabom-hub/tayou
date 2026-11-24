@@ -34,6 +34,7 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_large_info" />
         </receiver>
+        <receiver android:name=".WidgetActionReceiver" android:exported="false" />
         <activity
             android:name=".WidgetConfigActivity"
             android:exported="true"
