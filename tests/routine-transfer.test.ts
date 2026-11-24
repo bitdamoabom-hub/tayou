@@ -156,12 +156,12 @@ test('rideDests: a straight routine gives its own destination', () => {
   assert.deepEqual(rideDests(ss, { kind: 'subway', lineId: '1002', updn: '외선' }), []);
 });
 
-test('rideDests: 추가 노선으로 타면 같은 하차 이름, seq null', () => {
+test('rideDests: 추가 노선으로 타면 본 노선 하차 정류장(near)으로, seq null', () => {
   const t: Transfer = { off, walk: 4, next: bus as any };
   const rs = [{ transfer: t, routeId: '500', alsoRoutes: [{ routeId: 501 }], lineId: null, updn: null },
     { transfer: null, dest: { name: '회사앞', seq: 20 }, routeId: '600', alsoRoutes: [{ routeId: 601 }], lineId: null, updn: null }];
-  assert.deepEqual(rideDests(rs, { kind: 'bus', routeId: '501' }), [{ name: '당산역', seq: null }]);
-  assert.deepEqual(rideDests(rs, { kind: 'bus', routeId: '601' }), [{ name: '회사앞', seq: null }]);
+  assert.deepEqual(rideDests(rs, { kind: 'bus', routeId: '501' }), [{ name: '당산역', seq: null, near: { routeId: '500', seq: 12 } }]);
+  assert.deepEqual(rideDests(rs, { kind: 'bus', routeId: '601' }), [{ name: '회사앞', seq: null, near: { routeId: '600', seq: 20 } }]);
 });
 
 test('rideDests: 본 노선은 seq 그대로', () => {

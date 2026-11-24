@@ -13,6 +13,7 @@ import { BEFORE_TEXT } from './RideSheet.tsx';
 import { markTransfer, myRoutines } from '@/lib/routine.ts';
 import { track } from '@/lib/track.ts';
 import { nearestAhead, rideDests } from '@/lib/routine-transfer.ts';
+import { firstNear } from '@/lib/routine-reverse.ts';
 
 export type BusRide = { routeId: string; routeName: string; plate: string; destName: string; before: 0 | 1 | 2 };
 export type BusRideFor = { routeId: string; routeName: string; stationId: string; staOrder: number | null; plate?: string | null };
@@ -43,12 +44,14 @@ export default function BusRideSheet({ bus, onClose, onSaved }: Props) {
   const favs = useFavorites();
   const [lastId] = useState(() => readLast()[bus.routeId]);
   const [mine, setMine] = useState<number[]>([]); // where my routines get off this route (seqs), picked for me
-  const [mineNames, setMineNames] = useState<string[]>([]); // the same from a routine's extra bus: its seq is another route's
+  const [mineAt, setMineAt] = useState<RouteStop[]>([]); // the same from a routine's extra bus: the own route's stop, to get off near
   useEffect(() => {
     myRoutines().then(rs => {
       const ds = rideDests(rs, { kind: 'bus', routeId: bus.routeId });
       setMine(ds.flatMap(d => (d.seq === null ? [] : [d.seq])));
-      setMineNames(ds.flatMap(d => (d.seq === null ? [d.name] : [])));
+      Promise.all(ds.flatMap(d => (d.near ? [d.near] : [])).map(n => once<RouteStop[]>(`/api/routes/${n.routeId}/stops`)
+        .then(st => st.find(s => s.seq === n.seq), () => undefined)))
+        .then(ps => setMineAt(ps.filter((p): p is RouteStop => !!p)));
     });
   }, [bus.routeId]);
 
@@ -56,18 +59,19 @@ export default function BusRideSheet({ bus, onClose, onSaved }: Props) {
   useEffect(() => { if (jump !== null) document.getElementById(`br-${jump}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, [jump]);
   const boardSeq = stops ? findMySeq(stops, bus.stationId, bus.staOrder) : null;
   const ahead = stops && boardSeq !== null ? stops.filter(s => s.seq > boardSeq) : [];
+  const routine = [...mine, ...(boardSeq === null ? [] : mineAt.flatMap(p => firstNear(ahead, boardSeq, p)?.seq ?? []))];
   const destIdx = ahead.findIndex(s => s.seq === dest);
   const favIds = new Set((favs ?? []).map(f => f.id));
-  const mark = (s: RouteStop) => (favIds.has(s.id) ? '★' : mine.includes(s.seq) || mineNames.includes(s.name) ? '루틴' : s.id === lastId ? '최근' : null);
+  const mark = (s: RouteStop) => (favIds.has(s.id) ? '★' : routine.includes(s.seq) ? '루틴' : s.id === lastId ? '최근' : null);
   const quick = ahead.filter((s, i) => mark(s) && ahead.findIndex(x => x.id === s.id) === i).slice(0, 3);
   const searching = !!q.trim();
   const shown = searching ? ahead.filter(s => stopMatches(s.name, q)) : all ? ahead : ahead.slice(0, SHOW);
   const at = alertStopName(ahead, destIdx, before);
 
   useEffect(() => { // nothing picked yet: my routine's stop, the first one still ahead (nearest first: round routes count past the turnaround)
-    const seq = nearestAhead(ahead.map(s => s.seq), mine) ?? ahead.find(s => mineNames.includes(s.name))?.seq;
+    const seq = nearestAhead(ahead.map(s => s.seq), routine);
     if (dest === null && seq !== undefined) pick(seq, !q.trim()); // a search I already typed stays
-  }, [ahead.length, mine, mineNames]); // eslint-disable-line react-hooks/exhaustive-deps -- once the stops and my routines are in
+  }, [ahead.length, routine.join()]); // eslint-disable-line react-hooks/exhaustive-deps -- once the stops and my routines are in
 
   function pick(seq: number, scroll: boolean) {
     setDest(seq); setError(null);

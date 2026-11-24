@@ -13,7 +13,7 @@ import type { AlsoRoute } from '@/lib/alert-input.ts';
 import { busNames } from '@/lib/alerts-summary.ts';
 import { canNext, offMatches, offMinutes, transferPicks, xferNext, xferNo, xferPrev, xferStart, type LegDest, type OffItem, type Transfer, type XferStep } from '@/lib/routine-transfer.ts';
 import { findMySeq, type RouteStop } from '@/lib/bus-position.ts';
-import { backLeg, backText, goRides, reverseGoBus, reverseSubwayRide, turnedLabel, type Turned } from '@/lib/routine-reverse.ts';
+import { backLeg, backText, goRides, reverseAlso, reverseGoBus, reverseSubwayRide, turnedLabel, type Turned } from '@/lib/routine-reverse.ts';
 import { byDistance, formatDist } from '@/lib/geo.ts';
 import { buzz } from '@/lib/haptics.ts';
 import Sheet from './Sheet.tsx';
@@ -210,7 +210,7 @@ const knownStop = async (t: Turned) => t.kind === 'subway'
 function useReverse(go: Draft, on: boolean): Rev | null {
   const [rev, setRev] = useState<Rev | null>(null);
   const rides = on ? goRides(go) : null;
-  const key = rides ? `${JSON.stringify(rides)}:${go.xfer.walk}` : '';
+  const key = rides ? `${JSON.stringify(rides)}:${go.xfer.walk}:${JSON.stringify(go.also)}` : '';
   useEffect(() => {
     setRev(null);
     if (!rides) return;
@@ -230,7 +230,16 @@ function useReverse(go: Draft, on: boolean): Rev | null {
         c.off = { ...c.off, lng: st.lng, lat: st.lat };
       }
       const xfer: Xfer = c ? { on: true, off: c.off, place: placeOf(c.next), what: whatOf(c.next), walk: go.xfer.walk, dest: b.dest } : NO_XFER;
-      if (alive) setRev({ text: backText(b), back: { place: placeOf(b.first), what: whatOf(b.first), xfer, dest: c ? null : b.dest, also: [] } });
+      // A straight way out's extra buses come back too when they board where the own route's way back does (a changing
+      // way out rides them second on the way back, where a leg takes one bus).
+      const r0 = rides[0], f = b.first, stopId = go.place?.kind === 'bus' ? go.place.f.id : null;
+      const offAt = rides.length === 1 && r0.kind === 'bus' && r0.to.seq !== null && go.also.length
+        ? (((await json(`/api/routes/${r0.routeId}/stops`)).data ?? []) as RouteStop[]).find(s => s.seq === r0.to.seq) : undefined;
+      const also = offAt && f.kind === 'bus' && stopId !== null ? (await Promise.all(go.also.map(async a => {
+        const t = reverseAlso(((await json(`/api/routes/${a.routeId}/stops`)).data ?? []) as RouteStop[], { id: stopId, seq: a.staOrder }, offAt, f.board.id);
+        return t && { routeId: a.routeId, routeName: a.routeName, staOrder: t.board.seq };
+      }).map(p => p.catch(() => null)))).filter(a => a !== null) : [];
+      if (alive) setRev({ text: backText(b, also.length), back: { place: placeOf(b.first), what: whatOf(b.first), xfer, dest: c ? null : b.dest, also } });
     })().catch(() => {}); // no card
     return () => { alive = false; };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps -- once per way out

@@ -62,6 +62,20 @@ export function reverseGoBus(stops: RouteStop[], r: GoRide & { kind: 'bus' }) {
   return from === null ? null : reverseBusRide(stops, from, to);
 }
 
+/** The first stop after seq `after` within maxM of a point: where another route gets off near the own route's stop (routes on
+ *  the same street often use different exits: 남구로역3번출구 / 남구로역2번출구). */
+export const firstNear = (stops: RouteStop[], after: number, at: { x: number; y: number }, maxM = 300) =>
+  stops.find(s => s.seq > after && distM({ lng: s.x, lat: s.y }, { lng: at.x, lat: at.y }) <= maxM);
+
+/** A routine's extra bus turned around: where it boards (`from`, found by id near its saved order), off near the own route's
+ *  get-off (`offAt`), then back — kept only when the way back boards at the own route's stop. */
+export function reverseAlso(stops: RouteStop[], from: { id: string; seq: number }, offAt: { x: number; y: number }, boardId: string) {
+  const f = findMySeq(stops, from.id, from.seq);
+  const to = f === null ? undefined : firstNear(stops, f, offAt);
+  const r = f === null || !to ? null : reverseBusRide(stops, f, to.seq);
+  return r && r.board.id === boardId ? r : null;
+}
+
 /** The way back on the same line: board where the way out ended, the other direction, off where it began.
  *  heading is for display only (alerts match line + direction). */
 export function reverseSubwayRide(r: GoRide & { kind: 'subway' }) {
@@ -86,5 +100,6 @@ export function backLeg(turned: Turned[]): Back {
   return { first: a, change: b ? { off, next: b } : null, dest: endOf(b ?? a) };
 }
 
-export const backText = (b: Back) => `${boardName(b.first)}에서 ${turnedLabel(b.first)}`
+/** also = the first ride's extra buses ("143번 외 1"). */
+export const backText = (b: Back, also = 0) => `${boardName(b.first)}에서 ${turnedLabel(b.first)}${also ? ` 외 ${also}` : ''}`
   + (b.change ? ` → ${b.change.off.name}에서 갈아타기 → ${turnedLabel(b.change.next)}` : '') + ` → ${b.dest.name}까지`;

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { backLeg, backText, goRides, oppositeUpdn, reverseBusRide, reverseGoBus, reverseSubwayRide, type Turned } from '../lib/routine-reverse.ts';
+import { backLeg, backText, goRides, oppositeUpdn, reverseBusRide, firstNear, reverseAlso, reverseGoBus, reverseSubwayRide, type Turned } from '../lib/routine-reverse.ts';
 import type { RouteStop } from '../lib/bus-position.ts';
 
 // A straight two-way route: out along lat 37.5 (seq 1~5, east), back 30 m north of it (seq 6~10, west).
@@ -82,4 +82,27 @@ test("backLeg changing: the way out's last ride first, changing where it gets of
   const bb = backLeg([trainBack, busBack]); // a bus first on the way back: its stop has a place
   assert.deepEqual(bb.change?.off, { name: '오는10', seq: 10, lng: back[4].x, lat: back[4].y });
   assert.deepEqual(bb.dest, { name: '당산', seq: null });
+});
+
+// Another route on the same road whose way-out stop is an exit 60 m from the own route's get-off (가는4 → 다른4).
+const other: RouteStop[] = route.map(s => (s.id === 'o4' ? { ...s, id: 'x4', name: '다른4', x: s.x + 0.0007 } : s));
+const at4 = { x: out[3].x, y: out[3].y };
+
+test('firstNear: 내린 곳 300m 안의 첫 정류장(이름이 달라도)', () => {
+  assert.equal(firstNear(other, 1, at4)?.id, 'x4');
+  assert.equal(firstNear(other, 4, at4)?.id, 'b7'); // past it: the way back across the road
+  assert.equal(firstNear(other, 1, { x: 128, y: 37.5 }), undefined);
+});
+
+test('reverseAlso: 돌아오는 길도 같은 정류장에서 타면 남김', () => {
+  const r = reverseAlso(other, { id: 'o1', seq: 1 }, at4, 'b7');
+  assert.deepEqual([r?.board.seq, r?.off.seq], [7, 10]);
+});
+
+test('reverseAlso: 돌아오는 정류장이 다르면 null', () => {
+  assert.equal(reverseAlso(other, { id: 'o1', seq: 1 }, at4, 'b8'), null);
+});
+
+test('reverseAlso: 내린 곳 근처를 안 지나면 null', () => {
+  assert.equal(reverseAlso(other, { id: 'o1', seq: 1 }, { x: 128, y: 37.5 }, 'b7'), null);
 });

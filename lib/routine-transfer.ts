@@ -132,16 +132,19 @@ type RideRoutine = { transfer?: Transfer | null; dest?: LegDest | null; routeId?
 
 /** Places to get off this ride, from my routines: the changed-to ride's dest, then the first ride's get-off place. Several when
  *  the same route runs both ways (go and back) — the sheet takes the nearest one still ahead of me. A straight leg gives its dest. */
-export function rideDests(routines: RideRoutine[], ride: RideKey): { name: string; seq: number | null }[] {
+export type RideDest = { name: string; seq: number | null; near?: { routeId: string; seq: number } };
+/** near: from a routine's extra bus — the own route and its stop to get off near (the sheet looks it up: lib/routine-reverse firstNear). */
+export function rideDests(routines: RideRoutine[], ride: RideKey): RideDest[] {
   const is = (k: { routeId?: string | null; lineId?: string | null; updn?: string | null }) =>
     ride.kind === 'bus' ? k.routeId === ride.routeId : k.lineId === ride.lineId && k.updn === ride.updn;
   const also = (r: RideRoutine) => ride.kind === 'bus' && !!r.alsoRoutes?.some(x => String(x.routeId) === ride.routeId);
-  const first = (r: RideRoutine, d: LegDest) => (is(r) ? [d] : also(r) ? [{ name: d.name, seq: null }] : []);
+  const first = (r: RideRoutine, d: LegDest): RideDest[] => (is(r) ? [d]
+    : also(r) ? [{ name: d.name, seq: null, ...(d.seq !== null && r.routeId ? { near: { routeId: r.routeId, seq: d.seq } } : {}) }] : []);
   const ts = routines.flatMap(r => (r.transfer ? [{ r, t: r.transfer }] : []));
   const out = [...ts.filter(({ t }) => t.dest && is(t.next.kind === 'bus' ? { routeId: t.next.routeId } : t.next)).map(({ t }) => t.dest!),
     ...ts.flatMap(({ r, t }) => first(r, { name: t.off.name, seq: t.off.seq })),
     ...routines.flatMap(r => (!r.transfer && r.dest ? first(r, r.dest) : []))]; // a straight leg: its own end
-  return out.filter((d, i) => out.findIndex(x => x.name === d.name && x.seq === d.seq) === i);
+  return out.filter((d, i) => out.findIndex(x => x.name === d.name && x.seq === d.seq) === i) as RideDest[];
 }
 
 /** The routine stop to pick: the first of the stops ahead (ride order) that is one of mine — a round route counts seqs past
