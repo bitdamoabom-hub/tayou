@@ -9,7 +9,7 @@ import { busCdn, busHeaders } from '@/lib/bus-cache.ts';
 import { seoulRouteCopy } from '@/lib/bus-live.ts';
 
 // stops/line barely change: one upstream call per route per day at the edge (stops come from bus_route_stops, no call at all).
-// positions: Gyeonggi from TAGO, Seoul from the route-wide copy; today's 10,000/day APIs only when those fail.
+// positions: Gyeonggi from TAGO (GBIS when it fails), Seoul from getBusPosByRtid (the route-wide copy when it fails).
 // arrivals: every stop of a route in the Seoul list (Gyeonggi routes too), shared by screens and the alert Worker.
 // seats: GBIS, for a Gyeonggi bus near my stop. Daily quotas per counter: lib/quota.ts LIMITS ('gbis_route' is shared with the
 // Worker's 막차 lookups, which stop later).
@@ -52,14 +52,11 @@ async function load(kind: Kind, routeId: string, origin: string, cdn: boolean): 
     arrivals: upstream('seoul_route_arrival', () => fetchSeoulRouteArrivals(routeId, key)),
     seats: async () => (seoul ? [] : upstream('gbis_location', () => fetchBusPositions(routeId, key))()),
     positions: async () => {
-      let buses: BusPos[] | null = null;
-      if (seoul) buses = await seoulBuses();
-      else {
-        const [row] = await getSql()`select city_code from bus_routes where route_id = ${routeId} and city_code is not null`;
-        const json = row && (await spend('tago_location')) ? await fetchTagoPositions(row.city_code, Number(routeId), key) : null;
-        buses = json ? parseTagoPositions(json) : null;
-      }
-      return buses ?? upstream(seoul ? 'seoul_location' : 'gbis_location', () => fetchBusPositions(routeId, key))();
+      // Seoul: getBusPosByRtid first (its own 10,000/day, GPS and crowding); the route-wide copy's positions stand in.
+      if (seoul) return (await upstream('seoul_location', () => fetchBusPositions(routeId, key))()) ?? seoulBuses();
+      const [row] = await getSql()`select city_code from bus_routes where route_id = ${routeId} and city_code is not null`;
+      const json = row && (await spend('tago_location')) ? await fetchTagoPositions(row.city_code, Number(routeId), key) : null;
+      return (json ? parseTagoPositions(json) : null) ?? upstream('gbis_location', () => fetchBusPositions(routeId, key))();
     },
   };
   return (await get[kind]()) ?? (limited ? 'limited' : null);
