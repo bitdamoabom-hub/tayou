@@ -22,9 +22,10 @@ async function insertAlert(sql: Sql, uid: number, l: Leg): Promise<{ bus: number
     const a = l.alert;
     const [row] = await sql`
       insert into alerts (user_id, region, station_id, station_name, route_id, route_name, sta_order, threshold, days, start_time, end_time,
-                          lead_min, min_seats, skip_holidays, kind, routine)
+                          lead_min, min_seats, skip_holidays, kind, routine, also_routes)
       values (${uid}, ${a.region}, ${a.stationId}, ${a.stationName}, ${a.routeId}, ${a.routeName}, ${a.staOrder}, ${a.threshold}, ${a.days},
-              ${a.startTime}, ${a.endTime}, ${a.leadMin}, null, ${a.skipHolidays}, 'arrival', true)
+              ${a.startTime}, ${a.endTime}, ${a.leadMin}, null, ${a.skipHolidays}, 'arrival', true,
+              ${a.alsoRoutes.length ? sql.json(a.alsoRoutes) : null})
       returning id`;
     return { bus: row.id, subway: null };
   }

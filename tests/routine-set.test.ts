@@ -66,3 +66,9 @@ test('parseRoutineSet: a straight leg keeps its destination; a changing leg ends
   const plain = parseRoutineSet({ go: bus() });
   assert.ok(plain.ok && plain.value.go.dest === null);
 });
+
+test('parseLeg 버스 구간이 alsoRoutes를 넘김', () => {
+  const r = parseRoutineSet({ go: bus({ alsoRoutes: [{ routeId: 200000003, routeName: '541', staOrder: 7 }] }) });
+  assert.ok(r.ok);
+  if (r.ok && r.value.go.kind === 'bus') assert.deepEqual(r.value.go.alert.alsoRoutes, [{ routeId: 200000003, routeName: '541', staOrder: 7 }]);
+});

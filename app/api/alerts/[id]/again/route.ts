@@ -23,8 +23,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   if (limit) return limitResponse(limit);
   await sql`
     insert into alerts (user_id, region, station_id, station_name, route_id, route_name, sta_order, threshold, days, start_time, end_time,
-                        once_on, lead_min, min_seats, skip_plate)
+                        once_on, lead_min, min_seats, skip_plate, also_routes)
     values (${uid}, ${a.region}, ${a.station_id}, ${a.station_name}, ${a.route_id}, ${a.route_name}, ${a.sta_order}, ${a.threshold},
-            ${w.days}, ${w.startTime}, ${w.endTime}, ${now.date}::date, ${a.lead_min}, ${a.min_seats}, ${plate})`;
+            ${w.days}, ${w.startTime}, ${w.endTime}, ${now.date}::date, ${a.lead_min}, ${a.min_seats}, ${plate},
+            ${a.also_routes ? sql.json(a.also_routes) : null})`;
   return Response.json({ ok: true, endTime: w.endTime }, { status: 201 });
 }

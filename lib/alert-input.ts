@@ -6,7 +6,11 @@ export type AlertInput = {
   region: Region; stationId: number; stationName: string; routeId: number; routeName: string; staOrder: number;
   threshold: number; days: number; startTime: string; endTime: string;
   leadMin: number | null; minSeats: number | null; skipHolidays: boolean; kind: 'arrival' | 'last';
+  alsoRoutes: AlsoRoute[]; // 출퇴근 루틴: more buses at the same stop, any of which may come first
 };
+/** A route watched with the alert's own (same stop); staOrder = the stop's order on that route. */
+export type AlsoRoute = { routeId: number; routeName: string; staOrder: number };
+export const MAX_ALSO = 3;
 
 const optInt = (v: unknown, min: number, max: number) => v == null || (Number.isInteger(v) && (v as number) >= min && (v as number) <= max);
 
@@ -27,10 +31,15 @@ export function parseAlertInput(b: any): { ok: true; value: AlertInput } | { ok:
   if (!optInt(b.minSeats, 1, 60)) return fail('좌석 수가 올바르지 않아요.');
   if (b.kind != null && b.kind !== 'arrival' && b.kind !== 'last') return fail('잘못된 요청이에요.');
   const kind = b.kind ?? 'arrival';
+  const also = b.alsoRoutes ?? [];
+  if (!Array.isArray(also) || also.length > MAX_ALSO
+    || !also.every(r => r && typeof r === 'object' && int(r.routeId) && shortText(r.routeName, 20) && int(r.staOrder))
+    || new Set([String(b.routeId), ...also.map(r => String(r.routeId))]).size !== also.length + 1) return fail('함께 볼 버스 정보가 올바르지 않아요.');
   return { ok: true, value: {
     region: b.region, stationId: Number(b.stationId), stationName: b.stationName, routeId: Number(b.routeId), routeName: b.routeName,
     staOrder: Number(b.staOrder), threshold: b.threshold, days: b.days, startTime: b.startTime, endTime: b.endTime,
     leadMin: kind === 'last' ? null : b.leadMin ?? null, minSeats: kind === 'last' ? null : b.minSeats ?? null,
     skipHolidays: b.skipHolidays !== false, kind,
+    alsoRoutes: kind === 'last' ? [] : also.map(r => ({ routeId: Number(r.routeId), routeName: r.routeName, staOrder: Number(r.staOrder) })),
   } };
 }
