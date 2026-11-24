@@ -58,7 +58,7 @@ export async function busRideRound(env: Env, sql: ReturnType<typeof getSql>, now
     const dec = busRideDecision(row, bus, now), uid = Number(r.user_id);
     if (bus?.veh && !r.veh_id && isSeoulRoute(r.route_id)) learned.push({ uid, veh: bus.veh });
     const payload = (at: number, ring?: LiveRing) => rideLive({ mode: 'bus', label: r.route_name, dest: r.dest_name, boardSeq: r.board_seq, destSeq: r.dest_seq,
-      busSeq: bus?.seq ?? null }, at, ring);
+      busSeq: bus?.seq ?? null, url: rideUrl('', r as any) }, at, ring); // the 하차 push's page, origin dropped
     if (dec === 'notify' || dec === 'lost') sends.push({ userId: uid, message: busRideMessage(row, bus), url: rideUrl(env.APP_URL, r as any), label: `${r.route_name}번`, place: r.dest_name,
       transfer: dec === 'notify' ? r.transfer : null, before: r.before, payload }); // lost: no use telling what to catch
     if (dec === 'wait') { next.push({ userId: uid, p: payload(now), items: null }); if (bus) seen.push(uid); } else done.push(uid);

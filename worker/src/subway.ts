@@ -120,7 +120,7 @@ export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>
       const ring = lines.length ? waitLive(lines, ringAt(i), { message }) : undefined;
       const cost = pushCost(subs, !!ring);
       let ok = false;
-      const url = subwayUrl(env.APP_URL, d.row.name) + (train ? `&ride=${encodeURIComponent(train)}&line=${d.row.lineId}&updn=${encodeURIComponent(d.row.updn)}` : '');
+      const url = arrivalUrl(env.APP_URL, d.row, train);
       if (b.used + cost + FINAL_WRITES <= SUBREQUESTS) {
         b.used += cost;
         ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(message, url, `subway-${d.row.id}`), env.FCM_SERVICE_ACCOUNT, ring);
@@ -333,8 +333,11 @@ async function ttArrivalSends(key: string, sql: ReturnType<typeof getSql>, ttDue
 /** An alert whose board was read this round, and its line (null = no train to show). */
 function addWait(w: Waits, d: Due, x: LiveWait | null) {
   w.read.add(d.row.id);
-  if (x) w.fresh.set(d.userId, [...(w.fresh.get(d.userId) ?? []), x]);
+  if (x) w.fresh.set(d.userId, [...(w.fresh.get(d.userId) ?? []), { ...x, url: arrivalUrl('', d.row, x.ref.plate) }]); // the push's page, origin dropped
 }
 
 /** Tapping the alert opens that station's arrivals. */
 export const subwayUrl = (app: string, name: string) => `${app}/subway?station=${encodeURIComponent(name)}`;
+/** An alert's page: with the train number, the 하차 picker for that train. */
+const arrivalUrl = (app: string, row: SubwayAlertRow, train: string | null | undefined) =>
+  subwayUrl(app, row.name) + (train ? `&ride=${encodeURIComponent(train)}&line=${row.lineId}&updn=${encodeURIComponent(row.updn)}` : '');

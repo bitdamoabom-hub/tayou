@@ -61,6 +61,20 @@ public class LiveStateTest {
     }
 
     @Test
+    public void tapOpensTheLinesOwnPage() { // the page the alert push opened: that bus with its plate, 탔어요 one tap away
+        assertEquals("/bus?route=1&p=P1&ride=1", LiveState.page("/bus?route=1&p=P1&ride=1", false));
+        assertEquals("/subway?station=a&ride=1234", LiveState.page("/subway?station=a&ride=1234", true));
+    }
+
+    @Test
+    public void anythingButASameSitePageOpensTheList() {
+        for (String bad : new String[] {null, "", "null", "//evil.example/x", "https://evil.example/", "/api/alerts/1", "bus"}) {
+            assertEquals("/buses", LiveState.page(bad, false));
+            assertEquals("/subway", LiveState.page(bad, true));
+        }
+    }
+
+    @Test
     public void asOfIsKstHhmm() {
         assertEquals("08:08 기준", LiveState.asOf(java.time.Instant.parse("2026-11-23T23:08:59Z").toEpochMilli()));
     }

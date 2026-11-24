@@ -228,7 +228,9 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
     for (const i of byStation.get(k)!) {
       waits.read.add(i.row.id);
       const x = busWait(i.row, i.setNo, arr, runStart);
-      if (x) waits.fresh.set(i.userId, [...(waits.fresh.get(i.userId) ?? []), x]);
+      // its page: the alert push's for that bus, origin dropped (the app opens same-site paths)
+      if (x) waits.fresh.set(i.userId, [...(waits.fresh.get(i.userId) ?? []),
+        { ...x, url: busUrl('', i, x.ref.plate ?? null, { routeId: x.ref.routeId!, routeName: x.label, staOrder: x.ref.staOrder ?? null }) }]);
     }
   }
   used++;

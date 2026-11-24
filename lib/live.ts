@@ -4,14 +4,16 @@ import { ARRIVING_SEC, EARLY_MARGIN_SEC, lineName, type SubwayAlertRow } from '.
 import { isExpressKind } from './subway-express.ts';
 import { secondsLeft, stationTitle, type SubwayLine } from './subway.ts';
 
+/** url = the page the alert push opens for this line, as a same-site path (the app opens it on a tap and on 탔어요). plate = the bus,
+ *  or the subway train number. */
 export type LiveWait = { mode: 'bus' | 'subway'; label: string; place: string; arriveAt: number; leaveAt: number | null;
-  stopsAway: number | null; nowName: string | null;
+  stopsAway: number | null; nowName: string | null; url?: string;
   ref: { alertId?: number; subwayAlertId?: number; setNo?: number; routeId?: number; plate?: string | null; staOrder?: number } };
 /** ring = the alert itself: the app reposts the notification on the sounding channel once (alert push → app devices). */
 export type LiveRing = { message: string; again?: { id: number; plate: string | null } };
 export type LivePayload =
   | { type: 'live'; kind: 'wait'; at: number; items: LiveWait[]; ring?: LiveRing }
-  | { type: 'live'; kind: 'ride'; at: number; mode: 'bus' | 'subway'; label: string; dest: string; stopsAway: number | null; total: number | null; ring?: LiveRing }
+  | { type: 'live'; kind: 'ride'; at: number; mode: 'bus' | 'subway'; label: string; dest: string; stopsAway: number | null; total: number | null; url?: string; ring?: LiveRing }
   | { type: 'live'; kind: 'end'; at: number };
 
 const sortKey = (i: LiveWait) => i.leaveAt ?? i.arriveAt;
@@ -34,19 +36,19 @@ export function waitLive(items: LiveWait[], at: number, ring?: LiveRing): LivePa
   return { type: 'live', kind: 'wait', at, items: out, ...(ring && { ring }) };
 }
 
-export function rideLive(r: { mode: 'bus' | 'subway'; label: string; dest: string; boardSeq: number | null; destSeq: number | null; busSeq: number | null }, at: number, ring?: LiveRing): LivePayload {
+export function rideLive(r: { mode: 'bus' | 'subway'; label: string; dest: string; boardSeq: number | null; destSeq: number | null; busSeq: number | null; url?: string }, at: number, ring?: LiveRing): LivePayload {
   const total = r.boardSeq != null && r.destSeq != null ? Math.abs(r.destSeq - r.boardSeq) : null;
   const stopsAway = r.busSeq != null && r.destSeq != null ? Math.abs(r.destSeq - r.busSeq) : null;
-  return { type: 'live', kind: 'ride', at, mode: r.mode, label: r.label, dest: r.dest, stopsAway, total, ...(ring && { ring }) };
+  return { type: 'live', kind: 'ride', at, mode: r.mode, label: r.label, dest: r.dest, stopsAway, total, ...(r.url && { url: r.url }), ...(ring && { ring }) };
 }
 
 // 같은 화면이면 같은 문자열: at 제외, 시각은 30초 단위로 내림(1~2초 흔들림으로 다시 보내지 않게).
 export function liveSig(p: LivePayload): string {
   const q = (ms: number | null) => (ms == null ? null : Math.floor(ms / 30_000));
   if (p.kind === 'wait') {
-    return JSON.stringify(['wait', p.items.map((i) => [i.mode, i.label, i.place, q(i.arriveAt), q(i.leaveAt), i.stopsAway, i.nowName]), p.ring ?? null]);
+    return JSON.stringify(['wait', p.items.map((i) => [i.mode, i.label, i.place, q(i.arriveAt), q(i.leaveAt), i.stopsAway, i.nowName, i.url ?? null]), p.ring ?? null]);
   }
-  if (p.kind === 'ride') return JSON.stringify(['ride', p.mode, p.label, p.dest, p.stopsAway, p.total, p.ring ?? null]);
+  if (p.kind === 'ride') return JSON.stringify(['ride', p.mode, p.label, p.dest, p.stopsAway, p.total, p.ring ?? null, p.url ?? null]);
   return 'end';
 }
 
@@ -114,5 +116,5 @@ export function subwayWait(a: SubwayAlertRow, setNo: number | null, lines: Subwa
   const arriveAt = now + x.s.sec! * 1000;
   return { mode: 'subway', label: lineName(a.lineId), place: `${stationTitle(a.name)} · ${a.heading} 방면`, arriveAt,
     leaveAt: lead === null ? null : arriveAt - lead * 1000, stopsAway: x.t.stops, nowName: x.t.now || null,
-    ref: { subwayAlertId: a.id, ...(setNo != null && { setNo }) } };
+    ref: { subwayAlertId: a.id, ...(setNo != null && { setNo }), ...(x.t.no && { plate: x.t.no }) } };
 }

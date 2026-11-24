@@ -52,7 +52,7 @@ final class LiveNotifier {
                 nm.cancel(TAG, ID);
             } else {
                 channels(c, nm);
-                nm.notify(TAG, ID, "ride".equals(kind) ? ride(c, p, at, now) : waiting(c, p, at, now));
+                nm.notify(TAG, ID, "ride".equals(kind) ? ride(c, p, at) : waiting(c, p, at, now));
             }
             if (!"ride".equals(kind)) WidgetUpdater.refreshAll(c);
         } catch (Exception e) {
@@ -69,13 +69,14 @@ final class LiveNotifier {
         String message = message(p);
         RemoteViews small = waitView(c, items, at, now, message, false), big = waitView(c, items, at, now, message, true);
 
-        NotificationCompat.Builder b = base(c, p, at, now, subway)
+        String page = LiveState.page(top.optString("url", null), subway);
+        NotificationCompat.Builder b = base(c, p, page)
             .setSubText(top.optString("label") + " · " + top.optString("place"))
             .setContentTitle(top.optString("label") + " " + LiveState.hhmm(top.getLong("arriveAt")) + " 도착")
             .setContentText(message != null ? message : WidgetRender.position(top, subway))
             .setCustomContentView(small).setCustomBigContentView(big);
-        // 탔어요: the ride APIs need my stop to get off at, which the push doesn't carry, so the app's own 탔어요 sheet asks for it.
-        b.addAction(0, "✓ 탔어요", open(c, 1, path(subway)));
+        // 탔어요: the ride APIs need my stop to get off at, which the push doesn't carry, so the top line's page (its 탔어요 sheet) asks for it.
+        b.addAction(0, "✓ 탔어요", open(c, 1, page));
         JSONObject ref = top.optJSONObject("ref");
         String rest = ref == null ? null
             // a routine leg rests through its set, so the whole routine (and its paused_on) skips today
@@ -131,11 +132,11 @@ final class LiveNotifier {
         return v;
     }
 
-    private static Notification ride(Context c, JSONObject p, long at, long now) throws Exception {
+    private static Notification ride(Context c, JSONObject p, long at) throws Exception {
         boolean subway = "subway".equals(p.optString("mode"));
         String message = message(p), dest = p.optString("dest");
         RemoteViews small = rideView(c, p, at, message, false), big = rideView(c, p, at, message, true);
-        return base(c, p, at, now, subway)
+        return base(c, p, LiveState.page(p.optString("url", null), subway))
             .setSubText("탑승 중 · " + p.optString("label"))
             .setContentTitle(dest + "까지")
             .setContentText(message != null ? message : p.isNull("stopsAway") ? dest + "에서 내려요" : p.getInt("stopsAway") + "정거장")
@@ -159,7 +160,7 @@ final class LiveNotifier {
     }
 
     /** What every live notification shares: lock-screen public, gone 6 minutes after it arrives, and a ring sounds once on tayou_alert. */
-    private static NotificationCompat.Builder base(Context c, JSONObject p, long at, long now, boolean subway) {
+    private static NotificationCompat.Builder base(Context c, JSONObject p, String page) {
         boolean ring = p.optJSONObject("ring") != null;
         return new NotificationCompat.Builder(c, ring ? ALERT_CHANNEL : LIVE_CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_tayou)
@@ -170,7 +171,7 @@ final class LiveNotifier {
             .setShowWhen(false)
             // shortcut: Android 7 (API 24-25) ignores the timeout, so a stale notification stays there until the next push; fine while few users run 7.
             .setTimeoutAfter(LiveState.STALE_MS)
-            .setContentIntent(open(c, 0, path(subway)));
+            .setContentIntent(open(c, 0, page));
     }
 
     private static String message(JSONObject p) {

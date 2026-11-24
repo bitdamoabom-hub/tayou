@@ -33,6 +33,13 @@ final class LiveState {
         return now - at >= STALE_MS ? Action.DROP : Action.SHOW; // already old: the one on screen times out by itself
     }
 
+    /** Where a tap goes: the line's own page (LiveWait.url, the alert push's page) when it is a same-site page, else the mode's list.
+     *  Not "//" (another host) and not "/api" (not a page). */
+    static String page(String url, boolean subway) {
+        boolean ok = url != null && url.startsWith("/") && !url.startsWith("//") && !url.startsWith("/api");
+        return ok ? url : subway ? "/subway" : "/buses";
+    }
+
     static String hhmm(long ms) {
         return Instant.ofEpochMilli(ms).atZone(WidgetPick.KST).format(HHMM);
     }

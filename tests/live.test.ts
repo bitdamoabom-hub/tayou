@@ -55,6 +55,20 @@ test('ring rides on wait and ride payloads and changes the sig', () => {
   assert.notEqual(liveSig(q), liveSig(rideLive(r, 0)));
 });
 
+test('each line and a ride carry their own page; a new page (another bus) changes the sig', () => {
+  const a = { ...w('A', 'x', '08:12', null), url: '/bus?route=1&p=P1&ride=1' };
+  const p = waitLive([a], 0);
+  assert.ok(p.kind === 'wait');
+  assert.equal(p.items[0].url, '/bus?route=1&p=P1&ride=1');
+  assert.notEqual(liveSig(p), liveSig(waitLive([{ ...a, url: '/bus?route=1&p=P2&ride=1' }], 0)));
+  const r = { mode: 'bus' as const, label: '11-5', dest: '강남역', boardSeq: 3, destSeq: 9, busSeq: 8 };
+  const q = rideLive({ ...r, url: '/bus?ride=1' }, 0);
+  assert.ok(q.kind === 'ride');
+  assert.equal(q.url, '/bus?ride=1');
+  assert.equal('url' in rideLive(r, 0), false);
+  assert.notEqual(liveSig(q), liveSig(rideLive(r, 0)));
+});
+
 const T = 1_000_000;
 const end = { type: 'live' as const, kind: 'end' as const, at: 0 };
 
@@ -160,7 +174,8 @@ test('subwayWait: the next catchable train in the alert direction', () => {
   assert.equal(x.arriveAt, now + 240_000);
   assert.equal(x.stopsAway, 2);
   assert.equal(x.nowName, '이수');
-  assert.deepEqual(x.ref, { subwayAlertId: 4 });
+  assert.deepEqual(x.ref, { subwayAlertId: 4, plate: '1' }); // the train number: its page opens the 하차 picker for it, like the push
+  assert.equal('plate' in subwayWait(a, null, [{ ...lines[0], directions: [{ ...lines[0].directions[0], trains: [train({ no: '' })] }] }], now)!.ref, false); // timetable
   assert.equal(subwayWait({ ...a, updn: '외선' }, null, lines, now), null);
   assert.equal(subwayWait(a, null, null, now), null);
 });
