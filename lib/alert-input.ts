@@ -1,6 +1,6 @@
 // Validates the alert form body at the API boundary.
 import { isRegion, type Region } from './arrivals.ts';
-import { MAX_STOPS, MIN_STOPS } from './alert-logic.ts';
+import { MAX_ALSO, MAX_STOPS, MIN_STOPS } from './alert-logic.ts';
 
 export type AlertInput = {
   region: Region; stationId: number; stationName: string; routeId: number; routeName: string; staOrder: number;
@@ -10,7 +10,6 @@ export type AlertInput = {
 };
 /** A route watched with the alert's own (same stop); staOrder = the stop's order on that route. */
 export type AlsoRoute = { routeId: number; routeName: string; staOrder: number };
-export const MAX_ALSO = 3;
 
 const optInt = (v: unknown, min: number, max: number) => v == null || (Number.isInteger(v) && (v as number) >= min && (v as number) <= max);
 

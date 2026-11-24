@@ -22,6 +22,9 @@ export type AlertRow = {
   alsoRoutes?: { routeId: number; routeName: string; staOrder: number }[] | null; // 출퇴근 루틴: more buses at the same stop
 };
 
+/** 출퇴근 루틴: extra buses a leg may watch at its stop (4 with its own). */
+export const MAX_ALSO = 3;
+
 /** The routes an alert watches: its own first (staOrder null = the alert's own), then the routine's extra buses. 막차 is one route. */
 export const routesOf = (a: AlertRow): { routeId: number; routeName: string; staOrder: number | null }[] =>
   [{ routeId: a.routeId, routeName: a.routeName, staOrder: null }, ...(a.kind === 'last' ? [] : a.alsoRoutes ?? [])];
