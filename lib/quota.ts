@@ -21,9 +21,9 @@ export const LIMITS: Record<string, { screen: number; worker?: number; paced?: b
   seoul_route: { screen: 9_500 },
 };
 
-/** Commute hours (KST, 06~09시·17~20시) get 70% of a paced day, the other 18 hours 30%, spread evenly within each hour. */
-const PEAK = new Set([6, 7, 8, 17, 18, 19]);
-const HOUR_SHARE = Array.from({ length: 24 }, (_, h) => (PEAK.has(h) ? 0.7 / 6 : 0.3 / 18));
+/** Commute hours (KST, 07~09시·17~22시, user 2026-11-24) get 70% of a paced day, the other 17 hours 30%, evenly within each hour. */
+const PEAK = new Set([7, 8, 17, 18, 19, 20, 21]);
+const HOUR_SHARE = Array.from({ length: 24 }, (_, h) => (PEAK.has(h) ? 0.7 / PEAK.size : 0.3 / (24 - PEAK.size)));
 
 /** The share of a paced day's budget usable by KST minute-of-day m (0..1440); what an hour leaves unused carries forward. */
 export function pacedShare(m: number): number {
