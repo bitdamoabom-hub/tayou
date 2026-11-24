@@ -37,7 +37,7 @@
 
 **Files:** Create `lib/widget-card.ts`, Test `tests/widget-card.test.ts`
 
-**Interfaces — Produces:**
+**Interfaces — Produces** (`Arrival`: lib/alert-logic.ts, `RouteStop`: lib/bus-position.ts, `SubwayTrain`: lib/subway.ts):
 ```ts
 export type TrackCell = 'stop' | 'bus' | 'gap' | 'mine';
 export type Position = { stopsAway: number | null; nowName: string | null; track: TrackCell[] };
@@ -46,11 +46,11 @@ export type WidgetRow = { mode: 'bus' | 'subway'; title: string; place: string; 
 export type WidgetCard = { at: string; rows: WidgetRow[] }; // at = "08:05" 기준 시각(KST)
 export function trackCells(stopsAway: number | null): TrackCell[];
 export function busRow(arrivals: Arrival[], stops: RouteStop[], pick: { region: string; id: string; routeId: number; place: string; walkMin: number | null }, now: Date): WidgetRow | null;
-export function subwayRow(trains: SubwayArrival[], pick: { name: string; lineId: string; updn: string; place: string; walkMin: number | null }, now: Date): WidgetRow | null;
+export function subwayRow(trains: SubwayTrain[], pick: { name: string; lineId: string; updn: string; place: string; walkMin: number | null }, now: Date): WidgetRow | null;
 ```
 - `trackCells`: `stripShape`(lib/my-bus.ts)와 같은 줄임 규칙. 0~5 → `['bus', 'stop'×(n-1), 'mine']`(0이면 `['bus']`가 곧 'mine' 자리: `['bus']`), 5 넘으면 `['bus','gap','stop','stop','mine']`, null → `[]`.
 - `busRow`: 고른 노선의 `predictTimeSec1/2`로 도착 시각, `nowName`은 `stops`에서 `seq === staOrder - locationNo1`(`stripRows`의 정류장 찾기와 같게), `leaveAt` = 첫 도착 − 걸음.
-- `subwayRow`: `now`(lib/subway.ts의 `now`) 와 상태의 "N정거장 전"에서 `stopsAway`.
+- `subwayRow`: `SubwayTrain.now`(lib/subway.ts)와 상태의 "N정거장 전"에서 `stopsAway`.
 
 - [ ] 테스트: `trackCells(3)` → `['bus','stop','stop','mine']`; `trackCells(8)` → `['bus','gap','stop','stop','mine']`; `trackCells(null)` → `[]`; `busRow`가 08:05에 `predictTimeSec1: 420, locationNo1: 3, staOrder: 12`, 정류장 9번 "○○" → `times[0] === '08:12'`, `position.nowName === '○○'`, `stopsAway === 3`, walkMin 3 → `leaveAt === '08:09'`; 정보 없는 도착(`hasInfo` false)만 있으면 `null`; `subwayRow`가 "[2]번째 전역 (이수)" → `stopsAway 2, nowName '이수'`.
 - [ ] 실패 확인 → 구현 → `npm test` 통과 → 커밋 `위젯 카드 계산(도착 시각·차 위치·트랙)`.
@@ -68,12 +68,12 @@ export function subwayRow(trains: SubwayArrival[], pick: { name: string; lineId:
 
 **Files:** Create `lib/widget-slots.ts`, `lib/native-widget.ts`; Modify `components/NativeBridge.tsx`; Test `tests/widget-slots.test.ts`
 
-**Interfaces — Produces:**
+**Interfaces — Produces** (`Favorite`: lib/favorites.ts, `SubwayFav`: lib/subway-favorites.ts, `AlertItem`/`SubwayAlertItem`: lib/alerts-client.ts, `Routine`: lib/routine.ts):
 ```ts
 export type WidgetPlace = { key: string; b?: string; s?: string; label: string }; // b/s = Task 2의 쿼리 값
 export type WidgetSlot = { from: string; to: string; places: WidgetPlace[] }; // "HH:MM" KST, places 최대 2
 export type WidgetSync = { favorites: WidgetPlace[]; slots: WidgetSlot[]; fallback: WidgetPlace[]; plan: 'free' | 'paid'; plansOn: boolean; savedAt: string };
-export function widgetSlots(favs: { bus: Favorite[]; subway: SubwayFavorite[] }, alerts: AlertItem[], subAlerts: SubwayAlertItem[], routines: RoutineLeg[], now: Date): { slots: WidgetSlot[]; fallback: WidgetPlace[] };
+export function widgetSlots(favs: { bus: Favorite[]; subway: SubwayFav[] }, alerts: AlertItem[], subAlerts: SubwayAlertItem[], routines: Routine[], now: Date): { slots: WidgetSlot[]; fallback: WidgetPlace[] };
 export async function syncWidget(sync: WidgetSync): Promise<void>; // 앱 안에서만, TayouWidget.save({ json })
 ```
 - 오늘 남은 알림·루틴 시간대 → 그 정류장(루틴은 첫 구간), 겹치면 시작이 이른 것 먼저, 최대 2곳. `fallback` = 홈 첫 카드 기준(`pickStartStop`이 없을 때의 첫 즐겨찾기 버스 1 + 지하철 1).
