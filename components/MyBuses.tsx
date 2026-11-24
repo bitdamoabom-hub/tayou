@@ -20,7 +20,7 @@ import { skySvg } from '@/lib/sky-svg.ts';
 
 const REFRESH_MS = 30_000; // same as the station sheet; only the selected stop is polled (daily API quota)
 import { busesJustLeft, type LeftBus } from '@/lib/just-left.ts';
-import { pickMyBus, pickStartStop, roadBuses, soonBuses, splitNoInfo, SOON_COUNT } from '@/lib/my-bus.ts';
+import { pickMyBus, pickStartStop, roadBuses, watches, soonBuses, splitNoInfo, SOON_COUNT } from '@/lib/my-bus.ts';
 import { chipsFor } from '@/lib/community.ts';
 import { requestLogin } from '@/lib/fav-store.ts';
 import PlaceTicker, { usePlace } from './PlaceTicker.tsx';
@@ -121,7 +121,7 @@ export default function MyBuses() {
   };
   useEffect(() => { saveMode('bus'); loadMine(); }, []);
 
-  const alertFor = (a: Arrival) => sel && alerts.find(x => sameStop({ region: x.region, id: x.station_id }, sel) && x.route_id === String(a.routeId) && x.kind !== 'last');
+  const alertFor = (a: Arrival) => sel && alerts.find(x => sameStop({ region: x.region, id: x.station_id }, sel) && watches(x, a.routeId) && x.kind !== 'last');
   // 탔어요 once the bus is at my stop or one away (the server finds which bus by plate, ±1 stop). Cards only when it's about to
   // arrive: at a busy stop most routes are "1정거장 전", and the button would replace 🌙 막차 on every card.
   const canRide = (a: Arrival) => !!me && a.locationNo1 !== null && a.locationNo1 <= 1 && a.predictTimeSec1 !== null;
@@ -130,7 +130,7 @@ export default function MyBuses() {
   const choose = (k: string) => { setSelKey(k); setShowNoInfo(false); setTab('soon'); };
   const openReport = (target: string | null) => (me === null ? requestLogin('제보는 로그인하고 남길 수 있어요') : setReport({ target }));
   const openStory = () => { setTab('story'); setTimeout(() => tabsRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 0); };
-  const soonList = soonBuses(live, isFav ? sel?.pinned : undefined, new Set(alerts.filter(x => sel && sameStop({ region: x.region, id: x.station_id }, sel)).map(x => Number(x.route_id))));
+  const soonList = soonBuses(live, isFav ? sel?.pinned : undefined, new Set(alerts.filter(x => sel && sameStop({ region: x.region, id: x.station_id }, sel)).flatMap(x => [Number(x.route_id), ...(x.also_routes ?? []).map(r => r.routeId)])));
   const targets = [...new Map(live.map(a => [String(a.routeId), { id: String(a.routeId), name: a.routeName }])).values()];
 
   const weather = useWeather(sel);

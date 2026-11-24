@@ -2,6 +2,7 @@
 // the ride, and the 하차 알림 adds which bus/train to catch there (one arrivals read, through the app's cached API). Pure.
 import type { Arrival } from './alert-logic.ts';
 import { PER_STOP_SEC } from './eta.ts';
+import { distM } from './geo.ts';
 import { LINES, SUBWAY_PER_STOP_SEC, secondsLeft, stationTitle, type SubwayLine } from './subway.ts';
 
 export type TransferNext =
@@ -124,6 +125,14 @@ export const canNext = (s: XferStep, p: XferPicks) => (s === 'off' || s === 'pla
 export const xferNo = (s: XferStep) => XFER_STEPS.indexOf(s);
 
 // ---- 탔어요: where my routine gets off the ride I just boarded ----
+
+/** 탔어요 on a routine's first ride: the transfer to attach (the 하차 알림 says what to catch). Its own route gets off at the
+ *  change's stop order; an extra bus (another route's orders) gets off within 300 m of the change point. */
+export function rideTransfer(routines: { transfer?: Transfer | null; routeId?: string | null; alsoRoutes?: { routeId: number }[] | null }[],
+  routeId: string, dest: { seq: number; x: number; y: number }): Transfer | null {
+  return routines.find(r => r.transfer && (r.routeId === routeId ? r.transfer.off.seq === dest.seq
+    : !!r.alsoRoutes?.some(a => String(a.routeId) === routeId) && distM({ lng: dest.x, lat: dest.y }, r.transfer.off) <= 300))?.transfer ?? null;
+}
 
 export type RideKey = { kind: 'bus'; routeId: string } | { kind: 'subway'; lineId: string; updn: string };
 /** A routine leg as /api/routines gives it: its transfer and the first ride it takes (bus route, or line + direction). */

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canNext, parseLegDest, nearestAhead, rideDests, nextSecs, xferNext, xferNo, xferPrev, xferStart, type XferStep, offMatches, offMinutes, parseTransfer, transferPicks, readySec, transferText, type OffItem, type Transfer } from '../lib/routine-transfer.ts';
+import { rideTransfer, canNext, parseLegDest, nearestAhead, rideDests, nextSecs, xferNext, xferNo, xferPrev, xferStart, type XferStep, offMatches, offMinutes, parseTransfer, transferPicks, readySec, transferText, type OffItem, type Transfer } from '../lib/routine-transfer.ts';
 
 const sub = { kind: 'subway', name: '당산', lineId: '1002', updn: '외선', heading: '영등포구청' };
 const bus = { kind: 'bus', region: 'seoul', stationId: '100', stationName: '염창역', routeId: '200', routeName: '6716' };
@@ -167,4 +167,14 @@ test('rideDests: 추가 노선으로 타면 본 노선 하차 정류장(near)으
 test('rideDests: 본 노선은 seq 그대로', () => {
   const rs = [{ transfer: null, dest: { name: '회사앞', seq: 20 }, routeId: '600', alsoRoutes: [{ routeId: 601 }], lineId: null, updn: null }];
   assert.deepEqual(rideDests(rs, { kind: 'bus', routeId: '600' }), [{ name: '회사앞', seq: 20 }]);
+});
+
+test('rideTransfer: 본 노선은 하차 순번, 추가 노선은 갈아탈 곳 300m 안이면 그 환승', () => {
+  const t: Transfer = { off, walk: 4, next: bus as any }; // off: 당산역 seq 12 at 126.9, 37.53
+  const rs = [{ transfer: t, routeId: '500', alsoRoutes: [{ routeId: 501 }] }];
+  assert.equal(rideTransfer(rs, '500', { seq: 12, x: 0, y: 0 }), t);
+  assert.equal(rideTransfer(rs, '500', { seq: 13, x: 126.9, y: 37.53 }), null);
+  assert.equal(rideTransfer(rs, '501', { seq: 40, x: 126.9005, y: 37.5302 }), t); // another exit, ~50 m
+  assert.equal(rideTransfer(rs, '501', { seq: 40, x: 126.95, y: 37.53 }), null);
+  assert.equal(rideTransfer(rs, '777', { seq: 12, x: 126.9, y: 37.53 }), null);
 });

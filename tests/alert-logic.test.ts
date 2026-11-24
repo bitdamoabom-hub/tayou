@@ -297,3 +297,10 @@ test('needsConfirm: 추가 노선이 TAGO에서 울릴 조건이면 true', () =>
   assert.equal(needsConfirm([multi], [extra({ locationNo1: 4, predictTimeSec1: 600 })]), true);
   assert.equal(needsConfirm([alert], [extra({ locationNo1: 4, predictTimeSec1: 600 })]), false);
 });
+
+test('planStation: 추가 노선으로 울리면 Send에 그 노선(링크·기록용)', () => {
+  const p = planStation([multi], [arr({ locationNo1: 8, predictTimeSec1: 1200 }), extra({ locationNo1: 2, predictTimeSec1: 300 })]);
+  assert.deepEqual(p.sends[0].route, { routeId: 200000300, routeName: '6512', staOrder: 9 });
+  const own = planStation([multi], [arr({ locationNo1: 2, predictTimeSec1: 300 })]);
+  assert.deepEqual(own.sends[0].route, { routeId: 200000120, routeName: '7770', staOrder: null });
+});

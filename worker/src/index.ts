@@ -1,5 +1,5 @@
 // Cron every minute: check due alerts, send web push when a bus is within N stops / the walk time, or the last bus is near.
-import { kstNow, isDue, planStation, nextCheckAt, secondRoundDelay, markGgLast, fitSends, needsConfirm, planTagoFallback, routesOf, type AlertRow, type Arrival } from '../../lib/alert-logic.ts';
+import { kstNow, isDue, planStation, nextCheckAt, secondRoundDelay, markGgLast, fitSends, needsConfirm, planTagoFallback, routesOf, type AlertRow, type Send, type Arrival } from '../../lib/alert-logic.ts';
 import { fetchStationArrivals, ARRIVAL_API, REGIONS, type Region } from '../../lib/arrivals.ts';
 import { fetchRouteLast } from '../../lib/gbis.ts';
 import { routeItemsAt, routeArrivalsUrl } from '../../lib/seoul.ts';
@@ -199,7 +199,7 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
     if (!fits[i]) return false;
     const paid = limitPlan(x.item.paid ? 'paid' : 'free', env.PLANS_ON === '1') === 'paid';
     const again = paid && x.item.row.kind !== 'last' ? { id: x.s.alertId, plate: x.s.plate } : undefined; // 놓쳤어요 is paid only (everyone while plans are off)
-    return pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, x.subs, toPayload(x.s.message, busUrl(env.APP_URL, x.item, x.s.plate), `bus-${x.s.alertId}`, again), env.FCM_SERVICE_ACCOUNT);
+    return pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, x.subs, toPayload(x.s.message, busUrl(env.APP_URL, x.item, x.s.plate, x.s.route), `bus-${x.s.alertId}`, again), env.FCM_SERVICE_ACCOUNT);
   }));
   const ok = new Map(all.map((x, i) => [x, sent[i]]));
 
@@ -217,7 +217,7 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
 
   if (notified.length) await sql`update alerts set last_notified_on = ${now.date}::date, active = active and once_on is null where id = any(${notified}::bigint[])`;
   await logNotifications(sql, all.filter(x => ok.get(x)).map(x => logOf({ userId: x.item.userId, mode: 'bus', kind: busKind(x.item.row), routine: x.item.routine,
-    label: `${x.item.row.routeName}번`, message: x.s.message, url: busUrl(env.APP_URL, x.item, x.s.plate), place: x.item.row.stationName })));
+    label: `${x.s.route?.routeName ?? x.item.row.routeName}번`, message: x.s.message, url: busUrl(env.APP_URL, x.item, x.s.plate, x.s.route), place: x.item.row.stationName })));
   if (pollIds.length) await sql`
     insert into station_polls (region, station_id, next_check_at)
     select * from unnest(${pollRegions}::text[], ${pollIds}::bigint[], ${pollAts}::timestamptz[])
@@ -240,8 +240,9 @@ async function fetchRouteArrivals(app: string, routeId: number): Promise<Arrival
 }
 
 /** Tapping the alert opens where that bus is now (app/bus/page.tsx); with its plate, 탔어요 opens by itself once it's at my stop. */
-export function busUrl(app: string, d: Due, plate: string | null): string {
-  const q = new URLSearchParams({ route: String(d.row.routeId), name: d.row.routeName, s: d.stationId, o: String(d.staOrder), rg: d.region });
+export function busUrl(app: string, d: Due, plate: string | null, route?: Send['route']): string {
+  const r = route ?? { routeId: d.row.routeId, routeName: d.row.routeName, staOrder: null }; // a routine's extra bus opens its own route
+  const q = new URLSearchParams({ route: String(r.routeId), name: r.routeName, s: d.stationId, o: String(r.staOrder ?? d.staOrder), rg: d.region });
   if (plate) { q.set('p', plate); q.set('ride', '1'); }
   return `${app}/bus?${q}`;
 }

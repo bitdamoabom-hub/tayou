@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pickMyBus, pickStartStop, stripRows, stripShape, splitNoInfo, heroBus, roadBuses } from '../lib/my-bus.ts';
+import { watches, pickMyBus, pickStartStop, stripRows, stripShape, splitNoInfo, heroBus, roadBuses } from '../lib/my-bus.ts';
 import type { Arrival } from '../lib/alert-logic.ts';
 import type { AlertItem } from '../lib/alerts-client.ts';
 import type { RouteStop } from '../lib/bus-position.ts';
@@ -98,4 +98,9 @@ test('pickMyBus: 알림 추가 노선이 더 빨리 오면 그 버스', () => {
   assert.equal(p?.arrival.routeId, 6512);
   assert.equal(p?.reason, 'alert');
   assert.equal(p?.alert?.id, '143');
+});
+
+test('watches: 알림의 본 노선이나 추가 노선이면 true', () => {
+  const a = alert(143, { also_routes: [{ routeId: 6512, routeName: '6512', staOrder: 4 }] });
+  assert.deepEqual([watches(a, 143), watches(a, 6512), watches(a, 999), watches(alert(143, { also_routes: null as any }), 6512)], [true, true, false, false]);
 });

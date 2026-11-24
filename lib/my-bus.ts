@@ -16,13 +16,15 @@ const soonest = (list: Arrival[]) => {
   return pool.reduce<Arrival | null>((best, a) => (!best || key(a) < key(best) ? a : best), null);
 };
 
+/** The alert watches this route: its own, or one of a routine leg's extra buses. */
+export const watches = (a: AlertItem, routeId: number) => a.route_id === String(routeId) || !!a.also_routes?.some(x => x.routeId === routeId);
+
 /** watching = the user's alerts already filtered to status 'watching'. Order: alert now → ★ pinned → soonest. */
 export function pickMyBus(arrivals: Arrival[], stop: { region: string; id: string; pinned?: number }, watching: AlertItem[]): MyBusPick | null {
   const live = arrivals.filter(hasInfo);
   const alerted = watching.filter(a => at(a, stop));
-  const watches = (a: AlertItem, r: Arrival) => a.route_id === String(r.routeId) || !!a.also_routes?.some(x => x.routeId === r.routeId);
-  const byAlert = soonest(live.filter(r => alerted.some(a => watches(a, r))));
-  if (byAlert) return { arrival: byAlert, reason: 'alert', alert: alerted.find(a => watches(a, byAlert)) };
+  const byAlert = soonest(live.filter(r => alerted.some(a => watches(a, r.routeId))));
+  if (byAlert) return { arrival: byAlert, reason: 'alert', alert: alerted.find(a => watches(a, byAlert.routeId)) };
   const pinned = live.find(r => r.routeId === stop.pinned);
   if (pinned) return { arrival: pinned, reason: 'pinned' };
   const first = soonest(live);

@@ -87,7 +87,8 @@ const LOOKAHEAD_SEC = 120;
 export const LAST_MIN = 20;
 
 /** notify: plate = the bus announced (for "놓쳤어요"). Not yet: diff = stops (or minutes) left before it's time; null = no bus to watch. */
-export type Decision = { notify: true; message: string; plate: string | null } | { notify: false; diff: number | null };
+/** route: which of the alert's routes came (decideAny; staOrder null = the alert's own). */
+export type Decision = { notify: true; message: string; plate: string | null; route?: { routeId: number; routeName: string; staOrder: number | null } } | { notify: false; diff: number | null };
 
 const minText = (sec: number) => `약 ${Math.max(1, Math.round(sec / 60))}분 후`;
 const seatText = (seat: number | null) => (seat !== null && seat >= 0 ? `남은좌석 ${seat}` : null);
@@ -137,7 +138,7 @@ export function decideAny(a: AlertRow, arrivals: Arrival[]): Decision {
   let diff: number | null = null;
   for (const r of routesOf(a)) {
     const d = decide({ ...a, routeId: r.routeId, routeName: r.routeName }, arrivals.find(x => x.routeId === r.routeId));
-    if (d.notify) return d;
+    if (d.notify) return { ...d, route: r };
     if (d.diff !== null) diff = diff === null ? d.diff : Math.min(diff, d.diff);
   }
   return { notify: false, diff };
@@ -163,7 +164,7 @@ export function nextIntervalMin(diff: number | null): number {
 }
 
 /** One station, one API result → which alerts to send and when to check again (null = nothing left to watch). */
-export type Send = { alertId: number; message: string; plate: string | null };
+export type Send = { alertId: number; message: string; plate: string | null; route?: { routeId: number; routeName: string; staOrder: number | null } };
 
 export function planStation(alerts: AlertRow[], arrivals: Arrival[] | null): { sends: Send[]; nextMin: number | null } {
   if (!arrivals) return { sends: [], nextMin: 1 };
@@ -171,7 +172,7 @@ export function planStation(alerts: AlertRow[], arrivals: Arrival[] | null): { s
   let nextMin: number | null = null;
   for (const a of alerts) {
     const d = decideAny(a, arrivals);
-    if (d.notify) { sends.push({ alertId: a.id, message: d.message, plate: d.plate }); continue; }
+    if (d.notify) { sends.push({ alertId: a.id, message: d.message, plate: d.plate, route: d.route }); continue; }
     const m = nextIntervalMin(d.diff);
     nextMin = nextMin === null ? m : Math.min(nextMin, m);
   }
