@@ -624,6 +624,12 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 - 놓쳤어요 + 경기 TAGO 대체(GBIS 한도 초과): 번호판이 없어서 고른 노선들 중 정류장에 가장 가까운 한 대만 놓친 차로 봄(`missedOut`).
 - 배포 순서: DB 038 → main → `worker/`.
 
+### 3-43. 서울 버스 API 나눠 쓰기 (2026-11-24)
+설계: `docs/superpowers/specs/2026-11-24-seoul-bus-api-split-design.md`, 계획: `docs/superpowers/plans/2026-11-24-seoul-bus-api-split.md`
+- 서울 버스 API는 상세기능마다 하루 1만이라 기능마다 다른 것을 씀: 정류장 화면 `getStationByUid`(정류장 전체 1회, 노선 사본은 대체), 노선 화면 위치 `getBusPosByRtid`(노선 사본은 대체), 알림은 정류장마다 고름(`planSeoulStops`: 같은 노선 3곳 이상이면 노선 사본, 노선 하나면 `getArrInfoByRoute`, 나머지 `getStationByUid`, 거절·실패면 다음 것)
+- 한도(`lib/quota.ts`): `seoul_arrival` 화면 9,000/Worker 9,800, `seoul_location` 9,500, `seoul_route_arrival` 9,500, 새 `seoul_route_stop` Worker 9,800. 화면 몫은 출퇴근에 몰아 씀(`paced`)
+- 측정(11-24 퇴근 시간): `getArrInfoByRoute`는 노선 전체와 같은 데이터, `getStationByUid`는 2분 안 예측 오차 중간 21초(노선 전체 28초)로 같거나 나음. 저상버스 전용 기능은 저상 아닌 버스가 빠져 안 씀
+
 ### 3-41. 구글 애널리틱스 (2026-11-23)
 - 구글이 준 태그 `GTM-NHCQFVHX`(gtm.js + `dataLayer`)를 `app/layout.tsx`에 넣음(`next/script`, 패키지 추가 없음). ID는 `lib/analytics.ts`
 - **운영 빌드에서만** 켜짐(`VERCEL_ENV === 'production'`): 개발 서버·미리보기 배포는 아무것도 안 보냄
@@ -658,11 +664,11 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 | 국토교통부_(TAGO)_버스노선정보 | | 500,000 | 경기 노선 정보 (`tago_route`) |
 | 국토교통부_(TAGO)_버스정류소정보 | | 500,000 | 정류장 가져오기 스크립트 |
 | 국토교통부_(TAGO)_지하철정보 | | 500,000 | 인천·경전철 시간표 (`tago_subway_tt`, 7일 캐시라 `TAGO_SUBWAY_TT_LIMIT` 2만은 폭주 방지용) |
-| 서울특별시_버스도착정보조회 서비스 | `getArrInfoByRouteAllList` 노선 전체 정류소 도착예정 | **10,000** | 서울 정류장 화면·알림 (`seoul_route_arrival`) |
-| | `getArrInfoByRouteList` 한 정류소 특정노선 도착예정 | 10,000 | 안 씀 |
+| 서울특별시_버스도착정보조회 서비스 | `getArrInfoByRouteAllList` 노선 전체 정류소 도착예정 | **10,000** | 대체용, 같은 노선을 3곳 이상 지키는 알림, 경기 정류장의 서울 노선 (`seoul_route_arrival`) |
+| | `getArrInfoByRouteList` 한 정류소 특정노선 도착예정 | 10,000 | 서울 알림(지켜볼 노선 1개) (`seoul_route_stop`) |
 | | `getLowArrInfoByStIdList` 정류소 저상버스 도착예정 | 10,000 | 안 씀 |
 | | `getLowArrInfoByRouteList` 정류소 특정노선 저상버스 도착예정 | 10,000 | 안 씀 |
-| 서울특별시_버스위치정보조회 서비스 | `getBusPosByRtidList` 노선 버스 위치 | 10,000 | 혼잡도 (`seoul_location`) |
+| 서울특별시_버스위치정보조회 서비스 | `getBusPosByRtidList` 노선 버스 위치 | 10,000 | 서울 노선 화면 버스 위치·혼잡도 (`seoul_location`) |
 | | `getBusPosByRouteStList` 노선·구간 버스 위치 | 10,000 | 안 씀 |
 | | `getBusPosByVehIdItem` 차량 위치 | 10,000 | 안 씀 |
 | | `getLowBusPosByRtidList` 노선 저상버스 위치 | 10,000 | 안 씀 |
@@ -671,7 +677,7 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 | | `getRoutePathList` 노선 지도 경로 | 10,000 | 노선 모양 (`seoul_route`) |
 | | `getRouteInfoItem` 노선 기본정보 | 10,000 | 안 씀 |
 | | `getBusRouteList` 노선번호로 노선 찾기 | 10,000 | 안 씀 (측정 때 손으로) |
-| 서울특별시_정류소정보조회 서비스 | `getStationByUidItem` 정류소 도착정보 | 10,000 | 서울 노선 사본이 없을 때 대신 (`seoul_arrival`) |
+| 서울특별시_정류소정보조회 서비스 | `getStationByUidItem` 정류소 도착정보 | 10,000 | 서울 정류장 화면, 노선 2개 이상 지키는 서울 알림 (`seoul_arrival`) |
 | | `getStaionsByPosList` 좌표 근처 정류소 | 10,000 | 스크립트에서만 |
 | | `getStationByNameList` 정류소 이름 검색 | 10,000 | 안 씀 |
 | | `getRouteByStationList` 정류소 경유 노선 | 10,000 | 안 씀 |
@@ -680,7 +686,7 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 | 경기도_버스도착정보 조회 | | 10,000 (못 올림) | 경기 알림 확인·빈 좌석 (`gbis_arrival`) |
 | 경기도_버스위치정보 조회 | | 10,000 (못 올림) | 경기 버스 좌석·혼잡도·차량 번호 (`gbis_location`) |
 
-- **주의 (11-24):** 서울 `getArrInfoByRouteAllList`가 활용신청 화면에 **10,000**으로 나옴. 11-17 설계는 약 50만으로 잡았고 `lib/quota.ts`의 `seoul_route_arrival`도 화면 480,000·Worker 495,000. 지금 실제 사용은 하루 수백 회라 문제없지만, 출시 전에 한도 상향을 받거나 코드 한도를 낮춰야 함
+- **주의 (11-24):** 서울 `getArrInfoByRouteAllList`가 활용신청 화면에 **10,000**으로 나옴(11-17 설계는 약 50만으로 잡음). 같은 날 코드 한도를 1만 기준으로 고치고 기능별로 나눠 씀(3-43). 동접 수천 명 이상은 트래픽 상향(미래첨단교통과 02-2133-4969)이 필요
 - TAGO는 하루 횟수와 따로 **동시 30개**를 넘으면 거절("가용한 세션이 존재하지 않습니다 (30/30)"), 초당 호출 제한도 있음
 - 정확도 측정(11-24): 경기 TAGO는 GBIS보다 중간값 약 70초 늦음. 서울 노선 전체 도착은 실제 통과 시각과 비교해 2분 이내 예측 오차 중간값 23초, 2~5분 35초, 5~10분 50초(3-18 참고)
 
