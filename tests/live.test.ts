@@ -113,6 +113,15 @@ test('mergeWaits keeps unread due lines of this mode and live lines of the other
   assert.deepEqual(mergeWaits(null, [], 'bus', new Set(), new Set(), now), []);
 });
 
+test('mergeWaits never throws on a malformed live_state.items (it runs in the alert path)', () => {
+  const now = kst('08:00');
+  const fresh = [{ ...w('b1', 'p1', '08:10', null), ref: { alertId: 1 } }];
+  const bad = [{ ...w('x', 'p', '08:10', null), ref: undefined }, null, 'x', { mode: 'bus' }];
+  for (const stored of [bad, {}, 'x', 5] as any[]) {
+    assert.deepEqual(mergeWaits(stored, fresh, 'bus', new Set([1]), new Set([1]), now), fresh);
+  }
+});
+
 const arr = (o: Partial<Arrival>): Arrival => ({ routeId: 1, routeName: '11-5', routeDestName: '', staOrder: 20,
   locationNo1: 3, predictTimeSec1: 300, remainSeatCnt1: null, plateNo1: 'P1', locationNo2: 8, predictTimeSec2: 900, remainSeatCnt2: null, plateNo2: 'P2', ...o });
 const alert = (o: Partial<AlertRow> = {}): AlertRow => ({ id: 9, routeId: 1, routeName: '11-5', stationName: '찬우물', threshold: 3, days: 127,

@@ -76,7 +76,9 @@ export function liveStep(prev: LiveState | undefined, p: LivePayload, now: numbe
  *  with this mode's lines read now replaced, and this mode's alerts no longer due (sent, rested, window over) and past ones dropped. */
 export function mergeWaits(stored: LiveWait[] | null, fresh: LiveWait[], mode: LiveWait['mode'], due: Set<number>, read: Set<number>, now: number): LiveWait[] {
   const id = (i: LiveWait) => (i.ref.alertId ?? i.ref.subwayAlertId)!;
-  return [...(stored ?? []).filter((i) => i.arriveAt > now && (i.mode !== mode || (due.has(id(i)) && !read.has(id(i))))), ...fresh];
+  // stored is live_state.items (jsonb): a malformed row drops its lines rather than throw in the alert path (no alert, or alerts resent)
+  const ok = (i: LiveWait) => i?.ref != null && typeof i.arriveAt === 'number';
+  return [...(Array.isArray(stored) ? stored : []).filter((i) => ok(i) && i.arriveAt > now && (i.mode !== mode || (due.has(id(i)) && !read.has(id(i))))), ...fresh];
 }
 
 /** The bus an alert watches now: the soonest one its decision could still announce (놓쳤어요 plate, seats, 막차, catchable on foot),
