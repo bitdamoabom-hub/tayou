@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseAlertInput } from '../lib/alert-input.ts';
+import { parseAlertInput, restTodayRequest } from '../lib/alert-input.ts';
 
 const good = { region: 'gg', stationId: '202000088', stationName: '수원역.지하상가13번출구', routeId: 200000120, routeName: '7770',
   staOrder: 5, threshold: 3, days: 31, startTime: '07:30', endTime: '08:30' };
@@ -80,4 +80,14 @@ test('막차 알림은 alsoRoutes를 버림', () => {
 test('alsoRoutes 중복은 숫자로 본다(앞자리 0)', () => {
   assert.equal(parseAlertInput({ ...good, alsoRoutes: [{ routeId: `0${good.routeId}`, routeName: '7770', staOrder: 5 }] }).ok, false);
   assert.equal(parseAlertInput({ ...good, alsoRoutes: [{ routeId: '0123', routeName: 'a', staOrder: 1 }, { routeId: 123, routeName: 'b', staOrder: 2 }] }).ok, false);
+});
+
+test('restTodayRequest: only { restToday: true } alone is a rest request', () => {
+  assert.equal(restTodayRequest({ restToday: true }), 'rest');
+  assert.equal(restTodayRequest({ active: true }), null);
+  assert.equal(restTodayRequest({ threshold: 3 }), null);
+  assert.equal(restTodayRequest({ restToday: false }), 'bad');
+  assert.equal(restTodayRequest({ restToday: 'true' }), 'bad');
+  assert.equal(restTodayRequest({ restToday: true, active: false }), 'bad');
+  assert.equal(restTodayRequest({ restToday: true, threshold: 3 }), 'bad');
 });

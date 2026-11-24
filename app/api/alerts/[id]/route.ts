@@ -1,6 +1,7 @@
 import { getSql } from '@/lib/db.ts';
 import { getUserId } from '@/lib/session.ts';
-import { parseAlertInput } from '@/lib/alert-input.ts';
+import { kstNow } from '@/lib/alert-logic.ts';
+import { parseAlertInput, restTodayRequest } from '@/lib/alert-input.ts';
 import { busAlertClass } from '@/lib/plan.ts';
 import { busLimitError, limitResponse } from '@/lib/subscription.ts';
 
@@ -12,13 +13,19 @@ async function auth(ctx: Ctx) {
   return { uid, id: /^\d{1,12}$/.test(id) ? Number(id) : null };
 }
 
-// PATCH { active: boolean } turns it on/off; any other body edits its settings (when, days, time window) — the bus and stop stay.
+// PATCH { restToday: true } = 오늘은 쉬기 (the Worker skips an alert already notified today); { active: boolean } turns it on/off; any other body edits its settings (when, days, time window) — the bus and stop stay.
 export async function PATCH(req: Request, ctx: Ctx) {
   const { uid, id } = await auth(ctx);
   if (!uid) return Response.json({ error: 'login' }, { status: 401 });
   const body = await req.json().catch(() => null);
   if (id === null || !body || typeof body !== 'object') return Response.json({ error: 'bad request' }, { status: 400 });
+  const rest = restTodayRequest(body);
+  if (rest === 'bad') return Response.json({ error: 'bad request' }, { status: 400 });
   const sql = getSql();
+  if (rest) {
+    const rows = await sql`update alerts set last_notified_on = ${kstNow(new Date()).date}::date where id = ${id} and user_id = ${uid} returning id`;
+    return rows.length ? Response.json({ ok: true }) : Response.json({ error: 'not found' }, { status: 404 });
+  }
   const [row] = await sql`select region, station_id::text, station_name, route_id::text, route_name, sta_order, kind, once_on::text, routine
     from alerts where id = ${id} and user_id = ${uid}`;
   if (!row) return Response.json({ error: 'not found' }, { status: 404 });

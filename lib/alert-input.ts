@@ -42,3 +42,9 @@ export function parseAlertInput(b: any): { ok: true; value: AlertInput } | { ok:
     alsoRoutes: kind === 'last' ? [] : also.map(r => ({ routeId: Number(r.routeId), routeName: r.routeName, staOrder: Number(r.staOrder) })),
   } };
 }
+
+/** PATCH body check for "오늘은 쉬기": 'rest' = { restToday: true } alone, 'bad' = restToday mixed with anything else or not true, null = a different request. */
+export function restTodayRequest(b: Record<string, unknown>): 'rest' | 'bad' | null {
+  if (!('restToday' in b)) return null;
+  return b.restToday === true && Object.keys(b).length === 1 ? 'rest' : 'bad';
+}
