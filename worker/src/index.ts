@@ -1,5 +1,5 @@
 // Cron every minute: check due alerts, send web push when a bus is within N stops / the walk time, or the last bus is near.
-import { kstNow, isDue, planStation, nextCheckAt, secondRoundDelay, markGgLast, fitSends, needsConfirm, planTagoFallback, type AlertRow, type Arrival } from '../../lib/alert-logic.ts';
+import { kstNow, isDue, planStation, nextCheckAt, secondRoundDelay, markGgLast, fitSends, needsConfirm, planTagoFallback, routesOf, type AlertRow, type Arrival } from '../../lib/alert-logic.ts';
 import { fetchStationArrivals, ARRIVAL_API, REGIONS, type Region } from '../../lib/arrivals.ts';
 import { fetchRouteLast } from '../../lib/gbis.ts';
 import { routeItemsAt, routeArrivalsUrl } from '../../lib/seoul.ts';
@@ -60,7 +60,7 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
   const rows = await sql`
     select a.id, a.user_id, a.region, a.station_id::text, a.station_name, a.route_id, a.route_name, a.threshold, a.days,
            a.start_time::text, a.end_time::text, a.active, a.last_notified_on::text, a.once_on::text, s.mobile_no,
-           a.lead_min, a.min_seats, a.skip_holidays, a.kind, a.skip_plate, a.sta_order, a.routine,
+           a.lead_min, a.min_seats, a.skip_holidays, a.kind, a.skip_plate, a.sta_order, a.routine, a.also_routes,
            exists (select 1 from subscriptions b where b.user_id = u.id and b.expires_at > now()) as paid
     from alerts a
     join users u on u.id = a.user_id
@@ -75,7 +75,8 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
     row: { id: Number(r.id), routeId: Number(r.route_id), routeName: r.route_name, stationName: r.station_name,
       threshold: r.threshold, days: r.days, startTime: r.start_time, endTime: r.end_time, active: r.active,
       lastNotifiedOn: r.last_notified_on, onceOn: r.once_on, leadMin: r.lead_min, minSeats: r.min_seats,
-      skipHolidays: r.skip_holidays, kind: r.kind, skipPlate: r.skip_plate } as AlertRow,
+      skipHolidays: r.skip_holidays, kind: r.kind, skipPlate: r.skip_plate,
+      alsoRoutes: Array.isArray(r.also_routes) ? r.also_routes.map((x: any) => ({ routeId: Number(x.routeId), routeName: String(x.routeName), staOrder: Number(x.staOrder) })) : null } as AlertRow,
     userId: Number(r.user_id), paid: r.paid === true, region: r.region, stationId: r.station_id, mobileNo: r.mobile_no, staOrder: Number(r.sta_order), routine: r.routine === true,
   })).filter(x => isDue(x.row, now));
   console.log(`kst=${now.date} ${now.time} day=${now.dayBit} window=${rows.length} due=${due.length}`);
@@ -96,17 +97,16 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
 
   // Seoul stops read their routes' shared 20 s copy (one upstream call per route for screens and alerts alike). The stop's own
   // call (getStationByUid, 10,000/day) is only the fallback, when a route fails or doesn't list the stop.
-  const seoulRoutes = [...new Set(ready.flatMap(k => byStation.get(k)!).filter(i => i.region === 'seoul').map(i => i.row.routeId))];
+  const seoulRoutes = [...new Set(ready.flatMap(k => byStation.get(k)!).filter(i => i.region === 'seoul').flatMap(i => routesOf(i.row).map(r => r.routeId)))];
   used += seoulRoutes.length;
   const routeData = new Map(await Promise.all(seoulRoutes.map(async id => [id, await fetchRouteArrivals(env.APP_URL, id)] as const)));
   const fromRoutes = new Map<string, Arrival[]>();
   for (const k of ready) {
     const items = byStation.get(k)!;
     if (items[0].region !== 'seoul') continue;
-    const parts = [...new Set(items.map(i => i.row.routeId))].map(id => {
-      const i = items.find(x => x.row.routeId === id)!;
-      return routeItemsAt(routeData.get(id) ?? [], i.stationId, i.staOrder || null);
-    });
+    const at = new Map<number, number>(); // route → this stop's order on it (an extra route carries its own)
+    for (const i of items) for (const r of routesOf(i.row)) if (!at.has(r.routeId)) at.set(r.routeId, r.staOrder ?? i.staOrder);
+    const parts = [...at].map(([id, order]) => routeItemsAt(routeData.get(id) ?? [], items[0].stationId, order || null));
     if (parts.every(p => p.length)) fromRoutes.set(k, parts.flat());
   }
 
@@ -114,7 +114,8 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
   // an alert TAGO says is a stop from going off (needsConfirm), or stands in when TAGO can't answer.
   const rowsOf = (k: string) => byStation.get(k)!.map(i => i.row);
   const ggKeys = ready.filter(k => byStation.get(k)![0].region === 'gg');
-  const ggRoutes = [...new Set(ggKeys.flatMap(k => rowsOf(k).map(r => r.routeId)))];
+  const idsOf = (k: string) => rowsOf(k).flatMap(r => routesOf(r).map(x => x.routeId));
+  const ggRoutes = [...new Set(ggKeys.flatMap(idsOf))];
   const cityOf = new Map<number, number>();
   if (ggRoutes.length) {
     used++;
@@ -122,7 +123,7 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
     for (const r of rows) cityOf.set(Number(r.route_id), r.city_code);
   }
   const citiesOf = new Map(ggKeys.flatMap(k => {
-    const ids = rowsOf(k).map(r => r.routeId);
+    const ids = idsOf(k);
     return ids.every(id => cityOf.has(id)) ? [[k, [...new Set(ids.map(id => cityOf.get(id)!))]] as const] : []; // a route the import missed: GBIS
   }));
   const tagoCalls = [...citiesOf.values()].reduce((n, c) => n + c.length, 0);
