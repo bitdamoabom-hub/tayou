@@ -647,7 +647,7 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 
 ### 버스 API 한도 (data.go.kr 활용신청 화면 기준, 2026-11-24 사용자 확인)
 
-한도는 **상세기능마다 따로** 하루 단위. 카운터 한도는 `lib/quota.ts` `LIMITS`.
+한도는 **상세기능마다 따로** 하루 단위. TAGO 5개(버스도착·버스위치·버스노선·버스정류소·지하철정보)는 모두 운영계정 50만, 만료 2028-11-17~11-24(버스도착은 11-24에 다시 신청). 카운터 한도는 `lib/quota.ts` `LIMITS`.
 
 | 서비스 [운영계정] | 상세기능 | 하루 | 타유 사용 (카운터) |
 |---|---|---|---|
@@ -655,6 +655,9 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 | | `getSttnAcctoSpcifyRouteBusArvlPrearngeInfoList` 정류소별 특정노선 도착예정 | 500,000 | 안 씀 |
 | | `getCtyCodeList` 도시코드 목록 | 500,000 | 스크립트에서만 |
 | 국토교통부_(TAGO)_버스위치정보 | (`getRouteAcctoBusLcList` 노선별 버스 위치) | 500,000 | 경기 노선 버스 위치 (`tago_location`) |
+| 국토교통부_(TAGO)_버스노선정보 | | 500,000 | 경기 노선 정보 (`tago_route`) |
+| 국토교통부_(TAGO)_버스정류소정보 | | 500,000 | 정류장 가져오기 스크립트 |
+| 국토교통부_(TAGO)_지하철정보 | | 500,000 | 인천·경전철 시간표 (`tago_subway_tt`, 7일 캐시라 `TAGO_SUBWAY_TT_LIMIT` 2만은 폭주 방지용) |
 | 서울특별시_버스도착정보조회 서비스 | `getArrInfoByRouteAllList` 노선 전체 정류소 도착예정 | **10,000** | 서울 정류장 화면·알림 (`seoul_route_arrival`) |
 | | `getArrInfoByRouteList` 한 정류소 특정노선 도착예정 | 10,000 | 안 씀 |
 | | `getLowArrInfoByStIdList` 정류소 저상버스 도착예정 | 10,000 | 안 씀 |
