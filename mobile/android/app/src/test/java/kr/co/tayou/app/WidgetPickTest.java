@@ -10,6 +10,9 @@ import org.json.JSONObject;
 import org.junit.Test;
 
 public class WidgetPickTest {
+    static long kst(String t) {
+        return java.time.LocalDateTime.parse(t).atZone(WidgetPick.KST).toInstant().toEpochMilli();
+    }
 
     // Same shape lib/widget-slots.ts writes: a 5-part b (pinned route) and an s with an empty walk.
     static final String SYNC = "{"
@@ -53,11 +56,17 @@ public class WidgetPickTest {
 
     @Test
     public void staleAfterTwoMinutes() {
-        assertTrue(WidgetPick.isStale("08:05", LocalTime.of(8, 7, 30)));
-        assertFalse(WidgetPick.isStale("08:05", LocalTime.of(8, 6, 59)));
-        assertFalse(WidgetPick.isStale("08:05", LocalTime.of(8, 4, 40))); // phone clock a bit behind the server
-        assertTrue(WidgetPick.isStale("23:59", LocalTime.of(0, 2)));
-        assertTrue(WidgetPick.isStale(null, LocalTime.of(8, 0)));
+        long t = kst("2026-11-24T08:05:00");
+        assertTrue(WidgetPick.isStale(t, t + 150_000));
+        assertFalse(WidgetPick.isStale(t, t + 119_000));
+        assertFalse(WidgetPick.isStale(t, t - 20_000)); // NTP nudged the clock back a little
+        assertTrue(WidgetPick.isStale(kst("2026-11-24T23:59:00"), kst("2026-11-25T00:02:00"))); // across midnight
+        assertTrue(WidgetPick.isStale(0, t)); // saved before fetchedAt existed
+    }
+
+    @Test
+    public void cardFromLastNightIsStale() { // 18:00 card redrawn at 08:00 next morning (reboot, offline): 14 h old, not fresh
+        assertTrue(WidgetPick.isStale(kst("2026-11-23T18:00:00"), kst("2026-11-24T08:00:00")));
     }
 
     @Test

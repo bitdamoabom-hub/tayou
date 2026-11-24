@@ -6,7 +6,6 @@ import android.content.Intent;
 import android.os.Build;
 import android.view.View;
 import android.widget.RemoteViews;
-import java.time.LocalTime;
 import java.util.Arrays;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -18,7 +17,7 @@ final class WidgetRender {
 
     private WidgetRender() {}
 
-    static RemoteViews build(Context c, int id, boolean small, boolean locked, boolean synced, String cardJson, boolean roomy, LocalTime now) {
+    static RemoteViews build(Context c, int id, boolean small, boolean locked, boolean synced, String cardJson, boolean roomy, long now) {
         RemoteViews v = new RemoteViews(c.getPackageName(), small ? R.layout.widget_small : R.layout.widget_large);
         v.setOnClickPendingIntent(R.id.refresh, WidgetUpdater.broadcast(c, WidgetUpdater.ACTION_REFRESH));
         if (locked) return message(c, v, id, "구독하면 위젯을 더 쓸 수 있어요", "/me");
@@ -35,7 +34,7 @@ final class WidgetRender {
         }
 
         String at = card.optString("at");
-        boolean stale = WidgetPick.isStale(at, now);
+        boolean stale = WidgetPick.isStale(card.optLong(WidgetStore.FETCHED_AT), now);
         v.setViewVisibility(R.id.message, View.GONE);
         v.setViewVisibility(R.id.content, View.VISIBLE);
         // Old card: the reference time and ↻ stand out so the dimmed times read as "tap to refresh".

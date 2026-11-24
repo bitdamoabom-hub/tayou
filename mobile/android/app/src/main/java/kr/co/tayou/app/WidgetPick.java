@@ -50,16 +50,11 @@ public final class WidgetPick {
         }
     }
 
-    /** True when the card's reference time "HH:MM" is more than 2 minutes behind now (then times and position are dimmed). */
-    public static boolean isStale(String at, LocalTime now) {
-        if (at == null) return true;
-        try {
-            int d = now.toSecondOfDay() - LocalTime.parse(at).toSecondOfDay();
-            if (d < -43200) d += 86400; // across midnight
-            return d > 120;
-        } catch (RuntimeException e) {
-            return true;
-        }
+    /** True when the card was fetched more than 2 minutes ago, by the phone's epoch ms (then times and position are dimmed).
+     *  Not the card's "HH:MM": that can't tell 5 minutes from a day. 0 (a card saved before fetchedAt existed) is stale. */
+    public static boolean isStale(long fetchedAt, long now) {
+        long d = now - fetchedAt;
+        return d > 120_000 || d < -60_000; // clock set back past the fetch: its age is unknown
     }
 
     /** The sync with its slots emptied when they were computed on another KST day (slots are "today's remaining windows"). */

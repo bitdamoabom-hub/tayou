@@ -15,7 +15,6 @@ import androidx.work.NetworkType;
 import androidx.work.OneTimeWorkRequest;
 import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
-import java.time.LocalTime;
 import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
 import org.json.JSONException;
@@ -74,12 +73,12 @@ public final class WidgetUpdater {
         }
     }
 
-    /** Draw every widget from the stored cards (no network): cards whose reference time is over 2 minutes old come out dimmed. */
+    /** Draw every widget from the stored cards (no network): cards fetched over 2 minutes ago come out dimmed. */
     static void renderAll(Context c) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         String sync = WidgetStore.sync(c);
         int[] all = ids(c), small = smallIds(c);
-        LocalTime now = LocalTime.now(WidgetPick.KST);
+        long now = System.currentTimeMillis();
         for (int id : all) {
             boolean isSmall = isSmall(small, id);
             Bundle o = m.getAppWidgetOptions(id);

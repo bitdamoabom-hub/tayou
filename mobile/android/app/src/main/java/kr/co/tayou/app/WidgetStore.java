@@ -3,9 +3,13 @@ package kr.co.tayou.app;
 import android.content.Context;
 import android.content.SharedPreferences;
 import java.time.LocalDate;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 /** Device storage for the widgets: the WidgetSync JSON the web app wrote, each widget's pick and its last /api/widget card. No login data. */
 final class WidgetStore {
+    static final String FETCHED_AT = "fetchedAt";
+
     private WidgetStore() {}
 
     private static SharedPreferences prefs(Context c) {
@@ -30,8 +34,15 @@ final class WidgetStore {
         return prefs(c).getString("cfg_" + id, WidgetPick.AUTO);
     }
 
+    /** Stamped with fetchedAt (epoch ms) so WidgetPick.isStale judges its real age. */
     static void saveCard(Context c, int id, String json) {
-        prefs(c).edit().putString("card_" + id, json).apply();
+        String card;
+        try {
+            card = new JSONObject(json).put(FETCHED_AT, System.currentTimeMillis()).toString();
+        } catch (JSONException e) {
+            card = json; // drawn as no card anyway
+        }
+        prefs(c).edit().putString("card_" + id, card).apply();
     }
 
     static String card(Context c, int id) {
