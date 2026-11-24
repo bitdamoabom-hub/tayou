@@ -14,7 +14,7 @@ import org.json.JSONObject;
 
 /** A WidgetCard (GET /api/widget) → RemoteViews. Draws only; every number comes from the server. */
 final class WidgetRender {
-    private static final String[] UNKNOWN_TRACK = { "stop", "stop", "stop", "mine" };
+    static final String[] UNKNOWN_TRACK = { "stop", "stop", "stop", "mine" };
 
     private WidgetRender() {}
 
@@ -101,7 +101,7 @@ final class WidgetRender {
     }
 
     /** ●──●──🚌──●──📍: a cell per track entry with a line between. */
-    private static void track(Context c, RemoteViews v, JSONArray cells, boolean subway, boolean faded) {
+    static void track(Context c, RemoteViews v, JSONArray cells, boolean subway, boolean faded) {
         v.removeAllViews(R.id.track);
         for (int i = 0; i < cells.length(); i++) {
             if (i > 0) v.addView(R.id.track, cell(c, R.layout.track_link, R.drawable.track_line, faded));
@@ -134,7 +134,7 @@ final class WidgetRender {
         if (s != null) v.setTextViewText(id, s);
     }
 
-    private static void color(Context c, RemoteViews v, int id, int res) {
+    static void color(Context c, RemoteViews v, int id, int res) {
         if (Build.VERSION.SDK_INT >= 31) v.setColor(id, "setTextColor", res); // resolved by the launcher, so it follows dark mode
         else v.setTextColor(id, c.getColor(res));
     }
