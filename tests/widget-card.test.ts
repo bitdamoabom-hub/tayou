@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { trackCells, busRow, subwayRow } from '../lib/widget-card.ts';
+import { trackCells, busRow, subwayRow, liveTrains } from '../lib/widget-card.ts';
 import type { Arrival } from '../lib/alert-logic.ts';
 import type { RouteStop } from '../lib/bus-position.ts';
 import type { SubwayTrain } from '../lib/subway.ts';
@@ -52,4 +52,21 @@ test('subwayRow: stopsAway and nowName', () => {
   assert.equal(r.leaveAt, '08:07');
   assert.equal(r.url, `/subway?station=${encodeURIComponent('사당')}`);
   assert.equal(subwayRow([], { name: '사당', lineId: '1004', updn: '상행', place: '', walkMin: null }, now), null);
+});
+
+test('busRow without a route: the ★ route, else the soonest bus at the stop', () => {
+  const list = [arr({ routeId: 7, routeName: '7016', predictTimeSec1: 600, locationNo1: 5 }), arr({ routeId: 8, routeName: '8100', predictTimeSec1: 120, locationNo1: 1 })];
+  const any = { ...bpick, routeId: null };
+  assert.equal(busRow(list, stops, any, now)!.title, '8100');
+  assert.equal(busRow(list, stops, { ...any, pinned: 7 }, now)!.title, '7016');
+  assert.equal(busRow([arr({})], stops, any, now), null);
+});
+
+test('liveTrains: one direction, or the direction of the soonest train; stale trains dropped', () => {
+  const t = (sec: number, at = now.getTime()) => train({ rawSec: sec, at });
+  const dirs = [{ updn: '상행', heading: '서울', trains: [t(600)] }, { updn: '하행', heading: '인천', trains: [t(120), t(-500)] }];
+  assert.equal(liveTrains(dirs, '상행', now)!.place, '서울');
+  assert.equal(liveTrains(dirs, '', now)!.place, '인천');
+  assert.equal(liveTrains(dirs, '', now)!.trains.length, 1);
+  assert.equal(liveTrains(dirs, '없음', now), null);
 });

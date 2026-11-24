@@ -13,8 +13,8 @@ export type WidgetSlot = { from: string; to: string; places: WidgetPlace[] }; //
 export type WidgetSync = { favorites: WidgetPlace[]; slots: WidgetSlot[]; fallback: WidgetPlace[]; plan: 'free' | 'paid'; plansOn: boolean; savedAt: string };
 
 const hm = (t: string | null) => (t ?? '').slice(0, 5);
-const bus = (region: string, id: string, routeId: string, walk: number | null | undefined, label: string): WidgetPlace => {
-  const b = `${region}:${id}:${routeId}:${walk ?? ''}`;
+const bus = (region: string, id: string, routeId: string, walk: number | null | undefined, label: string, pinned?: number): WidgetPlace => {
+  const b = `${region}:${id}:${routeId}:${walk ?? ''}${pinned ? `:${pinned}` : ''}`; // routeId '' = the home card's pick (★ route, else the soonest)
   return { key: `b:${b}`, b, label };
 };
 const subway = (name: string, lineId: string, updn: string, walk: number | null | undefined, label: string): WidgetPlace => {
@@ -22,16 +22,13 @@ const subway = (name: string, lineId: string, updn: string, walk: number | null 
   return { key: `s:${s}`, s, label };
 };
 
-/** Every favorite as a place. The widget API needs a route / line: the ★ route, else the route/line of an alert there; none → left out. */
+/** Every favorite as a place. Route / line / direction come from an alert there when there is one, else stay empty (the API then picks like home). */
 export function widgetFavorites(favs: { bus: Favorite[]; subway: SubwayFav[] }, alerts: AlertItem[], subAlerts: SubwayAlertItem[]): WidgetPlace[] {
   return [
-    ...favs.bus.flatMap(f => {
-      const route = f.pinned ? String(f.pinned) : alerts.find(a => a.kind === 'arrival' && a.region === f.region && a.station_id === f.id)?.route_id;
-      return route ? [bus(f.region, f.id, route, f.walkMin, f.alias || f.name)] : [];
-    }),
-    ...favs.subway.flatMap(f => {
+    ...favs.bus.map(f => bus(f.region, f.id, alerts.find(a => a.kind === 'arrival' && a.region === f.region && a.station_id === f.id)?.route_id ?? '', f.walkMin, f.alias || f.name, f.pinned)),
+    ...favs.subway.map(f => {
       const a = subAlerts.find(x => x.kind === 'arrival' && x.name === f.name);
-      return a ? [subway(f.name, a.line_id, a.updn, f.walkMin, f.alias || f.name)] : [];
+      return subway(f.name, a?.line_id ?? '', a?.updn ?? '', f.walkMin, f.alias || f.name);
     }),
   ];
 }
@@ -74,8 +71,6 @@ export function widgetSlots(favs: { bus: Favorite[]; subway: SubwayFav[] }, aler
   }
 
   // Home's first cards: first favorite bus + first favorite station.
-  const all = widgetFavorites(favs, alerts, subAlerts);
-  const fallback = [...[favs.bus[0] && `b:${favs.bus[0].region}:${favs.bus[0].id}:`, favs.subway[0] && `s:${favs.subway[0].name}:`]
-    .flatMap(pre => all.find(p => pre && p.key.startsWith(pre)) ?? [])];
+  const fallback = widgetFavorites({ bus: favs.bus.slice(0, 1), subway: favs.subway.slice(0, 1) }, alerts, subAlerts);
   return { slots, fallback };
 }

@@ -20,7 +20,6 @@ type Plan = 'free' | 'paid' | null;
 export default function NativeBridge() {
   const path = usePathname();
   const [plan, setPlan] = useState<Plan>(null);
-  const busFavs = useFavorites(), subFavs = useSubwayFavorites(); // already loaded by the home screen (shared stores)
 
   useEffect(() => {
     if (isNativeApp()) return;
@@ -58,6 +57,12 @@ export default function NativeBridge() {
     else ads.then(a => a.hideBanner()).catch(() => {});
   }, [plan, path]);
 
+  return isNativeApp() ? <WidgetSyncer plan={plan} /> : null;
+}
+
+// Only inside the app: the favorite stores (2 GETs) are subscribed here and nowhere in a plain browser page.
+function WidgetSyncer({ plan }: { plan: Plan }) {
+  const busFavs = useFavorites(), subFavs = useSubwayFavorites();
   // Widgets set to 자동 read this: write it once the favorites are in and whenever the page goes to the background. Alerts and
   // routines are read when it is written (one GET each), not polled. Logged out: the favorites lists are empty, so it is too.
   useEffect(() => {

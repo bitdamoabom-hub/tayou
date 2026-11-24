@@ -39,10 +39,16 @@ test('same window lists two places, at most 2', () => {
 test('no alerts: no slots, fallback = first bus + first station favorite', () => {
   const r = widgetSlots({ bus: [{ ...fav, pinned: 200000012 }], subway: [] }, [], [subAlert({ kind: 'last' }), subAlert({ active: false })], [], at('07:30'));
   assert.deepEqual(r.slots, []);
-  assert.deepEqual(r.fallback.map(p => p.b ?? p.s), ['gg:206000001:200000012:5']);
+  assert.deepEqual(r.fallback.map(p => p.b ?? p.s), ['gg:206000001::5:200000012']);
   assert.deepEqual(widgetSlots({ bus: [], subway: [sfav] }, [], [subAlert({ active: false })], [], at('07:30')).fallback.map(p => p.s), ['사당:1004:상행:']);
 });
 
-test('a favorite with no route / line known is left out of the lists', () => {
-  assert.deepEqual(widgetFavorites({ bus: [fav], subway: [sfav] }, [], []), []);
+test('every favorite is listed; route / line / direction empty when not known', () => {
+  assert.deepEqual(widgetFavorites({ bus: [fav, { ...fav, id: '206000002', name: '집', pinned: 9 }], subway: [sfav] }, [], []).map(p => p.b ?? p.s),
+    ['gg:206000001::5', 'gg:206000002::5:9', '사당:::']);
+  assert.deepEqual(widgetFavorites({ bus: [fav], subway: [sfav] }, [alert()], [subAlert()]).map(p => p.b ?? p.s), ['gg:206000001:200000012:5', '사당:1004:상행:']);
+});
+
+test('fallback = first bus + first station favorite even with no route or alert', () => {
+  assert.deepEqual(widgetSlots({ bus: [fav], subway: [sfav] }, [], [], [], at('07:30')).fallback.map(p => p.b ?? p.s), ['gg:206000001::5', '사당:::']);
 });
