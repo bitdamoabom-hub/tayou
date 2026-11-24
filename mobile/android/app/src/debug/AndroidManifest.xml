@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only (src/debug is not in release): cleartext to the dev server, and a way to seed widget data from adb. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:networkSecurityConfig="@xml/network_security_config">
+        <!-- DUMP: only adb shell (and the system) can send to it; other apps can't. -->
+        <receiver
+            android:name=".DebugWidgetSeed"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+    </application>
+</manifest>
