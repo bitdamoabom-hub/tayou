@@ -16,8 +16,20 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    buildFeatures {
+        buildConfig = true
+    }
+    // java.time on minSdk 24 (widget clock maths)
+    compileOptions {
+        coreLibraryDesugaringEnabled true
+    }
     buildTypes {
+        // Widgets read /api/widget from here. Debug talks to the dev server on the host (emulator alias, cleartext allowed only in src/debug).
+        debug {
+            buildConfigField "String", "API_BASE", '"http://10.0.2.2:3000"'
+        }
         release {
+            buildConfigField "String", "API_BASE", '"https://tayou.co.kr"'
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
@@ -36,7 +48,10 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
+    implementation "androidx.work:work-runtime:2.10.2"
+    coreLibraryDesugaring "com.android.tools:desugar_jdk_libs:2.1.5"
     testImplementation "junit:junit:$junitVersion"
+    testImplementation "org.json:json:20240303" // android.jar's org.json is stubs in local unit tests
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
     implementation project(':capacitor-cordova-android-plugins')
