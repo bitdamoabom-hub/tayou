@@ -13,7 +13,7 @@ export async function GET() {
   const routines = await sql`
     select r.id::text, r.label, r.days, to_char(r.start_time, 'HH24:MI') as "startTime", to_char(r.end_time, 'HH24:MI') as "endTime",
            r.skip_holidays as "skipHolidays", r.kind, r.target, r.paused_on::text as "pausedOn", r.transfer, r.dest,
-           a.route_id::text as "routeId", s.line_id as "lineId", s.updn
+           a.route_id::text as "routeId", coalesce(a.also_routes, '[]'::jsonb) as "alsoRoutes", s.line_id as "lineId", s.updn
     from routines r left join alerts a on a.id = r.alert_id left join subway_alerts s on s.id = r.subway_alert_id
     where r.user_id = ${uid} and r.set_no is not null order by r.id limit ${max}`;
   return Response.json({ routines });

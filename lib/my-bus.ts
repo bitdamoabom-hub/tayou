@@ -20,8 +20,9 @@ const soonest = (list: Arrival[]) => {
 export function pickMyBus(arrivals: Arrival[], stop: { region: string; id: string; pinned?: number }, watching: AlertItem[]): MyBusPick | null {
   const live = arrivals.filter(hasInfo);
   const alerted = watching.filter(a => at(a, stop));
-  const byAlert = soonest(live.filter(r => alerted.some(a => a.route_id === String(r.routeId))));
-  if (byAlert) return { arrival: byAlert, reason: 'alert', alert: alerted.find(a => a.route_id === String(byAlert.routeId)) };
+  const watches = (a: AlertItem, r: Arrival) => a.route_id === String(r.routeId) || !!a.also_routes?.some(x => x.routeId === r.routeId);
+  const byAlert = soonest(live.filter(r => alerted.some(a => watches(a, r))));
+  if (byAlert) return { arrival: byAlert, reason: 'alert', alert: alerted.find(a => watches(a, byAlert)) };
   const pinned = live.find(r => r.routeId === stop.pinned);
   if (pinned) return { arrival: pinned, reason: 'pinned' };
   const first = soonest(live);

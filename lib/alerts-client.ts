@@ -13,6 +13,7 @@ export type AlertItem = {
   threshold: number; days: number; start_time: string; end_time: string; active: boolean; last_notified_on: string | null; once_on: string | null;
   lead_min: number | null; min_seats: number | null; skip_holidays: boolean; kind: 'arrival' | 'last';
   routine?: boolean; // owned by a 출퇴근 루틴 set (shown in its card, not the list)
+  also_routes?: { routeId: number; routeName: string; staOrder: number }[]; // a routine leg's extra buses at the same stop
 };
 
 export const DAYS = ['월', '화', '수', '목', '금', '토', '일']; // bit i = 1 << i

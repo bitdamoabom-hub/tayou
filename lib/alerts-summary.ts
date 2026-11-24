@@ -23,12 +23,15 @@ export function countsText(c: Counts): string | null {
 /** 🌅 출근, 🌙 퇴근 (RoutineSets). */
 export const legEmoji = (l: SetLeg) => (l.leg === 'go' ? '🌅' : '🌙');
 /** "염창역.서울도시가스 6716" / "사당 4호선 총신대입구 방면": a leg in one line (RoutineSets). */
-export const legPlace = (l: SetLeg) => (l.kind === 'bus' ? `${l.stationName ?? ''} ${l.routeName ?? ''}`
+export const legPlace = (l: SetLeg) => (l.kind === 'bus' ? `${l.stationName ?? ''} ${l.routeName ?? ''}${l.alsoRoutes?.length ? ` 외 ${l.alsoRoutes.length}` : ''}`
   : `${l.target} ${l.lineId ? LINES[l.lineId]?.name ?? '' : ''} ${l.heading ? `${l.heading} 방면` : ''}`).trim();
 
-/** "버스 6716번", "지하철 4호선". */
+/** "143번", or "143번 외 2" when a routine leg watches more buses at the stop. */
+export const busNames = (main: string, also?: { routeName: string }[] | null) => `${main}번${also?.length ? ` 외 ${also.length}` : ''}`;
+
+/** "버스 6716번", "버스 143번 외 2", "지하철 4호선". */
 export const legWhat = (l: SetLeg) =>
-  l.kind === 'bus' ? `버스 ${l.routeName ?? ''}번` : `지하철 ${l.lineId ? LINES[l.lineId]?.name ?? '' : ''}`.trim();
+  l.kind === 'bus' ? `버스 ${busNames(l.routeName ?? '', l.alsoRoutes)}` : `지하철 ${l.lineId ? LINES[l.lineId]?.name ?? '' : ''}`.trim();
 /** "염창역.서울도시가스", "사당역 · 총신대입구 방면". */
 export const legWhere = (l: SetLeg) =>
   l.kind === 'bus' ? l.stationName ?? '' : `${l.target}역${l.heading ? ` · ${l.heading} 방면` : ''}`;

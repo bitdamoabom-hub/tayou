@@ -13,7 +13,7 @@ export async function GET() {
   const alerts = await sql`
     select id, region, station_id::text, station_name, route_id::text, route_name, threshold, days,
            to_char(start_time, 'HH24:MI') as start_time, to_char(end_time, 'HH24:MI') as end_time,
-           active, last_notified_on::text, once_on::text, lead_min, min_seats, skip_holidays, kind, routine
+           active, last_notified_on::text, once_on::text, lead_min, min_seats, skip_holidays, kind, routine, also_routes
     from alerts where user_id = ${uid} order by once_on nulls last, start_time, id`;
   return Response.json({ alerts });
 }

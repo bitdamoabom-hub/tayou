@@ -1,6 +1,6 @@
 // 출퇴근 루틴 세트 (subscribers, behind the launch switch): a set = 출근 leg + optional 퇴근 leg; each leg owns one "걸어서 N분"
 // alert and, in its window, switches the home card (lib/routine.ts). Pure. Spec: docs/superpowers/specs/2026-11-18-routine-alerts-design.md
-import { parseAlertInput, type AlertInput } from './alert-input.ts';
+import { parseAlertInput, type AlertInput, type AlsoRoute } from './alert-input.ts';
 import { parseSubwayAlertInput, type SubwayAlertInput } from './subway-alert-input.ts';
 import { overlaps } from './routine.ts';
 import { parseLegDest, parseTransfer, type LegDest, type Transfer } from './routine-transfer.ts';
@@ -15,6 +15,7 @@ export type SetLeg = Window & {
   id: string; setNo: number; leg: 'go' | 'back'; label: string; skipHolidays: boolean; kind: 'bus' | 'subway'; target: string; pausedOn: string | null;
   walkMin: number | null; region: 'gg' | 'seoul' | null; stationId: string | null; stationName: string | null; routeId: string | null; routeName: string | null; staOrder: number | null;
   lineId: string | null; updn: string | null; heading: string | null; transfer: Transfer | null; dest?: LegDest | null;
+  alsoRoutes?: AlsoRoute[]; // a bus leg's extra buses at the same stop
 };
 
 export const legWindow = (l: Leg): Window => ({ days: l.alert.days, startTime: l.alert.startTime!, endTime: l.alert.endTime! });

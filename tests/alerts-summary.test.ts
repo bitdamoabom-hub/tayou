@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { alertCounts, countsText, legWhat, legWhere, routineCard } from '../lib/alerts-summary.ts';
+import { alertCounts, busNames, countsText, legWhat, legWhere, routineCard } from '../lib/alerts-summary.ts';
 import type { SetLeg } from '../lib/routine-set.ts';
 
 const leg = (over: Partial<SetLeg> = {}): SetLeg => ({
@@ -63,4 +63,11 @@ test('todayTimeline: alert windows grouped by start, legs, today\'s received ale
   assert.equal(todayTimeline({ bus: [], subway: [], legs: [{ ...back, transfer: xfer }], got: [], now, holiday: false })[0].sub, '버스 146번 → 당산 환승 2호선 · 나갈 때 알려 드려요');
   // a holiday: skip_holidays windows rest
   assert.deepEqual(todayTimeline({ bus: [], subway, legs: [], got: [], now, holiday: true }), []);
+});
+
+test('legWhat: 추가 노선 있으면 "버스 143번 외 2"', () => {
+  const also = [{ routeId: 1, routeName: '6512', staOrder: 3 }, { routeId: 2, routeName: '6515', staOrder: 4 }];
+  assert.equal(legWhat({ ...go, routeName: '143', alsoRoutes: also }), '버스 143번 외 2');
+  assert.equal(busNames('143', []), '143번');
+  assert.equal(busNames('143', null), '143번');
 });

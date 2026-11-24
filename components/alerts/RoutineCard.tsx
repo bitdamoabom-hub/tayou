@@ -1,6 +1,6 @@
 // 다음 출퇴근 알림: the leg running now or the next one, and its set's 출근·퇴근. Computed from the legs alone (no live arrivals).
 import { AlarmClock } from 'lucide-react';
-import { legWhat, legWhere, type RoutineCardData } from '@/lib/alerts-summary.ts';
+import { busNames, legWhat, legWhere, type RoutineCardData } from '@/lib/alerts-summary.ts';
 
 export default function RoutineCard({ card }: { card: RoutineCardData }) {
   const { leg } = card;
@@ -12,7 +12,7 @@ export default function RoutineCard({ card }: { card: RoutineCardData }) {
       {card.legs.length > 1 && (
         <div className="af-legs">
           {card.legs.map(l => (
-            <span key={l.id} className={`af-leg${l.id === leg.id ? ' on' : ''}`}>{l.label}<b>{l.startTime} · {l.kind === 'bus' ? `${l.routeName}번` : legWhat(l).replace('지하철 ', '')}</b></span>
+            <span key={l.id} className={`af-leg${l.id === leg.id ? ' on' : ''}`}>{l.label}<b>{l.startTime} · {l.kind === 'bus' ? busNames(l.routeName ?? '', l.alsoRoutes) : legWhat(l).replace('지하철 ', '')}</b></span>
           ))}
         </div>
       )}

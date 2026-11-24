@@ -90,3 +90,12 @@ test('soonBuses: the 5 soonest, ★ route first, alert routes kept even past 5',
   assert.deepEqual(soonBuses(list, undefined, new Set([10])).map(a => a.routeId), [11, 13, 12, 14, 15, 10]);
   assert.deepEqual(soonBuses(list.slice(0, 2), undefined, new Set()).map(a => a.routeId), [11, 10]);
 });
+
+test('pickMyBus: 알림 추가 노선이 더 빨리 오면 그 버스', () => {
+  const main = arr(143, 480, 5), also = arr(6512, 180, 2);
+  const a = alert(143, { also_routes: [{ routeId: 6512, routeName: '6512', staOrder: 4 }] });
+  const p = pickMyBus([main, also], stop, [a]);
+  assert.equal(p?.arrival.routeId, 6512);
+  assert.equal(p?.reason, 'alert');
+  assert.equal(p?.alert?.id, '143');
+});
