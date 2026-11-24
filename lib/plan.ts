@@ -4,13 +4,13 @@ export type AlertClass = 'regular' | 'once' | 'last';
 export type AlertMode = 'bus' | 'subway';
 
 /** Paid regular (기본) alerts, bus + subway together; routine alerts don't count (user ruling 2026-11-18). */
-export const PAID_REGULAR = 4;
+export const PAID_REGULAR = 6; // 4 → 6 on 2026-11-24 (user)
 export const LIMITS: Record<Plan, Record<AlertClass, number>> = {
   free: { regular: 1, once: 0, last: 0 },
   paid: { regular: PAID_REGULAR, once: 6, last: 1 },
 };
 
-/** Commute sets (출근 + 퇴근, each leg with its own alert): everyone gets paid limits until the launch switch, then subscribers only. Spec: 2026-11-18-routine-alerts-design.md */
+/** Commute sets (출근 + 퇴근, each leg with its own alert): subscribers only, also before the launch switch (user ruling 2026-11-24). Spec: 2026-11-18-routine-alerts-design.md */
 export const ROUTINE_SETS: Record<Plan, number> = { free: 0, paid: 4 }; // paid 2 → 4 on 2026-11-23 (db/035)
 
 /** The active regular alerts a limit is checked against: paid counts bus + subway together, free each mode on its own. */

@@ -18,7 +18,7 @@ export default function RoutineSets({ legs, max, onMake, onEdit, onChange, onErr
   if (!max) return (
     <div className="al-make">
       <span className="al-ic routine"><Lock size={20} aria-hidden /></span>
-      <span className="al-tx"><b>출퇴근 루틴</b><small>구독하면 출근·퇴근 {ROUTINE_SETS.paid}세트 · 나갈 때 알려 드려요</small></span>
+      <span className="al-tx"><b>출퇴근 루틴</b><small>구독하면 쓸 수 있어요 · 출근·퇴근 {ROUTINE_SETS.paid}세트, 나갈 때 알려 드려요</small></span>
       <UpgradeLink />
     </div>
   );

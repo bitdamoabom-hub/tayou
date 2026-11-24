@@ -1,11 +1,11 @@
-// 출퇴근 루틴 세트 (subscribers, behind the launch switch). A set = 출근 + optional 퇴근; each leg = a routines row + its own alert.
+// 출퇴근 루틴 세트 (subscribers only, even before the launch switch: user ruling 2026-11-24). A set = 출근 + optional 퇴근; each leg = a routines row + its own alert.
 // Spec: docs/superpowers/specs/2026-11-18-routine-alerts-design.md
 import type { Sql } from 'postgres';
 import { getSql } from '@/lib/db.ts';
 import { getUserId } from '@/lib/session.ts';
 import { parseRoutineSet } from '@/lib/routine-set.ts';
 import { insertSet, replyRejected } from '@/lib/routine-save.ts';
-import { ROUTINE_SETS, limitPlan, plansOn } from '@/lib/plan.ts';
+import { ROUTINE_SETS } from '@/lib/plan.ts';
 import { planOf, limitResponse } from '@/lib/subscription.ts';
 
 const login = () => Response.json({ error: 'login' }, { status: 401 });
@@ -15,7 +15,7 @@ export async function GET() {
   const uid = await getUserId();
   if (!uid) return login();
   const sql = getSql();
-  const max = ROUTINE_SETS[limitPlan((await planOf(sql, uid)).plan, plansOn())];
+  const max = ROUTINE_SETS[(await planOf(sql, uid)).plan];
   const legs = await sql`
     select r.id::text, r.set_no as "setNo", r.leg, r.label, r.days, to_char(r.start_time, 'HH24:MI') as "startTime",
            to_char(r.end_time, 'HH24:MI') as "endTime", r.skip_holidays as "skipHolidays", r.kind, r.target, r.paused_on::text as "pausedOn",

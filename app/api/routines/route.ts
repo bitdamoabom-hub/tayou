@@ -1,15 +1,15 @@
 import { getSql } from '@/lib/db.ts';
 import { getUserId } from '@/lib/session.ts';
-import { ROUTINE_SETS, limitPlan, plansOn } from '@/lib/plan.ts';
+import { ROUTINE_SETS } from '@/lib/plan.ts';
 import { planOf } from '@/lib/subscription.ts';
 
 // GET: the legs of my commute sets (made at app/api/routines/sets), for the home card and 탔어요 (the first ride: routeId, or lineId + updn).
-// None after a subscription ends.
+// Subscribers only, switch or not (user ruling 2026-11-24): none for free accounts or after a subscription ends.
 export async function GET() {
   const uid = await getUserId();
   if (!uid) return Response.json({ error: 'login' }, { status: 401 });
   const sql = getSql();
-  const max = ROUTINE_SETS[limitPlan((await planOf(sql, uid)).plan, plansOn())] * 2;
+  const max = ROUTINE_SETS[(await planOf(sql, uid)).plan] * 2;
   const routines = await sql`
     select r.id::text, r.label, r.days, to_char(r.start_time, 'HH24:MI') as "startTime", to_char(r.end_time, 'HH24:MI') as "endTime",
            r.skip_holidays as "skipHolidays", r.kind, r.target, r.paused_on::text as "pausedOn", r.transfer, r.dest,

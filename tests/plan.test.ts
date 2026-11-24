@@ -40,11 +40,11 @@ test('launch switch on: the real plan', () => {
   assert.equal(limitPlan('paid', true), 'paid');
 });
 
-test('paid regular alerts are counted across bus + subway (4 in all); free per mode', () => {
-  assert.equal(PAID_REGULAR, 4);
+test('paid regular alerts are counted across bus + subway (6 in all); free per mode', () => {
+  assert.equal(PAID_REGULAR, 6);
   assert.equal(regularCount('paid', 1, 4), 4);
   assert.equal(regularCount('free', 1, 4), 1);
-  assert.match(alertLimitError('paid', 'regular', 'bus', 4)!, /기본 알림은 버스·지하철 합쳐서 4개까지/);
+  assert.match(alertLimitError('paid', 'regular', 'bus', 6)!, /기본 알림은 버스·지하철 합쳐서 6개까지/);
 });
 
 test('routine sets: subscribers only, 2 sets', () => {
