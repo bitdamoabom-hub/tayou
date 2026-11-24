@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { kstNow, isDue, alertStatus, onceWindow, decide, markGgLast, nextIntervalMin, planStation, nextCheckAt, secondRoundDelay, fitSends, needsConfirm, tagoFallback, withoutMissed, planTagoFallback, type Arrival, type AlertRow } from '../lib/alert-logic.ts';
+import { kstNow, isDue, alertStatus, onceWindow, decide, markGgLast, nextIntervalMin, planStation, nextCheckAt, secondRoundDelay, fitSends, needsConfirm, tagoFallback, withoutMissed, planTagoFallback, decideAny, type Arrival, type AlertRow } from '../lib/alert-logic.ts';
 
 const alert: AlertRow = {
   id: 1, routeId: 200000120, routeName: '7770', stationName: '수원역.지하상가13번출구',
@@ -261,4 +261,39 @@ test('planTagoFallback judges one stop early and skips the missed bus for 놓쳤
   const p = planTagoFallback([plain, again], tago);
   assert.deepEqual(p.sends.map(s => s.alertId), [1]); // id 2 skips the bus at the stop; the next is 6 stops away (2 past 3 + 1)
   assert.equal(p.nextMin, 0.5);
+});
+
+const multi: AlertRow = { ...alert, alsoRoutes: [{ routeId: 200000300, routeName: '6512', staOrder: 9 }] };
+const extra = (o: Partial<Arrival>) => arr({ routeId: 200000300, routeName: '6512', ...o });
+
+test('decideAny: 추가 노선만 조건 맞으면 그 노선 이름으로 알림', () => {
+  const d = decideAny(multi, [arr({ locationNo1: 8, predictTimeSec1: 1200 }), extra({ locationNo1: 2, predictTimeSec1: 300 })]);
+  assert.ok(d.notify && d.message.includes('6512번') && !d.message.includes('7770'));
+});
+
+test('decideAny: 둘 다 맞으면 본 노선', () => {
+  const d = decideAny(multi, [extra({ locationNo1: 2, predictTimeSec1: 300 }), arr({ locationNo1: 3, predictTimeSec1: 400 })]);
+  assert.ok(d.notify && d.message.includes('7770번'));
+});
+
+test('decideAny: 아무것도 안 맞으면 diff는 가장 가까운 값', () => {
+  const d = decideAny(multi, [arr({ locationNo1: 12, predictTimeSec1: 1800 }), extra({ locationNo1: 7, predictTimeSec1: 1000 })]);
+  assert.deepEqual(d, { notify: false, diff: 4 });
+});
+
+test('decideAny: skipPlate는 어느 노선이든 그 번호판만 뺀다', () => {
+  const d = decideAny({ ...multi, skipPlate: '경기70아1234' },
+    [arr({ locationNo1: 2, predictTimeSec1: 200, plateNo1: '경기70아1234' }), extra({ locationNo1: 1, predictTimeSec1: 120, plateNo1: '서울74사5678' })]);
+  assert.ok(d.notify && d.message.includes('6512번') && d.plate === '서울74사5678');
+});
+
+test('planStation: alsoRoutes 없는 옛 알림은 그대로', () => {
+  const arrivals = [arr({ locationNo1: 2, predictTimeSec1: 300 }), extra({ locationNo1: 1, predictTimeSec1: 120 })];
+  assert.deepEqual(planStation([{ ...alert, alsoRoutes: null }], arrivals), planStation([alert], arrivals));
+  assert.ok(planStation([alert], [extra({ locationNo1: 1, predictTimeSec1: 120 })]).sends.length === 0);
+});
+
+test('needsConfirm: 추가 노선이 TAGO에서 울릴 조건이면 true', () => {
+  assert.equal(needsConfirm([multi], [extra({ locationNo1: 4, predictTimeSec1: 600 })]), true);
+  assert.equal(needsConfirm([alert], [extra({ locationNo1: 4, predictTimeSec1: 600 })]), false);
 });

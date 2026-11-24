@@ -19,7 +19,12 @@ export type AlertRow = {
   skipHolidays?: boolean; // recurring alerts rest on public holidays
   kind?: 'arrival' | 'last'; // 'last' = 막차 알림
   skipPlate?: string | null; // "놓쳤어요, 다음 차도": the bus just missed
+  alsoRoutes?: { routeId: number; routeName: string; staOrder: number }[] | null; // 출퇴근 루틴: more buses at the same stop
 };
+
+/** The routes an alert watches: its own first (staOrder null = the alert's own), then the routine's extra buses. 막차 is one route. */
+export const routesOf = (a: AlertRow): { routeId: number; routeName: string; staOrder: number | null }[] =>
+  [{ routeId: a.routeId, routeName: a.routeName, staOrder: null }, ...(a.kind === 'last' ? [] : a.alsoRoutes ?? [])];
 
 /** "N정거장 전" range. Keep in sync with alerts_threshold_check (db/008-threshold.sql). */
 export const MIN_STOPS = 3, MAX_STOPS = 10;
@@ -124,6 +129,17 @@ export function decide(a: AlertRow, arr: Arrival | undefined): Decision {
   return say(`🚌 ${a.routeName}번이 ${where}${detail}`, bus.plate);
 }
 
+/** decide over every route the alert watches: the first that notifies (its own route first), else the nearest diff. */
+export function decideAny(a: AlertRow, arrivals: Arrival[]): Decision {
+  let diff: number | null = null;
+  for (const r of routesOf(a)) {
+    const d = decide({ ...a, routeId: r.routeId, routeName: r.routeName }, arrivals.find(x => x.routeId === r.routeId));
+    if (d.notify) return d;
+    if (d.diff !== null) diff = diff === null ? d.diff : Math.min(diff, d.diff);
+  }
+  return { notify: false, diff };
+}
+
 /** Gyeonggi has no last-bus flag: once the route's last departure (for this stop's direction) has left, a route with a single bus
  * still coming is on its last bus. Times before 04:00 are after-midnight last buses, out of scope. Returns new objects. */
 export function markGgLast(arrivals: Arrival[], lastDep: Map<number, { up: string | null; down: string | null }>, nowTime: string): Arrival[] {
@@ -151,7 +167,7 @@ export function planStation(alerts: AlertRow[], arrivals: Arrival[] | null): { s
   const sends: Send[] = [];
   let nextMin: number | null = null;
   for (const a of alerts) {
-    const d = decide(a, arrivals.find(r => r.routeId === a.routeId));
+    const d = decideAny(a, arrivals);
     if (d.notify) { sends.push({ alertId: a.id, message: d.message, plate: d.plate }); continue; }
     const m = nextIntervalMin(d.diff);
     nextMin = nextMin === null ? m : Math.min(nextMin, m);
@@ -188,10 +204,11 @@ export function tagoFallback(alerts: AlertRow[]): AlertRow[] {
 /** Worth a GBIS call: TAGO says an alert would go off one stop early, or a 막차 alert's route has a bus within LAST_MIN + 5 min. */
 export function needsConfirm(alerts: AlertRow[], arrivals: Arrival[]): boolean {
   return alerts.some(a => {
-    const arr = arrivals.find(r => r.routeId === a.routeId);
-    if (!arr) return false;
-    if (a.kind === 'last') return [arr.predictTimeSec1, arr.predictTimeSec2].some(s => s !== null && s <= (LAST_MIN + 5) * 60);
-    return decide(tagoFallback([a])[0], arr).notify;
+    if (a.kind === 'last') {
+      const arr = arrivals.find(r => r.routeId === a.routeId);
+      return !!arr && [arr.predictTimeSec1, arr.predictTimeSec2].some(s => s !== null && s <= (LAST_MIN + 5) * 60);
+    }
+    return decideAny(tagoFallback([a])[0], arrivals).notify;
   });
 }
 
