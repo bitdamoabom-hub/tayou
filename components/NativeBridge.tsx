@@ -6,6 +6,13 @@ import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { isNativeApp, tapUrl } from '@/lib/native.ts';
 import { shouldShowAd } from '@/lib/native-ads.ts';
+import { useFavorites } from '@/lib/favorites.ts';
+import { useSubwayFavorites } from '@/lib/subway-favorites.ts';
+import { loadAlerts, loadSubwayAlerts } from '@/lib/alerts-client.ts';
+import { myRoutines } from '@/lib/routine.ts';
+import { widgetFavorites, widgetSlots } from '@/lib/widget-slots.ts';
+import { syncWidget } from '@/lib/native-widget.ts';
+import { plansOn } from '@/lib/plan.ts';
 import { savePush } from './usePush.ts';
 
 type Plan = 'free' | 'paid' | null;
@@ -13,6 +20,7 @@ type Plan = 'free' | 'paid' | null;
 export default function NativeBridge() {
   const path = usePathname();
   const [plan, setPlan] = useState<Plan>(null);
+  const busFavs = useFavorites(), subFavs = useSubwayFavorites(); // already loaded by the home screen (shared stores)
 
   useEffect(() => {
     if (isNativeApp()) return;
@@ -49,6 +57,21 @@ export default function NativeBridge() {
     if (shouldShowAd(true, plan) && path !== '/login') ads.then(a => a.showBanner()).catch(e => console.error('ad', e));
     else ads.then(a => a.hideBanner()).catch(() => {});
   }, [plan, path]);
+
+  // Widgets set to 자동 read this: write it once the favorites are in and whenever the page goes to the background. Alerts and
+  // routines are read when it is written (one GET each), not polled. Logged out: the favorites lists are empty, so it is too.
+  useEffect(() => {
+    if (!isNativeApp() || !busFavs || !subFavs) return;
+    const sync = async () => {
+      const [alerts, subAlerts, routines] = await Promise.all([loadAlerts().catch(() => []), loadSubwayAlerts().catch(() => []), myRoutines(Date.now() + 61_000)]);
+      const now = new Date(), favs = { bus: busFavs, subway: subFavs }, { slots, fallback } = widgetSlots(favs, alerts, subAlerts, routines, now);
+      await syncWidget({ favorites: widgetFavorites(favs, alerts, subAlerts), slots, fallback, plan: plan ?? 'free', plansOn: plansOn(), savedAt: now.toISOString() });
+    };
+    const onHide = () => { if (document.visibilityState === 'hidden') sync().catch(() => {}); };
+    sync().catch(() => {});
+    document.addEventListener('visibilitychange', onHide);
+    return () => document.removeEventListener('visibilitychange', onHide);
+  }, [busFavs, subFavs, plan]);
 
   return null;
 }
