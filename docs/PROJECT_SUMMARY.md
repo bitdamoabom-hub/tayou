@@ -17,7 +17,7 @@
 0. 한눈에 보기: 기능과 상태
 1. 기술 구성
 2. 폴더 구조, API, DB
-3. 만든 기능 (날짜순, 3-1 ~ 3-41)
+3. 만든 기능 (날짜순, 3-1 ~ 3-45)
 4. 공공데이터 API와 호출량
 5. 배포
 6. 주요 결정과 이유
@@ -639,6 +639,14 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 - 구독자 기본 알림: 버스·지하철 합쳐서 4개 → **6개**(`PAID_REGULAR`, 내 정보 구독 카드 문구도 따라감)
 - 무료와 유료 차이(출시 스위치를 켠 뒤): 무료는 버스 정기 1 + 지하철 정기 1, 한 번만·막차·놓쳤어요·루틴 없음, 날씨 걸음 보정·"다음 차가 나아요" 없음, 앱 광고. 유료는 정기 합쳐서 6, 한 번만 6, 막차 1, 놓쳤어요, 루틴 4세트, 날씨 보정, 혼잡도 판단, 광고 없음. 첫차는 정기 개수 안, 하차 알림은 둘 다 한 번에 하나
 
+### 3-45. 안드로이드 위젯과 잠금화면 실시간 알림 (2026-11-24, 568bb57~d15ff4c, push 안 함)
+- 카드 계산 `lib/widget-card.ts`(도착 시각·차 위치·트랙), 공개 API `/api/widget`(화면 API와 같은 함수·한도), 위젯용 장소 고르기 `lib/widget-slots.ts`(자동 시간대·대체·고른 즐겨찾기, 2분 지난 기준 시각 판단), 앱 연결 `lib/native-widget.ts` + `NativeBridge` WidgetSyncer(앱에서만 동기화)
+- 알림 `PATCH { restToday: true }`로 오늘은 쉬기
+- 안드로이드 위젯 2×1·4×2(Java): 도착 시각·위치 줄·트랙·걸음, 2분 지나면 흐리게, 설정 화면(자동·즐겨찾기), 15분 WorkManager, 무료는 둘째 위젯부터 구독 카드. 디버그 빌드만 dev 서버 http 허용·adb 입력 리시버
+- 잠금화면 실시간 알림: `lib/live.ts`(대기 정렬·같은 정류장 합치기·탑승 진행·변경 서명)와 `db/040-live-state.sql`(`live_state`: sig, sent_at, ended_on, items jsonb, rang_at). 폰은 FCM 데이터 메시지 `live`를 받아 알림 하나(채널 `tayou_live`, 태그 live)로 대기 중·탑승 중 모양을 그림(`LiveMessagingService`·`LiveState`·`LiveNotifier`·`LiveActionReceiver`). ring이면 `tayou_alert`로 다시 올려 한 번 울림, 마지막 갱신 6분 뒤 내림, 카드에 "HH:MM 기준", 버튼: 오늘은 쉬기·그만 알리기·놓쳤어요, 탔어요는 앱을 엶
+- Worker `worker/src/live.ts`: 버스·지하철 회차가 읽은 정류장으로 대기 줄을 만들어 바뀔 때만(같은 내용은 90초 뒤 다시) 앱 기기에 live. 알림 때 앱 기기는 기존 푸시 대신 ring 단 live(실패하면 기존 푸시), 울린 뒤 60초 조용히·3분 안엔 end 안 보냄, 두 cron이 서로의 줄을 지우지 않게 `items`. 버스 지금 정류장은 GBIS·서울 도착 응답의 stationNm1/2(호출 추가 없음). 요금제와 상관없이, 예산 안에서만
+- 알아둘 한계: 막차·첫차 알림은 잠금화면 줄이 없고 ring이 기존 푸시로 감. 안드로이드 7은 timeout을 무시함. 폰 시계가 6분 넘게 빠르면 갱신이 버려짐. 디버그 버튼은 웹뷰 쿠키가 없어 API가 안 됨
+
 ### 3-41. 구글 애널리틱스 (2026-11-23)
 - 구글이 준 태그 `GTM-NHCQFVHX`(gtm.js + `dataLayer`)를 `app/layout.tsx`에 넣음(`next/script`, 패키지 추가 없음). ID는 `lib/analytics.ts`
 - **운영 빌드에서만** 켜짐(`VERCEL_ENV === 'production'`): 개발 서버·미리보기 배포는 아무것도 안 보냄
@@ -894,10 +902,10 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 - 출시 때: Vercel 환경 변수 `BUS_CDN=1` 설정 후 재배포하면 지금 CDN 방식(정류장 20초, 위치 10초, 좌석 60초)으로 돌아갑니다. 1만 명 규모에선 CDN이 공공 API 호출과 Vercel 함수 실행을 크게 줄입니다.
 - 출시 때 같이 볼 것: 지하철 도착정보도 같은 방식(CDN 10초, 지연 그대로)으로 바꿀지. 지금 지하철은 서버 메모리 10초뿐이라 사용자가 많으면 하루 9만 회 보호 한도에 걸릴 수 있습니다.
 
-### 8-5. 안드로이드 홈 화면 위젯
+### 8-5. 안드로이드 홈 화면 위젯과 잠금화면 실시간 알림
 
-**상태:** 계획만. 출시 전에 만들어서 Play 출시 때 같이 내보냅니다.
-- 계획: [2026-11-18-android-widget.md](superpowers/plans/2026-11-18-android-widget.md)
+**상태:** 코드는 다 만들어 main에 커밋(push 안 함, 3-45). 실제 폰 확인이 남아 있어 출시 전 필수로 둡니다. 11장 "안드로이드 위젯·잠금화면" 참고.
+- 설계: [2026-11-24-android-widget-lockscreen-design.md](superpowers/specs/2026-11-24-android-widget-lockscreen-design.md), 계획: [2026-11-24-android-widget-lockscreen.md](superpowers/plans/2026-11-24-android-widget-lockscreen.md) (옛 계획 2026-11-18-android-widget.md은 이것으로 대체됨)
 - 위젯은 "N분 뒤" 대신 도착 시각과 "몇 시 기준"을 보여 줍니다(위젯은 자주 새로 고칠 수 없어서, 늦은 숫자를 보여 주지 않기 위해).
 
 ### 8-6. Supabase Pro 플랜 (2026-11-19 추가)
@@ -1213,6 +1221,12 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 - [ ] 알림 ⋯ → 수정, 루틴 카드 수정을 휴대폰에서
 - [ ] `smoke-prod.mjs --db` D3로 호출량 확인: 11-20 08:53엔 음수 없음. 사용량 많은 저녁 뒤에 한 번 더
 
+### 안드로이드 위젯·잠금화면 (3-45, 폰 확인이 막혀 있음)
+- [ ] **사용자**: Firebase 프로젝트 `tayou-60798`에 안드로이드 앱 등록 → `google-services.json` 넣기, 캐릭터 PNG(대기·달리기) 두 장, 실제 폰 준비. 이 PC는 BIOS에서 가상화(SVM)가 꺼져 있어 에뮬레이터를 못 돌림
+- [ ] **배포 순서(승인 뒤)**: ① `db/040-live-state.sql` 적용(SQL을 읽기만 했고 한 번도 실행 안 함, 먼저 한 번 돌려 보기) → ② 웹 push(Vercel) → ③ `wrangler deploy`. 040 없이 Worker를 먼저 올리면 live 쓰기가 실패함
+- [ ] 폰 점검: 알림 시간대에 잠금화면 대기 줄 → 울림(ring) → 탔어요(앱 열림) → 탑승 진행 트랙 → 하차, **앱이 꺼진 상태에서도**. 오늘은 쉬기·그만 알리기·놓쳤어요 버튼, 6분 뒤 알림이 내려가는지, "HH:MM 기준" 표시, 막차·첫차는 기존 푸시로 오는지
+- [ ] 위젯: 자동·고정(즐겨찾기) 둘 다, 2×1·4×2, 다크 모드, 2분 지나면 흐려지고 ↻가 강조되는지, 무료 둘째 위젯 구독 카드, 15분 갱신과 배터리
+
 ### 사용자가 할 것
 - [ ] Vercel에서 www.tayou.co.kr → tayou.co.kr 넘김 설정
 - [ ] 아이폰 홈 화면 앱을 새 주소(tayou.co.kr)에서 다시 추가
@@ -1262,6 +1276,7 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 | `2026-11-20-town-map-design.md` | 동네 탭 지도 + 동 단위 이야기 | 만듦 (3-27) |
 | `2026-11-20-map-report-design.md` | 지도에서 바로 제보 | 만듦 (3-27) |
 | `2026-11-24-seoul-bus-api-split-design.md` | 서울 버스 API 나눠 쓰기 | 만듦 (3-43) |
+| `2026-11-24-android-widget-lockscreen-design.md` | 안드로이드 위젯·잠금화면 실시간 알림 | 코드 만듦, 폰 확인 남음 (3-45) |
 
 ### 12-2. 계획서 `docs/superpowers/plans/`
 
@@ -1294,7 +1309,7 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 | `2026-11-18-routine-alerts.md` | 출퇴근 루틴 세트 + 기본 알림 4개 | 만듦 (3-23) |
 | `2026-11-18-share-trip.md` | 내 이동 공유 링크 | 만들었다가 없앰 (3-20) |
 | `2026-11-18-crowd-advice.md` | 혼잡도 보고 고르기 | 계획만 (보류) |
-| `2026-11-18-android-widget.md` | 안드로이드 홈 화면 위젯 | 계획만, 출시 전 필수 (8-5) |
+| `2026-11-18-android-widget.md` | 안드로이드 홈 화면 위젯 | 2026-11-24-android-widget-lockscreen.md로 대체 (8-5) |
 | `2026-11-19-alerts-hub-and-bus-ride.md` | 알림 탭 모으기 + 버스 하차 알림 | 하차 만듦 (3-26), 알림 탭은 3-28·3-29로 |
 | `2026-11-19-late-ride.md` | 늦은 탔어요 | 만듦 (3-26) |
 | `2026-11-20-map-report.md` | 지도에서 바로 제보 | 만듦 (3-27) |
@@ -1302,6 +1317,7 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 | `2026-11-20-alerts-one-page.md` | 알림 탭 한 화면(C안) + 루틴 만들기 시안 | 만듦 (3-29) |
 | `2026-11-21-nickname-sheet.md` | 닉네임 시트 새 디자인 | 만듦 (3-31) |
 | `2026-11-24-seoul-bus-api-split.md` | 서울 버스 API 나눠 쓰기 | 만듦 (3-43) |
+| `2026-11-24-android-widget-lockscreen.md` | 안드로이드 위젯·잠금화면 실시간 알림 9단계 | 1~8 만듦, 9단계 폰 확인 남음 (3-45) |
 
 ### 12-3. 화면 시안 `docs/design/` (브라우저로 여는 HTML)
 
@@ -1424,7 +1440,8 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 - 버스 API 한도를 상세기능별 표로(4장): TAGO 5개 50만, 서울 전부 1만, 서울 도착 1만 주의 (267763d, 5a5efb9)
 - 측정: 서울 노선 전체 도착 실제 정확도, 원본 갱신 주기 약 10초, 서울 기능별 같은 버스 비교·정류소 도착 정확도, TAGO에 서울 없음, 규모 분석(4장)
 - 서울 버스 API 나눠 쓰기(3-43, DB 039): 한도 1만 기준·출퇴근 몰아 쓰기, 정류장 화면 `getStationByUid`, 노선 위치 `getBusPosByRtid`, 알림 정류장마다 고르기, 탔어요 혼자 탄 노선은 `getBusPosByVehId` (1498fca~8fb903c, 배포)
-- 요금제(3-44): 출퇴근 루틴은 스위치와 상관없이 실제 구독자만, 구독 기본 알림 합쳐서 6개
+- 요금제(3-44): 출퇴근 루틴은 스위치와 상관없이 실제 구독자만, 구독 기본 알림 합쳐서 6개 (2d9b596)
+- 안드로이드 위젯·잠금화면 실시간 알림(3-45, push 안 함): 카드 계산·/api/widget·위젯 동기화(568bb57~2934baa), 위젯 2×1·4×2(2f56e25, 8d987d0), live 계산·live_state(c862bc2), 잠금화면 알림(dfbce4f, 7dfa7c3), Worker live 보내기(f7dab3b), live 고침(d15ff4c). 설계 8d87105, 계획 bb5c862·6f04af0
 
 ---
 

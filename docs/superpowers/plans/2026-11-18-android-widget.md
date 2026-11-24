@@ -1,3 +1,5 @@
+> 이 계획으로 대체됨: docs/superpowers/plans/2026-11-24-android-widget-lockscreen.md
+
 # 안드로이드 홈 화면 위젯 — 계획
 
 상태: 계획만, 안 만듦. 출시 전에 넣기로 결정(사용자, 2026-11-18). `docs/PROJECT_SUMMARY.md` 8-5.
