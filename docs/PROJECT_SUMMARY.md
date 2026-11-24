@@ -400,8 +400,8 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 
 ### 3-18. 버스 API 한도 나누기 (2026-11-17)
 설계: `docs/superpowers/specs/2026-11-17-bus-quota-design.md`, 계획: `docs/superpowers/plans/2026-11-17-bus-quota.md`
-- 하루 50만 회인 TAGO(전국)와 서울 노선 전체 도착으로 정류장 화면·지도·노선을 보여 줌. 하루 1만 회인 GBIS·서울 정류장 API는 알림 확인, 좌석, 대체용으로만
-- (11-24) 화면의 GBIS(빈 좌석·혼잡도·차량 번호·저상, `gbis_arrival`·`gbis_location` 화면 몫)는 **출퇴근 시간에 몰아 씀**: 07~09시·17~22시 7시간에 70%, 나머지 17시간에 30%, 지금 시각까지의 몫만 쓰고 남은 건 뒤로 넘어감(`lib/quota.ts` `paced`·`pacedShare`). Worker 알림 확인은 그대로. 측정(11-24 오후, 경기 정류장 20곳, 868쌍): TAGO는 GBIS보다 도착 시간 중간값 약 70초 늦음(정거장 같음 47%, 1정거장 차이 45%), TAGO는 초당 호출 제한도 있음
+- 하루 50만 회인 TAGO(전국)와 서울 노선 전체 도착(11-24 확인 결과 서울은 1만 회, 4장 참고)으로 정류장 화면·지도·노선을 보여 줌. 하루 1만 회인 GBIS·서울 정류장 API는 알림 확인, 좌석, 대체용으로만
+- (11-24) 화면의 GBIS(빈 좌석·혼잡도·차량 번호·저상, `gbis_arrival`·`gbis_location` 화면 몫)는 **출퇴근 시간에 몰아 씀**: 07~09시·17~22시 7시간에 70%, 나머지 17시간에 30%, 지금 시각까지의 몫만 쓰고 남은 건 뒤로 넘어감(`lib/quota.ts` `paced`·`pacedShare`). Worker 알림 확인은 그대로. 측정(11-24 오후, 경기 정류장 20곳, 868쌍): TAGO는 GBIS보다 도착 시간 중간값 약 70초 늦음(정거장 같음 47%, 1정거장 차이 45%), TAGO는 초당 호출 제한도 있음. 서울 노선 전체 도착(11-24 15시, 5개 노선, 통과 1,538건)은 실제 통과 시각 대비 오차 중간값 2분 이내 예측 23초·2~5분 35초·5~10분 50초·10~20분 67초(멀수록 버스가 조금 늦게 옴)
 - 경기 알림: TAGO로 지켜보다가 GBIS로 확인, TAGO가 안 되면 한 정거장 일찍
 - 정류장당 20초에 한 번 호출, 호출량은 메모리에서 세고 5초마다 DB에 반영
 - 버스 CDN 캐시는 스위치(`BUS_CDN`)로 만들어 두고 꺼 둠 → 지금은 서버 메모리. 출시 때 켬
@@ -645,9 +645,44 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 
 ## 4. 공공데이터 API와 호출량
 
-- 운영계정 승인: 경기 도착정보, 서울 정류소정보, 경기 버스위치, 서울 버스위치, 서울 노선정보 (하루 10,000회씩)
-- 막차용 "경기도 버스노선 조회"는 개발계정
-- 화면용은 9,000회에서 멈추고 나머지는 알림용으로 남김 (`SCREEN_LIMIT 9000`, `WORKER_LIMIT 9800`, `lib/db.ts`)
+### 버스 API 한도 (data.go.kr 활용신청 화면 기준, 2026-11-24 사용자 확인)
+
+한도는 **상세기능마다 따로** 하루 단위. 카운터 한도는 `lib/quota.ts` `LIMITS`.
+
+| 서비스 [운영계정] | 상세기능 | 하루 | 타유 사용 (카운터) |
+|---|---|---|---|
+| 국토교통부_(TAGO)_버스도착정보 | `getSttnAcctoArvlPrearngeInfoList` 정류소별 도착예정 | 500,000 | 경기 정류장 화면·알림 감시 (`tago_arrival`) |
+| | `getSttnAcctoSpcifyRouteBusArvlPrearngeInfoList` 정류소별 특정노선 도착예정 | 500,000 | 안 씀 |
+| | `getCtyCodeList` 도시코드 목록 | 500,000 | 스크립트에서만 |
+| 국토교통부_(TAGO)_버스위치정보 | (`getRouteAcctoBusLcList` 노선별 버스 위치) | 500,000 | 경기 노선 버스 위치 (`tago_location`) |
+| 서울특별시_버스도착정보조회 서비스 | `getArrInfoByRouteAllList` 노선 전체 정류소 도착예정 | **10,000** | 서울 정류장 화면·알림 (`seoul_route_arrival`) |
+| | `getArrInfoByRouteList` 한 정류소 특정노선 도착예정 | 10,000 | 안 씀 |
+| | `getLowArrInfoByStIdList` 정류소 저상버스 도착예정 | 10,000 | 안 씀 |
+| | `getLowArrInfoByRouteList` 정류소 특정노선 저상버스 도착예정 | 10,000 | 안 씀 |
+| 서울특별시_버스위치정보조회 서비스 | `getBusPosByRtidList` 노선 버스 위치 | 10,000 | 혼잡도 (`seoul_location`) |
+| | `getBusPosByRouteStList` 노선·구간 버스 위치 | 10,000 | 안 씀 |
+| | `getBusPosByVehIdItem` 차량 위치 | 10,000 | 안 씀 |
+| | `getLowBusPosByRtidList` 노선 저상버스 위치 | 10,000 | 안 씀 |
+| | `getLowBusPosByRouteStList` 노선·구간 저상버스 위치 | 10,000 | 안 씀 |
+| 서울특별시_노선정보조회 서비스 | `getStaionsByRouteList` 노선 경유 정류소 | 10,000 | 노선 정류장 (`seoul_route`) |
+| | `getRoutePathList` 노선 지도 경로 | 10,000 | 노선 모양 (`seoul_route`) |
+| | `getRouteInfoItem` 노선 기본정보 | 10,000 | 안 씀 |
+| | `getBusRouteList` 노선번호로 노선 찾기 | 10,000 | 안 씀 (측정 때 손으로) |
+| 서울특별시_정류소정보조회 서비스 | `getStationByUidItem` 정류소 도착정보 | 10,000 | 서울 노선 사본이 없을 때 대신 (`seoul_arrival`) |
+| | `getStaionsByPosList` 좌표 근처 정류소 | 10,000 | 스크립트에서만 |
+| | `getStationByNameList` 정류소 이름 검색 | 10,000 | 안 씀 |
+| | `getRouteByStationList` 정류소 경유 노선 | 10,000 | 안 씀 |
+| | `getBustimeByStationList` 정류소·노선 첫차/막차 | 10,000 | 안 씀 |
+| | `getLowStationByNameList`·`getLowStaionByUidList` 저상버스 정류소·도착 | 10,000 | 안 씀 |
+| 경기도_버스도착정보 조회 | | 10,000 (못 올림) | 경기 알림 확인·빈 좌석 (`gbis_arrival`) |
+| 경기도_버스위치정보 조회 | | 10,000 (못 올림) | 경기 버스 좌석·혼잡도·차량 번호 (`gbis_location`) |
+
+- **주의 (11-24):** 서울 `getArrInfoByRouteAllList`가 활용신청 화면에 **10,000**으로 나옴. 11-17 설계는 약 50만으로 잡았고 `lib/quota.ts`의 `seoul_route_arrival`도 화면 480,000·Worker 495,000. 지금 실제 사용은 하루 수백 회라 문제없지만, 출시 전에 한도 상향을 받거나 코드 한도를 낮춰야 함
+- TAGO는 하루 횟수와 따로 **동시 30개**를 넘으면 거절("가용한 세션이 존재하지 않습니다 (30/30)"), 초당 호출 제한도 있음
+- 정확도 측정(11-24): 경기 TAGO는 GBIS보다 중간값 약 70초 늦음. 서울 노선 전체 도착은 실제 통과 시각과 비교해 2분 이내 예측 오차 중간값 23초, 2~5분 35초, 5~10분 50초(3-18 참고)
+
+### 그 밖의 API
+- 막차용 "경기도 버스노선 조회"는 운영계정 10,000회
 - 노선 정류장은 하루 캐시, 버스 위치는 10초 캐시
 - 지하철 실시간 도착(서울 열린데이터): 하루 1,000회 키. 역마다 30초 캐시
 - 지하철알림정보(data.go.kr): Worker가 2분마다 1회 = 하루 약 720회

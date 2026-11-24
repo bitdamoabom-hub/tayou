@@ -22,7 +22,7 @@
 | 한도 | API | 이름(카운터) |
 |---|---|---|
 | 약 50만 (운영계정) | 국토교통부 TAGO 버스도착정보·버스위치정보·버스노선정보·버스정류소정보 | `tago_arrival`, `tago_location`, `tago_route` |
-| 약 50만 (운영계정) | 서울특별시_버스도착정보조회 (`getArrInfoByRouteAll`) | `seoul_route_arrival` |
+| ~~약 50만~~ **10,000** (11-24 활용신청 화면 확인, PROJECT_SUMMARY 4장) | 서울특별시_버스도착정보조회 (`getArrInfoByRouteAll`) | `seoul_route_arrival` |
 | **10,000 최대** | 경기도_버스도착정보 조회 | `gbis_arrival` |
 | **10,000 최대** | 경기도_버스위치정보 조회 | `gbis_location` |
 | **10,000 최대** | 서울특별시_정류소정보조회 (`getStationByUid`) | `seoul_arrival` |
