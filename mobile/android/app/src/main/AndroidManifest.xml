@@ -20,6 +20,29 @@
             </intent-filter>
         </activity>
 
+        <!-- Home-screen widgets (2×1, 4×2): draw /api/widget cards; the picker below is shown on placement. -->
+        <receiver android:name=".TayouWidgetSmall" android:exported="true" android:label="도착 한 곳">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_small_info" />
+        </receiver>
+        <receiver android:name=".TayouWidgetLarge" android:exported="true" android:label="도착 두 곳">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_large_info" />
+        </receiver>
+        <activity
+            android:name=".WidgetConfigActivity"
+            android:exported="true"
+            android:label="위젯 설정"
+            android:theme="@style/Theme.AppCompat.DayNight.Dialog">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <!-- FCM: small white icon and the channel the app creates (lib/native-push.ts) -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"

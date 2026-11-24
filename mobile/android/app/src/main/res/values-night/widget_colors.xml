@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_bg">#F216181D</color>
+    <color name="widget_text">#ECEEF1</color>
+    <color name="widget_sub">#959BA6</color>
+    <color name="widget_faded">#5F6570</color>
+    <color name="widget_accent">#3DDCFF</color>
+    <color name="widget_on_accent">#00161C</color>
+    <color name="widget_chip">#243DDCFF</color>
+    <color name="widget_line">#3A3E47</color>
+    <color name="widget_pin">#FF6B6B</color>
+    <color name="widget_mascot">#2DD4BF</color>
+</resources>

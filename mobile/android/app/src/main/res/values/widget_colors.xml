@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen widget colours, from app/globals.css (light). values-night has the dark set. -->
+<resources>
+    <color name="widget_bg">#F2FFFFFF</color>
+    <color name="widget_text">#14161A</color>
+    <color name="widget_sub">#5B616C</color>
+    <color name="widget_faded">#B3B8C0</color>
+    <color name="widget_accent">#007A96</color>
+    <color name="widget_on_accent">#FFFFFF</color>
+    <color name="widget_chip">#1A007A96</color>
+    <color name="widget_line">#C4C8CF</color>
+    <color name="widget_pin">#D93636</color>
+    <color name="widget_mascot">#14B8A6</color>
+</resources>

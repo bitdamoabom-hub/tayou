@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ↻ behind an old card: "tap to refresh" -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="@color/widget_accent" />
+    <corners android:radius="999dp" />
+</shape>
