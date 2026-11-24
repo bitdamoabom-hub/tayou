@@ -5,7 +5,8 @@ import { parseArrivals } from '../lib/gbis.ts';
 // Trimmed from a real getBusArrivalListv2 response (2026-11-14).
 const ok = { response: { msgHeader: { resultCode: 0 }, msgBody: { busArrivalList: [
   { locationNo1: 2, locationNo2: '', plateNo1: '경기70바3951', plateNo2: '', predictTimeSec1: 190, predictTimeSec2: '',
-    remainSeatCnt1: 48, remainSeatCnt2: 0, routeDestName: '세이브존.성남시박물관', routeId: 200000120, routeName: 2007, staOrder: 5, turnSeq: 40 },
+    remainSeatCnt1: 48, remainSeatCnt2: 0, routeDestName: '세이브존.성남시박물관', routeId: 200000120, routeName: 2007, staOrder: 5, turnSeq: 40,
+    stationNm1: '수내역', stationNm2: '' },
 ] } } };
 
 test('parseArrivals maps fields, "" → null, routeName → string', () => {
@@ -13,6 +14,7 @@ test('parseArrivals maps fields, "" → null, routeName → string', () => {
     routeId: 200000120, routeName: '2007', routeDestName: '세이브존.성남시박물관', staOrder: 5,
     locationNo1: 2, predictTimeSec1: 190, remainSeatCnt1: 48, plateNo1: '경기70바3951',
     locationNo2: null, predictTimeSec2: null, remainSeatCnt2: 0, plateNo2: null, turnSeq: 40,
+    nowName1: '수내역', nowName2: null, // stationNm1/2: the stop each bus is at now
   }]);
 });
 

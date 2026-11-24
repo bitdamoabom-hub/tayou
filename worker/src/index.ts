@@ -222,13 +222,12 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
   const subsOf = new Map<number, PushSub[]>();
   for (const r of subRows) subsOf.set(Number(r.user_id), [...(subsOf.get(Number(r.user_id)) ?? []), r as PushSub]);
 
-  // Where each bus is: the stop name at its order, from the Seoul route copies already read this round (no stop-list call).
-  const nameAt = (routeId: number, seq: number) => routeData.get(routeId)?.find(a => a.staOrder === seq)?.stationName ?? null;
+  // Lines from the arrivals read this round (where each bus is comes with them: GBIS/Seoul stationNm, no stop-list call).
   for (const { k, arr } of results) {
     if (!arr) continue;
     for (const i of byStation.get(k)!) {
       waits.read.add(i.row.id);
-      const x = busWait(i.row, i.setNo, arr, runStart, nameAt);
+      const x = busWait(i.row, i.setNo, arr, runStart);
       if (x) waits.fresh.set(i.userId, [...(waits.fresh.get(i.userId) ?? []), x]);
     }
   }

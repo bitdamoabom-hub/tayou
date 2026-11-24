@@ -8,7 +8,8 @@ import java.util.List;
 
 /** The lock-screen live notification's pure rules: which push to take, when it goes stale, and what it draws. */
 final class LiveState {
-    static final long STALE_MS = 3 * 60_000;
+    // Far stops are read every 4-5 min (lib/alert-logic.ts nextIntervalMin): a shorter timeout blinked the notification off between reads.
+    static final long STALE_MS = 6 * 60_000;
     private static final int FULL_TRACK = 4; // the track is at most 5 cells, like the widget
     private static final DateTimeFormatter HHMM = DateTimeFormatter.ofPattern("HH:mm");
 
@@ -19,13 +20,18 @@ final class LiveState {
         return at > lastAt;
     }
 
-    /** No newer push for 3 minutes after the last `at`: the notification goes rather than show an old countdown. */
+    /** No newer push for 6 minutes after the last `at`: the notification goes rather than show an old position. */
     static long expiresAt(long at) {
         return at + STALE_MS;
     }
 
     static String hhmm(long ms) {
         return Instant.ofEpochMilli(ms).atZone(WidgetPick.KST).format(HHMM);
+    }
+
+    /** "08:08 기준": when the position was read, so an older one reads as such (spec 2 "08:12 도착 (08:08 기준)"). */
+    static String asOf(long at) {
+        return hhmm(at) + " 기준";
     }
 
     /** Bus → my stop as track cells; the same rule as lib/widget-card.ts trackCells. */

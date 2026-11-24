@@ -64,7 +64,7 @@ test('liveStep: first wait sends, nothing to end skips, same screen waits for th
   assert.equal(liveStep(undefined, end, T), 'skip');
   const prev = { sig: liveSig(p), sentAt: T - 30_000, rangAt: null, items: [] };
   assert.equal(liveStep(prev, p, T), 'skip');
-  assert.equal(liveStep({ ...prev, sentAt: T - 125_000 }, p, T), 'send'); // the phone drops it 3 min after the last update
+  assert.equal(liveStep({ ...prev, sentAt: T - 95_000 }, p, T), 'send'); // the phone drops it 6 min after the last update; reads come every 2 min
   assert.equal(liveStep({ ...prev, sentAt: T - 125_000 }, p, T, false), 'skip'); // not read this round: no stale keepalive
   assert.equal(liveStep({ ...prev, sig: 'other' }, p, T), 'send');
   assert.equal(liveStep({ ...prev, sig: 'end' }, end, T), 'skip');
@@ -90,6 +90,17 @@ test('liveStep: a ride on screen outranks waits for 3 min; a ride replaces waits
   assert.equal(liveStep({ sig: liveSig(wait), sentAt: T - 10_000, rangAt: null, items: [] }, ride, T), 'send');
 });
 
+test('liveStep: a round that misses the vehicle keeps the last ride position; text only when it was never known', () => {
+  const r = { mode: 'bus' as const, label: '11-5', dest: '강남역', boardSeq: 3, destSeq: 9 };
+  const known = liveSig(rideLive({ ...r, busSeq: 6 }, 0)), unknown = liveSig(rideLive({ ...r, busSeq: null }, 0));
+  const missed = rideLive({ ...r, busSeq: null }, 0);
+  assert.equal(liveStep({ sig: known, sentAt: T - 10_000, rangAt: null, items: null }, missed, T), 'skip');
+  assert.equal(liveStep({ sig: known, sentAt: T - 200_000, rangAt: null, items: null }, missed, T), 'skip'); // no keepalive with a blank either
+  assert.equal(liveStep(undefined, missed, T), 'send');
+  assert.equal(liveStep({ sig: unknown, sentAt: T - 200_000, rangAt: null, items: null }, missed, T), 'send');
+  assert.equal(liveStep({ sig: known, sentAt: T - 10_000, rangAt: null, items: null }, rideLive({ ...r, busSeq: null }, 0, { message: 'lost' }), T), 'send');
+});
+
 test('mergeWaits keeps unread due lines of this mode and live lines of the other, drops gone and past ones', () => {
   const now = kst('08:00');
   const bus = (id: number, at: string): LiveWait => ({ ...w(`b${id}`, `p${id}`, at, null), ref: { alertId: id } });
@@ -107,12 +118,12 @@ const arr = (o: Partial<Arrival>): Arrival => ({ routeId: 1, routeName: '11-5', 
 const alert = (o: Partial<AlertRow> = {}): AlertRow => ({ id: 9, routeId: 1, routeName: '11-5', stationName: '찬우물', threshold: 3, days: 127,
   startTime: '07:00', endTime: '09:00', active: true, lastNotifiedOn: null, ...o });
 
-test('busWait: the watched bus as a lock-screen line, with where it is from the route copy', () => {
+test('busWait: the watched bus as a lock-screen line, with the stop it is at', () => {
   const now = kst('08:00');
-  const names = (routeId: number, seq: number) => (routeId === 1 && seq === 17 ? '○○' : null);
-  assert.deepEqual(busWait(alert(), 2, [arr({})], now, names), { mode: 'bus', label: '11-5', place: '찬우물', arriveAt: now + 300_000, leaveAt: null,
-    stopsAway: 3, nowName: '○○', ref: { alertId: 9, setNo: 2, routeId: 1, plate: 'P1', staOrder: 20 } });
-  assert.equal(busWait(alert(), null, [arr({})], now)!.nowName, null);
+  assert.deepEqual(busWait(alert(), 2, [arr({ nowName1: '○○', nowName2: '△△' })], now), { mode: 'bus', label: '11-5', place: '찬우물', arriveAt: now + 300_000,
+    leaveAt: null, stopsAway: 3, nowName: '○○', ref: { alertId: 9, setNo: 2, routeId: 1, plate: 'P1', staOrder: 20 } });
+  assert.equal(busWait(alert({ skipPlate: 'P1' }), null, [arr({ nowName1: '○○', nowName2: '△△' })], now)!.nowName, '△△'); // the second bus's own
+  assert.equal(busWait(alert(), null, [arr({})], now)!.nowName, null); // TAGO: no name
   assert.equal('setNo' in busWait(alert(), null, [arr({})], now)!.ref, false);
   // walk 7 min: the 5-minute bus can't be caught (a minute of slack, like decide), the next one can; leave 7 min before it
   const walk = busWait(alert({ leadMin: 7 }), null, [arr({})], now)!;

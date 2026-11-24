@@ -31,8 +31,13 @@ public class LiveStateTest {
     }
 
     @Test
-    public void expiresThreeMinutesAfterLastAt() {
-        assertEquals(AT + 180_000, LiveState.expiresAt(AT));
+    public void expiresSixMinutesAfterLastAt() { // longer than the Worker's 4-5 min reads of far stops
+        assertEquals(AT + 360_000, LiveState.expiresAt(AT));
+    }
+
+    @Test
+    public void asOfIsKstHhmm() {
+        assertEquals("08:08 기준", LiveState.asOf(java.time.Instant.parse("2026-11-23T23:08:59Z").toEpochMilli()));
     }
 
     @Test

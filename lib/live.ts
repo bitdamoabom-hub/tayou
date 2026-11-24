@@ -53,10 +53,11 @@ export function liveSig(p: LivePayload): string {
 /** live_state as the Worker reads it. items = the wait lines last sent (before waitLive merged them), null after a ride or end. */
 export type LiveState = { sig: string; sentAt: number; rangAt: number | null; items: LiveWait[] | null };
 
-const KEEP_MS = 120_000; // the phone drops the notification 3 min after its last update: refresh an unchanged screen before that
+const KEEP_MS = 90_000; // the phone drops the notification 6 min after its last update: refresh an unchanged screen well before (2-min polls)
 const RING_QUIET_MS = 60_000; // a quiet update right after a ring would erase "지금 나가세요" and 놓쳤어요
 const RING_HOLD_MS = 180_000; // ...and an end would remove it: let it time out on the phone instead
 const isRide = (sig: string) => sig.startsWith('["ride"');
+const rideKnown = (sig: string) => isRide(sig) && JSON.parse(sig)[4] !== null; // liveSig's ride stopsAway
 
 /** What to do with this round's payload for one user. mark = record the end without a push. fresh = its stop or vehicle was read
  *  this round (a keepalive with old positions would show wrong numbers). */
@@ -67,6 +68,7 @@ export function liveStep(prev: LiveState | undefined, p: LivePayload, now: numbe
   if (p.kind === 'end') return prev.sig === 'end' ? 'skip' : sinceRing < RING_HOLD_MS ? 'mark' : 'send';
   if (sinceRing < RING_QUIET_MS) return 'skip';
   if (p.kind === 'wait' && isRide(prev.sig) && now - prev.sentAt < RING_HOLD_MS) return 'skip'; // on board: the ride stays on screen
+  if (p.kind === 'ride' && p.stopsAway === null && rideKnown(prev.sig)) return 'skip'; // vehicle missed this round: keep the last position
   return liveSig(p) !== prev.sig || (fresh && now - prev.sentAt >= KEEP_MS) ? 'send' : 'skip';
 }
 
@@ -78,26 +80,25 @@ export function mergeWaits(stored: LiveWait[] | null, fresh: LiveWait[], mode: L
 }
 
 /** The bus an alert watches now: the soonest one its decision could still announce (놓쳤어요 plate, seats, 막차, catchable on foot),
- *  over its routes. nameAt = the stop name at a route order, from data the round already has. null = no bus to show. */
-export function busWait(a: AlertRow, setNo: number | null, arrivals: Arrival[], now: number,
-  nameAt: (routeId: number, seq: number) => string | null = () => null): LiveWait | null {
+ *  over its routes, and the stop it is at (from the same arrivals; TAGO has none). null = no bus to show. */
+export function busWait(a: AlertRow, setNo: number | null, arrivals: Arrival[], now: number): LiveWait | null {
   const lead = a.leadMin ? a.leadMin * 60 : null;
-  let best: { loc: number; sec: number; plate: string | null; routeId: number; routeName: string; staOrder: number } | null = null;
+  let best: { loc: number; sec: number; plate: string | null; at: string | null; routeId: number; routeName: string; staOrder: number } | null = null;
   for (const r of routesOf(a)) {
     const x = arrivals.find((y) => y.routeId === r.routeId);
     if (!x) continue;
     const bus = [
-      { loc: x.locationNo1, sec: x.predictTimeSec1, seat: x.remainSeatCnt1, plate: x.plateNo1, last: !!x.last1 },
-      { loc: x.locationNo2, sec: x.predictTimeSec2, seat: x.remainSeatCnt2, plate: x.plateNo2, last: !!x.last2 },
+      { loc: x.locationNo1, sec: x.predictTimeSec1, seat: x.remainSeatCnt1, plate: x.plateNo1, last: !!x.last1, at: x.nowName1 ?? null },
+      { loc: x.locationNo2, sec: x.predictTimeSec2, seat: x.remainSeatCnt2, plate: x.plateNo2, last: !!x.last2, at: x.nowName2 ?? null },
     ].find((b) => b.loc !== null && b.sec !== null && !(a.skipPlate && b.plate === a.skipPlate)
       && !(a.minSeats && b.seat !== null && b.seat >= 0 && b.seat < a.minSeats)
       && (a.kind === 'last' ? b.last : lead !== null ? b.sec >= lead - 60 : !(b.loc <= 1 && b.sec < 60)));
-    if (bus && (!best || bus.sec! < best.sec)) best = { loc: bus.loc!, sec: bus.sec!, plate: bus.plate, routeId: r.routeId, routeName: r.routeName, staOrder: x.staOrder };
+    if (bus && (!best || bus.sec! < best.sec)) best = { loc: bus.loc!, sec: bus.sec!, plate: bus.plate, at: bus.at, routeId: r.routeId, routeName: r.routeName, staOrder: x.staOrder };
   }
   if (!best) return null;
   const arriveAt = now + best.sec * 1000;
   return { mode: 'bus', label: best.routeName, place: a.stationName, arriveAt, leaveAt: lead === null ? null : arriveAt - lead * 1000,
-    stopsAway: best.loc, nowName: nameAt(best.routeId, best.staOrder - best.loc),
+    stopsAway: best.loc, nowName: best.at,
     ref: { alertId: a.id, ...(setNo != null && { setNo }), routeId: best.routeId, plate: best.plate, staOrder: best.staOrder } };
 }
 

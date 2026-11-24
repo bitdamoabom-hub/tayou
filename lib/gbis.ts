@@ -23,7 +23,7 @@ export function parseArrivals(json: unknown): Arrival[] | null {
       staOrder: Number(r.staOrder),
       locationNo1: num(r.locationNo1), predictTimeSec1: num(r.predictTimeSec1), remainSeatCnt1: seat(r.remainSeatCnt1), plateNo1: str(r.plateNo1),
       locationNo2: num(r.locationNo2), predictTimeSec2: num(r.predictTimeSec2), remainSeatCnt2: seat(r.remainSeatCnt2), plateNo2: str(r.plateNo2),
-      turnSeq: num(r.turnSeq),
+      turnSeq: num(r.turnSeq), nowName1: str(r.stationNm1), nowName2: str(r.stationNm2), // stationNm = where the bus is now
     };
   });
 }

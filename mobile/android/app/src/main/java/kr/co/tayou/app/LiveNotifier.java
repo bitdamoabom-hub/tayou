@@ -62,7 +62,7 @@ final class LiveNotifier {
         JSONObject top = items.getJSONObject(0);
         boolean subway = "subway".equals(top.optString("mode"));
         String message = message(p);
-        RemoteViews small = waitView(c, items, now, message, false), big = waitView(c, items, now, message, true);
+        RemoteViews small = waitView(c, items, at, now, message, false), big = waitView(c, items, at, now, message, true);
 
         NotificationCompat.Builder b = base(c, p, at, now, subway)
             .setSubText(top.optString("label") + " · " + top.optString("place"))
@@ -91,7 +91,7 @@ final class LiveNotifier {
     }
 
     /** Collapsed: time + countdown and the position line (the ring message takes the time row). Expanded: everything. */
-    private static RemoteViews waitView(Context c, JSONArray items, long now, String message, boolean big) throws Exception {
+    private static RemoteViews waitView(Context c, JSONArray items, long at, long now, String message, boolean big) throws Exception {
         JSONObject top = items.getJSONObject(0);
         boolean subway = "subway".equals(top.optString("mode"));
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.live_wait);
@@ -109,7 +109,7 @@ final class LiveNotifier {
         text(v, R.id.leave, big && !top.isNull("leaveAt") ? LiveState.hhmm(top.getLong("leaveAt")) + "에 나가세요" : null);
 
         boolean known = !top.isNull("stopsAway"); // isNull is also true for a missing key
-        v.setTextViewText(R.id.pos, known ? WidgetRender.position(top, subway) : "위치 정보 없음");
+        v.setTextViewText(R.id.pos, (known ? WidgetRender.position(top, subway) : "위치 정보 없음") + " · " + LiveState.asOf(at));
         WidgetRender.track(c, v, new JSONArray(known ? LiveState.trackCells(top.getInt("stopsAway")) : Arrays.asList(WidgetRender.UNKNOWN_TRACK)), subway, !known);
         WidgetRender.color(c, v, R.id.pos, known ? R.color.widget_text : R.color.widget_faded);
 
@@ -129,7 +129,7 @@ final class LiveNotifier {
     private static Notification ride(Context c, JSONObject p, long at, long now) throws Exception {
         boolean subway = "subway".equals(p.optString("mode"));
         String message = message(p), dest = p.optString("dest");
-        RemoteViews small = rideView(c, p, message, false), big = rideView(c, p, message, true);
+        RemoteViews small = rideView(c, p, at, message, false), big = rideView(c, p, at, message, true);
         return base(c, p, at, now, subway)
             .setSubText("탑승 중 · " + p.optString("label"))
             .setContentTitle(dest + "까지")
@@ -139,21 +139,21 @@ final class LiveNotifier {
             .build();
     }
 
-    private static RemoteViews rideView(Context c, JSONObject p, String message, boolean big) {
+    private static RemoteViews rideView(Context c, JSONObject p, long at, String message, boolean big) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.live_ride);
         v.setViewVisibility(R.id.mascot, big ? View.VISIBLE : View.GONE);
         text(v, R.id.message, message);
         String dest = p.optString("dest");
         boolean known = !p.isNull("stopsAway");
         // Position unknown from the start: words only (spec 2).
-        v.setTextViewText(R.id.dest, known ? dest + "까지" : dest + "에서 내려요");
+        v.setTextViewText(R.id.dest, (known ? dest + "까지" : dest + "에서 내려요") + " · " + LiveState.asOf(at));
         text(v, R.id.stops, known ? p.optInt("stopsAway") + "정거장" : null);
         v.setViewVisibility(R.id.track, known ? View.VISIBLE : View.GONE);
         if (known) WidgetRender.track(c, v, new JSONArray(LiveState.trackCells(p.optInt("stopsAway"))), "subway".equals(p.optString("mode")), false);
         return v;
     }
 
-    /** What every live notification shares: lock-screen public, gone 3 minutes after `at`, and a ring sounds once on tayou_alert. */
+    /** What every live notification shares: lock-screen public, gone 6 minutes after `at`, and a ring sounds once on tayou_alert. */
     private static NotificationCompat.Builder base(Context c, JSONObject p, long at, long now, boolean subway) {
         boolean ring = p.optJSONObject("ring") != null;
         return new NotificationCompat.Builder(c, ring ? ALERT_CHANNEL : LIVE_CHANNEL)

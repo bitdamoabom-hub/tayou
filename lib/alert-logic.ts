@@ -8,7 +8,7 @@ export type Arrival = {
   last1?: boolean | null; last2?: boolean | null; // 막차: Seoul isLast1/2, Gyeonggi from markGgLast
   turnSeq?: number | null; // Gyeonggi: staOrder <= turnSeq is the 기점→종점 (up) direction
   stationId?: string; // route-wide items (Seoul getArrInfoByRouteAll): which stop this row is for
-  stationName?: string; // that stop's name (Seoul), for where a bus is now (lib/live.ts)
+  nowName1?: string | null; nowName2?: string | null; // the stop each bus is at now (GBIS/Seoul stationNm1/2; TAGO has none)
 };
 
 export type AlertRow = {
@@ -220,8 +220,8 @@ export function needsConfirm(alerts: AlertRow[], arrivals: Arrival[]): boolean {
 /** "놓쳤어요" without plates (TAGO): the bus at or a stop from the stop is the one just missed, so judge the next one. */
 export function withoutMissed(a: Arrival): Arrival {
   if (a.locationNo1 === null || a.locationNo1 > 1) return a;
-  return { ...a, locationNo1: a.locationNo2, predictTimeSec1: a.predictTimeSec2, remainSeatCnt1: a.remainSeatCnt2, plateNo1: a.plateNo2, last1: a.last2,
-    locationNo2: null, predictTimeSec2: null, remainSeatCnt2: null, plateNo2: null, last2: null };
+  return { ...a, locationNo1: a.locationNo2, predictTimeSec1: a.predictTimeSec2, remainSeatCnt1: a.remainSeatCnt2, plateNo1: a.plateNo2, last1: a.last2, nowName1: a.nowName2,
+    locationNo2: null, predictTimeSec2: null, remainSeatCnt2: null, plateNo2: null, last2: null, nowName2: null };
 }
 
 /** planStation on TAGO when GBIS can't confirm: one stop early, and "놓쳤어요" alerts skip the bus at the stop by order. */

@@ -12,12 +12,16 @@ test('parseSeoulArrivals maps to Arrival with stops from arrmsg, plate and 막�
   assert.deepEqual(parseSeoulArrivals(res([item({})])), [{
     routeId: 100100019, routeName: '140', routeDestName: 'AT센터', staOrder: 37,
     locationNo1: 2, predictTimeSec1: 377, remainSeatCnt1: null, plateNo1: '서울74사1234', last1: true,
-    locationNo2: 4, predictTimeSec2: 806, remainSeatCnt2: null, plateNo2: null, last2: false,
+    locationNo2: 4, predictTimeSec2: 806, remainSeatCnt2: null, plateNo2: null, last2: false, nowName1: null, nowName2: null,
   }]);
 });
 
-test('parseSeoulArrivals keeps the stop name when given (route-wide rows: where a bus is, for the lock screen)', () => {
-  assert.equal(parseSeoulArrivals(res([item({ stNm: '찬우물' })]))![0].stationName, '찬우물');
+test('parseSeoulArrivals: stationNm1/2 = the stop each bus is at now (getStationByUid / getArrInfoByRoute, checked 11-24)', () => {
+  const [a] = parseSeoulArrivals(res([item({ stationNm1: '역삼역4번출구', stationNm2: '포스코건너편' })]))!;
+  assert.equal(a.nowName1, '역삼역4번출구');
+  assert.equal(a.nowName2, '포스코건너편');
+  const [b] = parseSeoulArrivals(res([item({ arrmsg2: '운행종료', stationNm2: '종점' })]))!;
+  assert.equal(b.nowName2, null); // no bus, no place
 });
 
 test('parseSeoulArrivals: 곧 도착 → 1, 운행종료/출발대기 → null, extra tags ok', () => {
