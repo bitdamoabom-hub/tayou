@@ -43,8 +43,13 @@ export default function BusRideSheet({ bus, onClose, onSaved }: Props) {
   const favs = useFavorites();
   const [lastId] = useState(() => readLast()[bus.routeId]);
   const [mine, setMine] = useState<number[]>([]); // where my routines get off this route (seqs), picked for me
+  const [mineNames, setMineNames] = useState<string[]>([]); // the same from a routine's extra bus: its seq is another route's
   useEffect(() => {
-    myRoutines().then(rs => setMine(rideDests(rs, { kind: 'bus', routeId: bus.routeId }).flatMap(d => (d.seq === null ? [] : [d.seq]))));
+    myRoutines().then(rs => {
+      const ds = rideDests(rs, { kind: 'bus', routeId: bus.routeId });
+      setMine(ds.flatMap(d => (d.seq === null ? [] : [d.seq])));
+      setMineNames(ds.flatMap(d => (d.seq === null ? [d.name] : [])));
+    });
   }, [bus.routeId]);
 
   useEffect(() => { once<RouteStop[]>(`/api/routes/${bus.routeId}/stops`).then(setStops, () => setStops(null)); }, [bus.routeId]);
@@ -53,16 +58,16 @@ export default function BusRideSheet({ bus, onClose, onSaved }: Props) {
   const ahead = stops && boardSeq !== null ? stops.filter(s => s.seq > boardSeq) : [];
   const destIdx = ahead.findIndex(s => s.seq === dest);
   const favIds = new Set((favs ?? []).map(f => f.id));
-  const mark = (s: RouteStop) => (favIds.has(s.id) ? '★' : mine.includes(s.seq) ? '루틴' : s.id === lastId ? '최근' : null);
+  const mark = (s: RouteStop) => (favIds.has(s.id) ? '★' : mine.includes(s.seq) || mineNames.includes(s.name) ? '루틴' : s.id === lastId ? '최근' : null);
   const quick = ahead.filter((s, i) => mark(s) && ahead.findIndex(x => x.id === s.id) === i).slice(0, 3);
   const searching = !!q.trim();
   const shown = searching ? ahead.filter(s => stopMatches(s.name, q)) : all ? ahead : ahead.slice(0, SHOW);
   const at = alertStopName(ahead, destIdx, before);
 
   useEffect(() => { // nothing picked yet: my routine's stop, the first one still ahead (nearest first: round routes count past the turnaround)
-    const seq = nearestAhead(ahead.map(s => s.seq), mine);
+    const seq = nearestAhead(ahead.map(s => s.seq), mine) ?? ahead.find(s => mineNames.includes(s.name))?.seq;
     if (dest === null && seq !== undefined) pick(seq, !q.trim()); // a search I already typed stays
-  }, [ahead.length, mine]); // eslint-disable-line react-hooks/exhaustive-deps -- once the stops and my routines are in
+  }, [ahead.length, mine, mineNames]); // eslint-disable-line react-hooks/exhaustive-deps -- once the stops and my routines are in
 
   function pick(seq: number, scroll: boolean) {
     setDest(seq); setError(null);
