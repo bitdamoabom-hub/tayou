@@ -191,7 +191,15 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
     Promise.all(ready.map(async k => {
       const f = byStation.get(k)![0], rows = rowsOf(k), tago = tagoOf.get(k);
       const own = calls.has(k) ? await fetchStationArrivals(f.region, f.stationId, f.mobileNo, env.DATA_GO_KR_SERVICE_KEY) : null;
-      if (f.region === 'seoul') { const g = seoulGot.get(k); return { k, src: g?.src ?? 'stop', plan: planStation(rows, g?.arr ?? own) }; }
+      if (f.region === 'seoul') {
+        const g = seoulGot.get(k);
+        if (g || own) return { k, src: g?.src ?? 'stop', plan: planStation(rows, g?.arr ?? own) };
+        // The stop's own call failed: its routes' copies, this round.
+        const ids = watchOf(k).map(w => w.routeId).filter(id => !routeData.has(id));
+        used += ids.length;
+        for (const [id, data] of await Promise.all(ids.map(async id => [id, await fetchRouteArrivals(env.APP_URL, id)] as const))) routeData.set(id, data);
+        return { k, src: 'route', plan: planStation(rows, stationFromRoutes(byStation.get(k)!, f.stationId, routeData)) };
+      }
       if (own) return { k, src: 'gbis', plan: planStation(rows, markGgLast(own, lastDep, now.time)) };
       if (!tago) return { k, src: 'fail', plan: planStation(rows, null) };
       // GBIS wanted but refused or failed: TAGO one stop early. Otherwise TAGO only sets when to look again.
