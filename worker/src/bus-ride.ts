@@ -1,8 +1,10 @@
-// 버스 하차 알림 in the bus cron: one positions read per route someone is riding (the web app's cached copy, shared with screens),
-// then fire, lose or expire each ride. The subway's rideRound (worker/src/subway.ts) for buses.
+// 버스 하차 알림 in the bus cron: one positions read per route someone is riding (the web app's cached copy, shared with screens;
+// a Seoul route only one person rides reads that bus alone, planRideFeeds), then fire, lose or expire each ride. The subway's rideRound (worker/src/subway.ts) for buses.
 import type { getSql } from '../../lib/db.ts';
-import type { BusPos } from '../../lib/bus-position.ts';
-import { busRideDecision, busRideMessage, type BusRideRow } from '../../lib/bus-ride.ts';
+import { fetchSeoulVehicle, isSeoulRoute, type BusPos } from '../../lib/bus-position.ts';
+import { busRideDecision, busRideMessage, planRideFeeds, type BusRideRow } from '../../lib/bus-ride.ts';
+import { countCall } from '../../lib/db.ts';
+import { LIMITS } from '../../lib/quota.ts';
 import { pushAll, pushCost, toPayload, type PushSub } from '../../lib/push.ts';
 import { fetchHedged } from '../../lib/http.ts';
 import { logOf, type NotifLog } from '../../lib/notifications.ts';
@@ -10,7 +12,7 @@ import { logNotifications } from '../../lib/notifications-server.ts';
 import type { Transfer } from '../../lib/routine-transfer.ts';
 import { withTransfer } from './transfer.ts';
 
-type Env = { APP_URL: string; VAPID_PRIVATE_KEY: string; FCM_SERVICE_ACCOUNT?: string };
+type Env = { APP_URL: string; VAPID_PRIVATE_KEY: string; DATA_GO_KR_SERVICE_KEY: string; FCM_SERVICE_ACCOUNT?: string };
 const BUDGET = 300; // subrequests for this part of a round (the round itself stops at 1,000 of the run's 10,000)
 
 async function positions(app: string, routeId: string): Promise<BusPos[] | null> {
@@ -26,11 +28,22 @@ const rideUrl = (app: string, r: { route_id: string; route_name: string; plate: 
 
 export async function busRideRound(env: Env, sql: ReturnType<typeof getSql>, now = Date.now()) {
   let used = 1;
-  const rides = await sql`select user_id, route_id::text, route_name, plate, dest_seq, dest_name, dest_station::text, before, seen_at, expires_at, transfer from bus_rides`;
+  const rides = await sql`select user_id, route_id::text, route_name, plate, dest_seq, dest_name, dest_station::text, before, seen_at, expires_at, transfer, veh_id from bus_rides`;
   if (!rides.length) return;
-  const routes = [...new Set(rides.map(r => r.route_id as string))].slice(0, BUDGET - 50);
+  const plan = planRideFeeds(rides.map(r => ({ routeId: r.route_id as string, vehId: r.veh_id as string | null })));
+  let vehs = [...plan.vehicles].slice(0, BUDGET - 50);
+  if (vehs.length) {
+    used++;
+    const over = Math.max(0, (await countCall(sql, 'seoul_bus_veh', vehs.length)) - LIMITS.seoul_bus_veh.worker!);
+    vehs = vehs.slice(0, vehs.length - over);
+  }
+  used += vehs.length;
+  const feeds = new Map<string, BusPos[] | null>(await Promise.all(vehs.map(async ([id, veh]) => [id, await fetchSeoulVehicle(veh, env.DATA_GO_KR_SERVICE_KEY)] as const)));
+  // Shared routes, and lone riders whose bus call was refused or failed: the route-wide positions.
+  const routes = [...new Set([...plan.routes, ...plan.vehicles.keys()])].filter(id => !feeds.get(id)).slice(0, BUDGET - 50 - vehs.length);
   used += routes.length;
-  const feeds = new Map(await Promise.all(routes.map(async id => [id, await positions(env.APP_URL, id)] as const)));
+  for (const [id, feed] of await Promise.all(routes.map(async id => [id, await positions(env.APP_URL, id)] as const))) feeds.set(id, feed);
+  const learned: { uid: number; veh: string }[] = []; // Seoul vehIds first seen in a route feed: next round reads that bus alone
 
   const sends: { userId: number; message: string; url: string; label: string; place: string; transfer: Transfer | null; before: number }[] = [], done: number[] = [], seen: number[] = [];
   for (const r of rides) {
@@ -40,6 +53,7 @@ export async function busRideRound(env: Env, sql: ReturnType<typeof getSql>, now
       seenAt: new Date(r.seen_at).getTime(), expiresAt: new Date(r.expires_at).getTime() };
     const bus = feed.find(b => b.plate === row.plate);
     const dec = busRideDecision(row, bus, now), uid = Number(r.user_id);
+    if (bus?.veh && !r.veh_id && isSeoulRoute(r.route_id)) learned.push({ uid, veh: bus.veh });
     if (dec === 'notify' || dec === 'lost') sends.push({ userId: uid, message: busRideMessage(row, bus), url: rideUrl(env.APP_URL, r as any), label: `${r.route_name}번`, place: r.dest_name,
       transfer: dec === 'notify' ? r.transfer : null, before: r.before }); // lost: no use telling what to catch
     if (dec === 'wait') { if (bus) seen.push(uid); } else done.push(uid);
@@ -62,4 +76,7 @@ export async function busRideRound(env: Env, sql: ReturnType<typeof getSql>, now
   await logNotifications(sql, logs);
   if (done.length) await sql`delete from bus_rides where user_id = any(${done}::bigint[])`;
   if (seen.length) await sql`update bus_rides set seen_at = now() where user_id = any(${seen}::bigint[])`;
+  if (learned.length) await sql`
+    update bus_rides b set veh_id = v.veh from unnest(${learned.map(x => x.uid)}::bigint[], ${learned.map(x => x.veh)}::text[]) v(uid, veh)
+    where b.user_id = v.uid`;
 }

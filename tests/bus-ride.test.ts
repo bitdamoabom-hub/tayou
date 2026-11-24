@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pickBoardedBus, busRideDecision, busRideMessage, parseBusRideInput, alertStopName, stopMatches, type BusRideRow } from '../lib/bus-ride.ts';
+import { pickBoardedBus, busRideDecision, busRideMessage, parseBusRideInput, alertStopName, stopMatches, planRideFeeds, type BusRideRow } from '../lib/bus-ride.ts';
 import type { BusPos } from '../lib/bus-position.ts';
 
 const bus = (plate: string, seq: number, at = false): BusPos => ({ plate, seq, at, seats: null, crowd: null, low: false });
@@ -74,4 +74,15 @@ test('stopMatches: ignores spaces and case, empty query matches nothing', () => 
   assert.equal(stopMatches('KT과천지사', 'kt'), true);
   assert.equal(stopMatches('사당역', '강남'), false);
   assert.equal(stopMatches('사당역', '  '), false);
+});
+
+test('planRideFeeds: 서울 노선을 혼자 타고 차량 ID를 알면 그 버스만, 나머지는 노선 위치 공유', () => {
+  const { routes, vehicles } = planRideFeeds([
+    { routeId: '100100022', vehId: '107012107' },                                            // 서울, 혼자, ID 앎 → 차량
+    { routeId: '100100049', vehId: '107012001' }, { routeId: '100100049', vehId: '107012002' }, // 서울, 둘 → 노선 1번
+    { routeId: '100100075', vehId: null },                                                   // 서울, ID 아직 모름 → 노선
+    { routeId: '233000031', vehId: null },                                                   // 경기 → 노선(TAGO)
+  ]);
+  assert.deepEqual([...vehicles], [['100100022', '107012107']]);
+  assert.deepEqual(routes.sort(), ['100100049', '100100075', '233000031']);
 });

@@ -1,6 +1,6 @@
 // 버스 하차 알림: the bus I'm on (by plate, from the route's position feed), one push near my stop. The subway's lib/subway-ride.ts
 // for buses. Plan: docs/superpowers/plans/2026-11-19-alerts-hub-and-bus-ride.md §3. Pure.
-import type { BusPos } from './bus-position.ts';
+import { isSeoulRoute, type BusPos } from './bus-position.ts';
 
 export type BusRideRow = { routeName: string; plate: string; destSeq: number; destName: string; before: 0 | 1 | 2; seenAt: number; expiresAt: number };
 export type BusRideInput = { routeId: string; routeName: string; boardSeq: number; destSeq: number; before: 0 | 1 | 2; plate: string | null };
@@ -64,3 +64,17 @@ export function alertStopName(ahead: { name: string }[], destIdx: number, before
 const norm = (s: string) => s.replace(/\s+/g, '').toLowerCase();
 /** The sheet's stop search: "과천 청사" finds 정부과천청사역. */
 export const stopMatches = (name: string, q: string) => !!norm(q) && norm(name).includes(norm(q));
+
+/** Which feed each ridden route uses in the bus ride Worker: a Seoul route one person rides, whose vehId is known → that bus alone
+ *  (getBusPosByVehId, its own 10,000/day, same cost as the route when nobody shares it); everything else → the route-wide positions
+ *  shared with screens. Spec 2026-11-24-seoul-bus-api-split. */
+export function planRideFeeds(rides: { routeId: string; vehId: string | null }[]): { routes: string[]; vehicles: Map<string, string> } {
+  const by = new Map<string, (string | null)[]>();
+  for (const r of rides) by.set(r.routeId, [...(by.get(r.routeId) ?? []), r.vehId]);
+  const routes: string[] = [], vehicles = new Map<string, string>();
+  for (const [id, vehs] of by) {
+    if (isSeoulRoute(id) && vehs.length === 1 && vehs[0]) vehicles.set(id, vehs[0]);
+    else routes.push(id);
+  }
+  return { routes, vehicles };
+}

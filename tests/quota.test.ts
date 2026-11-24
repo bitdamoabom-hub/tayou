@@ -113,4 +113,5 @@ test('LIMITS: 서울 버스는 실제 하루 1만 기준, 화면 몫은 출퇴�
   assert.deepEqual(LIMITS.seoul_arrival, { screen: 9_000, worker: 9_800, paced: true });
   assert.deepEqual(LIMITS.seoul_location, { screen: 9_500, paced: true });
   assert.deepEqual(LIMITS.seoul_route_stop, { screen: 0, worker: 9_800 });
+  assert.deepEqual(LIMITS.seoul_bus_veh, { screen: 0, worker: 9_800 });
 });

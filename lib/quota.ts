@@ -20,6 +20,7 @@ export const LIMITS: Record<string, { screen: number; worker?: number; paced?: b
   seoul_location: { screen: 9_500, paced: true },
   seoul_route_arrival: { screen: 9_500, paced: true }, // the Worker reads the app's copy, so it counts as screen
   seoul_route_stop: { screen: 0, worker: 9_800 },
+  seoul_bus_veh: { screen: 0, worker: 9_800 }, // getBusPosByVehId: bus ride alerts on a route one person rides
   gbis_route: { screen: 9_500, worker: 9_800 },
   seoul_route: { screen: 9_500 },
 };
