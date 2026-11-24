@@ -1,6 +1,7 @@
 // Web push: payload encryption (RFC 8291, aes128gcm) + VAPID (RFC 8292). WebCrypto + jose only, so it runs in Next.js and the Worker.
 import { SignJWT, importJWK } from 'jose';
 import { sendFcm } from './fcm.ts';
+import type { LivePayload } from './live.ts';
 
 // kind 'fcm' = the Android app: endpoint holds the FCM token and p256dh/auth are null.
 export type PushSub = { endpoint: string; p256dh: string | null; auth: string | null; kind?: 'web' | 'fcm' };
@@ -78,14 +79,33 @@ export async function sendPush(privateJWK: string, sub: PushSub, payload: PushPa
   }
 }
 
-/** Subrequests pushAll may use: one per device + a possible delete of dead ones + an OAuth token fetch when a device is FCM. */
-export const pushCost = (subs: { kind?: string }[]) => subs.length + 1 + (subs.some(s => s.kind === 'fcm') ? 1 : 0);
+/** Subrequests pushAll may use: one per device + a possible delete of dead ones + an OAuth token fetch when a device is FCM.
+ *  live: a ring may fall back to the alert push, one more per FCM device. */
+export const pushCost = (subs: { kind?: string }[], live = false) => {
+  const fcm = subs.filter(s => s.kind === 'fcm').length;
+  return subs.length + 1 + (fcm ? 1 : 0) + (live ? fcm : 0);
+};
 
-/** Sends to every device of a user (web push, or FCM for the Android app when fcmServiceAccount is set). true if at least one got it. */
-export async function pushAll(sql: Sql, privateJWK: string, contact: string, subs: PushSub[], payload: PushPayload, fcmServiceAccount?: string): Promise<boolean> {
-  const res = await Promise.all(subs.map(s => s.kind === 'fcm'
-    ? (fcmServiceAccount ? sendFcm(fcmServiceAccount, s.endpoint, payload) : Promise.resolve('fail' as const))
-    : sendPush(privateJWK, s, payload, contact)));
+/** Sends to every device of a user (web push, or FCM for the Android app when fcmServiceAccount is set). true if at least one got it.
+ *  live (a ring): the app's devices get it instead of the alert push, and the alert push when it fails, so the alert isn't lost. */
+export async function pushAll(sql: Sql, privateJWK: string, contact: string, subs: PushSub[], payload: PushPayload, fcmServiceAccount?: string,
+  live?: LivePayload): Promise<boolean> {
+  const fcm = async (token: string) => {
+    if (!fcmServiceAccount) return 'fail' as const;
+    const r = live ? await sendFcm(fcmServiceAccount, token, live) : 'fail';
+    return r === 'fail' ? sendFcm(fcmServiceAccount, token, payload) : r;
+  };
+  const res = await Promise.all(subs.map(s => s.kind === 'fcm' ? fcm(s.endpoint) : sendPush(privateJWK, s, payload, contact)));
+  return dropGone(sql, subs, res);
+}
+
+/** The lock-screen notification to the app's devices only (costs pushCost of those). true if at least one got it. */
+export async function pushLive(sql: Sql, fcmServiceAccount: string, subs: PushSub[], p: LivePayload): Promise<boolean> {
+  const app = subs.filter(s => s.kind === 'fcm');
+  return dropGone(sql, app, await Promise.all(app.map(s => sendFcm(fcmServiceAccount, s.endpoint, p))));
+}
+
+async function dropGone(sql: Sql, subs: PushSub[], res: ('ok' | 'gone' | 'fail')[]): Promise<boolean> {
   const gone = subs.filter((_, i) => res[i] === 'gone').map(s => s.endpoint);
   if (gone.length) await sql`delete from push_subscriptions where endpoint = any(${gone}::text[])`;
   return res.includes('ok');

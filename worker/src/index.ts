@@ -13,6 +13,8 @@ import { runSubway, SUBWAY_CRON, type SubwayEnv } from './subway.ts';
 import { busKind, logOf } from '../../lib/notifications.ts';
 import { logNotifications, pruneNotifications } from '../../lib/notifications-server.ts';
 import { busRideRound } from './bus-ride.ts';
+import { busWait, waitLive, type LiveWait } from '../../lib/live.ts';
+import { loadLive, ringAt, sendLive, waitNexts, waitsOf, type LiveNext, type Waits } from './live.ts';
 
 // HYPERDRIVE on Cloudflare (Workers verify TLS and Supabase's pooler cert is from its own CA); DATABASE_URL in run-worker-once.
 type Env = { HYPERDRIVE?: { connectionString: string }; DATABASE_URL?: string; DATA_GO_KR_SERVICE_KEY: string; APP_URL: string; VAPID_PRIVATE_KEY: string; FCM_SERVICE_ACCOUNT?: string; PLANS_ON?: string };
@@ -20,7 +22,7 @@ type Env = { HYPERDRIVE?: { connectionString: string }; DATABASE_URL?: string; D
 // Workers Paid (since 2026-11-16): 10,000 subrequests per run; we stop at 1,000 per round, two rounds per run (counted per DB query and fetch). Going over throws, and the
 // final "notified" write must never be lost (it would re-send), so sends are counted against SUBREQUESTS.
 const SUBREQUESTS = 1000;
-const FINAL_WRITES = 4; // notified + station_polls upsert + delete + 받은 알림 log
+const FINAL_WRITES = 5; // notified + station_polls upsert + delete + 받은 알림 log + live_state upsert
 const MAX_STATIONS = 150;
 const MAX_ROUTE_FETCHES = 4; // 경기 막차: route last-departure lookups per run (cached for the day in route_last)
 const ROUTE_API = 'gbis_route';
@@ -33,7 +35,7 @@ export default {
   },
 };
 
-type Due = { row: AlertRow; userId: number; paid: boolean; region: Region; stationId: string; mobileNo: string | null; staOrder: number; routine: boolean };
+type Due = { row: AlertRow; userId: number; paid: boolean; region: Region; stationId: string; mobileNo: string | null; staOrder: number; routine: boolean; setNo: number | null };
 const keyOf = (region: string, id: string) => `${region}:${id}`;
 
 export async function run(env: Env) {
@@ -61,7 +63,8 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
     select a.id, a.user_id, a.region, a.station_id::text, a.station_name, a.route_id, a.route_name, a.threshold, a.days,
            a.start_time::text, a.end_time::text, a.active, a.last_notified_on::text, a.once_on::text, s.mobile_no,
            a.lead_min, a.min_seats, a.skip_holidays, a.kind, a.skip_plate, a.sta_order, a.routine, a.also_routes,
-           exists (select 1 from subscriptions b where b.user_id = u.id and b.expires_at > now()) as paid
+           exists (select 1 from subscriptions b where b.user_id = u.id and b.expires_at > now()) as paid,
+           (select r.set_no from routines r where r.alert_id = a.id limit 1) as set_no
     from alerts a
     join users u on u.id = a.user_id
     join stations s on s.region = a.region and s.id = a.station_id
@@ -78,9 +81,17 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
       skipHolidays: r.skip_holidays, kind: r.kind, skipPlate: r.skip_plate,
       alsoRoutes: Array.isArray(r.also_routes) ? r.also_routes.map((x: any) => ({ routeId: Number(x.routeId), routeName: String(x.routeName), staOrder: Number(x.staOrder) })) : null } as AlertRow,
     userId: Number(r.user_id), paid: r.paid === true, region: r.region, stationId: r.station_id, mobileNo: r.mobile_no, staOrder: Number(r.sta_order), routine: r.routine === true,
+    setNo: r.set_no == null ? null : Number(r.set_no),
   })).filter(x => isDue(x.row, now));
   console.log(`kst=${now.date} ${now.time} day=${now.dayBit} window=${rows.length} due=${due.length}`);
-  if (!due.length) return;
+  // 잠금화면 대기 줄: read stops give fresh lines, the rest keep theirs (worker/src/live.ts); a round with nothing read still ends them.
+  const waits: Waits = { mode: 'bus', due: new Set(due.map(d => d.row.id)), read: new Set(), fresh: new Map() };
+  const liveOnly = async () => {
+    used++;
+    const live = await loadLive(sql, [], 'bus');
+    await sendLive(sql, env.FCM_SERVICE_ACCOUNT, live, waitNexts(waits, live, new Set(), Date.now()), [], Date.now(), SUBREQUESTS - used);
+  };
+  if (!due.length) return liveOnly();
 
   const byStation = new Map<string, Due[]>();
   for (const d of due) byStation.set(keyOf(d.region, d.stationId), [...(byStation.get(keyOf(d.region, d.stationId)) ?? []), d]);
@@ -179,7 +190,7 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
     if (got) seoulGot.set(k, { src: 'route', arr: got });
   }
   ready = ready.filter(k => !refused.has(k) || tagoOf.has(k) || seoulGot.has(k));
-  if (!ready.length) return;
+  if (!ready.length) return liveOnly();
   const calls = new Set([...direct.gg, ...direct.seoul].filter(k => !refused.has(k)));
 
   const lastDep = await ggLastDepartures(env, sql, ready.flatMap(k => byStation.get(k)!).filter(i => i.region === 'gg' && i.row.kind === 'last'),
@@ -193,22 +204,36 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
       const own = calls.has(k) ? await fetchStationArrivals(f.region, f.stationId, f.mobileNo, env.DATA_GO_KR_SERVICE_KEY) : null;
       if (f.region === 'seoul') {
         const g = seoulGot.get(k);
-        if (g || own) return { k, src: g?.src ?? 'stop', plan: planStation(rows, g?.arr ?? own) };
+        if (g || own) return { k, src: g?.src ?? 'stop', arr: g?.arr ?? own, plan: planStation(rows, g?.arr ?? own) };
         // The stop's own call failed: its routes' copies, this round.
         const ids = watchOf(k).map(w => w.routeId).filter(id => !routeData.has(id));
         used += ids.length;
         for (const [id, data] of await Promise.all(ids.map(async id => [id, await fetchRouteArrivals(env.APP_URL, id)] as const))) routeData.set(id, data);
-        return { k, src: 'route', plan: planStation(rows, stationFromRoutes(byStation.get(k)!, f.stationId, routeData)) };
+        const arr = stationFromRoutes(byStation.get(k)!, f.stationId, routeData);
+        return { k, src: 'route', arr, plan: planStation(rows, arr) };
       }
-      if (own) return { k, src: 'gbis', plan: planStation(rows, markGgLast(own, lastDep, now.time)) };
-      if (!tago) return { k, src: 'fail', plan: planStation(rows, null) };
+      if (own) { const arr = markGgLast(own, lastDep, now.time); return { k, src: 'gbis', arr, plan: planStation(rows, arr) }; }
+      if (!tago) return { k, src: 'fail', arr: null, plan: planStation(rows, null) };
       // GBIS wanted but refused or failed: TAGO one stop early. Otherwise TAGO only sets when to look again.
-      return needsConfirm(rows, tago) ? { k, src: 'tago-fallback', plan: planTagoFallback(rows, tago) } : { k, src: 'tago', plan: planStation(rows, tago) };
+      return needsConfirm(rows, tago) ? { k, src: 'tago-fallback', arr: tago, plan: planTagoFallback(rows, tago) } : { k, src: 'tago', arr: tago, plan: planStation(rows, tago) };
     })),
     sql`select user_id, endpoint, p256dh, auth, kind from push_subscriptions where user_id = any(${userIds}::bigint[])`,
   ]);
   const subsOf = new Map<number, PushSub[]>();
   for (const r of subRows) subsOf.set(Number(r.user_id), [...(subsOf.get(Number(r.user_id)) ?? []), r as PushSub]);
+
+  // Where each bus is: the stop name at its order, from the Seoul route copies already read this round (no stop-list call).
+  const nameAt = (routeId: number, seq: number) => routeData.get(routeId)?.find(a => a.staOrder === seq)?.stationName ?? null;
+  for (const { k, arr } of results) {
+    if (!arr) continue;
+    for (const i of byStation.get(k)!) {
+      waits.read.add(i.row.id);
+      const x = busWait(i.row, i.setNo, arr, runStart, nameAt);
+      if (x) waits.fresh.set(i.userId, [...(waits.fresh.get(i.userId) ?? []), x]);
+    }
+  }
+  used++;
+  const live = await loadLive(sql, userIds, 'bus');
 
   const notified: number[] = [];
   const pollRegions: string[] = [], pollIds: string[] = [], pollAts: string[] = [];
@@ -220,20 +245,25 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
     return { items, plan, sends: plan.sends.map(s => {
       const item = items.find(i => i.row.id === s.alertId)!;
       const subs = subsOf.get(item.userId) ?? [];
-      return { s, item, subs, cost: pushCost(subs) };
+      const paid = limitPlan(item.paid ? 'paid' : 'free', env.PLANS_ON === '1') === 'paid';
+      const again = paid && item.row.kind !== 'last' ? { id: s.alertId, plate: s.plate } : undefined; // 놓쳤어요 is paid only (everyone while plans are off)
+      // App devices: the lock-screen notification rings instead of the alert push (no line to show → the alert push).
+      const lines: LiveWait[] = live.has(item.userId) ? waitsOf(waits, item.userId, live.get(item.userId)!.prev, runStart) : [];
+      return { s, item, subs, again, lines, cost: pushCost(subs, lines.length > 0) };
     }) };
   });
   // Reserve the budget for every send first, then send them all at once (one by one, a busy minute outlasts the run).
   const all = stations.flatMap(st => st.sends);
   const fits = fitSends(all.map(x => x.cost), SUBREQUESTS - used - FINAL_WRITES);
   all.forEach((x, i) => { if (fits[i]) used += x.cost; });
+  const rings = all.map((x, i) => (x.lines.length ? waitLive(x.lines, ringAt(i), { message: x.s.message, ...(x.again && { again: x.again }) }) : undefined));
   const sent = await Promise.all(all.map((x, i) => {
     if (!fits[i]) return false;
-    const paid = limitPlan(x.item.paid ? 'paid' : 'free', env.PLANS_ON === '1') === 'paid';
-    const again = paid && x.item.row.kind !== 'last' ? { id: x.s.alertId, plate: x.s.plate } : undefined; // 놓쳤어요 is paid only (everyone while plans are off)
-    return pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, x.subs, toPayload(x.s.message, busUrl(env.APP_URL, x.item, x.s.plate, x.s.route), `bus-${x.s.alertId}`, again), env.FCM_SERVICE_ACCOUNT);
+    return pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, x.subs, toPayload(x.s.message, busUrl(env.APP_URL, x.item, x.s.plate, x.s.route), `bus-${x.s.alertId}`, x.again),
+      env.FCM_SERVICE_ACCOUNT, rings[i]);
   }));
   const ok = new Map(all.map((x, i) => [x, sent[i]]));
+  const rung: LiveNext[] = all.flatMap((x, i) => (sent[i] && rings[i] ? [{ userId: x.item.userId, p: rings[i]!, items: x.lines }] : []));
 
   for (const { items, plan, sends } of stations) {
     let nextMin = plan.nextMin;
@@ -247,6 +277,9 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
     else { pollRegions.push(region); pollIds.push(stationId); pollAts.push(new Date(nextCheckAt(runStart, nextMin)).toISOString()); }
   }
 
+  // The other lock screens, then one live_state upsert with the rings (the budget the alerts left; rings were counted with them).
+  const at = Date.now();
+  await sendLive(sql, env.FCM_SERVICE_ACCOUNT, live, waitNexts(waits, live, new Set(rung.map(r => r.userId)), at), rung, at, SUBREQUESTS - used - FINAL_WRITES + 1);
   if (notified.length) await sql`update alerts set last_notified_on = ${now.date}::date, active = active and once_on is null where id = any(${notified}::bigint[])`;
   await logNotifications(sql, all.filter(x => ok.get(x)).map(x => logOf({ userId: x.item.userId, mode: 'bus', kind: busKind(x.item.row), routine: x.item.routine,
     label: `${x.s.route?.routeName ?? x.item.row.routeName}번`, message: x.s.message, url: busUrl(env.APP_URL, x.item, x.s.plate, x.s.route), place: x.item.row.stationName })));

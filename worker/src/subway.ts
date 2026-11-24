@@ -25,6 +25,9 @@ import { logOf, type NotifLog } from '../../lib/notifications.ts';
 import { logNotifications } from '../../lib/notifications-server.ts';
 import type { Transfer } from '../../lib/routine-transfer.ts';
 import { withTransfer } from './transfer.ts';
+import { route } from '../../lib/subway-graph.ts';
+import { rideLive, subwayWait, waitLive, type LivePayload, type LiveRing, type LiveWait } from '../../lib/live.ts';
+import { loadLive, ringAt, sendLive, waitNexts, waitsOf, type LiveNext, type Waits } from './live.ts';
 
 export const SUBWAY_CRON = '*/1 * * * *';
 
@@ -35,11 +38,11 @@ export type SubwayEnv = NoticeEnv & {
 };
 
 const SUBREQUESTS = 1000; // Workers Paid allows 10,000; see worker/src/index.ts
-const FINAL_WRITES = 4; // last_notified_on + subway_polls upsert + delete + 받은 알림 log
+const FINAL_WRITES = 5; // last_notified_on + subway_polls upsert + delete + 받은 알림 log + live_state upsert
 const MAX_TT_FETCHES = 4; // timetable refreshes per run (cached 7 days in subway_last)
 const KEEP_DAYS = 7;
 
-type Due = { row: SubwayAlertRow; userId: number; routine?: boolean };
+type Due = { row: SubwayAlertRow; userId: number; routine?: boolean; setNo?: number | null };
 type Send = { d: Due; message: string; train?: string | null };
 type Budget = { used: number };
 const groupOf = (a: SubwayAlertRow) => `${a.name}|${a.lineId}|${a.updn}`;
@@ -67,7 +70,8 @@ export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>
   const rows = await sql`
     select a.id, a.user_id, a.name, a.line_id, a.updn, a.heading, a.kind, a.threshold, a.lead_min, a.days,
            to_char(a.start_time, 'HH24:MI') as start_time, to_char(a.end_time, 'HH24:MI') as end_time,
-           a.active, a.last_notified_on::text, a.skip_holidays, a.express_only, a.routine
+           a.active, a.last_notified_on::text, a.skip_holidays, a.express_only, a.routine,
+           (select r.set_no from routines r where r.subway_alert_id = a.id limit 1) as set_no
     from subway_alerts a join users u on u.id = a.user_id
     where a.active
       and exists (select 1 from push_subscriptions p where p.user_id = u.id)
@@ -76,7 +80,7 @@ export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>
       and (a.days & ${day.dayBit}::int) <> 0
       and (a.kind <> 'arrival' or (a.start_time <= ${nowTime}::time and ${nowTime}::time < a.end_time))`;
   const due: Due[] = rows.map(r => ({
-    userId: Number(r.user_id), routine: r.routine === true,
+    userId: Number(r.user_id), routine: r.routine === true, setNo: r.set_no == null ? null : Number(r.set_no),
     row: { id: Number(r.id), name: r.name, lineId: r.line_id, updn: r.updn, heading: r.heading, kind: r.kind, threshold: r.threshold,
       leadMin: r.lead_min, days: r.days, startTime: r.start_time, endTime: r.end_time, active: r.active, lastNotifiedOn: r.last_notified_on,
       skipHolidays: r.skip_holidays, expressOnly: r.express_only },
@@ -88,31 +92,40 @@ export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>
 
   const sends: Send[] = lastDue.length ? await lastTrainSends(env, sql, lastDue, day.date, nowTime, b) : [];
   const polls = new Map<string, number | null>(); // station → minutes to the next realtime check (null = nothing left today)
+  // 잠금화면 대기 줄 from the arrival boards read this round (worker/src/live.ts); 막차·첫차 alerts have none.
+  const waits: Waits = { mode: 'subway', due: new Set(due.map(d => d.row.id)), read: new Set(), fresh: new Map() };
   if (arrDue.length && env.SUBWAY_ALERTS !== '1') console.log('arrival skipped (flag off)');
   if (arrDue.length && env.SUBWAY_ALERTS === '1' && env.SEOUL_SUBWAY_ARRIVAL_KEY) {
-    sends.push(...await arrivalSends(env.SEOUL_SUBWAY_ARRIVAL_KEY, sql, arrDue, runStart, b, polls));
+    sends.push(...await arrivalSends(env.SEOUL_SUBWAY_ARRIVAL_KEY, sql, arrDue, runStart, b, polls, waits));
   }
   if (ttArrDue.length && env.SUBWAY_ALERTS === '1' && env.DATA_GO_KR_SERVICE_KEY) {
-    sends.push(...await ttArrivalSends(env.DATA_GO_KR_SERVICE_KEY, sql, ttArrDue, runStart, b));
+    sends.push(...await ttArrivalSends(env.DATA_GO_KR_SERVICE_KEY, sql, ttArrDue, runStart, b, waits));
   }
+  b.used++;
+  const live = await loadLive(sql, [...new Set([...sends.map(s => s.d.userId), ...waits.fresh.keys()])], 'subway');
 
   const notified: number[] = [];
   const logs: NotifLog[] = [];
+  const rung: LiveNext[] = [];
   if (sends.length) {
     const userIds = [...new Set(sends.map(s => s.d.userId))];
     b.used++;
     const subRows = await sql`select user_id, endpoint, p256dh, auth, kind from push_subscriptions where user_id = any(${userIds}::bigint[])`;
     const subsOf = new Map<number, PushSub[]>();
     for (const r of subRows) subsOf.set(Number(r.user_id), [...(subsOf.get(Number(r.user_id)) ?? []), r as PushSub]);
-    for (const { d, message, train } of sends) {
+    for (const [i, { d, message, train }] of sends.entries()) {
       const subs = subsOf.get(d.userId) ?? [];
-      const cost = pushCost(subs);
+      // App devices: the lock-screen notification rings instead of the alert push (no line to show → the alert push).
+      const lines: LiveWait[] = live.has(d.userId) ? waitsOf(waits, d.userId, live.get(d.userId)!.prev, runStart) : [];
+      const ring = lines.length ? waitLive(lines, ringAt(i), { message }) : undefined;
+      const cost = pushCost(subs, !!ring);
       let ok = false;
       const url = subwayUrl(env.APP_URL, d.row.name) + (train ? `&ride=${encodeURIComponent(train)}&line=${d.row.lineId}&updn=${encodeURIComponent(d.row.updn)}` : '');
       if (b.used + cost + FINAL_WRITES <= SUBREQUESTS) {
         b.used += cost;
-        ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(message, url, `subway-${d.row.id}`), env.FCM_SERVICE_ACCOUNT);
+        ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(message, url, `subway-${d.row.id}`), env.FCM_SERVICE_ACCOUNT, ring);
       }
+      if (ok && ring) rung.push({ userId: d.userId, p: ring, items: lines });
       if (ok) logs.push(logOf({ userId: d.userId, mode: 'subway', kind: d.row.kind, routine: d.routine, label: lineName(d.row.lineId),
         message, url, place: stationTitle(d.row.name) }));
       console.log('subway send', d.row.id, ok ? 'ok' : 'FAILED', message.split('\n')[0]);
@@ -121,6 +134,9 @@ export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>
     }
   }
 
+  // The other lock screens, then one live_state upsert with the rings (counted in FINAL_WRITES).
+  const at = Date.now();
+  b.used += await sendLive(sql, env.FCM_SERVICE_ACCOUNT, live, waitNexts(waits, live, new Set(rung.map(r => r.userId)), at), rung, at, SUBREQUESTS - b.used - FINAL_WRITES + 1);
   if (notified.length) await sql`update subway_alerts set last_notified_on = ${day.date}::date where id = any(${notified}::bigint[])`;
   const later = [...polls].filter(([, m]) => m !== null) as [string, number][];
   const done = [...polls].filter(([, m]) => m === null).map(([n]) => n);
@@ -138,7 +154,7 @@ export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>
 /** 하차 알림: one position-feed call per line someone is riding, shared by all riders on it; fire, lose or expire each ride. */
 async function rideRound(env: SubwayEnv, key: string, sql: ReturnType<typeof getSql>, b: Budget, now: number) {
   b.used++;
-  const rides = await sql`select user_id, line_id, updn, train_no, trigger, dest, dest_name, before, seen_at, expires_at, transfer from subway_rides`;
+  const rides = await sql`select user_id, line_id, updn, train_no, board, trigger, dest, dest_name, before, seen_at, expires_at, transfer from subway_rides`;
   if (!rides.length) return;
   const lines = [...new Set(rides.map(r => r.line_id as string))].filter(l => POSITION_LINES[l]);
   if (b.used + 1 + lines.length + 3 > SUBREQUESTS) return;
@@ -147,7 +163,8 @@ async function rideRound(env: SubwayEnv, key: string, sql: ReturnType<typeof get
   const feeds = new Map<string, LiveTrain[] | null>(await Promise.all(lines.map(async l => [l, parsePositions(
     await fetch(positionUrl(key, POSITION_LINES[l]), { signal: AbortSignal.timeout(5000) }).then(r => r.json()).catch(() => null), rideGraph)] as const)));
 
-  const sends: { userId: number; message: string; label: string; place: string; transfer: Transfer | null; before: number }[] = [], done: number[] = [], seen: number[] = [];
+  const sends: { userId: number; message: string; label: string; place: string; transfer: Transfer | null; before: number; payload: (at: number, ring?: LiveRing) => LivePayload }[] = [],
+    done: number[] = [], seen: number[] = [], next: LiveNext[] = [];
   for (const r of rides) {
     const feed = feeds.get(r.line_id);
     if (feed === null) continue; // the feed failed this round: neither found nor lost
@@ -156,28 +173,46 @@ async function rideRound(env: SubwayEnv, key: string, sql: ReturnType<typeof get
     const tr = feed?.find(t => t.no === row.trainNo && t.updn === row.updn);
     const dec = rideDecision(row, tr, rideGraph, now);
     const uid = Number(r.user_id);
+    const payload = (at: number, ring?: LiveRing) => rideLiveOf(r, tr, at, ring);
     if (dec === 'notify' || dec === 'lost') sends.push({ userId: uid, message: rideMessage(row, tr, rideGraph, expressServices), label: lineName(r.line_id), place: r.dest_name,
-      transfer: dec === 'notify' ? r.transfer : null, before: r.before }); // lost: no use telling what to catch
-    if (dec === 'wait') { if (tr) seen.push(uid); } else done.push(uid);
+      transfer: dec === 'notify' ? r.transfer : null, before: r.before, payload }); // lost: no use telling what to catch
+    if (dec === 'wait') { next.push({ userId: uid, p: payload(Date.now()), items: null }); if (tr) seen.push(uid); } else done.push(uid);
   }
   const logs: NotifLog[] = [];
+  const rung: LiveNext[] = [];
   if (sends.length) {
     b.used++;
     const subRows = await sql`select user_id, endpoint, p256dh, auth, kind from push_subscriptions where user_id = any(${sends.map(x => x.userId)}::bigint[])`;
-    for (const x of sends) {
+    for (const [i, x] of sends.entries()) {
       const subs = subRows.filter(r => Number(r.user_id) === x.userId) as unknown as PushSub[];
-      const cost = pushCost(subs);
+      const cost = pushCost(subs, true);
       if (b.used + cost + 3 > SUBREQUESTS) { done.splice(done.indexOf(x.userId), 1); continue; } // no budget: keep the ride for the next round
       b.used += cost;
       if (x.transfer && b.used + 4 <= SUBREQUESTS) { b.used++; x.message = await withTransfer(env.APP_URL, x.message, x.transfer, 'subway', x.before, now); }
-      const ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(x.message, `${env.APP_URL}/subway`, 'ride'), env.FCM_SERVICE_ACCOUNT);
+      const ring = x.payload(ringAt(i), { message: x.message }); // app devices: the ride notification rings instead of the 하차 push
+      const ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(x.message, `${env.APP_URL}/subway`, 'ride'), env.FCM_SERVICE_ACCOUNT, ring);
       console.log('ride send', x.userId, ok ? 'ok' : 'FAILED', x.message);
       if (ok) logs.push(logOf({ userId: x.userId, mode: 'subway', kind: 'ride', label: x.label, message: x.message, url: `${env.APP_URL}/subway`, place: x.place }));
+      if (ok && subs.some(s => s.kind === 'fcm')) rung.push({ userId: x.userId, p: ring, items: null });
     }
+  }
+  // Riders' lock screens (one read, one upsert). Expired rides send nothing: the notification times out on the phone.
+  if (next.length || rung.length) {
+    const live = next.length ? (b.used++, await loadLive(sql, next.map(n => n.userId))) : new Map();
+    b.used += await sendLive(sql, env.FCM_SERVICE_ACCOUNT, live, next, rung, Date.now(), SUBREQUESTS - b.used - 3);
   }
   if (logs.length) { b.used++; await logNotifications(sql, logs); }
   if (done.length) { b.used++; await sql`delete from subway_rides where user_id = any(${done}::bigint[])`; }
   if (seen.length) { b.used++; await sql`update subway_rides set seen_at = now() where user_id = any(${seen}::bigint[])`; }
+}
+
+/** The ride notification: stations from where I got on to my stop, and how many are left from the train (null = not in the feed). */
+function rideLiveOf(r: Record<string, any>, tr: LiveTrain | undefined, at: number, ring?: LiveRing): LivePayload {
+  const path = route(rideGraph, r.board, r.dest, r.updn, tr?.term ?? r.dest), left = tr ? route(rideGraph, tr.st, r.dest, r.updn, tr.term) : null;
+  const all = path ? path.length - 1 : null, toGo = left ? left.length - 1 : null;
+  const destSeq = all ?? toGo;
+  return rideLive({ mode: 'subway', label: lineName(r.line_id), dest: r.dest_name, boardSeq: all === null ? null : 0, destSeq,
+    busSeq: toGo === null || destSeq === null ? null : destSeq - toGo }, at, ring);
 }
 
 /** Today's last trains for every due group in one query; only missing or stale ones go to the timetable API (≤ 4 per run). */
@@ -218,7 +253,7 @@ async function lastTrainSends(env: SubwayEnv, sql: ReturnType<typeof getSql>, la
 
 /** One realtime call per API name of each station whose next check is due; every alert there is judged from it. */
 async function arrivalSends(key: string, sql: ReturnType<typeof getSql>, arrDue: Due[], runStart: number, b: Budget,
-  polls: Map<string, number | null>): Promise<Send[]> {
+  polls: Map<string, number | null>, waits: Waits): Promise<Send[]> {
   const names = [...new Set(arrDue.map(d => d.row.name))];
   b.used++;
   const st = await sql`
@@ -261,6 +296,7 @@ async function arrivalSends(key: string, sql: ReturnType<typeof getSql>, arrDue:
   for (const { r, lines } of results) {
     let next: number | null = null;
     for (const d of arrDue.filter(x => x.row.name === r.name)) {
+      if (lines) addWait(waits, d, subwayWait(d.row, d.setNo ?? null, lines, runStart));
       const dec = decideSubwayArrival(d.row, lines, runStart);
       if (dec.notify) sends.push({ d, message: dec.message, train: dec.plate });
       else next = next === null ? dec.nextMin : Math.min(next, dec.nextMin);
@@ -273,7 +309,7 @@ async function arrivalSends(key: string, sql: ReturnType<typeof getSql>, arrDue:
 
 /** Arrival alerts on timetable lines (인천1·2): the stored timetable (refreshed weekly, ≤ MAX_TT_FETCHES per run) read as an arrival
  *  board, then the same decision as real-time lines, said as 시간표 기준. No subway_polls: a DB read per station is cheap. */
-async function ttArrivalSends(key: string, sql: ReturnType<typeof getSql>, ttDue: Due[], runStart: number, b: Budget): Promise<Send[]> {
+async function ttArrivalSends(key: string, sql: ReturnType<typeof getSql>, ttDue: Due[], runStart: number, b: Budget, waits: Waits): Promise<Send[]> {
   const { date } = serviceDay(new Date(runStart)), nowTime = kstNow(new Date(runStart)).time;
   const sends: Send[] = [];
   let fetches = 0;
@@ -286,11 +322,18 @@ async function ttArrivalSends(key: string, sql: ReturnType<typeof getSql>, ttDue
     if (!rows) { console.log('subway tt none', k); continue; }
     const line = { id: lineId, name: LINES[lineId].name, color: LINES[lineId].color, timetable: true, directions: ttDirections(lineId, st, rows, nowTime, runStart) };
     for (const d of ds) {
+      addWait(waits, d, subwayWait(d.row, d.setNo ?? null, [line], runStart));
       const dec = decideSubwayArrival(d.row, [line], runStart);
       if (dec.notify) sends.push({ d, message: dec.message, train: null });
     }
   }
   return sends;
+}
+
+/** An alert whose board was read this round, and its line (null = no train to show). */
+function addWait(w: Waits, d: Due, x: LiveWait | null) {
+  w.read.add(d.row.id);
+  if (x) w.fresh.set(d.userId, [...(w.fresh.get(d.userId) ?? []), x]);
 }
 
 /** Tapping the alert opens that station's arrivals. */

@@ -8,6 +8,7 @@ export type Arrival = {
   last1?: boolean | null; last2?: boolean | null; // 막차: Seoul isLast1/2, Gyeonggi from markGgLast
   turnSeq?: number | null; // Gyeonggi: staOrder <= turnSeq is the 기점→종점 (up) direction
   stationId?: string; // route-wide items (Seoul getArrInfoByRouteAll): which stop this row is for
+  stationName?: string; // that stop's name (Seoul), for where a bus is now (lib/live.ts)
 };
 
 export type AlertRow = {

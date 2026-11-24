@@ -53,7 +53,7 @@ ${stationTitle(a.name)} · ${a.heading} 방면` };
 }
 
 /** Cron looks every 60 s; a train this close is already at the platform and can't be caught. */
-const ARRIVING_SEC = 30;
+export const ARRIVING_SEC = 30;
 const LOOKAHEAD_SEC = 120;
 /** Walk-time alerts plan as if the train came this much earlier than estimated (2026-11-18 sample: shifting 30 s took "1 min+
  *  early" from 3% to 0%). The message still shows the estimate, the same number the screen shows. */

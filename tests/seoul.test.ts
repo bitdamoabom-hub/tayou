@@ -16,6 +16,10 @@ test('parseSeoulArrivals maps to Arrival with stops from arrmsg, plate and 막�
   }]);
 });
 
+test('parseSeoulArrivals keeps the stop name when given (route-wide rows: where a bus is, for the lock screen)', () => {
+  assert.equal(parseSeoulArrivals(res([item({ stNm: '찬우물' })]))![0].stationName, '찬우물');
+});
+
 test('parseSeoulArrivals: 곧 도착 → 1, 운행종료/출발대기 → null, extra tags ok', () => {
   const [a] = parseSeoulArrivals(res([item({ arrmsg1: '곧 도착', traTime1: '40', arrmsg2: '운행종료', traTime2: '0' })]))!;
   assert.equal(a.locationNo1, 1);

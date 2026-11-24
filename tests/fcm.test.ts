@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { jwtVerify, importSPKI } from 'jose';
-import { fcmMessage, sendFcm } from '../lib/fcm.ts';
+import { fcmMessage, fcmLiveMessage, sendFcm } from '../lib/fcm.ts';
 import { serviceAccountAssertion, googleAccessToken } from '../lib/google-auth.ts';
-import { toPayload, pushCost, fcmTokenOf } from '../lib/push.ts';
+import { toPayload, pushCost, pushAll, pushLive, fcmTokenOf } from '../lib/push.ts';
 
 async function serviceAccount() {
   const kp = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
@@ -81,6 +81,58 @@ test('pushCost: one per device + a possible delete, + one token fetch when any d
   assert.equal(pushCost([{ kind: 'web' }, { kind: 'web' }]), 3);
   assert.equal(pushCost([{ kind: 'web' }, { kind: 'fcm' }]), 4);
   assert.equal(pushCost([]), 1);
+  assert.equal(pushCost([{ kind: 'web' }, { kind: 'fcm' }], true), 5); // a ring may fall back to the alert push per app device
+});
+
+test('fcmLiveMessage: data only (the app draws it), payload as a JSON string, high priority, 2-minute TTL', () => {
+  const p = { type: 'live' as const, kind: 'end' as const, at: 5 };
+  const m = fcmLiveMessage('tok', p).message;
+  assert.equal(m.token, 'tok');
+  assert.equal('notification' in m, false);
+  assert.equal('notification' in m.android, false);
+  assert.equal(m.data.type, 'live');
+  assert.equal(typeof m.data.payload, 'string');
+  assert.deepEqual(JSON.parse(m.data.payload), p);
+  assert.equal(m.android.ttl, '120s');
+  assert.equal(m.android.priority, 'high');
+});
+
+test('pushAll with a live ring: app devices get live, web keeps its push; a failed live falls back to the alert push', async () => {
+  const { sa } = await serviceAccount();
+  const saJson = JSON.stringify({ ...sa, client_email: 'ring@x' });
+  const ring = { type: 'live' as const, kind: 'wait' as const, at: 1, items: [], ring: { message: 'm' } };
+  const subs = [{ endpoint: 'tok', p256dh: null, auth: null, kind: 'fcm' as const }];
+  const sql = (async () => []) as any;
+  const run = async (live: Response) => {
+    const sent: any[] = [];
+    const m = mockFetch(() => new Response(null)); // replaced below; restore() puts the real fetch back
+    globalThis.fetch = (async (url: string, init: RequestInit) => {
+      if (String(url).includes('oauth2')) return Response.json({ access_token: 'at', expires_in: 3599 });
+      const body = JSON.parse(String(init.body)).message;
+      sent.push(body);
+      return body.data.payload ? live : Response.json({ name: 'x' });
+    }) as typeof fetch;
+    try { return { ok: await pushAll(sql, '', '', subs, toPayload('a\nb', 'u', 't'), saJson, ring), sent }; } finally { m.restore(); }
+  };
+  const good = await run(Response.json({ name: 'x' }));
+  assert.equal(good.ok, true);
+  assert.equal(good.sent.length, 1);
+  assert.equal(JSON.parse(good.sent[0].data.payload).ring.message, 'm');
+  const bad = await run(new Response('busy', { status: 503 }));
+  assert.equal(bad.ok, true);
+  assert.equal(bad.sent.length, 2);
+  assert.deepEqual(bad.sent[1].notification, { title: 'a', body: 'b' });
+});
+
+test('pushLive: app devices only', async () => {
+  const { sa } = await serviceAccount();
+  const saJson = JSON.stringify({ ...sa, client_email: 'live@x' });
+  const m = mockFetch(url => url.includes('oauth2') ? Response.json({ access_token: 'at', expires_in: 3599 }) : Response.json({ name: 'x' }));
+  try {
+    const subs = [{ endpoint: 'https://web.push/1', p256dh: 'k', auth: 'a', kind: 'web' as const }, { endpoint: 'tok', p256dh: null, auth: null, kind: 'fcm' as const }];
+    assert.equal(await pushLive((async () => []) as any, saJson, subs, { type: 'live', kind: 'end', at: 1 }), true);
+    assert.deepEqual(m.calls.filter(c => !c.url.includes('oauth2')).map(c => c.url), ['https://fcm.googleapis.com/v1/projects/tayou-60798/messages:send']);
+  } finally { m.restore(); }
 });
 
 test('fcmTokenOf: accepts FCM registration tokens only', () => {

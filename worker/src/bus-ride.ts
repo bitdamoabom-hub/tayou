@@ -11,6 +11,8 @@ import { logOf, type NotifLog } from '../../lib/notifications.ts';
 import { logNotifications } from '../../lib/notifications-server.ts';
 import type { Transfer } from '../../lib/routine-transfer.ts';
 import { withTransfer } from './transfer.ts';
+import { rideLive, type LivePayload, type LiveRing } from '../../lib/live.ts';
+import { loadLive, ringAt, sendLive, type LiveNext } from './live.ts';
 
 type Env = { APP_URL: string; VAPID_PRIVATE_KEY: string; DATA_GO_KR_SERVICE_KEY: string; FCM_SERVICE_ACCOUNT?: string };
 const BUDGET = 300; // subrequests for this part of a round (the round itself stops at 1,000 of the run's 10,000)
@@ -28,7 +30,7 @@ const rideUrl = (app: string, r: { route_id: string; route_name: string; plate: 
 
 export async function busRideRound(env: Env, sql: ReturnType<typeof getSql>, now = Date.now()) {
   let used = 1;
-  const rides = await sql`select user_id, route_id::text, route_name, plate, dest_seq, dest_name, dest_station::text, before, seen_at, expires_at, transfer, veh_id from bus_rides`;
+  const rides = await sql`select user_id, route_id::text, route_name, plate, board_seq, dest_seq, dest_name, dest_station::text, before, seen_at, expires_at, transfer, veh_id from bus_rides`;
   if (!rides.length) return;
   const plan = planRideFeeds(rides.map(r => ({ routeId: r.route_id as string, vehId: r.veh_id as string | null })));
   let vehs = [...plan.vehicles].slice(0, BUDGET - 50);
@@ -45,7 +47,8 @@ export async function busRideRound(env: Env, sql: ReturnType<typeof getSql>, now
   for (const [id, feed] of await Promise.all(routes.map(async id => [id, await positions(env.APP_URL, id)] as const))) feeds.set(id, feed);
   const learned: { uid: number; veh: string }[] = []; // Seoul vehIds first seen in a route feed: next round reads that bus alone
 
-  const sends: { userId: number; message: string; url: string; label: string; place: string; transfer: Transfer | null; before: number }[] = [], done: number[] = [], seen: number[] = [];
+  const sends: { userId: number; message: string; url: string; label: string; place: string; transfer: Transfer | null; before: number;
+    payload: (at: number, ring?: LiveRing) => LivePayload }[] = [], done: number[] = [], seen: number[] = [], next: LiveNext[] = [];
   for (const r of rides) {
     const feed = feeds.get(r.route_id);
     if (!feed) continue; // not read or failed this round: neither found nor lost
@@ -54,24 +57,34 @@ export async function busRideRound(env: Env, sql: ReturnType<typeof getSql>, now
     const bus = feed.find(b => b.plate === row.plate);
     const dec = busRideDecision(row, bus, now), uid = Number(r.user_id);
     if (bus?.veh && !r.veh_id && isSeoulRoute(r.route_id)) learned.push({ uid, veh: bus.veh });
+    const payload = (at: number, ring?: LiveRing) => rideLive({ mode: 'bus', label: r.route_name, dest: r.dest_name, boardSeq: r.board_seq, destSeq: r.dest_seq,
+      busSeq: bus?.seq ?? null }, at, ring);
     if (dec === 'notify' || dec === 'lost') sends.push({ userId: uid, message: busRideMessage(row, bus), url: rideUrl(env.APP_URL, r as any), label: `${r.route_name}번`, place: r.dest_name,
-      transfer: dec === 'notify' ? r.transfer : null, before: r.before }); // lost: no use telling what to catch
-    if (dec === 'wait') { if (bus) seen.push(uid); } else done.push(uid);
+      transfer: dec === 'notify' ? r.transfer : null, before: r.before, payload }); // lost: no use telling what to catch
+    if (dec === 'wait') { next.push({ userId: uid, p: payload(now), items: null }); if (bus) seen.push(uid); } else done.push(uid);
   }
   const logs: NotifLog[] = [];
+  const rung: LiveNext[] = [];
   if (sends.length) {
     used++;
     const subRows = await sql`select user_id, endpoint, p256dh, auth, kind from push_subscriptions where user_id = any(${sends.map(x => x.userId)}::bigint[])`;
-    for (const x of sends) {
+    for (const [i, x] of sends.entries()) {
       const subs = subRows.filter(r => Number(r.user_id) === x.userId) as unknown as PushSub[];
-      const cost = pushCost(subs);
+      const cost = pushCost(subs, true);
       if (used + cost + 3 > BUDGET) { done.splice(done.indexOf(x.userId), 1); continue; } // no budget: keep the ride for the next round
       used += cost;
       if (x.transfer && used + 4 <= BUDGET) { used++; x.message = await withTransfer(env.APP_URL, x.message, x.transfer, 'bus', x.before, now); }
-      const ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(x.message, x.url, 'ride'), env.FCM_SERVICE_ACCOUNT);
+      const ring = x.payload(ringAt(i), { message: x.message }); // app devices: the ride notification rings instead of the 하차 push
+      const ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(x.message, x.url, 'ride'), env.FCM_SERVICE_ACCOUNT, ring);
       console.log('bus ride send', x.userId, ok ? 'ok' : 'FAILED', x.message);
       if (ok) logs.push(logOf({ userId: x.userId, mode: 'bus', kind: 'ride', label: x.label, message: x.message, url: x.url, place: x.place }));
+      if (ok && subs.some(s => s.kind === 'fcm')) rung.push({ userId: x.userId, p: ring, items: null });
     }
+  }
+  // Riders' lock screens (one read, one upsert). Expired rides send nothing: the notification times out on the phone.
+  if (next.length || rung.length) {
+    const live = next.length ? (used++, await loadLive(sql, next.map(n => n.userId))) : new Map();
+    used += await sendLive(sql, env.FCM_SERVICE_ACCOUNT, live, next, rung, now, BUDGET - used - 4);
   }
   await logNotifications(sql, logs);
   if (done.length) await sql`delete from bus_rides where user_id = any(${done}::bigint[])`;

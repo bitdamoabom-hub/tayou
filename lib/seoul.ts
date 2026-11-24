@@ -27,6 +27,7 @@ export function parseSeoulArrivals(json: unknown): Arrival[] | null {
       locationNo1: loc1, predictTimeSec1: loc1 === null ? null : Number(r.traTime1), remainSeatCnt1: null, plateNo1: str(r.plainNo1), last1: r.isLast1 === '1',
       locationNo2: loc2, predictTimeSec2: loc2 === null ? null : Number(r.traTime2), remainSeatCnt2: null, plateNo2: str(r.plainNo2), last2: r.isLast2 === '1',
       ...(r.stId != null && { stationId: String(r.stId) }),
+      ...(r.stNm && { stationName: String(r.stNm) }),
     };
   });
 }

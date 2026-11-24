@@ -1,5 +1,6 @@
 // FCM HTTP v1: alerts to the Android app. The notification channel 'tayou_alert' (created by the app) decides the sound.
 import type { PushPayload } from './push.ts';
+import type { LivePayload } from './live.ts';
 import { googleAccessToken } from './google-auth.ts';
 
 const FIREBASE_PROJECT = 'tayou-60798'; // same as lib/firebase-client.ts (that module is browser-only)
@@ -17,13 +18,18 @@ export function fcmMessage(token: string, p: PushPayload) {
   } };
 }
 
+/** The lock-screen notification (lib/live.ts): data only, so the app (LiveMessagingService) draws it. TTL 2 min: later, its numbers are wrong. */
+export function fcmLiveMessage(token: string, p: LivePayload) {
+  return { message: { token, data: { type: 'live', payload: JSON.stringify(p) }, android: { priority: 'high', ttl: '120s' } } };
+}
+
 /** 'gone' = the app was uninstalled or the token is no longer valid: delete it. The token is never logged. */
-export async function sendFcm(saJson: string, token: string, p: PushPayload): Promise<'ok' | 'gone' | 'fail'> {
+export async function sendFcm(saJson: string, token: string, p: PushPayload | LivePayload): Promise<'ok' | 'gone' | 'fail'> {
   try {
     const r = await fetch(`https://fcm.googleapis.com/v1/projects/${FIREBASE_PROJECT}/messages:send`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${await googleAccessToken(saJson, SCOPE)}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(fcmMessage(token, p)), signal: AbortSignal.timeout(8000),
+      body: JSON.stringify('kind' in p ? fcmLiveMessage(token, p) : fcmMessage(token, p)), signal: AbortSignal.timeout(8000),
     });
     if (r.ok) return 'ok';
     const err = await r.json().catch(() => null) as { error?: { status?: string; details?: { errorCode?: string }[] } } | null;
