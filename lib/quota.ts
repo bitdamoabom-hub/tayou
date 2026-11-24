@@ -10,13 +10,16 @@ export const LIMITS: Record<string, { screen: number; worker?: number; paced?: b
   tago_arrival: { screen: 480_000, worker: 495_000 },
   tago_location: { screen: 480_000, worker: 495_000 },
   tago_route: { screen: 480_000 },
-  seoul_route_arrival: { screen: 480_000, worker: 495_000 },
   // 10,000/day and never more (user, 2026-11-17): alert confirmation, seats near the stop, fallback. Seats, crowding, plates and
   // low-floor on screens are spent mostly at commute hours (user, 2026-11-24): a morning rush can't leave the evening none.
   gbis_arrival: { screen: 3_000, worker: 9_800, paced: true },
   gbis_location: { screen: 9_500, paced: true },
-  seoul_arrival: { screen: 9_500, worker: 9_800 },
-  seoul_location: { screen: 9_500 },
+  // Seoul bus: 10,000/day per 상세기능 (활용신청 page, 2026-11-24), so each feature has its own: stop screens getStationByUid,
+  // route positions getBusPosByRtid, single-route alerts getArrInfoByRoute, route-wide copies for the rest (spec 2026-11-24-seoul-bus-api-split).
+  seoul_arrival: { screen: 9_000, worker: 9_800, paced: true },
+  seoul_location: { screen: 9_500, paced: true },
+  seoul_route_arrival: { screen: 9_500, paced: true }, // the Worker reads the app's copy, so it counts as screen
+  seoul_route_stop: { screen: 0, worker: 9_800 },
   gbis_route: { screen: 9_500, worker: 9_800 },
   seoul_route: { screen: 9_500 },
 };
