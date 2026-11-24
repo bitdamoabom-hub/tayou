@@ -48,6 +48,38 @@ export async function fetchSeoulArrivals(arsId: string, serviceKey: string, hedg
   }
 }
 
+/** One stop and one route (getArrInfoByRoute, counter seoul_route_stop): the same data as the route-wide call. null = failed. */
+export async function fetchSeoulRouteStopArrivals(stId: string, busRouteId: number, ord: number, serviceKey: string): Promise<Arrival[] | null> {
+  const url = `${BASE}/arrive/getArrInfoByRoute?serviceKey=${serviceKey}&stId=${encodeURIComponent(stId)}&busRouteId=${busRouteId}&ord=${ord}&resultType=json`;
+  let text = '';
+  try {
+    const r = await fetchHedged(url, {});
+    text = await r.text();
+    const parsed = parseSeoulArrivals(JSON.parse(text));
+    if (!parsed) console.error('seoul route-stop arrivals error', r.status, text.slice(0, 200));
+    return parsed;
+  } catch (e) {
+    console.error('seoul route-stop arrivals failed', (e as Error).message, text.slice(0, 200));
+    return null;
+  }
+}
+
+/** A route watched at this many due Seoul stops in one Worker round is cheaper as one route-wide copy. */
+export const BUSY_ROUTE_STOPS = 3;
+export type SeoulPick = 'route' | 'pair' | 'station';
+/** Which Seoul API each due stop uses (spec 2026-11-24-seoul-bus-api-split): all its routes busy → their route copies; one route
+ *  with a stop order → getArrInfoByRoute; otherwise the stop's own call (getStationByUid, every route at once). */
+export function planSeoulStops(stops: Map<string, { routeId: number; ord: number }[]>): { pick: Map<string, SeoulPick>; busy: number[] } {
+  const count = new Map<number, number>();
+  for (const rs of stops.values()) for (const id of new Set(rs.map(r => r.routeId))) count.set(id, (count.get(id) ?? 0) + 1);
+  const busy = [...count].filter(([, n]) => n >= BUSY_ROUTE_STOPS).map(([id]) => id);
+  const pick = new Map<string, SeoulPick>();
+  for (const [k, rs] of stops) {
+    pick.set(k, rs.length && rs.every(r => busy.includes(r.routeId)) ? 'route' : rs.length === 1 && rs[0].ord > 0 ? 'pair' : 'station');
+  }
+  return { pick, busy };
+}
+
 /** One route's items at my stop: the one at my stop order, else the first (a looping route passes some stops twice). */
 export function routeItemsAt(items: Arrival[], stationId: string, staOrder: number | null): Arrival[] {
   const at = items.filter(a => a.stationId === stationId);

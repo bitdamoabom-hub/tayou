@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSeoulArrivals, routeItemsAt, parseSeoulRoutePositions, stationFromRoutes } from '../lib/seoul.ts';
+import { planSeoulStops, BUSY_ROUTE_STOPS, parseSeoulArrivals, routeItemsAt, parseSeoulRoutePositions, stationFromRoutes } from '../lib/seoul.ts';
 import type { AlertRow, Arrival } from '../lib/alert-logic.ts';
 
 // Trimmed from a real getStationByUid response (arsId 22009, 2026-11-14).
@@ -69,4 +69,17 @@ test('stationFromRoutes: 추가 노선까지 노선 사본에서 모으고, 하�
   assert.deepEqual(stationFromRoutes(items, 'S1', full)?.map(x => `${x.routeId}:${x.staOrder}`), ['1:5', '2:7', '3:40']); // extra route: its own order
   assert.equal(stationFromRoutes(items, 'S1', new Map([[1, [a(1, 5)]], [2, [a(2, 7)]], [3, [a(3, 9, 'OTHER')]]])), null);
   assert.equal(stationFromRoutes(items, 'S1', new Map([[1, [a(1, 5)]], [2, [a(2, 7)]]])), null); // the extra route's copy failed
+});
+
+test('planSeoulStops: 같은 노선 3곳 이상은 노선 사본, 노선 하나는 정류장·노선 호출, 나머지는 정류장 호출', () => {
+  const A = 100100022, B = 100100049, C = 100100075;
+  const { pick, busy } = planSeoulStops(new Map([
+    ['s1', [{ routeId: A, ord: 3 }]], ['s2', [{ routeId: A, ord: 7 }]], ['s3', [{ routeId: A, ord: 11 }]],
+    ['s4', [{ routeId: B, ord: 12 }]],
+    ['s5', [{ routeId: C, ord: 0 }]],
+    ['s6', [{ routeId: A, ord: 20 }, { routeId: B, ord: 5 }]],
+  ]));
+  assert.deepEqual(busy, [A]);
+  assert.deepEqual(Object.fromEntries(pick), { s1: 'route', s2: 'route', s3: 'route', s4: 'pair', s5: 'station', s6: 'station' });
+  assert.equal(BUSY_ROUTE_STOPS, 3);
 });
