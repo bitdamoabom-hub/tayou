@@ -31,8 +31,33 @@ public class LiveStateTest {
     }
 
     @Test
-    public void expiresSixMinutesAfterLastAt() { // longer than the Worker's 4-5 min reads of far stops
-        assertEquals(AT + 360_000, LiveState.expiresAt(AT));
+    public void staysSixMinutes() { // longer than the Worker's 4-5 min reads of far stops
+        assertEquals(360_000, LiveState.STALE_MS);
+    }
+
+    @Test
+    public void ringStillPostsWhenThePhoneClockIsAhead() { // phone 7 min fast: the alert must still sound, as the full card
+        assertEquals(LiveState.Action.SHOW, LiveState.action(0, AT, AT + 7 * 60_000, true, false));
+        assertEquals(LiveState.Action.SHOW, LiveState.action(AT - 60_000, AT, AT + 60 * 60_000, true, false));
+    }
+
+    @Test
+    public void olderRingStillSounds() { // out of order: a newer quiet update came first; the ring rings as plain text
+        assertEquals(LiveState.Action.BASIC, LiveState.action(AT, AT - 30_000, AT, true, false));
+        assertEquals(LiveState.Action.BASIC, LiveState.action(AT, AT, AT, true, false));
+    }
+
+    @Test
+    public void staleOrOlderQuietUpdateIsDropped() {
+        assertEquals(LiveState.Action.DROP, LiveState.action(0, AT, AT + 7 * 60_000, false, false));
+        assertEquals(LiveState.Action.DROP, LiveState.action(AT, AT - 30_000, AT, false, false));
+        assertEquals(LiveState.Action.SHOW, LiveState.action(AT - 60_000, AT, AT + 5_000, false, false));
+    }
+
+    @Test
+    public void newerEndCancelsOlderEndIsDropped() {
+        assertEquals(LiveState.Action.CANCEL, LiveState.action(AT - 60_000, AT, AT + 7 * 60_000, false, true));
+        assertEquals(LiveState.Action.DROP, LiveState.action(AT, AT - 60_000, AT, false, true));
     }
 
     @Test

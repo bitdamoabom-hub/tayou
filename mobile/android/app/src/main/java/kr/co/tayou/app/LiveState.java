@@ -9,6 +9,7 @@ import java.util.List;
 /** The lock-screen live notification's pure rules: which push to take, when it goes stale, and what it draws. */
 final class LiveState {
     // Far stops are read every 4-5 min (lib/alert-logic.ts nextIntervalMin): a shorter timeout blinked the notification off between reads.
+    // Counted from when the phone gets the push, not from `at`: a phone clock running ahead would shorten it or cancel on arrival.
     static final long STALE_MS = 6 * 60_000;
     private static final int FULL_TRACK = 4; // the track is at most 5 cells, like the widget
     private static final DateTimeFormatter HHMM = DateTimeFormatter.ofPattern("HH:mm");
@@ -20,9 +21,16 @@ final class LiveState {
         return at > lastAt;
     }
 
-    /** No newer push for 6 minutes after the last `at`: the notification goes rather than show an old position. */
-    static long expiresAt(long at) {
-        return at + STALE_MS;
+    enum Action { SHOW, BASIC, CANCEL, DROP }
+
+    /** What handle() does with a push: draw it, ring with plain text, take the notification down, or ignore it.
+     *  A ring is the alert itself (it replaced the alert push), so it always sounds: whatever the phone clock says, and as plain
+     *  text when a newer push is already up. `now - at` mixes the server's and the phone's clocks, so it only drops quiet updates. */
+    static Action action(long lastAt, long at, long now, boolean ring, boolean end) {
+        if (ring) return accept(lastAt, at) ? Action.SHOW : Action.BASIC;
+        if (!accept(lastAt, at)) return Action.DROP;
+        if (end) return Action.CANCEL;
+        return now - at >= STALE_MS ? Action.DROP : Action.SHOW; // already old: the one on screen times out by itself
     }
 
     static String hhmm(long ms) {

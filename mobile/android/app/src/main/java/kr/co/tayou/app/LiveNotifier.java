@@ -36,14 +36,19 @@ final class LiveNotifier {
         JSONObject p = null;
         try {
             p = new JSONObject(json);
-            long at = p.getLong("at");
-            SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-            if (!LiveState.accept(sp.getLong("at", 0), at)) return;
-            sp.edit().putLong("at", at).apply();
-            NotificationManager nm = c.getSystemService(NotificationManager.class);
+            long at = p.getLong("at"), now = System.currentTimeMillis();
             String kind = p.getString("kind");
-            long now = System.currentTimeMillis();
-            if ("end".equals(kind) || LiveState.expiresAt(at) <= now) { // an already-stale push would show old numbers
+            SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            long last = sp.getLong("at", 0);
+            LiveState.Action a = LiveState.action(last, at, now, p.optJSONObject("ring") != null, "end".equals(kind));
+            if (a == LiveState.Action.DROP) return;
+            if (at > last) sp.edit().putLong("at", at).apply();
+            if (a == LiveState.Action.BASIC) { // an older ring: a newer card is up, but the alert must still sound
+                basic(c, p.getJSONObject("ring").optString("message", "지금 나가세요"));
+                return;
+            }
+            NotificationManager nm = c.getSystemService(NotificationManager.class);
+            if (a == LiveState.Action.CANCEL) {
                 nm.cancel(TAG, ID);
             } else {
                 channels(c, nm);
@@ -153,7 +158,7 @@ final class LiveNotifier {
         return v;
     }
 
-    /** What every live notification shares: lock-screen public, gone 6 minutes after `at`, and a ring sounds once on tayou_alert. */
+    /** What every live notification shares: lock-screen public, gone 6 minutes after it arrives, and a ring sounds once on tayou_alert. */
     private static NotificationCompat.Builder base(Context c, JSONObject p, long at, long now, boolean subway) {
         boolean ring = p.optJSONObject("ring") != null;
         return new NotificationCompat.Builder(c, ring ? ALERT_CHANNEL : LIVE_CHANNEL)
@@ -164,7 +169,7 @@ final class LiveNotifier {
             .setOnlyAlertOnce(!ring)
             .setShowWhen(false)
             // shortcut: Android 7 (API 24-25) ignores the timeout, so a stale notification stays there until the next push; fine while few users run 7.
-            .setTimeoutAfter(LiveState.expiresAt(at) - now)
+            .setTimeoutAfter(LiveState.STALE_MS)
             .setContentIntent(open(c, 0, path(subway)));
     }
 
