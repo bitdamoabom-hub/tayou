@@ -74,7 +74,7 @@ test('needsGbis only for seat routes within 3 TAGO stops', () => {
   assert.equal(needsGbis([arr({ routeId: 2, locationNo1: 1 })], tp), false);
 });
 
-test('seoulStop merges route-wide items of every in-Seoul route at the stop', async () => {
+test('seoulStop falls back to route copies of every in-Seoul route when the stop call fails', async () => {
   const items: Record<number, Arrival[]> = {
     100100118: [arr({ routeId: 100100118, routeName: '753', stationId: '111000181', staOrder: 5, locationNo1: 2 }),
       arr({ routeId: 100100118, routeName: '753', stationId: '121000929', staOrder: 40, locationNo1: 6 })],
@@ -88,10 +88,24 @@ test('seoulStop merges route-wide items of every in-Seoul route at the stop', as
   assert.deepEqual(out!.map(a => [a.routeName, a.locationNo1, a.routeDestName]), [['753', 6, '상도동'], ['3000', 3, '강남역']]);
 });
 
-test('seoulStop falls back to getStationByUid when the route cache fails', async () => {
+test('seoulStop uses getStationByUid first and asks no route copy', async () => {
   const st = [arr({ routeId: 100100118, locationNo1: 2 })];
   const routes = [route({ routeId: 100100118, inSeoul: true })];
-  assert.deepEqual(await seoulStop(121000929, deps({ routesAt: async () => routes, station: async () => st })), st);
+  const asked: number[] = [];
+  assert.deepEqual(await seoulStop(121000929, deps({ routesAt: async () => routes, station: async () => st, route: async id => { asked.push(id); return []; } })), st);
+  assert.deepEqual(asked, []);
+});
+
+test('seoulStop: the stop call saying no buses now ([]) stands, no route copy asked', async () => {
+  const asked: number[] = [];
+  const routes = [route({ routeId: 100100118, inSeoul: true })];
+  assert.deepEqual(await seoulStop(121000929, deps({ routesAt: async () => routes, station: async () => [], route: async id => { asked.push(id); return []; } })), []);
+  assert.deepEqual(asked, []);
+});
+
+test('seoulStop: stop call and every route copy failing → null', async () => {
+  const routes = [route({ routeId: 100100118, inSeoul: true })];
+  assert.equal(await seoulStop(121000929, deps({ routesAt: async () => routes, station: async () => null, route: async () => null })), null);
 });
 
 test('ggStop adds routes TAGO lacks (Seoul/Incheon routes) from their route copies', async () => {

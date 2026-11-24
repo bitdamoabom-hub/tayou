@@ -13,8 +13,8 @@ import { seoulRouteCopy } from '@/lib/bus-live.ts';
 
 // Caching (lib/bus-cache.ts). BUS_CDN off (test deploys): each upstream call is kept 20 s in this server's memory (TAGO per city
 // and stop, the Seoul route copy shared with the route API, the Seoul stop API), never the whole result, so lags don't stack.
-// On (launch): the CDN keeps each stop 20 s for everyone and Seoul stops read the route copy's CDN URL.
-// Worst case either way: 20 s + 30 s client poll (CDN mode adds the route copy's 20 s for Seoul stops).
+// On (launch): the CDN keeps each stop 20 s for everyone. Seoul stops ask getStationByUid first; only when it fails or is out of
+// quota do they read the route copies' CDN URL. Worst case either way: 20 s + 30 s client poll (+ the route copy's 20 s then).
 const HEDGE_MS = 2500; // a second request when the first is slow (lib/http.ts)
 
 const routesOf = memo<number, RouteAt[]>(3600_000, id => routesAt(getSql(), id)); // route stops change monthly at most

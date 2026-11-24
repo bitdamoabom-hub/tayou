@@ -1,5 +1,5 @@
-// A stop's arrivals for the screens, from the ~500,000/day APIs: Gyeonggi from TAGO (one call per city whose routes stop
-// here), Seoul from each route's shared route-wide copy. GBIS (10,000/day) only adds seats when a seat route is near.
+// A stop's arrivals for the screens: Gyeonggi from TAGO (~500,000/day, one call per city whose routes stop here), Seoul from
+// the stop's own call, its routes' shared route-wide copies standing in. GBIS (10,000/day) only adds seats when a seat route is near.
 // Fetchers are injected (app/api/stations/[region]/[id]/arrivals/route.ts wires them with the quota). Spec: 2026-11-17-bus-quota-design.md.
 import type { Arrival } from './alert-logic.ts';
 import { parseTagoArrivals, type routesAt } from './tago.ts';
@@ -56,9 +56,12 @@ export async function ggStop(stationId: number, deps: StopDeps): Promise<Arrival
   return needsGbis(got, tp) ? overlay(got, await deps.gbis()) : got;
 }
 
+/** Seoul: the stop's own call first (getStationByUid, every route in one call, its own 10,000/day); when it fails or is out of
+ *  quota, each route's shared route-wide copy (spec 2026-11-24-seoul-bus-api-split). */
 export async function seoulStop(stationId: number, deps: StopDeps): Promise<Arrival[] | null> {
+  const own = await deps.station();
+  if (own) return own;
   const routes = (await deps.routesAt(stationId)).filter(r => r.inSeoul);
   const parts = await fromCopies(routes, stationId, deps);
-  if (parts.every(p => !p)) return deps.station(); // also a stop the import doesn't know
-  return withDest(parts.flatMap(p => p ?? []), routes);
+  return parts.some(p => p) ? withDest(parts.flatMap(p => p ?? []), routes) : null;
 }
