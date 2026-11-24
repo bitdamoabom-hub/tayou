@@ -104,7 +104,8 @@ export function parseSeoulRoutePositions(json: unknown): BusPos[] {
     for (const n of [1, 2]) {
       const plate = str(r[`plainNo${n}`]), seq = Number(r[`sectOrd${n}`]);
       if (!plate || !(seq > 0)) continue;
-      if ((out.get(plate)?.seq ?? 0) < seq) out.set(plate, { plate, seq, at: false, seats: null, crowd: null, low: r[`busType${n}`] === '1' });
+      const veh = str(r[`vehId${n}`]);
+      if ((out.get(plate)?.seq ?? 0) < seq) out.set(plate, { plate, seq, at: false, seats: null, crowd: null, low: r[`busType${n}`] === '1', ...(veh && { veh }) });
     }
   }
   return [...out.values()];

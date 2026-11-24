@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseRouteStops, parseBusPositions, parseRouteLine, findMySeq, approaching, stopWindow, isSeoulRoute, parseSeoulStops, parseSeoulPositions, parseSeoulLine, withSeats } from '../lib/bus-position.ts';
+import { parseRouteStops, parseBusPositions, parseRouteLine, findMySeq, approaching, stopWindow, isSeoulRoute, parseSeoulStops, parseSeoulPositions, parseSeoulLine, withSeats, parseSeoulVehicle } from '../lib/bus-position.ts';
 
 const res = (body: object, resultCode = 0) => ({ response: { msgHeader: { resultCode }, msgBody: body } });
 
@@ -78,11 +78,11 @@ test('parseSeoulStops: seq, stId, name, gps; unknown route = []', () => {
 
 test('parseSeoulPositions: section = last passed stop, progress into it, gps, congestion 3~6 → 여유~매우혼잡', () => {
   const r = parseSeoulPositions(seoul([
-    { plainNo: '서울74사7900', sectOrd: '19', stopFlag: '0', sectDist: '0.275', fullSectDist: '0.35', gpsX: '127.05', gpsY: '37.48', congetion: '3', busType: '1' },
+    { plainNo: '서울74사7900', sectOrd: '19', stopFlag: '0', sectDist: '0.275', fullSectDist: '0.35', gpsX: '127.05', gpsY: '37.48', congetion: '3', busType: '1', vehId: '107012092' },
     { plainNo: '서울71사1888', sectOrd: '34', stopFlag: '1', sectDist: '0', fullSectDist: '0', gpsX: '126.98', gpsY: '37.57', congetion: '0', busType: '0' },
   ]));
   assert.deepEqual(r, [
-    { plate: '서울74사7900', seq: 19, at: false, seats: null, crowd: 1, low: true, frac: 0.79, gps: { x: 127.05, y: 37.48 } },
+    { plate: '서울74사7900', seq: 19, at: false, seats: null, crowd: 1, low: true, frac: 0.79, gps: { x: 127.05, y: 37.48 }, veh: '107012092' },
     { plate: '서울71사1888', seq: 34, at: true, seats: null, crowd: null, low: false, frac: 0, gps: { x: 126.98, y: 37.57 } },
   ]);
   assert.deepEqual(parseSeoulPositions(seoul(null, '4')), []);
@@ -97,4 +97,12 @@ test('withSeats copies seats and crowding by plate, leaves others', () => {
   const pos = (plate: string, o = {}) => ({ plate, seq: 3, at: false, seats: null, crowd: null, low: false, ...o });
   const out = withSeats([pos('경기1'), pos('경기2')], [pos('경기1', { seq: 4, seats: 12, crowd: 2 })]);
   assert.deepEqual(out, [pos('경기1', { seats: 12, crowd: 2 }), pos('경기2')]);
+});
+
+// Trimmed from a real getBusPosByVehId response (143번, 2026-11-24): stOrd is the same as getBusPosByRtid's sectOrd.
+test('parseSeoulVehicle: one bus by vehId, stOrd = last passed stop; 결과 없음 → [], errors → null', () => {
+  const one = seoul([{ vehId: '107012107', stOrd: '18', stopFlag: '1', plainNo: '서울74사1608', busType: '1', congetion: '5' }]);
+  assert.deepEqual(parseSeoulVehicle(one), [{ plate: '서울74사1608', seq: 18, at: true, seats: null, crowd: 3, low: true, veh: '107012107' }]);
+  assert.deepEqual(parseSeoulVehicle(seoul(null, '4')), []);
+  assert.equal(parseSeoulVehicle(seoul(null, '8')), null);
 });

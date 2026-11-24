@@ -56,9 +56,9 @@ test('route items filtered by stationId and staOrder', () => {
 test('Seoul route positions, one per plate', () => {
   const buses = parseSeoulRoutePositions(res([
     rItem({ staOrd: '5', plainNo1: '서울74사4573', sectOrd1: '3', plainNo2: '', sectOrd2: '0' }),
-    rItem({ staOrd: '6', plainNo1: '서울74사4573', sectOrd1: '4', plainNo2: '서울74사4600', sectOrd2: '1' }),
+    rItem({ staOrd: '6', plainNo1: '서울74사4573', sectOrd1: '4', vehId1: '107012001', plainNo2: '서울74사4600', sectOrd2: '1', vehId2: '107012002' }),
   ]));
-  assert.deepEqual(buses.map(b => [b.plate, b.seq, b.at]).sort(), [['서울74사4573', 4, false], ['서울74사4600', 1, false]]);
+  assert.deepEqual(buses.map(b => [b.plate, b.seq, b.at, b.veh]).sort(), [['서울74사4573', 4, false, '107012001'], ['서울74사4600', 1, false, '107012002']]);
 });
 
 test('stationFromRoutes: 추가 노선까지 노선 사본에서 모으고, 하나라도 정류장이 없으면 null(정류장 자체 호출로)', () => {

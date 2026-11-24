@@ -13,7 +13,7 @@ export type RouteStop = { seq: number; id: string; name: string; x: number; y: n
 /** at = standing at stop `seq`; otherwise it left `seq` and is on its way to the next stop. Seoul adds how far along (frac, 0~1)
  * and real GPS; Gyeonggi has neither. */
 export type BusPos = { plate: string; seq: number; at: boolean; seats: number | null; crowd: number | null; low: boolean;
-  frac?: number; gps?: { x: number; y: number } };
+  frac?: number; gps?: { x: number; y: number }; veh?: string }; // veh: Seoul vehId, for getBusPosByVehId (bus ride alerts)
 
 /** Seoul route ids start with 1, Gyeonggi with 2. */
 export const isSeoulRoute = (routeId: string) => routeId.startsWith('1');
@@ -113,8 +113,20 @@ export function parseSeoulPositions(json: unknown): BusPos[] | null {
     return {
       plate: String(b.plainNo), seq: Number(b.sectOrd), at: b.stopFlag === '1', seats: null, crowd: c >= 3 ? c - 2 : null,
       low: b.busType === '1', frac: full > 0 ? Math.min(1, Math.round((Number(b.sectDist) / full) * 100) / 100) : 0,
-      gps: { x: Number(b.gpsX), y: Number(b.gpsY) },
+      gps: { x: Number(b.gpsX), y: Number(b.gpsY) }, ...(b.vehId && { veh: String(b.vehId) }),
     };
+  });
+}
+
+/** getBusPosByVehId: one Seoul bus. stOrd is getBusPosByRtid's sectOrd (checked 2026-11-24). [] = not running now; null = failed. */
+export function parseSeoulVehicle(json: unknown): BusPos[] | null {
+  const l = seoulList(json);
+  if (l === undefined) return [];
+  if (!l) return null;
+  return l.map(b => {
+    const c = Number(b.congetion);
+    return { plate: String(b.plainNo), seq: Number(b.stOrd), at: b.stopFlag === '1', seats: null, crowd: c >= 3 ? c - 2 : null,
+      low: b.busType === '1', veh: String(b.vehId) };
   });
 }
 
@@ -140,6 +152,10 @@ export const fetchRouteStops = (routeId: string, key: string) => safe(async () =
 export const fetchRouteLine = (routeId: string, key: string) => safe(async () => isSeoulRoute(routeId)
   ? parseSeoulLine(await getSeoul('busRouteInfo/getRoutePath', key, routeId))
   : parseRouteLine(await get('busrouteservice/v2/getBusRouteLineListv2', key, routeId)), 'route line failed');
+/** One Seoul bus by vehId (counter seoul_bus_veh): the bus ride Worker, for a route only one person is riding. Not hedged. */
+export const fetchSeoulVehicle = (vehId: string, key: string) => safe(async () =>
+  parseSeoulVehicle(await (await fetchHedged(`${SEOUL}/buspos/getBusPosByVehId?serviceKey=${key}&vehId=${encodeURIComponent(vehId)}&resultType=json`, {})).json()),
+  'seoul vehicle failed');
 export const fetchBusPositions = (routeId: string, key: string) => safe(async () => isSeoulRoute(routeId)
   ? parseSeoulPositions(await getSeoul('buspos/getBusPosByRtid', key, routeId))
   : parseBusPositions(await get('buslocationservice/v2/getBusLocationListv2', key, routeId)), 'bus positions failed');
