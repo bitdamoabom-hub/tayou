@@ -148,9 +148,8 @@ final class LiveNotifier {
         // Position unknown from the start: words only (spec 2).
         v.setTextViewText(R.id.dest, known ? dest + "까지" : dest + "에서 내려요");
         text(v, R.id.stops, known ? p.optInt("stopsAway") + "정거장" : null);
-        int total = p.isNull("total") ? 0 : p.optInt("total");
-        v.setViewVisibility(R.id.progress, known && total > 0 ? View.VISIBLE : View.GONE);
-        if (known && total > 0) v.setProgressBar(R.id.progress, total, Math.max(0, total - p.optInt("stopsAway")), false);
+        v.setViewVisibility(R.id.track, known ? View.VISIBLE : View.GONE);
+        if (known) WidgetRender.track(c, v, new JSONArray(LiveState.trackCells(p.optInt("stopsAway"))), "subway".equals(p.optString("mode")), false);
         return v;
     }
 

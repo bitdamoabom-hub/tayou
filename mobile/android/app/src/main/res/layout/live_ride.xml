@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Lock screen, riding (LiveNotifier): "○○까지" / "3정거장" / boarded → my stop progress. Text only when the position is unknown. -->
+<!-- Lock screen, riding (LiveNotifier): "○○까지" / "3정거장" / car → my stop track. Text only when the position is unknown. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -58,13 +58,13 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <ProgressBar
-            android:id="@+id/progress"
-            style="?android:attr/progressBarStyleHorizontal"
+        <!-- spec 0: the same dot track as waiting, car → my stop (WidgetRender.track) -->
+        <LinearLayout
+            android:id="@+id/track"
             android:layout_width="match_parent"
-            android:layout_height="8dp"
+            android:layout_height="16dp"
             android:layout_marginTop="4dp"
-            android:progressBackgroundTint="@color/widget_line"
-            android:progressTint="@color/widget_accent" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal" />
     </LinearLayout>
 </LinearLayout>
