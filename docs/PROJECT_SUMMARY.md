@@ -639,7 +639,7 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 - 구독자 기본 알림: 버스·지하철 합쳐서 4개 → **6개**(`PAID_REGULAR`, 내 정보 구독 카드 문구도 따라감)
 - 무료와 유료 차이(출시 스위치를 켠 뒤): 무료는 버스 정기 1 + 지하철 정기 1, 한 번만·막차·놓쳤어요·루틴 없음, 날씨 걸음 보정·"다음 차가 나아요" 없음, 앱 광고. 유료는 정기 합쳐서 6, 한 번만 6, 막차 1, 놓쳤어요, 루틴 4세트, 날씨 보정, 혼잡도 판단, 광고 없음. 첫차는 정기 개수 안, 하차 알림은 둘 다 한 번에 하나
 
-### 3-45. 안드로이드 위젯과 잠금화면 실시간 알림 (2026-11-24, 568bb57~d15ff4c, push 안 함)
+### 3-45. 안드로이드 위젯과 잠금화면 실시간 알림 (2026-11-24, 568bb57~d15ff4c, 웹·Worker·DB 040은 11-25 배포, 앱은 Play 출시 때)
 - 카드 계산 `lib/widget-card.ts`(도착 시각·차 위치·트랙), 공개 API `/api/widget`(화면 API와 같은 함수·한도), 위젯용 장소 고르기 `lib/widget-slots.ts`(자동 시간대·대체·고른 즐겨찾기, 2분 지난 기준 시각 판단), 앱 연결 `lib/native-widget.ts` + `NativeBridge` WidgetSyncer(앱에서만 동기화)
 - 알림 `PATCH { restToday: true }`로 오늘은 쉬기
 - 안드로이드 위젯 2×1·4×2(Java): 도착 시각·위치 줄·트랙·걸음, 2분 지나면 흐리게, 설정 화면(자동·즐겨찾기), 15분 WorkManager, 무료는 둘째 위젯부터 구독 카드. 디버그 빌드만 dev 서버 http 허용·adb 입력 리시버
@@ -666,7 +666,7 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 
 ---
 
-### 3-46. 서울 버스 5만 한도 맞춤 (2026-11-25, push 안 함)
+### 3-46. 서울 버스 5만 한도 맞춤 (2026-11-25, 배포)
 설계: `docs/superpowers/specs/2026-11-25-seoul-bus-50k-design.md`
 - 서울시가 `getStationByUid`·`getArrInfoByRouteAll`과 버스위치정보조회 전체(`getBusPosByRtid`·`getBusPosByVehId` 등)를 하루 5만으로 올려 줌. 위치 한도: `seoul_location` 화면 49,000, `seoul_bus_veh` Worker 49,000. 한 노선 조회 `getArrInfoByRoute`(`seoul_route_stop`)도 5만, Worker 49,000. 이제 서울 버스 도착·위치에 1만인 기능은 없음(노선정보조회 4개만 1만: 노선 정류장은 DB 가져오기 먼저, 정류장·경로 모두 CDN 하루라 충분). 한도(`lib/quota.ts`): `seoul_arrival` 화면 42,000(출퇴근 몰아 씀)·Worker 하루 합계 49,000(알림 몫 최소 7,000), `seoul_route_arrival` 48,000.
 - 정류장 화면 재사용(`seoulStop`, BUS_CDN 꺼짐일 때): 정류장의 모든 노선이 서울 노선이고 20초 노선 사본이 이 서버에 있으면(하나만 빠졌으면 그 사본 하나만 받고) 정류장 호출 없이 채움. 경기 노선이 섞이면 정류장 호출. `memo.has`·`memo.at`
@@ -674,6 +674,8 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 - 분 표시: 정류장 도착 응답에 `age`(쓴 데이터 중 가장 오래된 것, 초). 화면은 받은 시각 − age부터 남은 분을 줄임(정류장 화면 목록·내 버스 목록·길 그림, 홈 카드·내 버스 큰 카드는 기준만 정확해짐). `lib/eta.ts` `dataTime`·`secLeft`, `lib/use-now.ts`
 - 정류장 번호 DB 조회를 인스턴스 메모리에 1시간
 - 첫차까지 쉬기(사용자 11-25): 서울 정류장의 모든 버스가 "운행종료"면 가장 이른 첫차(`firstTm`, 노선별 HHMM) 10분 전까지 새로고침 안 함(`arrivalPollMs`, `Arrival.ended`). 첫차가 8시간 넘게 남았으면(오늘 안 다니는 노선) 60초 그대로. ↻·다시 열기는 바로 받음. Worker 알림은 그대로
+- 버스 새로고침 주기(a8ff87f, 7077a64, 사용자 11-25): 1분 동안 안 만지면 멈춤(`IDLE_MS`, 누르기·키·스크롤·다시 보이면 재개), 가장 가까운 버스가 5분 넘게 남으면 60초·5분 안이면 30초(정류장 화면·내 버스 목록·홈 카드·홈 위치 줄), 탄 버스 화면 위치는 늘 30초
+- 커밋: 288b5ba(5만 맞춤), 7b3826f(첫차까지 쉬기), f8d5de9(위치 5만), 5a8dcd4(한 노선 조회 5만), 문서 436a824·fc6ebec
 - 출시 때: 위젯 15분 갱신 줄이기, CDN 켜면 재사용은 꺼짐(Age 헤더 더하기)
 
 ## 4. 공공데이터 API와 호출량
@@ -914,7 +916,7 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 
 ### 8-5. 안드로이드 홈 화면 위젯과 잠금화면 실시간 알림
 
-**상태:** 코드는 다 만들어 main에 커밋(push 안 함, 3-45). 실제 폰 확인이 남아 있어 출시 전 필수로 둡니다. 11장 "안드로이드 위젯·잠금화면" 참고.
+**상태:** 코드는 다 만들어 main에 커밋, 웹·Worker·DB 040은 11-25 배포(3-45), 앱은 Play 출시 때. 실제 폰 확인이 남아 있어 출시 전 필수로 둡니다. 11장 "안드로이드 위젯·잠금화면" 참고.
 - 설계: [2026-11-24-android-widget-lockscreen-design.md](superpowers/specs/2026-11-24-android-widget-lockscreen-design.md), 계획: [2026-11-24-android-widget-lockscreen.md](superpowers/plans/2026-11-24-android-widget-lockscreen.md) (옛 계획 2026-11-18-android-widget.md은 이것으로 대체됨)
 - 위젯은 "N분 뒤" 대신 도착 시각과 "몇 시 기준"을 보여 줍니다(위젯은 자주 새로 고칠 수 없어서, 늦은 숫자를 보여 주지 않기 위해).
 
@@ -1233,7 +1235,7 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 
 ### 안드로이드 위젯·잠금화면 (3-45, 폰 확인이 막혀 있음)
 - [ ] **사용자**: Firebase 프로젝트 `tayou-60798`에 안드로이드 앱 등록 → `google-services.json` 넣기, 캐릭터 PNG(대기·달리기) 두 장, 실제 폰 준비. 이 PC는 BIOS에서 가상화(SVM)가 꺼져 있어 에뮬레이터를 못 돌림
-- [ ] **배포 순서(승인 뒤)**: ① `db/040-live-state.sql` 적용(SQL을 읽기만 했고 한 번도 실행 안 함, 먼저 한 번 돌려 보기) → ② 웹 push(Vercel) → ③ `wrangler deploy`. 040 없이 Worker를 먼저 올리면 live 쓰기가 실패함
+- [x] **배포**: ① `db/040-live-state.sql` 적용 → ② 웹 push(Vercel) → ③ `wrangler deploy`, 11-25에 이 순서로 함
 - [ ] 폰 점검: 알림 시간대에 잠금화면 대기 줄 → 울림(ring) → 탔어요(앱 열림) → 탑승 진행 트랙 → 하차, **앱이 꺼진 상태에서도**. 오늘은 쉬기·그만 알리기·놓쳤어요 버튼, 6분 뒤 알림이 내려가는지, "HH:MM 기준" 표시, 막차·첫차는 기존 푸시로 오는지
 - [ ] 위젯: 자동·고정(즐겨찾기) 둘 다, 2×1·4×2, 다크 모드, 2분 지나면 흐려지고 ↻가 강조되는지, 무료 둘째 위젯 구독 카드, 15분 갱신과 배터리
 - [x] Play 출시 전 고칠 것(최종 검토에서 미룬 작은 것) 11-24에 고침: ↻·흐리게 다시 그리기는 내보내지 않은 WidgetActionReceiver로 · 버튼 요청 4초+5초, 리다이렉트 안 따라감 · ring 뒤 위젯 갱신이 실패해도 한 번만 울림 · 같은 at ring(FCM 중복)은 버림 · live 줄 5개까지 · 첫 위젯 동기화는 요금제를 안 뒤에 · 위젯 설정 화면은 우리 위젯 id만 · 앱 열기 경로는 페이지만(/api 막음)
@@ -1453,7 +1455,8 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 - 측정: 서울 노선 전체 도착 실제 정확도, 원본 갱신 주기 약 10초, 서울 기능별 같은 버스 비교·정류소 도착 정확도, TAGO에 서울 없음, 규모 분석(4장)
 - 서울 버스 API 나눠 쓰기(3-43, DB 039): 한도 1만 기준·출퇴근 몰아 쓰기, 정류장 화면 `getStationByUid`, 노선 위치 `getBusPosByRtid`, 알림 정류장마다 고르기, 탔어요 혼자 탄 노선은 `getBusPosByVehId` (1498fca~8fb903c, 배포)
 - 요금제(3-44): 출퇴근 루틴은 스위치와 상관없이 실제 구독자만, 구독 기본 알림 합쳐서 6개 (2d9b596)
-- 안드로이드 위젯·잠금화면 실시간 알림(3-45, push 안 함): 카드 계산·/api/widget·위젯 동기화(568bb57~2934baa), 위젯 2×1·4×2(2f56e25, 8d987d0), live 계산·live_state(c862bc2), 잠금화면 알림(dfbce4f, 7dfa7c3), Worker live 보내기(f7dab3b), live 고침(d15ff4c). 설계 8d87105, 계획 bb5c862·6f04af0
+- 안드로이드 위젯·잠금화면 실시간 알림(3-45, 웹·Worker 11-25 배포, 앱은 Play 출시 때): 카드 계산·/api/widget·위젯 동기화(568bb57~2934baa), 위젯 2×1·4×2(2f56e25, 8d987d0), live 계산·live_state(c862bc2), 잠금화면 알림(dfbce4f, 7dfa7c3), Worker live 보내기(f7dab3b), live 고침(d15ff4c), 출시 전 보안(3bf87e9), 화면 고침(38dc9ac, 0c510c0). 설계 8d87105, 계획 bb5c862·6f04af0
+- 서울 버스 새로고침 주기(a8ff87f, 7077a64)와 5만 한도 맞춤(3-46: 288b5ba~fc6ebec), 11-25 배포
 
 ---
 
