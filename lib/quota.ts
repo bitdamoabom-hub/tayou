@@ -16,12 +16,13 @@ export const LIMITS: Record<string, { screen: number; worker?: number; paced?: b
   gbis_location: { screen: 9_500, paced: true },
   // Seoul bus: 10,000/day per 상세기능 (활용신청 page, 2026-11-24), so each feature has its own: stop screens getStationByUid,
   // route positions getBusPosByRtid, single-route alerts getArrInfoByRoute, route-wide copies for the rest (spec 2026-11-24-seoul-bus-api-split).
-  // getStationByUid and getArrInfoByRouteAll raised to 50,000/day (2026-11-25): 2% under it, alerts keep at least 7,000.
+  // getStationByUid, getArrInfoByRouteAll and every 버스위치정보조회 feature raised to 50,000/day (2026-11-25): 2% under it,
+  // alerts keep at least 7,000. getArrInfoByRoute (seoul_route_stop) stays 10,000.
   seoul_arrival: { screen: 42_000, worker: 49_000, paced: true },
-  seoul_location: { screen: 9_500, paced: true },
+  seoul_location: { screen: 49_000, paced: true },
   seoul_route_arrival: { screen: 48_000, paced: true }, // the Worker reads the app's copy, so it counts as screen
   seoul_route_stop: { screen: 0, worker: 9_800 },
-  seoul_bus_veh: { screen: 0, worker: 9_800 }, // getBusPosByVehId: bus ride alerts on a route one person rides
+  seoul_bus_veh: { screen: 0, worker: 49_000 }, // getBusPosByVehId: bus ride alerts on a route one person rides
   gbis_route: { screen: 9_500, worker: 9_800 },
   seoul_route: { screen: 9_500 },
 };

@@ -668,7 +668,7 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 
 ### 3-46. 서울 버스 5만 한도 맞춤 (2026-11-25, push 안 함)
 설계: `docs/superpowers/specs/2026-11-25-seoul-bus-50k-design.md`
-- 서울시가 `getStationByUid`·`getArrInfoByRouteAll`을 하루 5만으로 올려 줌. 한도(`lib/quota.ts`): `seoul_arrival` 화면 42,000(출퇴근 몰아 씀)·Worker 하루 합계 49,000(알림 몫 최소 7,000), `seoul_route_arrival` 48,000. 위치·한 노선 조회는 1만 그대로
+- 서울시가 `getStationByUid`·`getArrInfoByRouteAll`과 버스위치정보조회 전체(`getBusPosByRtid`·`getBusPosByVehId` 등)를 하루 5만으로 올려 줌. 위치 한도: `seoul_location` 화면 49,000, `seoul_bus_veh` Worker 49,000. 한도(`lib/quota.ts`): `seoul_arrival` 화면 42,000(출퇴근 몰아 씀)·Worker 하루 합계 49,000(알림 몫 최소 7,000), `seoul_route_arrival` 48,000. 위치·한 노선 조회는 1만 그대로
 - 정류장 화면 재사용(`seoulStop`, BUS_CDN 꺼짐일 때): 정류장의 모든 노선이 서울 노선이고 20초 노선 사본이 이 서버에 있으면(하나만 빠졌으면 그 사본 하나만 받고) 정류장 호출 없이 채움. 경기 노선이 섞이면 정류장 호출. `memo.has`·`memo.at`
 - Worker: 노선 사본 기준 알림 정류장 3곳 → 2곳(`BUSY_ROUTE_STOPS`)
 - 분 표시: 정류장 도착 응답에 `age`(쓴 데이터 중 가장 오래된 것, 초). 화면은 받은 시각 − age부터 남은 분을 줄임(정류장 화면 목록·내 버스 목록·길 그림, 홈 카드·내 버스 큰 카드는 기준만 정확해짐). `lib/eta.ts` `dataTime`·`secLeft`, `lib/use-now.ts`
@@ -695,11 +695,11 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 | | `getArrInfoByRouteList` 한 정류소 특정노선 도착예정 | 10,000 | 서울 알림(지켜볼 노선 1개) (`seoul_route_stop`) |
 | | `getLowArrInfoByStIdList` 정류소 저상버스 도착예정 | 10,000 | 안 씀 |
 | | `getLowArrInfoByRouteList` 정류소 특정노선 저상버스 도착예정 | 10,000 | 안 씀 |
-| 서울특별시_버스위치정보조회 서비스 | `getBusPosByRtidList` 노선 버스 위치 | 10,000 | 서울 노선 화면 버스 위치·혼잡도 (`seoul_location`) |
-| | `getBusPosByRouteStList` 노선·구간 버스 위치 | 10,000 | 안 씀 |
-| | `getBusPosByVehIdItem` 차량 위치 | 10,000 | 안 씀 |
-| | `getLowBusPosByRtidList` 노선 저상버스 위치 | 10,000 | 안 씀 |
-| | `getLowBusPosByRouteStList` 노선·구간 저상버스 위치 | 10,000 | 안 씀 |
+| 서울특별시_버스위치정보조회 서비스 | `getBusPosByRtidList` 노선 버스 위치 | **50,000** (11-25 상향) | 서울 노선 화면 버스 위치·혼잡도, 홈 카드 점 줄 (`seoul_location`, 화면 49,000) |
+| | `getBusPosByRouteStList` 노선·구간 버스 위치 | 50,000 | 안 씀 |
+| | `getBusPosByVehIdItem` 차량 위치 | **50,000** | 탔어요 하차 알림, 서울 노선을 혼자 탄 사람 (`seoul_bus_veh`, Worker 49,000) |
+| | `getLowBusPosByRtidList` 노선 저상버스 위치 | 50,000 | 안 씀 |
+| | `getLowBusPosByRouteStList` 노선·구간 저상버스 위치 | 50,000 | 안 씀 |
 | 서울특별시_노선정보조회 서비스 | `getStaionsByRouteList` 노선 경유 정류소 | 10,000 | 노선 정류장 (`seoul_route`) |
 | | `getRoutePathList` 노선 지도 경로 | 10,000 | 노선 모양 (`seoul_route`) |
 | | `getRouteInfoItem` 노선 기본정보 | 10,000 | 안 씀 |
@@ -1245,7 +1245,7 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 - [ ] 유료 플랜 세부 결정 (개수, 가격, 구글 플레이 구독)
 - [ ] 구글 애널리틱스(3-41): 배포 뒤 GA 실시간 보고서에 내 방문이 잡히는지. 앱 출시 때 Play Console 데이터 보안 양식에 "앱 활동·분석" 추가
 - [ ] Vercel 무료(Hobby)는 상업 이용 금지 → 광고·유료 기능을 붙이면 Pro(월 $20)로
-- [ ] 서울 버스 트래픽 상향(미래첨단교통과 02-2133-4969, 4장): 11-25 `getStationByUid`·`getArrInfoByRouteAll` 5만 받음(3-46). 다음은 위치 `getBusPosByRtid`(1만, 탄 버스 화면 출퇴근 동시 노선 약 8개), 하루 4천 명 넘으면 다시
+- [ ] 서울 버스 트래픽 상향(미래첨단교통과 02-2133-4969, 4장): 11-25 `getStationByUid`·`getArrInfoByRouteAll`·버스위치정보조회 전체 5만 받음(3-46). 남은 1만은 `getArrInfoByRoute`(한 노선 조회, 알림). 출퇴근 동시 정류장 약 30곳·하루 수천 명을 넘으면 다시 요청
 - [ ] 지하철 키(7855…)의 하루 실제 한도 확인(`live/`가 하루 약 30만 씀)
 - [ ] TAGO 승인 만료 2028-11-17~24 전에 연장
 
