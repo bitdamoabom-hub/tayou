@@ -1,8 +1,9 @@
 // Runs one cron round of the Worker locally against the real DB (sends real web pushes).
-// Usage: npm run worker-once (buses) · npm run worker-once -- --subway
-import { run } from '../worker/src/index.ts';
-import { runSubway } from '../worker/src/subway.ts';
-
+// Usage: npm run worker-once (buses) · npm run worker-once -- --subway · npm run worker-once -- --city
+// Imported per mode: the bus/subway modules import JSON without `with { type: 'json' }`, which plain node refuses, so --city loads only its own.
 const env = { ...(process.env as any), APP_URL: process.env.APP_URL ?? 'http://localhost:3000' };
-await (process.argv.includes('--subway') ? runSubway(env) : run(env));
+if (process.argv.includes('--city')) await (await import('../worker/src/city.ts')).runCity(env);
+else if (process.argv.includes('--subway')) await (await import('../worker/src/subway.ts')).runSubway(env);
+else await (await import('../worker/src/index.ts')).run(env);
 console.log('worker round done');
+export {}; // a module, for top-level await

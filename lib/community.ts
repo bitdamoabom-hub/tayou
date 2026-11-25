@@ -187,17 +187,17 @@ export type StoryPin = { id: number; category: string; title: string; lat: numbe
 /** Which kinds' story pins the 동네 map shows under a chip: one kind, none for 교통 제보, every kind a new post can take for 전체. */
 export const storyKinds = (cat: string): string[] => (cat === 'all' ? Object.keys(CATEGORIES) : CATEGORIES[cat] ? [cat] : []);
 /** The 동네 map's layer switches (localStorage town-layers); all on by default. */
-export type TownLayers = { story: boolean; spot: boolean; stop: boolean };
-export const TOWN_LAYERS: TownLayers = { story: true, spot: true, stop: true };
+export type TownLayers = { story: boolean; spot: boolean; stop: boolean; acc: boolean };
+export const TOWN_LAYERS: TownLayers = { story: true, spot: true, stop: true, acc: true };
 export function readLayers(raw: string | null): TownLayers {
   let v: any = null;
   try { v = raw ? JSON.parse(raw) : null; } catch { /* broken: defaults */ }
   if (!v || typeof v !== 'object' || Array.isArray(v)) return { ...TOWN_LAYERS };
   const on = (k: keyof TownLayers) => (typeof v[k] === 'boolean' ? v[k] : true);
-  return { story: on('story'), spot: on('spot'), stop: on('stop') };
+  return { story: on('story'), spot: on('spot'), stop: on('stop'), acc: on('acc') };
 }
-/** The sheet title's LIVE n: 교통 제보 lines plus live map reports (hidden at 0). */
-export const liveCount = (reportGroups: number, spots: number) => reportGroups + spots;
+/** The sheet title's LIVE n: 교통 제보 lines plus live map reports plus 서울시 live incidents (not long closures; hidden at 0). */
+export const liveCount = (reportGroups: number, spots: number, liveIncidents = 0) => reportGroups + spots + liveIncidents;
 
 /** A post as the place, feed and post APIs return it. author = an opaque key for hiding blocked people (never the user id). */
 export type PostRow = { id: number; place: string; placeName: string; category: string; body: string; routeName: string | null; happenedAt: string | null;

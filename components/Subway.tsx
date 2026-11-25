@@ -24,6 +24,8 @@ import WalkSheet from './WalkSheet.tsx';
 import SubwayAlertSheet from './SubwayAlertSheet.tsx';
 import RideSheet, { BEFORE_TEXT, type Ride } from './RideSheet.tsx';
 import PlaceTicker, { usePlace } from './PlaceTicker.tsx';
+import { CityChips, CitySheet, incidentTicks } from './CityInfo.tsx';
+import { cityQuery, useCity } from '@/lib/use-city.ts';
 import ReportSheet, { ReportList } from './ReportSheet.tsx';
 import PostList from './PostList.tsx';
 import WriteSheet from './WriteSheet.tsx';
@@ -159,6 +161,8 @@ export default function Subway() {
   };
   // The sky follows the phone's clock, set after mount (the server render must not pick an hour), and the station's 실황.
   const weather = useWeather(sel);
+  const city = useCity(cityQuery(sel ? { name: sel.name } : null));
+  const [cityOpen, setCityOpen] = useState(false);
   const [scene, setScene] = useState<Scene | null>(null);
   useEffect(() => setScene(sceneAt(new Date(now))), [Math.floor(now / 60_000)]); // eslint-disable-line react-hooks/exhaustive-deps -- once a minute
   const wx = skyWeather(weather);
@@ -354,6 +358,7 @@ export default function Subway() {
               <Footprints {...IC} /> {walkMin !== null ? `걸어서 ${walkGuess ? '약 ' : ''}${walkMin}분` : '걸음 시간 정하기'}
             </button>
             {weather && <span>{weatherText(weather)}<small>기상청</small></span>}
+            <CityChips city={city} bus={false} onOpen={() => setCityOpen(true)} />
             <button className={fav ? 'on' : ''} aria-pressed={!!fav} onClick={() => {
               if (fav && key.startsWith('fav:')) { setPicked(sel); setSelKey(`pick:${sel.name}`); } // unsaving keeps the station on screen
               toggleSubwayFavorite(sel); buzz();
@@ -361,7 +366,7 @@ export default function Subway() {
             {fav && alias === null && <button onClick={() => setAlias(fav.alias ?? '')}><Pencil {...IC} /> 별명</button>}
           </div>
         )}
-        {sel && <PlaceTicker groups={place.groups} posts={place.posts} onOpen={() => storyRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })} onReport={() => openReport(line && dir ? `${line.id}:${dir.updn}` : null)} />}
+        {sel && <PlaceTicker groups={place.groups} posts={place.posts} acc={incidentTicks(city, Date.now())} onAcc={() => setCityOpen(true)} onOpen={() => storyRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })} onReport={() => openReport(line && dir ? `${line.id}:${dir.updn}` : null)} />}
         <div className="sub-pick" role="group" aria-label="역 고르기">
           <button aria-pressed={key === NEAR} onClick={() => open(NEAR)}>
             <MapPin {...IC} />가까운 역{near?.[0]?.dist !== undefined && <small>{formatDist(near[0].dist)}</small>}
@@ -458,6 +463,7 @@ export default function Subway() {
       {lineSheet && sel && line && (
         <LineSheet lineId={line.id} color={line.color} station={sel.name} directions={line.directions} updn={lineSheet} onClose={() => setLineSheet(null)} />
       )}
+      {cityOpen && city && <CitySheet city={city} bus={false} onClose={() => setCityOpen(false)} />}
       {walk && sel && <WalkSheet label={stationTitle(sel.name)} initial={fav?.walkMin ?? null} onSave={m => setSubwayWalkMin(sel, m)} onClose={() => setWalk(false)} />}
     </div>
   );

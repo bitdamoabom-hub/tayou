@@ -26,6 +26,8 @@ import { pickMyBus, pickStartStop, roadBuses, watches, soonBuses, splitNoInfo, S
 import { chipsFor } from '@/lib/community.ts';
 import { requestLogin } from '@/lib/fav-store.ts';
 import PlaceTicker, { usePlace } from './PlaceTicker.tsx';
+import { CityChips, CitySheet, incidentTicks } from './CityInfo.tsx';
+import { cityQuery, useCity } from '@/lib/use-city.ts';
 import ReportSheet, { ReportList } from './ReportSheet.tsx';
 import PostList from './PostList.tsx';
 import WriteSheet from './WriteSheet.tsx';
@@ -137,6 +139,8 @@ export default function MyBuses() {
   const targets = [...new Map(live.map(a => [String(a.routeId), { id: String(a.routeId), name: a.routeName }])).values()];
 
   const weather = useWeather(sel);
+  const city = useCity(cityQuery(sel));
+  const [cityOpen, setCityOpen] = useState(false);
   const [scene, setScene] = useState<Scene | null>(null); // after mount: server and phone clocks differ
   useEffect(() => { const f = () => setScene(sceneAt(new Date())); f(); const t = setInterval(f, 60_000); return () => clearInterval(t); }, []);
   const wx = skyWeather(weather);
@@ -206,13 +210,14 @@ export default function MyBuses() {
               <Footprints {...IC} /> {sel.walkMin ? `걸어서 ${nearSel ? '약 ' : ''}${sel.walkMin}분` : '걸음 시간 정하기'}
             </button>
             {weather && <span>{weatherText(weather)}<small>기상청</small></span>}
+            <CityChips city={city} bus onOpen={() => setCityOpen(true)} />
             {/* tap again = unsave; a removed favorite falls back to the start stop */}
             <button className={isFav ? 'on' : ''} aria-pressed={isFav}
               onClick={() => { if (isFav && !nearMode) setSelKey(null); toggleFavorite(sel); buzz(); }}><Star {...IC} />{isFav ? '즐겨찾기됨' : '즐겨찾기'}</button>
             {isFav && !nearMode && alias === null && <button onClick={() => setAlias(sel.alias ?? '')}><Pencil {...IC} /> 별명</button>}
           </div>
         )}
-        {sel && <PlaceTicker groups={place.groups} posts={place.posts} onOpen={openStory} onReport={() => openReport(null)} />}
+        {sel && <PlaceTicker groups={place.groups} posts={place.posts} acc={incidentTicks(city, Date.now())} onAcc={() => setCityOpen(true)} onOpen={openStory} onReport={() => openReport(null)} />}
         <div className="sub-pick" role="group" aria-label="정류장 고르기">
           <button aria-pressed={key === NEAR} onClick={() => choose(NEAR)}>
             <MapPin {...IC} />가까운 정류장{near?.[0] && <small>{formatDist(near[0].dist)}</small>}
@@ -322,6 +327,7 @@ export default function MyBuses() {
 
       <MyAlerts me={me} alerts={alerts} />
 
+      {cityOpen && city && <CitySheet city={city} bus onClose={() => setCityOpen(false)} />}
       {once && sel && arrivals.list && (
         <OnceSheet station={sel} arrivals={arrivals.list} onClose={() => setOnce(false)}
           onSaved={m => { setOnce(false); setFlash(m); buzz(); reloadAlerts(); }} />

@@ -1,0 +1,116 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+  CITY_CODES, clearText, fcstSummary, flowHint, incidentKind, accName, peopleText, parseAccTime, parseAccXml, parseCitydata, pickPlace,
+  ridersHidden, roadSlow, tmToWgs, congestTone,
+} from '../lib/city.ts';
+
+const kst = (s: string) => Date.parse(`${s}+09:00`);
+
+test('tmToWgs: AccInfo uses EPSG:5181 (영동대로 삼성역→코엑스 공사)', () => {
+  const p = tmToWgs(205519.4194833633, 445688.9400387676);
+  assert.ok(Math.abs(p.lat - 37.51066) < 0.0002, String(p.lat));
+  assert.ok(Math.abs(p.lng - 127.06243) < 0.0002, String(p.lng));
+});
+
+test('parseAccTime: HHMM and HHMMSS, 000000, junk', () => {
+  assert.equal(parseAccTime('20261125', '2100'), kst('2026-11-25T21:00:00'));
+  assert.equal(parseAccTime('20261125', '194400'), kst('2026-11-25T19:44:00'));
+  assert.equal(parseAccTime('20270301', '000000'), kst('2027-03-01T00:00:00'));
+  assert.equal(parseAccTime('', '2100'), null);
+  assert.equal(parseAccTime('20261125', '21'), null);
+});
+
+test('parseAccXml: the 11-25 20:19 feed, 14 rows in Seoul with tidy text', () => {
+  const rows = parseAccXml(readFileSync('tests/fixtures/accinfo.xml', 'utf8'));
+  assert.equal(rows.length, 14);
+  const crash = rows.find(r => r.info.includes('남부순환로'))!;
+  assert.equal(crash.type, 'A01');
+  assert.equal(crash.clearAt, kst('2026-11-25T21:00:00'));
+  assert.equal(crash.startedAt, kst('2026-11-25T20:19:00'));
+  const long = rows.find(r => r.info.includes('봉은교'))!;
+  assert.ok(long.info.includes('\n'), 'CRs become line breaks');
+  assert.ok(!long.info.includes('&#13;'));
+  for (const r of rows) assert.ok(r.lat > 37.4 && r.lat < 37.7 && r.lng > 126.7 && r.lng < 127.2, r.info);
+});
+
+test('parseAccXml drops a broken row and keeps the rest', () => {
+  const xml = '<AccInfo><row><acc_id>1</acc_id><acc_type>A01</acc_type><acc_info>x</acc_info><grs80tm_x>abc</grs80tm_x></row>'
+    + '<row><acc_id>2</acc_id><acc_type>A01</acc_type><acc_info>사고</acc_info><grs80tm_x>205519.4</grs80tm_x><grs80tm_y>445688.9</grs80tm_y></row></AccInfo>';
+  assert.deepEqual(parseAccXml(xml).map(r => r.id), ['2']);
+});
+
+test('incidentKind: 공사 only live when it clears within a day; 기타 on the map; 제보 skipped', () => {
+  const now = kst('2026-11-25T20:30:00');
+  assert.equal(incidentKind('A01', null, now), 'live');
+  assert.equal(incidentKind('A10', null, now), 'live');
+  assert.equal(incidentKind('A04', kst('2026-11-25T23:00:00'), now), 'live');
+  assert.equal(incidentKind('A04', kst('2030-05-04T00:00:00'), now), 'long');
+  assert.equal(incidentKind('A04', null, now), 'long');
+  assert.equal(incidentKind('A11', null, now), 'map');
+  assert.equal(incidentKind('A12', null, now), 'skip');
+});
+
+test('parseCitydata: 강남역 11-25 20:11', () => {
+  const p = parseCitydata(JSON.parse(readFileSync('tests/fixtures/citydata-gangnam.json', 'utf8')))!;
+  assert.equal(p.code, 'POI014');
+  assert.equal(p.name, '강남역');
+  assert.equal(p.congest, '약간 붐빔');
+  assert.equal(p.ppltnMin, 68000);
+  assert.equal(p.ppltnAt, kst('2026-11-25T19:40:00'));
+  assert.equal(p.fcst.length, 12);
+  assert.equal(p.fcst[0].lvl, '보통');
+  assert.equal(p.roadIdx, '서행');
+  assert.equal(p.roadSpd, 16);
+  assert.equal(p.subOn10, 2250);
+  assert.equal(p.subOff10, 925);
+  assert.ok(p.busStops.includes('121000009'));
+  assert.ok(p.subStations.includes('강남'));
+  assert.equal(parseCitydata({ RESULT: { 'RESULT.CODE': 'ERROR-500' } }), null);
+});
+
+test('CITY_CODES: 121 places', () => {
+  assert.equal(CITY_CODES.length, 121);
+  assert.ok(CITY_CODES.includes('POI014') && !CITY_CODES.includes('POI022'));
+});
+
+test('pickPlace: the narrowest place', () => {
+  assert.equal(pickPlace([{ code: 'a', stopN: 55 }, { code: 'b', stopN: 18 }, { code: 'c', stopN: 40 }])!.code, 'b');
+  assert.equal(pickPlace([]), null);
+});
+
+test('fcstSummary', () => {
+  const f = (h: number, lvl: string) => ({ t: kst(`2026-11-25T${String(h).padStart(2, '0')}:00:00`), lvl, min: 0, max: 0 });
+  assert.equal(fcstSummary('약간 붐빔', [f(21, '약간 붐빔'), f(22, '여유')]), '22시부터 여유로워져요');
+  assert.equal(fcstSummary('약간 붐빔', [f(21, '보통')]), '21시부터 덜 붐벼요');
+  assert.equal(fcstSummary('보통', [f(21, '붐빔')]), '21시에 더 붐벼요');
+  assert.equal(fcstSummary('보통', [f(21, '보통')]), null);
+  assert.equal(fcstSummary('??', [f(21, '보통')]), null);
+});
+
+test('flowHint and ridersHidden', () => {
+  assert.equal(flowHint(2250, 925), '타는 사람이 많은 때예요');
+  assert.equal(flowHint(900, 2000), '내리는 사람이 많은 때예요');
+  assert.equal(flowHint(1000, 1200), null);
+  assert.equal(flowHint(null, 5), null);
+  assert.equal(ridersHidden(kst('2026-11-26T02:00:00')), true);
+  assert.equal(ridersHidden(kst('2026-11-26T05:00:00')), false);
+});
+
+test('clearText, accName, peopleText, roadSlow, congestTone', () => {
+  const now = kst('2026-11-25T20:30:00');
+  assert.equal(clearText({ startedAt: null, clearAt: kst('2026-11-25T21:00:00') }, now), '21:00 해제 예정');
+  assert.equal(clearText({ startedAt: null, clearAt: kst('2026-11-27T06:00:00') }, now), '11/27 해제 예정');
+  assert.equal(clearText({ startedAt: kst('2026-11-25T19:59:00'), clearAt: null }, now), '19:59부터');
+  assert.equal(clearText({ startedAt: null, clearAt: null }, now), null);
+  assert.equal(accName('A01'), '교통사고');
+  assert.equal(accName('Z99'), '돌발 상황');
+  assert.equal(peopleText(68400), '6만 8천');
+  assert.equal(peopleText(69600), '7만');
+  assert.equal(peopleText(2200), '2,200');
+  assert.equal(roadSlow('서행'), true);
+  assert.equal(roadSlow('원활'), false);
+  assert.equal(congestTone('붐빔'), 'bad');
+  assert.equal(congestTone('여유'), 'ok');
+});

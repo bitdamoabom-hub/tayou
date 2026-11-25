@@ -71,6 +71,8 @@ const CASES = [
   ['C6', '동네', '소식 입력 검사 (잘못된 장소)', 'GET', '/api/community/place?key=post:1', 400, null],
   ['C7', '동네', '없는 글', 'GET', '/api/community/posts/999999999', 404, null],
   ['C8', '동네', '내 주변 지도 (이야기 핀)', 'GET', `/api/community/near?near=${V.NEAR}&r=1000&cat=all`, 200, d => Array.isArray(d?.stories) || 'stories is not a list'],
+  ['C9', '도시데이터', '역 혼잡·근처 사고', 'GET', `/api/city?subway=${encodeURIComponent('강남')}`, 200, d => (Array.isArray(d?.near) && 'place' in d) || 'no place/near'],
+  ['C10', '도시데이터', '나쁜 요청', 'GET', '/api/city?bus=x', 400, null],
   // login walls (no cookie → must refuse, nothing written)
   ['A1', '로그인 벽', '내 알림', 'GET', '/api/alerts', 401, null],
   ['A2', '로그인 벽', '지하철 알림', 'GET', '/api/subway/alerts', 401, null],

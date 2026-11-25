@@ -12,7 +12,8 @@ import { agoText, CATEGORIES, dongPlace, groupByPlace, kindEmoji, kindLabel, liv
 import { markTownSeen, useCommunityMe, useMyPlaces } from '@/lib/community-client.ts';
 import { requestLogin } from '@/lib/fav-store.ts';
 import { KAKAO_KEY, loadKakao } from '@/lib/kakao.ts';
-import { formatDist, snapNear, type LatLng } from '@/lib/geo.ts';
+import { distM, formatDist, snapNear, type LatLng } from '@/lib/geo.ts';
+import { accName, clearText, startText, type AccPin } from '@/lib/city.ts';
 import { stationTitle } from '@/lib/subway.ts';
 import PostList from '@/components/PostList.tsx';
 import WriteSheet from '@/components/WriteSheet.tsx';
@@ -20,7 +21,7 @@ import TownMap from '@/components/TownMap.tsx';
 import TownSheet, { PEEK } from '@/components/TownSheet.tsx';
 import StationSheet, { type Station } from '@/components/StationSheet.tsx';
 import { ReportList } from '@/components/ReportSheet.tsx';
-import { Bus, ChevronRight, CircleHelp, Heart, House, Layers, LocateFixed, MapPin, Megaphone, PenLine, ShoppingBag, TrainFront,
+import { Bus, ChevronRight, TriangleAlert, CircleHelp, Heart, House, Layers, LocateFixed, MapPin, Megaphone, PenLine, ShoppingBag, TrainFront,
   Utensils, X, type LucideIcon } from 'lucide-react';
 
 type Feed = { groups: ReportGroup[]; posts: PostRow[]; more: boolean };
@@ -29,7 +30,7 @@ const RADIUS_KEY = 'town-radius', LAYERS_KEY = 'town-layers';
 
 const CHIPS: [string, string, LucideIcon][] = [['all', '전체', House], ['food', '맛집·카페', Utensils], ['news', '동네 소식', Megaphone],
   ['question', '질문·답변', CircleHelp], ['life', '생활정보', ShoppingBag], ['daily', '일상·취미', Heart], ['report', '교통 제보', TrainFront]];
-const LAYER_ROWS: [keyof TownLayers, string][] = [['story', '이야기'], ['spot', '제보'], ['stop', '정류장·역']];
+const LAYER_ROWS: [keyof TownLayers, string][] = [['story', '이야기'], ['spot', '제보'], ['stop', '정류장·역'], ['acc', '사고·통제']];
 
 const pinName = (p: TownPin) => (p.mode === 'subway' ? stationTitle(p.name) : p.name);
 const walkMin = (m: number) => Math.max(1, Math.round(m / 70));
@@ -47,6 +48,7 @@ export default function TownPage() {
   const [pins, setPins] = useState<TownPin[]>([]);
   const [spots, setSpots] = useState<SpotPin[]>([]);
   const [stories, setStories] = useState<StoryPin[]>([]);
+  const [incidents, setIncidents] = useState<AccPin[]>([]); // 서울시 돌발정보 in the radius
   const [layers, setLayers] = useState<TownLayers>(TOWN_LAYERS);
   const [layerMenu, setLayerMenu] = useState(false);
   const [recenter, setRecenter] = useState(0);
@@ -107,7 +109,7 @@ export default function TownPage() {
     if (my !== seq.current) return;
     if (!d) return setError(true);
     setError(false);
-    if (d.pins && !before) { setPins(d.pins); setSpots(d.spots ?? []); setStories(d.stories ?? []); } // one place's list keeps the markers
+    if (d.pins && !before) { setPins(d.pins); setSpots(d.spots ?? []); setStories(d.stories ?? []); setIncidents(d.incidents ?? []); } // one place's list keeps the markers
     const groups = groupByPlace(d.reports as (ReportRow & { place: string; placeName: string })[]);
     setFeed(f => (before && f ? { groups: f.groups, posts: [...f.posts, ...d.posts], more: d.more } : { groups, posts: d.posts, more: d.more }));
   }
@@ -133,6 +135,8 @@ export default function TownPage() {
   const pin = pins.find(p => p.key === picked) ?? null;
   const spot = spots.find(s => `spot:${s.id}` === picked) ?? null;
   const story = stories.find(s => `story:${s.id}` === picked) ?? null;
+  const accs = cat === 'all' || cat === 'report' ? incidents : []; // road news: hidden under the other kinds' chips
+  const acc = accs.find(a => `acc:${a.id}` === picked) ?? null;
   const pickName = pick && (pins.find(p => p.key === pick) ? pinName(pins.find(p => p.key === pick)!) : places?.find(p => p.key === pick)?.name ?? '이곳');
   const writePlaces = useMemo(() => {
     const out = new Map<string, MyPlace>();
@@ -146,7 +150,7 @@ export default function TownPage() {
   const write = () => (me === null ? requestLogin('글은 로그인하고 쓸 수 있어요') : setWriting(true));
   const showReports = cat === 'all' || cat === 'report';
   const label = CATEGORIES[cat]?.label;
-  const live = near && !pick ? liveCount(feed?.groups.length ?? 0, spots.length) : 0;
+  const live = near && !pick ? liveCount(feed?.groups.length ?? 0, spots.length, accs.filter(a => a.kind === 'live').length) : 0;
 
   function arrivals(p: TownPin) {
     if (p.mode === 'subway') return router.push(`/subway?station=${encodeURIComponent(p.name)}`);
@@ -175,10 +179,10 @@ export default function TownPage() {
         {CHIPS.map(([k, t, Icon]) => <button key={k} aria-pressed={cat === k} onClick={() => { setCat(k); setPicked(null); }}><Icon size={15} aria-hidden /> {t}</button>)}
       </div>
 
-      <div className={`tw-stage${up || fixed ? ' up' : ''}${pin || spot || story ? ' carded' : ''}`}>
+      <div className={`tw-stage${up || fixed ? ' up' : ''}${pin || spot || story || acc ? ' carded' : ''}`}>
         {hasMap ? (
           <div className="tw-map">
-            {!writing && <TownMap kakao={kakao} at={pos as LatLng} radius={radius} pins={pins} spots={spots} stories={stories} layers={layers}
+            {!writing && <TownMap kakao={kakao} at={pos as LatLng} radius={radius} pins={pins} spots={spots} stories={stories} accs={accs} layers={layers}
               picked={picked} onPick={pickMarker} lift={PEEK / 2} recenter={recenter} />}
           </div>
         ) : !fixed && <div className="tw-map skeleton" />}
@@ -220,6 +224,16 @@ export default function TownPage() {
             </div>
             <span className="btn ghost">보기 <ChevronRight size={14} aria-hidden /></span>
           </Link>
+        )}
+        {acc && (
+          <div className="tw-peek tw-peek-acc">
+            <span className={`tw-peek-ic acc${acc.kind === 'live' ? '' : ' dim'}`}><TriangleAlert size={20} aria-hidden /></span>
+            <div className="grow">
+              <div className="tw-acc-h"><b>{accName(acc.type)}</b><span>{acc.clearAt !== null && acc.clearAt > Date.now() && clearText(acc, Date.now())}</span></div>
+              <p className="tw-acc-info">{acc.info}</p>
+              <div className="muted">{[startText(acc.startedAt), '서울시', (n => n ? `근처 정류장 ${n}곳` : null)(pins.filter(p => distM(p, acc) <= 300).length)].filter(Boolean).join(' · ')}</div>
+            </div>
+          </div>
         )}
         {pin && (
           <div className="tw-peek">

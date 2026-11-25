@@ -3,8 +3,9 @@ import { getUserId } from '@/lib/session.ts';
 import { parseLngLat } from '@/lib/geo.ts';
 import { parsePlace, storyKinds, TOWN_RADII, TOWN_RADIUS } from '@/lib/community.ts';
 import { feedQueryOk, feedRows, json } from '@/lib/community-server.ts';
+import { incidentKind } from '@/lib/city.ts';
 
-const ACTIVE_DAYS = 30, MAX_PINS = 60, MAX_SPOTS = 40, MAX_STORIES = 40;
+const ACTIVE_DAYS = 30, MAX_PINS = 60, MAX_SPOTS = 40, MAX_STORIES = 40, MAX_INCIDENTS = 40;
 
 // GET ?near=lng,lat&r=500|1000|2000&dong=dong:<code>&cat=&before= → the 동네 tab "내 위치 주변": pins (stations in the radius,
 // bus stops with posts or live reports), spots (live map reports), stories (posts with an exact location, of the chip's kinds,
@@ -44,7 +45,7 @@ export async function GET(req: Request) {
   const cols = sql`p.id::int, p.category, st_y(p.geom::geometry) as lat, st_x(p.geom::geometry) as lng,
     round(st_distance(p.geom, ${pt}))::int as dist, p.created_at as "createdAt",
     (select f.key from post_photos f where f.post_id = p.id order by f.idx limit 1) as photo`;
-  const [rows, spots, stories] = await Promise.all([
+  const [rows, spots, stories, accs] = await Promise.all([
     feedRows(sql, keys, cat, before, uid, { ...near, r }),
     before ? Promise.resolve([]) : sql`
       select ${cols}, p.title from posts p
@@ -55,6 +56,15 @@ export async function GET(req: Request) {
       where p.geom is not null and p.ends_at is null and not p.hidden and p.category = any(${kinds})
         and p.created_at > now() - make_interval(days => ${ACTIVE_DAYS}) and st_dwithin(p.geom, ${pt}, ${r}) ${notBlocked}
       order by p.created_at desc limit ${MAX_STORIES}`,
+    // 서울 돌발정보 (Worker's 5-minute copy, spec 2026-11-25-seoul-citydata-design.md §3-3): every kind but 제보·단순정보
+    before ? Promise.resolve([]) : sql`
+      select i.id, i.type, i.info, st_x(i.geom::geometry) as lng, st_y(i.geom::geometry) as lat, i.started_at, i.clear_at,
+             round(st_distance(i.geom, ${pt}))::int as dist
+      from city_incidents i where st_dwithin(i.geom, ${pt}, ${r}) order by dist limit ${MAX_INCIDENTS}`
+      .catch(e => { console.error('near incidents', (e as Error).message); return []; }), // never takes the 동네 tab down (e.g. before DB 041)
   ]);
-  return json({ pins: before ? [] : pins, spots, stories, ...rows });
+  const now = Date.now(), ms = (v: unknown) => (v ? new Date(v as string).getTime() : null);
+  const incidents = accs.map(a => ({ id: a.id as string, type: a.type as string, info: a.info as string, lng: Number(a.lng), lat: Number(a.lat), dist: a.dist as number,
+    startedAt: ms(a.started_at), clearAt: ms(a.clear_at), kind: incidentKind(a.type, ms(a.clear_at), now) })).filter(a => a.kind !== 'skip');
+  return json({ pins: before ? [] : pins, spots, stories, incidents, ...rows });
 }

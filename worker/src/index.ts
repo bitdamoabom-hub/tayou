@@ -10,6 +10,7 @@ import { LIMITS } from '../../lib/quota.ts';
 import { pushAll, pushCost, toPayload, type PushSub } from '../../lib/push.ts';
 import { limitPlan } from '../../lib/plan.ts';
 import { runSubway, SUBWAY_CRON, type SubwayEnv } from './subway.ts';
+import { runCity, CITY_CRON, type CityEnv } from './city.ts';
 import { busKind, logOf } from '../../lib/notifications.ts';
 import { logNotifications, pruneNotifications } from '../../lib/notifications-server.ts';
 import { busRideRound } from './bus-ride.ts';
@@ -30,8 +31,9 @@ const ROUTE_LIMIT = LIMITS[ROUTE_API].worker!; // the web app stops earlier (LIM
 
 export default {
   // Two triggers, two runs (each with its own subrequest budget): buses on "* * * * *", subway on SUBWAY_CRON.
-  async scheduled(event: { cron: string }, env: Env & SubwayEnv, ctx: { waitUntil(p: Promise<unknown>): void }) {
-    ctx.waitUntil(event.cron === SUBWAY_CRON ? runSubway(env) : run(env));
+  // A third, CITY_CRON every 5 minutes: 서울 돌발정보 and 실시간 도시데이터 (worker/src/city.ts).
+  async scheduled(event: { cron: string }, env: Env & SubwayEnv & CityEnv, ctx: { waitUntil(p: Promise<unknown>): void }) {
+    ctx.waitUntil(event.cron === SUBWAY_CRON ? runSubway(env) : event.cron === CITY_CRON ? runCity(env) : run(env));
   },
 };
 

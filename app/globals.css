@@ -1506,3 +1506,44 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .wk-spot[aria-pressed='true'] .wk-radio { border: 7px solid var(--accent); }
 .ws-go.dim { opacity: .5; }
 @media (max-width: 360px) { .wk-chip { font-size: 13px; gap: 4px; } .wk-chip svg { width: 16px; height: 16px; } .wk-badge { margin-left: 4px; } }
+
+/* 서울 실시간 도시데이터 (components/CityInfo.tsx, TownMap, HomePicker): 혼잡·도로 chips on the sky header, the red ticker line for
+   incidents, the 혼잡 sheet (12-hour bars, riders, incidents), the 동네 map's 사고·통제 marker and card. Spec: docs/superpowers/specs/2026-11-25-seoul-citydata-design.md */
+.sub-meta .city-chip.ok { background: rgb(30 150 84 / .7); }
+.sub-meta .city-chip.mid { background: color-mix(in srgb, var(--accent) 70%, transparent); }
+.sub-meta .city-chip.warn { background: rgb(190 128 0 / .78); }
+.sub-meta .city-chip.bad { background: rgb(206 44 44 / .78); }
+.tick.acc { background: rgb(190 34 34 / .78); }
+.tick.acc .live { background: #fff; box-shadow: 0 0 0 3px rgb(255 255 255 / .3); }
+.city-t.ok { color: var(--ok); } .city-t.mid { color: var(--accent); } .city-t.warn { color: var(--warn); } .city-t.bad { color: var(--danger); }
+.city-fc { margin-top: 16px; }
+.city-bars { display: flex; align-items: flex-end; gap: 4px; height: 84px; }
+.city-bars i { flex: 1; min-width: 0; border-radius: 4px 4px 2px 2px; background: var(--c); opacity: .5; }
+.city-bars i.ok { --c: var(--ok); } .city-bars i.mid { --c: var(--accent); } .city-bars i.warn { --c: var(--warn); } .city-bars i.bad { --c: var(--danger); }
+.city-bars i.cur { opacity: 1; }
+.city-hours { display: flex; gap: 4px; margin-top: 4px; font-size: 11px; color: var(--sub); }
+.city-hours span { flex: 1; min-width: 0; text-align: center; white-space: nowrap; }
+.city-sum { margin: 10px 0 0; font-size: 14px; font-weight: 600; }
+.city-card { margin-top: 16px; padding: 14px; border-radius: 14px; background: var(--card-2); }
+.city-card > b { font-size: 14px; }
+.city-flow { display: flex; gap: 20px; margin-top: 8px; font-size: 12.5px; color: var(--sub); }
+.city-flow strong { display: block; margin-top: 2px; font-size: 17px; color: var(--text); }
+.city-card p { margin: 8px 0 0; font-size: 13px; font-weight: 600; color: var(--accent); }
+.city-card small { display: block; margin-top: 6px; font-size: 11.5px; color: var(--faint); }
+.city-accs { display: grid; gap: 10px; margin: 16px 0 0; padding: 0; list-style: none; }
+.city-accs li { padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--danger) 9%, var(--card)); }
+.city-acc-h { display: flex; align-items: center; gap: 6px; color: var(--danger); }
+.city-acc-h span { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--sub); white-space: nowrap; }
+.city-accs p { margin: 6px 0 0; font-size: 13.5px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.city-accs small { display: block; margin-top: 6px; font-size: 12px; color: var(--faint); }
+.tw-acc { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 2px solid #fff; border-radius: 50%; background: #e5484d; color: #fff;
+  cursor: pointer; box-shadow: 0 2px 6px rgb(0 0 0 / .3); }
+.tw-acc svg { width: 15px; height: 15px; }
+.tw-acc.dim { background: #8a8f98; opacity: .7; }
+.tw-acc.on { opacity: 1; transform: scale(1.15); box-shadow: 0 0 0 3px rgb(31 122 236 / .55), 0 2px 8px rgb(0 0 0 / .35); }
+.tw-key.acc { background: #e5484d; }
+.tw-peek-ic.acc { --c: #e5484d; } .tw-peek-ic.acc.dim { --c: #8a8f98; }
+.tw-peek-acc { align-items: flex-start; }
+.tw-acc-h { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.tw-acc-h span { flex: none; margin-left: auto; font-size: 12px; font-weight: 600; color: var(--danger); white-space: nowrap; }
+.tw-acc-info { margin: 2px 0 0; font-size: 13px; line-height: 1.4; white-space: pre-line; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }

@@ -697,6 +697,15 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 - 확인: 단위 테스트(시트 높이·이야기 종류·레이어 값·LIVE), 스모크 C8(`stories` 목록), dev 서버(가짜 위치·가짜 핀으로 375·320px·데스크톱, 다크·라이트). 운영 DB에 위치 단 글이 아직 없어 실제 이야기 핀은 0개. `check:overflow`는 Playwright가 없어 못 돌림(320px 손 확인), 실제 폰 터치·앱 광고 띠는 못 봄
 - 커밋: 설계 6dcac7d, 구현 e4d07f8
 
+### 3-49. 서울 실시간 도시데이터: 사고·통제, 장소 혼잡도·예측, 도로, 승하차 (2026-11-25, 배포)
+설계: `docs/superpowers/specs/2026-11-25-seoul-citydata-design.md` (키 `SEOUL_CITYDATA_KEY`, 활용사례 11-25 등록)
+- Worker 5분 회차(`worker/src/city.ts`, cron `*/5`): 돌발정보 `AccInfo` 1번(xml, EPSG:5181 → 위경도) → `city_incidents` 덮어쓰기, 도시데이터 121곳(10개씩, 8초) → `city_places`, 04시 회차에 장소↔정류장·역(`city_place_stops`). 카운터 `seoul_citydata`, 하루 6만에서 멈춤(안전장치). 손으로 한 번: `npm run worker-once -- --city`(모드마다 그 모듈만 불러옴: 버스·지하철 모듈의 JSON import를 맨 node가 거부해서). JSON은 `sql.json()`으로 넘김(문자열 `::json`은 두 번 인코딩돼 실패)
+- DB `db/041-city.sql`(아직 안 넣음): `city_places`·`city_place_stops`·`city_incidents`(gist), RLS
+- API `GET /api/city?bus=|subway=[&route&seq]`: 장소(인구 90분·도로 15분 넘으면 숨김), 500m 안 사고(지하철은 A07~A10), 오는 길(내 정류장 앞 위치 있는 정류장 10곳, 300m. 내 정류장 순번은 노선 표에서 정류장 id로 찾음: 경기 staOrder는 표 seq와 하나 어긋나고, 경기 고속도로 노선은 미정차 지점이 stations에 없음). CDN 2분. DB 실패면 빈 답 30초. `near`에 `incidents`(반경 안 40개, DB 041 전에도 안 깨짐)
+- 화면: 정류장(MyBuses)·역(Subway) 머리에 혼잡 칩(단계 색)·도로 칩(버스, 서행·정체만) → 혼잡 시트(`components/CityInfo.tsx`: 지금+12시간 막대, 요약, 최근 10분 승하차 01~05시 숨김, 근처 사고). 소식 한 줄은 사고를 빨간 줄로 먼저(누르면 시트). 동네 지도 레이어 "사고·통제"(빨간 ⚠, 장기 통제·기타는 회색, 전체·교통 제보 칩에서만, LIVE에 더함, 카드에 근처 정류장 수). 홈 내 버스 카드 "오는 길에 교통사고 · 평소보다 늦을 수 있어요" / "정류장 근처 …"
+- 확인: 단위 테스트(`tests/city.test.ts` 파싱·좌표·규칙·글, 레이어·LIVE), 스모크 C9·C10, dev 서버(가짜 응답으로 화면 375·320px·다크·라이트, 실제 데이터로 API: 121곳·버스 연결 1,748·지하철역 107·사고 23, 140번 앞 10정거장 원남동~강남역)
+- 운영(11-25, 사용자 승인): DB 041 → Worker 비밀값 `SEOUL_CITYDATA_KEY` + `wrangler deploy`(cron 셋) → 웹 push. Vercel Firewall 규칙 하나(Hobby)에 `/api/city` 조건 추가 → "버스 도착·위치·도시데이터 IP당 분당 150"(세 경로가 한 통을 같이 씀)
+
 ## 4. 공공데이터 API와 호출량
 
 ### 버스 API 한도 (data.go.kr 활용신청 화면 기준, 2026-11-24 사용자 확인)
@@ -1312,6 +1321,7 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 | `2026-11-24-android-widget-lockscreen-design.md` | 안드로이드 위젯·잠금화면 실시간 알림 | 코드 만듦, 폰 확인 남음 (3-45) |
 | `2026-11-25-seoul-bus-50k-design.md` | 서울 버스 5만 한도 맞춤 | 만듦 (3-46) |
 | `2026-11-25-town-map-sheet-design.md` | 동네 탭 큰 지도 + 끌어올리는 시트 + 종류별 마커 | 만듦 (3-48) |
+| `2026-11-25-seoul-citydata-design.md` | 서울 돌발정보(사고·통제, 서울 전체)와 실시간 도시데이터(121곳 혼잡도·예측, 도로 소통, 승하차)를 역·정류장 머리, 혼잡 시트, 동네 지도, 홈 내 버스 카드에 | 만듦 (3-49, 11-25 배포 · 활용사례 등록) |
 
 ### 12-2. 계획서 `docs/superpowers/plans/`
 
@@ -1482,6 +1492,8 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 **2026-11-25**
 - 보안 점검 고친 것(3-47): 웹 푸시 주소 허용 목록·보안 헤더(69e09bd), 스모크 C4를 질문·답변으로(742a05a), Vercel Firewall 규칙(콘솔 밖 CLI로 적용)
 - 동네 탭 새 배치(3-48): 설계 6dcac7d, 구현 e4d07f8 — 큰 지도·끌어올리는 시트·종류별 마커·레이어·near `stories`
+- 지도 탭 검색 자동완성(eb32208): 콤보박스, 결과 두 줄
+- 서울 실시간 도시데이터(3-49): DB 041·Worker 5분 회차·`/api/city`·혼잡 칩·시트·사고 줄·동네 사고 레이어·홈 오는 길, Firewall에 `/api/city`
 
 ---
 

@@ -32,9 +32,11 @@ import LoadError from './LoadError.tsx';
 import { NowLast, NowNotice, type NoticeNow } from './HomeNow.tsx';
 import HomeHero, { HeroVerdict, type HeroItem } from './HomeHero.tsx';
 import { usePlace } from './PlaceTicker.tsx';
+import { useCity } from '@/lib/use-city.ts';
+import { accName, clearText } from '@/lib/city.ts';
 import { MyRoadNews } from './MyRoadNews.tsx';
 import { agoText, KINDS, myPlaces } from '@/lib/community.ts';
-import { Bus, MapPin, Megaphone, TrainFront } from 'lucide-react';
+import { Bus, MapPin, Megaphone, TrainFront, TriangleAlert } from 'lucide-react';
 
 const REFRESH_MS = 30_000;
 const mins = (sec: number) => (sec < 60 ? '곧 도착' : `${Math.round(sec / 60)}분`);
@@ -206,6 +208,10 @@ export default function HomePicker() {
   const place = usePlace(hero?.kind === 'bus' && busStop ? `bus_stop:${busStop.region}:${busStop.id}` : null);
   const heroReport = heroBus ? (place.groups ?? []).find(g => g.targetId === String(heroBus.routeId)) : undefined;
   const weather = useWeather(hero?.kind === 'subway' ? station : busStop ?? station); // the shown place's grid cell
+  // 서울시 돌발정보 on the hero bus's way (10 stops before mine, 300 m) or near my stop (500 m); spec 2026-11-25-seoul-citydata-design.md §3-4
+  const city = useCity(hero?.kind === 'bus' && busStop && heroBus
+    ? `bus=${busStop.region}:${busStop.id}&route=${heroBus.routeId}&seq=${heroBus.staOrder}` : null);
+  const way = city?.onTheWay[0], nearAcc = city?.near[0];
   const heroEmpty = busSrc === 'ask' || subSrc === 'ask'
     ? <button className="hh-ask" onClick={geo.ask}><MapPin size={16} aria-hidden /> 위치를 허용하면 가까운 정류장·역 도착을 바로 보여 드려요</button>
     : busSrc === 'search' && subSrc === 'search' ? (
@@ -233,6 +239,13 @@ export default function HomePicker() {
           : lastMin !== null ? `오늘 막차 ${clockText(last!)} · ${lastMin >= 60 ? `${Math.floor(lastMin / 60)}시간 ${Math.round(lastMin % 60)}분` : `${Math.round(lastMin)}분`} 남음` : undefined}>
         {hero?.kind === 'bus' && pick && heroBus === pick.arrival && (
           <HeroVerdict paid={limitPlan(me?.plan ?? 'free', plansOn()) === 'paid'} weather={weather} a={pick.arrival} walkMin={(busStop as Favorite).walkMin ?? pick.alert?.lead_min ?? null} at={busLive!.at} />
+        )}
+        {hero?.kind === 'bus' && (way || nearAcc) && (
+          <div className="cm-hint warn" role="status">
+            <TriangleAlert size={15} aria-hidden />
+            <span>{way ? <><b>오는 길에 {accName(way.type)}</b> · 평소보다 늦을 수 있어요</>
+              : <><b>정류장 근처 {accName(nearAcc!.type)}</b>{clearText(nearAcc!, Date.now()) && ` · ${clearText(nearAcc!, Date.now())}`}</>}</span>
+          </div>
         )}
         {heroReport && KINDS[heroReport.kind] && (
           <Link className={`cm-hint ${KINDS[heroReport.kind].tone}`} href={`${hero!.href}${hero!.href.includes('?') ? '&' : '?'}tab=story`}>
