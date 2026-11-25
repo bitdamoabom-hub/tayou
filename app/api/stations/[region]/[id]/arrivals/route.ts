@@ -18,6 +18,12 @@ import { seoulRouteCopy } from '@/lib/bus-live.ts';
 const HEDGE_MS = 2500; // a second request when the first is slow (lib/http.ts)
 
 const routesOf = memo<number, RouteAt[]>(3600_000, id => routesAt(getSql(), id)); // route stops change monthly at most
+// The stop's number (re-imported by scripts, barely changes): one DB read per stop per hour per instance, not one per poll.
+const stopOf = memo<string, { mobile_no: string | null } | null>(3600_000, async k => {
+  const [region, id] = k.split(':');
+  const [st] = await getSql()`select mobile_no from stations where region = ${region} and id = ${id}`;
+  return (st as { mobile_no: string | null } | undefined) ?? null;
+});
 // GBIS (10,000/day, screens 3,000): one call per stop per minute per instance, and only when a seat route is near.
 const gbisOf = memo<number, Arrival[] | null>(60_000, async id =>
   (await screenQuota.spend('gbis_arrival', 'screen')) ? fetchArrivals(id, process.env.DATA_GO_KR_SERVICE_KEY!, HEDGE_MS) : null);
@@ -41,30 +47,35 @@ async function routeCopy(origin: string, routeId: number): Promise<Arrival[] | n
 export async function GET(req: Request, { params }: { params: Promise<{ region: string; id: string }> }) {
   const { region, id } = await params;
   if (!isRegion(region) || !/^\d{6,12}$/.test(id)) return Response.json({ error: 'id' }, { status: 400 });
-  const [st] = await getSql()`select mobile_no from stations where region = ${region} and id = ${id}`;
+  const st = await stopOf(`${region}:${id}`);
   if (!st) return Response.json({ error: 'id' }, { status: 404 });
   const key = process.env.DATA_GO_KR_SERVICE_KEY!;
   let limited = false;
   const spend = async (api: string) => (await screenQuota.spend(api, 'screen')) || ((limited = true), false);
   const cdn = busCdn();
+  // age: how old the oldest upstream answer used here is (memory copies up to 20 s), so screens count minutes from when it was true.
+  // shortcut: BUS_CDN on adds the CDN's own wait (Age header) that this can't see; read Age on the client when the switch goes on.
+  let oldest = Date.now();
+  const seen = <T,>(at: number | undefined, v: T) => { if (at !== undefined && at < oldest) oldest = at; return v; };
   const unlimit = <T,>(v: T | 'limited' | null): T | null => (v === 'limited' ? ((limited = true), null) : v);
   const deps = cdn ? {
     routesAt: routesOf,
     tago: async (city: number) => ((await spend('tago_arrival')) ? fetchTagoArrivals(city, Number(id), key) : null),
-    gbis: () => gbisOf(Number(id)),
+    gbis: async () => { const v = await gbisOf(Number(id)); return seen(gbisOf.at(Number(id)), v); },
     route: (routeId: number) => routeCopy(new URL(req.url).origin, routeId),
     station: async () => (st.mobile_no && (await spend('seoul_arrival')) ? fetchSeoulArrivals(st.mobile_no.trim(), key, HEDGE_MS) : null),
   } : {
     routesAt: routesOf,
-    tago: async (city: number) => unlimit(await tagoOf(`${city}:${id}`)),
-    gbis: () => gbisOf(Number(id)),
-    route: async (routeId: number) => { const c = unlimit(await seoulRouteCopy(String(routeId))); return c ? c.data : null; },
-    station: async () => (st.mobile_no ? unlimit(await seoulStationOf(st.mobile_no.trim())) : null),
+    tago: async (city: number) => { const k = `${city}:${id}`, v = unlimit(await tagoOf(k)); return seen(tagoOf.at(k), v); },
+    gbis: async () => { const v = await gbisOf(Number(id)); return seen(gbisOf.at(Number(id)), v); },
+    route: async (routeId: number) => { const k = String(routeId), c = unlimit(await seoulRouteCopy(k)); return seen(seoulRouteCopy.at(k), c ? c.data : null); },
+    station: async () => { if (!st.mobile_no) return null; const k = st.mobile_no.trim(), v = unlimit(await seoulStationOf(k)); return seen(seoulStationOf.at(k), v); },
+    fresh: (routeId: number) => seoulRouteCopy.has(String(routeId)),
   };
   const data = await (region === 'gg' ? ggStop : seoulStop)(Number(id), deps);
   if (!data && limited) {
     return Response.json({ error: 'quota', message: '오늘 조회 한도에 거의 다 왔어요. 알림은 계속 동작해요.' }, { status: 429, headers: busHeaders('quota', cdn) });
   }
   if (!data) return Response.json({ error: 'upstream', message: '도착정보를 불러오지 못했어요.' }, { status: 502, headers: busHeaders('failed', cdn) });
-  return Response.json({ arrivals: data }, { headers: busHeaders('stop', cdn) });
+  return Response.json({ arrivals: data, age: Math.round((Date.now() - oldest) / 1000) }, { headers: busHeaders('stop', cdn) });
 }

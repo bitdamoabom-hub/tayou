@@ -42,3 +42,16 @@ test('keep decides what stays', async () => {
   await f(1);
   assert.equal(calls, 2);
 });
+
+test('memo.at: when a held key was asked; undefined when unknown or dropped', async () => {
+  const before = Date.now();
+  const m = memo<string, number | null>(20_000, async k => (k === 'gone' ? null : 1));
+  assert.equal(m.at('a'), undefined);
+  await m('a');
+  const at = m.at('a')!;
+  assert.ok(at >= before && at <= Date.now());
+  assert.equal(m.has('a'), true);
+  await m('gone');
+  assert.equal(m.at('gone'), undefined);
+  assert.equal(m.has('gone'), false);
+});

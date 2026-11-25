@@ -28,3 +28,21 @@ test('upstream null → not cached', async () => {
   assert.equal(await copy('100100509'), null);
   assert.equal(calls, 2);
 });
+
+test('has: a kept or in-flight copy is held (reading it costs no call); a refused or failed one is not', async () => {
+  let release!: () => void;
+  const copy = makeRouteCopy(id => (id === 'slow' ? new Promise(r => (release = () => r(COPY))) : Promise.resolve(id === 'bad' ? null : COPY)),
+    async () => true);
+  assert.equal(copy.has('100100509'), false);
+  await copy('100100509');
+  assert.equal(copy.has('100100509'), true);
+  const p = copy('slow');
+  await new Promise(r => setTimeout(r, 0)); // past the quota check
+  assert.equal(copy.has('slow'), true);
+  release(); await p;
+  await copy('bad');
+  assert.equal(copy.has('bad'), false);
+  const refused = makeRouteCopy(async () => COPY, async () => false);
+  await refused('100100509');
+  assert.equal(refused.has('100100509'), false);
+});

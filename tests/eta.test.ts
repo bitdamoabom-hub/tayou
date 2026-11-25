@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { etaBand, rangeText, verdict, keepGo, stopsPace, recommendStops } from '../lib/eta.ts';
+import { etaBand, rangeText, verdict, keepGo, stopsPace, recommendStops, dataTime, secLeft } from '../lib/eta.ts';
 
 test('etaBand: counts down from the fetch and widens the late side', () => {
   assert.deepEqual(etaBand(300, 3), { eta: 300, early: 240, late: 390, estimated: false });
@@ -36,4 +36,18 @@ test('stopsPace and recommendStops', () => {
   assert.equal(recommendStops(90, 180), 4); // 4×90=360 → early 288 ≥ 240
   assert.equal(recommendStops(90, 0), 3);
   assert.equal(recommendStops(30, 1800), 10);
+});
+
+test('dataTime: received time minus the server age of the oldest data in it (bad or missing age = received time)', () => {
+  assert.equal(dataTime(100_000, 15), 85_000);
+  assert.equal(dataTime(100_000, 0), 100_000);
+  assert.equal(dataTime(100_000, undefined), 100_000);
+  assert.equal(dataTime(100_000, -3), 100_000);
+  assert.equal(dataTime(100_000, '20'), 100_000);
+});
+
+test('secLeft: counts a prediction down from when it was true, never below 0', () => {
+  assert.equal(secLeft(300, 100_000, 130_000), 270);
+  assert.equal(secLeft(300, 100_000, 100_000), 300);
+  assert.equal(secLeft(20, 100_000, 160_000), 0);
 });

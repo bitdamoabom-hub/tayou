@@ -66,7 +66,7 @@ export async function fetchSeoulRouteStopArrivals(stId: string, busRouteId: numb
 }
 
 /** A route watched at this many due Seoul stops in one Worker round is cheaper as one route-wide copy. */
-export const BUSY_ROUTE_STOPS = 3;
+export const BUSY_ROUTE_STOPS = 2; // a route copy (50,000/day) answers two due stops for one call (spec 2026-11-25-seoul-bus-50k)
 export type SeoulPick = 'route' | 'pair' | 'station';
 /** Which Seoul API each due stop uses (spec 2026-11-24-seoul-bus-api-split): all its routes busy → their route copies; one route
  *  with a stop order → getArrInfoByRoute; otherwise the stop's own call (getStationByUid, every route at once). */
@@ -112,7 +112,7 @@ export function parseSeoulRoutePositions(json: unknown): BusPos[] {
   return [...out.values()];
 }
 
-/** Every stop of one route in one call (counter seoul_route_arrival, ~500,000/day): arrivals and bus positions. null = failed. */
+/** Every stop of one route in one call (counter seoul_route_arrival, 50,000/day): arrivals and bus positions. null = failed. */
 export async function fetchSeoulRouteArrivals(busRouteId: string, serviceKey: string): Promise<{ data: Arrival[]; buses: BusPos[] } | null> {
   const url = `${BASE}/arrive/getArrInfoByRouteAll?serviceKey=${serviceKey}&busRouteId=${encodeURIComponent(busRouteId)}&resultType=json`;
   let text = '';

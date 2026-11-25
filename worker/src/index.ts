@@ -106,7 +106,7 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
     .sort((a, b) => (nextAt.get(a) ?? 0) - (nextAt.get(b) ?? 0))
     .slice(0, MAX_STATIONS);
 
-  // Seoul stops, each on its own 10,000/day API (spec 2026-11-24-seoul-bus-api-split): a route watched at 3+ due stops → its shared
+  // Seoul stops, each on its own API (spec 2026-11-24-seoul-bus-api-split, 2026-11-25-seoul-bus-50k): a route watched at 2+ due stops → its shared
   // 20 s route-wide copy; one route with a stop order → getArrInfoByRoute; the rest, and whatever those miss → getStationByUid.
   const seoulKeys = ready.filter(k => byStation.get(k)![0].region === 'seoul');
   const watchOf = (k: string) => {
@@ -165,7 +165,7 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
     }
   }
 
-  // The stop's own call (GBIS / getStationByUid, 10,000/day): reserve each region's quota in one query. Over the limit, a
+  // The stop's own call (GBIS 10,000/day / getStationByUid 50,000/day): reserve each region's quota in one query. Over the limit, a
   // Gyeonggi stop with TAGO judges on TAGO one stop early (planTagoFallback); any other stop is skipped this round.
   const direct: Record<Region, string[]> = {
     gg: ggKeys.filter(k => !tagoOf.has(k) || needsConfirm(rowsOf(k), tagoOf.get(k)!)),

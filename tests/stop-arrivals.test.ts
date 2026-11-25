@@ -115,3 +115,56 @@ test('ggStop adds routes TAGO lacks (Seoul/Incheon routes) from their route copi
     route: async id => copies[id] ?? null }));
   assert.deepEqual(out!.map(a => [a.routeName, a.locationNo1, a.routeDestName]), [['13-1', 5, '종점'], ['1302인천', 4, '신촌']]);
 });
+
+// Route copies this server already holds (deps.fresh): the stop fills from them without its own call.
+const held = (routes: RouteAt[], items: Record<number, Arrival[]>, have: number[], log: { station: number; route: number[] }) => deps({
+  routesAt: async () => routes,
+  fresh: id => have.includes(id),
+  route: async id => { if (!have.includes(id)) log.route.push(id); return items[id] ?? null; },
+  station: async () => { log.station++; return [arr({ routeId: 1, routeName: 'station' })]; },
+});
+const two = [route({ routeId: 100100118, cityCode: null, inSeoul: true, seq: 40, toward: '상도동' }), route({ routeId: 100100500, cityCode: null, inSeoul: true, seq: 7, toward: '서울역' })];
+const twoItems: Record<number, Arrival[]> = {
+  100100118: [arr({ routeId: 100100118, routeName: '753', stationId: '121000929', staOrder: 40, locationNo1: 6 })],
+  100100500: [arr({ routeId: 100100500, routeName: '500', stationId: '121000929', staOrder: 7, locationNo1: 1 })],
+};
+
+test('seoulStop: every route here held as a fresh copy → filled from them, no stop call', async () => {
+  const log = { station: 0, route: [] as number[] };
+  const out = await seoulStop(121000929, held(two, twoItems, [100100118, 100100500], log));
+  assert.deepEqual(out!.map(a => [a.routeName, a.locationNo1, a.routeDestName]), [['753', 6, '상도동'], ['500', 1, '서울역']]);
+  assert.deepEqual(log, { station: 0, route: [] });
+});
+
+test('seoulStop: one route not held → only that route copy is fetched, still no stop call', async () => {
+  const log = { station: 0, route: [] as number[] };
+  const out = await seoulStop(121000929, held(two, twoItems, [100100118], log));
+  assert.equal(out!.length, 2);
+  assert.deepEqual(log, { station: 0, route: [100100500] });
+});
+
+test('seoulStop: two routes not held → the stop call, no route copy', async () => {
+  const log = { station: 0, route: [] as number[] };
+  const out = await seoulStop(121000929, held(two, twoItems, [], log));
+  assert.deepEqual(out!.map(a => a.routeName), ['station']);
+  assert.deepEqual(log, { station: 1, route: [] });
+});
+
+test('seoulStop: a Gyeonggi route stops here too → the stop call even with every Seoul copy held', async () => {
+  const log = { station: 0, route: [] as number[] };
+  await seoulStop(121000929, held([...two, route({ routeId: 200000104, inSeoul: false })], twoItems, [100100118, 100100500], log));
+  assert.equal(log.station, 1);
+});
+
+test('seoulStop: the one missing copy failing → the stop call', async () => {
+  const log = { station: 0, route: [] as number[] };
+  const out = await seoulStop(121000929, held(two, { 100100118: twoItems[100100118] }, [100100118], log));
+  assert.deepEqual(out!.map(a => a.routeName), ['station']);
+  assert.deepEqual(log, { station: 1, route: [100100500] });
+});
+
+test('seoulStop: a stop the import does not know (no routes) → the stop call', async () => {
+  const log = { station: 0, route: [] as number[] };
+  await seoulStop(121000929, held([], {}, [], log));
+  assert.equal(log.station, 1);
+});

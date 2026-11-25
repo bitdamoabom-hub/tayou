@@ -12,6 +12,7 @@ export type StopDeps = {
   gbis: () => Promise<Arrival[] | null>; // GBIS arrivals (seats, plates, direction)
   route: (routeId: number) => Promise<Arrival[] | null>; // a route's arrivals at every stop (shared 20 s copy)
   station: () => Promise<Arrival[] | null>; // getStationByUid, the Seoul fallback
+  fresh?: (routeId: number) => boolean; // that route's copy is already held here, so route() costs no call (BUS_CDN off only)
 };
 
 /** TAGO routetp of routes with seats (GBIS gives remaining seats only for these). */
@@ -56,9 +57,18 @@ export async function ggStop(stationId: number, deps: StopDeps): Promise<Arrival
   return needsGbis(got, tp) ? overlay(got, await deps.gbis()) : got;
 }
 
-/** Seoul: the stop's own call first (getStationByUid, every route in one call, its own 10,000/day); when it fails or is out of
- *  quota, each route's shared route-wide copy (spec 2026-11-24-seoul-bus-api-split). */
+/** Seoul: the stop's own call first (getStationByUid, every route in one call); when it fails or is out of quota, each route's
+ *  shared route-wide copy (spec 2026-11-24-seoul-bus-api-split). Before that, free (spec 2026-11-25-seoul-bus-50k): every route
+ *  here a Seoul route whose 20 s copy is already held, at most one missing — that copy costs the same one call as the stop's
+ *  and fills the route's other stops too. A Gyeonggi route here has no copy: the stop's call. */
 export async function seoulStop(stationId: number, deps: StopDeps): Promise<Arrival[] | null> {
+  if (deps.fresh) {
+    const routes = await deps.routesAt(stationId);
+    if (routes.length && routes.every(r => r.inSeoul) && routes.filter(r => !deps.fresh!(r.routeId)).length <= 1) {
+      const parts = await fromCopies(routes, stationId, deps);
+      if (parts.every(p => p)) return withDest(parts.flatMap(p => p!), routes);
+    }
+  }
   const own = await deps.station();
   if (own) return own;
   const routes = (await deps.routesAt(stationId)).filter(r => r.inSeoul);

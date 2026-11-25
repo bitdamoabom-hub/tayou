@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Bell, Bus, Footprints, MapPin, Megaphone, Moon, PenLine, Pencil, Search, Star } from 'lucide-react';
 import { staleLabel } from '@/lib/stale.ts';
+import { dataTime, secLeft } from '@/lib/eta.ts';
+import { useNow } from '@/lib/use-now.ts';
 import Link from 'next/link';
 import { kstNow, type Arrival } from '@/lib/alert-logic.ts';
 import { recordOpen } from '@/lib/routine.ts';
@@ -104,6 +106,7 @@ export default function MyBuses() {
   const isFav = !!sel && !!favorites?.some(f => sameStop(f, sel));
   const nearMode = key === NEAR || key.startsWith('near:');
   const arrivals = useArrivals(sel);
+  const now = useNow(10_000), left = (sec: number) => (arrivals.at ? secLeft(sec, arrivals.at.getTime(), now) : sec);
   useEffect(() => { if (sel) recordOpen(`bus:${sel.region}:${sel.id}`, kstNow(new Date())); }, [sel?.region, sel?.id]); // eslint-disable-line react-hooks/exhaustive-deps -- once per stop
   const pick = sel && arrivals.list ? pickMyBus(arrivals.list, sel, watching) : null;
   // The hero's bus stays in the list too: its card keeps the alert status, ★ and 🌙 막차 the hero doesn't repeat.
@@ -154,11 +157,11 @@ export default function MyBuses() {
         </div>
         <div className="bottom">
           <div>
-            <div className={`big${a.predictTimeSec1 !== null && a.predictTimeSec1 < SOON_SEC ? '' : ' later'}`}>
-              {a.predictTimeSec1 === null ? '정보 없음' : mins(a.predictTimeSec1)}
+            <div className={`big${a.predictTimeSec1 !== null && left(a.predictTimeSec1) < SOON_SEC ? '' : ' later'}`}>
+              {a.predictTimeSec1 === null ? '정보 없음' : mins(left(a.predictTimeSec1))}
             </div>
             <div className="sub">
-              {[a.locationNo1 !== null ? `${a.locationNo1}정거장 전` : null, a.predictTimeSec2 !== null ? `다음 ${mins(a.predictTimeSec2)}` : null].filter(Boolean).join(' · ')}
+              {[a.locationNo1 !== null ? `${a.locationNo1}정거장 전` : null, a.predictTimeSec2 !== null ? `다음 ${mins(left(a.predictTimeSec2))}` : null].filter(Boolean).join(' · ')}
               {chipsFor(groups, String(a.routeId)).map(c => <span key={c.text} className={`rp-chip ${c.tone}`}>{c.text}</span>)}
             </div>
           </div>
@@ -236,7 +239,7 @@ export default function MyBuses() {
           })}
           <Link href="/map?find=1"><Search {...IC} />정류장 찾기</Link>
         </div>
-        {sel && !!live.length && <BusRoad list={live} picked={pick?.arrival.routeId ?? null} name={favLabel(sel)} />}
+        {sel && !!live.length && <BusRoad list={live} picked={pick?.arrival.routeId ?? null} name={favLabel(sel)} left={left} />}
       </header>
 
       <div className="sub-over">
@@ -354,7 +357,7 @@ export default function MyBuses() {
 }
 
 /** The road across the sky: my stop on the right, buses coming from the left by stops away; the hero's route lit. */
-function BusRoad({ list, picked, name }: { list: Arrival[]; picked: number | null; name: string }) {
+function BusRoad({ list, picked, name, left }: { list: Arrival[]; picked: number | null; name: string; left: (sec: number) => number }) {
   return (
     <div className="bus-road" aria-hidden="true">
       <i className="bar" />
@@ -364,7 +367,7 @@ function BusRoad({ list, picked, name }: { list: Arrival[]; picked: number | nul
       <span className="nm me" style={{ left: roadX(0) }}>{name}</span>
       {roadBuses(list, ROAD_MAX, picked).map(({ a, n, more }) => (
         <span key={`${a.routeId}-${a.staOrder}`} className={`bus${a.routeId === picked ? '' : ' off'}`} style={{ left: roadX(Math.max(0, n - 0.25)) }}>
-          <b>{mins(a.predictTimeSec1!)}</b>
+          <b>{mins(left(a.predictTimeSec1!))}</b>
           <i>{a.routeName}{more ? ` +${more}` : ''}</i>
         </span>
       ))}
@@ -386,7 +389,7 @@ function useArrivals(stop: Station | null) {
       const d = await r?.json().catch(() => null);
       if (!alive) return null;
       if (!r?.ok) { setState(s => ({ ...s, error: d?.message ?? '도착정보를 불러오지 못했어요.' })); return REFRESH_MS; }
-      const list = [...d.arrivals].sort((a: Arrival, b: Arrival) => order(a) - order(b)), now = Date.now();
+      const list = [...d.arrivals].sort((a: Arrival, b: Arrival) => order(a) - order(b)), now = dataTime(Date.now(), d.age); // when it was true
       setState(s => ({ list, error: null, at: new Date(now), left: s.list && s.at ? busesJustLeft(s.left, s.list, s.at.getTime(), list, now) : s.left }));
       return arrivalPollMs(list);
     });

@@ -11,6 +11,7 @@ import { walkWithWeather, weatherWord, type Weather } from '@/lib/weather.ts';
 import { greeting, sceneAt, skyWeather, type Scene } from '@/lib/sky-scene.ts';
 import { skySvg } from '@/lib/sky-svg.ts';
 import { staleLabel } from '@/lib/stale.ts';
+import { useNow } from '@/lib/use-now.ts';
 import { useDeparture, VERDICT } from './MyBusHero.tsx';
 
 /** sec is as of `at` (epoch ms); the header counts it down. color '' = a bus (brand badge). */
@@ -21,12 +22,6 @@ export type HeroItem = {
 };
 
 const KINDS: { kind: 'bus' | 'subway'; label: string }[] = [{ kind: 'bus', label: '🚌 버스' }, { kind: 'subway', label: '🚇 지하철' }];
-
-function useNow(ms: number) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), ms); return () => clearInterval(t); }, [ms]);
-  return now;
-}
 
 /** "걸어서 N분 · 지금 나가세요" for a favorite stop's bus (same verdict as the bus screen). */
 export function HeroVerdict({ a, walkMin: baseWalk, at, paid, weather }: { a: Arrival; walkMin: number | null; at: Date; paid: boolean; weather: Weather | null }) {

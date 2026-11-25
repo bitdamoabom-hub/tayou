@@ -9,6 +9,8 @@ import { sameStop, toggleFavorite, useFavorites } from '@/lib/favorites.ts';
 import { buzz } from '@/lib/haptics.ts';
 import { arrivalPollMs, pollVisible } from '@/lib/poll.ts';
 import { staleLabel } from '@/lib/stale.ts';
+import { dataTime, secLeft } from '@/lib/eta.ts';
+import { useNow } from '@/lib/use-now.ts';
 import { Bell, Megaphone } from 'lucide-react';
 
 export type Station = { region: 'gg' | 'seoul'; id: string; name: string; mobile_no: string | null; lng: number; lat: number;
@@ -20,7 +22,8 @@ const order = (a: Arrival) => a.predictTimeSec1 ?? Infinity;
 export default function StationSheet({ station, onClose }: { station: Station; onClose: () => void }) {
   const [arrivals, setArrivals] = useState<Arrival[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [at, setAt] = useState(0); // when the shown arrivals were fetched: a failed refresh keeps them
+  const [at, setAt] = useState(0); // when the shown arrivals were true (fetched − server age): a failed refresh keeps them
+  const now = useNow(10_000), left = (sec: number) => secLeft(sec, at, now);
   const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
   const [form, setForm] = useState<Arrival | null>(null);
   const [bus, setBus] = useState<Arrival | null>(null); // 버스 위치 보기
@@ -31,12 +34,12 @@ export default function StationSheet({ station, onClose }: { station: Station; o
 
   useEffect(() => {
     let alive = true;
-    const stop = pollVisible(async () => { // every 30 s while open and visible, 60 s when every bus is 10+ min away
+    const stop = pollVisible(async () => { // every 30 s while open and visible, 60 s when every bus is 5+ min away
       const r = await fetch(`/api/stations/${station.region}/${station.id}/arrivals`).catch(() => null);
       const d = await r?.json().catch(() => null);
       if (!alive) return null;
       if (!r?.ok) { setError(d?.message ?? '도착정보를 불러오지 못했어요.'); return 30_000; }
-      setArrivals(d.arrivals); setError(null); setAt(Date.now());
+      setArrivals(d.arrivals); setError(null); setAt(dataTime(Date.now(), d.age));
       return arrivalPollMs(d.arrivals);
     });
     fetch('/api/me').then(r => r.json()).then(d => alive && setLoggedIn(!!d.user)).catch(() => alive && setLoggedIn(false));
@@ -82,12 +85,12 @@ export default function StationSheet({ station, onClose }: { station: Station; o
               <div className="route">{a.routeName}</div>
               <div className="grow" style={{ minWidth: 0 }}>
                 <div className="eta">
-                  {a.predictTimeSec1 === null ? <span className="muted">도착 정보 없음</span> : mins(a.predictTimeSec1)}
+                  {a.predictTimeSec1 === null ? <span className="muted">도착 정보 없음</span> : mins(left(a.predictTimeSec1))}
                   {a.locationNo1 !== null && <span className="muted"> · {a.locationNo1}번째 전</span>}
                 </div>
                 <div className="muted ellipsis">
                   {a.routeDestName} 방면
-                  {a.predictTimeSec2 !== null ? ` · 다음 ${mins(a.predictTimeSec2)}` : ''}
+                  {a.predictTimeSec2 !== null ? ` · 다음 ${mins(left(a.predictTimeSec2))}` : ''}
                   {a.remainSeatCnt1 !== null && a.remainSeatCnt1 >= 0 && a.predictTimeSec1 !== null ? ` · 좌석 ${a.remainSeatCnt1}` : ''}
                 </div>
               </div>

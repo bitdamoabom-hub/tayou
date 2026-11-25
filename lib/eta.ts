@@ -6,6 +6,11 @@ export const PER_STOP_SEC = 90, WALK_SLACK_SEC = 60;
 
 export type Band = { eta: number; early: number; late: number; estimated: boolean };
 
+/** When fetched arrivals were true (ms): received now, minus the server's `age` (s) of the oldest data in them. */
+export const dataTime = (receivedMs: number, age: unknown) => receivedMs - (typeof age === 'number' && age > 0 ? age * 1000 : 0);
+/** A prediction made at `at` (ms), counted down to `now` (screens refresh every 30–60 s, the minutes keep moving). */
+export const secLeft = (sec: number, at: number, now: number) => Math.max(0, sec - (now - at) / 1000);
+
 /** shortcut: fixed rule (early −20%/45s, late +30%/60s); replace with measured per-route error once we log arrivals. */
 export function etaBand(sec: number | null, loc: number | null, elapsedSec = 0): Band | null {
   const base = sec ?? (loc !== null ? loc * PER_STOP_SEC : null);

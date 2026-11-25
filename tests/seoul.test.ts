@@ -79,7 +79,7 @@ test('stationFromRoutes: 추가 노선까지 노선 사본에서 모으고, 하�
   assert.equal(stationFromRoutes(items, 'S1', new Map([[1, [a(1, 5)]], [2, [a(2, 7)]]])), null); // the extra route's copy failed
 });
 
-test('planSeoulStops: 같은 노선 3곳 이상은 노선 사본, 노선 하나는 정류장·노선 호출, 나머지는 정류장 호출', () => {
+test('planSeoulStops: 같은 노선 2곳 이상은 노선 사본(5만, 11-25), 노선 하나는 정류장·노선 호출, 나머지는 정류장 호출', () => {
   const A = 100100022, B = 100100049, C = 100100075;
   const { pick, busy } = planSeoulStops(new Map([
     ['s1', [{ routeId: A, ord: 3 }]], ['s2', [{ routeId: A, ord: 7 }]], ['s3', [{ routeId: A, ord: 11 }]],
@@ -87,7 +87,7 @@ test('planSeoulStops: 같은 노선 3곳 이상은 노선 사본, 노선 하나�
     ['s5', [{ routeId: C, ord: 0 }]],
     ['s6', [{ routeId: A, ord: 20 }, { routeId: B, ord: 5 }]],
   ]));
-  assert.deepEqual(busy, [A]);
-  assert.deepEqual(Object.fromEntries(pick), { s1: 'route', s2: 'route', s3: 'route', s4: 'pair', s5: 'station', s6: 'station' });
-  assert.equal(BUSY_ROUTE_STOPS, 3);
+  assert.deepEqual(busy, [A, B]); // B: s4 and s6
+  assert.deepEqual(Object.fromEntries(pick), { s1: 'route', s2: 'route', s3: 'route', s4: 'route', s5: 'station', s6: 'route' });
+  assert.equal(BUSY_ROUTE_STOPS, 2);
 });
