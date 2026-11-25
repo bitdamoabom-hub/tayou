@@ -7,7 +7,7 @@ import Sheet from './Sheet.tsx';
 import { usePlace } from './PlaceTicker.tsx';
 import { sameStop, toggleFavorite, useFavorites } from '@/lib/favorites.ts';
 import { buzz } from '@/lib/haptics.ts';
-import { pollVisible } from '@/lib/poll.ts';
+import { arrivalPollMs, pollVisible } from '@/lib/poll.ts';
 import { staleLabel } from '@/lib/stale.ts';
 import { Bell, Megaphone } from 'lucide-react';
 
@@ -31,13 +31,13 @@ export default function StationSheet({ station, onClose }: { station: Station; o
 
   useEffect(() => {
     let alive = true;
-    const stop = pollVisible(async () => { // spec: refresh every 30s while open (and visible)
+    const stop = pollVisible(async () => { // every 30 s while open and visible, 60 s when every bus is 10+ min away
       const r = await fetch(`/api/stations/${station.region}/${station.id}/arrivals`).catch(() => null);
       const d = await r?.json().catch(() => null);
       if (!alive) return null;
       if (!r?.ok) { setError(d?.message ?? '도착정보를 불러오지 못했어요.'); return 30_000; }
       setArrivals(d.arrivals); setError(null); setAt(Date.now());
-      return 30_000;
+      return arrivalPollMs(d.arrivals);
     });
     fetch('/api/me').then(r => r.json()).then(d => alive && setLoggedIn(!!d.user)).catch(() => alive && setLoggedIn(false));
     return () => { alive = false; stop(); };

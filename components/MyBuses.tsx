@@ -12,7 +12,7 @@ import { useGeo } from '@/lib/use-geo.ts';
 import { saveMode } from '@/lib/mode.ts';
 import { walkMinFromDist } from '@/lib/nearby.ts';
 import { byDistance, formatDist, sideOf, snapNear } from '@/lib/geo.ts';
-import { pollVisible } from '@/lib/poll.ts';
+import { arrivalPollMs, pollVisible } from '@/lib/poll.ts';
 import { useWeather } from '@/lib/use-weather.ts';
 import { weatherText } from '@/lib/weather.ts';
 import { sceneAt, skyWeather, type Scene } from '@/lib/sky-scene.ts';
@@ -388,7 +388,7 @@ function useArrivals(stop: Station | null) {
       if (!r?.ok) { setState(s => ({ ...s, error: d?.message ?? '도착정보를 불러오지 못했어요.' })); return REFRESH_MS; }
       const list = [...d.arrivals].sort((a: Arrival, b: Arrival) => order(a) - order(b)), now = Date.now();
       setState(s => ({ list, error: null, at: new Date(now), left: s.list && s.at ? busesJustLeft(s.left, s.list, s.at.getTime(), list, now) : s.left }));
-      return REFRESH_MS;
+      return arrivalPollMs(list);
     });
     return () => { alive = false; stop(); };
   }, [region, id, tick]);

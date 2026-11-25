@@ -12,7 +12,7 @@ import { kstNow } from '@/lib/alert-logic.ts';
 import { nowKind } from '@/lib/home-now.ts';
 import { clockText, minutesUntil } from '@/lib/subway-tt.ts';
 import { loadAlerts, loadMe, loadSubwayAlerts, statusOf, type AlertItem, type Me, type SubwayAlertItem } from '@/lib/alerts-client.ts';
-import { pollVisible } from '@/lib/poll.ts';
+import { arrivalPollMs, pollVisible } from '@/lib/poll.ts';
 import { useGeo } from '@/lib/use-geo.ts';
 import { previewSource } from '@/lib/nearby.ts';
 import { byDistance, formatDist, snapNear } from '@/lib/geo.ts';
@@ -39,7 +39,7 @@ const REFRESH_MS = 30_000;
 const mins = (sec: number) => (sec < 60 ? '곧 도착' : `${Math.round(sec / 60)}분`);
 
 /** Polls a JSON url while the page is visible; null url = nothing to show. */
-function useLive<T>(url: string | null, pick: (d: any) => T | null): T | null | undefined {
+function useLive<T>(url: string | null, pick: (d: any) => T | null, every: (d: any) => number = () => REFRESH_MS): T | null | undefined {
   const [v, setV] = useState<T | null | undefined>(undefined);
   const okAt = useRef(0);
   useEffect(() => {
@@ -49,7 +49,7 @@ function useLive<T>(url: string | null, pick: (d: any) => T | null): T | null | 
       const d = await fetch(url).then(r => (r.ok ? r.json() : null)).catch(() => null);
       if (d) okAt.current = Date.now();
       setV(p => (d ? pick(d) : p != null && Date.now() - okAt.current < KEEP_STALE_MS ? p : null)); // a failed refresh keeps the last value a while
-      return REFRESH_MS;
+      return d ? every(d) : REFRESH_MS;
     });
   }, [url]); // eslint-disable-line react-hooks/exhaustive-deps -- pick is a pure mapper
   return v;
@@ -135,7 +135,7 @@ export default function HomePicker() {
     : busSrc === 'nearby' ? nearStop : null);
   const station = xSub ?? (subSrc === 'favorite' ? rSub ?? subFavs![0] : subSrc === 'nearby' ? nearStation : null);
 
-  const busLive = useLive(busStop ? `/api/stations/${busStop.region}/${busStop.id}/arrivals` : null, d => ({ list: d.arrivals as Arrival[], at: new Date() }));
+  const busLive = useLive(busStop ? `/api/stations/${busStop.region}/${busStop.id}/arrivals` : null, d => ({ list: d.arrivals as Arrival[], at: new Date() }), d => arrivalPollMs(d.arrivals));
   const soonest = busLive?.list.filter(x => x.predictTimeSec1 !== null).sort((x, y) => x.predictTimeSec1! - y.predictTimeSec1!)[0];
   const bus = busLive === undefined ? undefined : busLive === null ? null : soonest ? `${soonest.routeName} ${mins(soonest.predictTimeSec1!)}` : '지금 오는 버스 정보가 없어요';
   // Trains at my station, soonest first: the header (and its next two), and (nearest station only) the preview line.
