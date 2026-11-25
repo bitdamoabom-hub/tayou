@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { isIos } from '@/lib/ios.ts';
 import { isNativeApp } from '@/lib/native.ts';
+import { LangChips } from './me/LangSheet.tsx';
 
 /** First run only. Re-shown from 내 정보 > 사용법 다시 보기 (which clears the key). */
 export const ONBOARDED_KEY = 'tayou.onboarded';
@@ -63,6 +64,7 @@ export default function Onboarding() {
 function Intro({ onNext }: { onNext: () => void }) {
   return (
     <>
+      <LangChips />
       <h2>버스가 <em>3정거장 전</em>에 오면<br />먼저 알려드려요</h2>
       <p className="desc">정류장에서 기다리지 말고, 알림 오면 나가세요.</p>
       <div className="art">

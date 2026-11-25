@@ -20,6 +20,7 @@ import PushCard from '@/components/me/PushCard.tsx';
 import SettingRow from '@/components/me/SettingRow.tsx';
 import TownCard from '@/components/me/TownCard.tsx';
 import ThemePicker from '@/components/me/ThemePicker.tsx';
+import LangRow from '@/components/me/LangSheet.tsx';
 import LoadError from '@/components/LoadError.tsx';
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => <section><h2 className="me-sec">{title}</h2>{children}</section>;
@@ -103,6 +104,7 @@ export default function MePage() {
         </>
       )}
       <Section title="화면 테마"><ThemePicker /></Section>
+      <LangRow />
       <Section title={me ? '도움말 · 계정' : '도움말'}>
         <div className="me-card me-list">
           <SettingRow icon={CircleHelp} tone="plain" title="사용법 다시 보기" onClick={replayOnboarding} />

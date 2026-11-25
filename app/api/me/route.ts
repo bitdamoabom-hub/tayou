@@ -2,6 +2,7 @@ import { getSql } from '@/lib/db.ts';
 import { getUserId, clearSession } from '@/lib/session.ts';
 import { planOf } from '@/lib/subscription.ts';
 import { deletePhotos } from '@/lib/photos-server.ts';
+import { isLang } from '@/lib/i18n/index.ts';
 
 export async function GET() {
   const uid = await getUserId();
@@ -15,10 +16,16 @@ export async function GET() {
 
 // PATCH { pausedUntil: 'YYYY-MM-DD' | null }: 휴가 모드. Recurring alerts stay quiet through that KST date.
 // PATCH { subwayNotice: boolean }: 지하철 운행(지연·무정차) 알림 받기.
+// PATCH { lang: 'ko' | 'en' | 'zh' | 'ja' }: 푸시·알림함 언어 (화면 언어는 기기의 lang 쿠키).
 export async function PATCH(req: Request) {
   const uid = await getUserId();
   if (!uid) return Response.json({ error: 'login' }, { status: 401 });
   const b = await req.json().catch(() => null);
+  if (b && typeof b === 'object' && 'lang' in b) {
+    if (!isLang(b.lang)) return Response.json({ error: 'bad request' }, { status: 400 });
+    await getSql()`update users set lang = ${b.lang} where id = ${uid}`;
+    return Response.json({ ok: true });
+  }
   if (b && typeof b === 'object' && 'subwayNotice' in b) {
     if (typeof b.subwayNotice !== 'boolean') return Response.json({ error: 'bad request' }, { status: 400 });
     await getSql()`update users set subway_notice = ${b.subwayNotice} where id = ${uid}`;
