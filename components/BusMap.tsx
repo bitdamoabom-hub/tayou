@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import StationSheet, { type Station } from './StationSheet.tsx';
+import SearchSuggest from './SearchSuggest.tsx';
 import { loadKakao } from '@/lib/kakao.ts';
 import { kakaoView, START, type MapView } from '@/lib/map-view.ts';
 import { RADIUS_OPTIONS, byDistance, distM, formatDist, pickRadius, planLoad, sideOf, snapNear, type LatLng } from '@/lib/geo.ts';
@@ -230,45 +231,18 @@ export default function BusMap() {
       <div ref={el} className="map" />
       {!find && !mapReady && <div className="map-loading" role="status"><span className="spinner" />지도를 불러오는 중…</div>}
       <div className="searchbar">
-        <div className="search-input">
-          <input ref={input} value={q} onChange={e => setQ(e.target.value)} placeholder={mode === 'subway' ? '역 이름 검색' : '정류장 이름 또는 번호 검색'}
-            aria-label={mode === 'subway' ? '역 검색' : '정류장 검색'} enterKeyHint="search"
-            onKeyDown={e => {
-              if (e.key !== 'Enter') return;
-              if (mode === 'subway') { if (subResults?.length) openStation(subResults[0].name); } else if (results?.length) pick(results[0]);
-            }} />
-          {searching && <span className="spinner in-input" aria-label="찾는 중" />}
-          {q && !searching && <button className="clear" onClick={() => setQ('')} aria-label="검색어 지우기">×</button>}
-        </div>
-        {results && (
-          <div className="results">
-            {results.length === 0 && <p className="muted" style={{ padding: '12px 14px', margin: 0 }}>검색 결과가 없어요</p>}
-            {results.map(s => {
-              const side = sideOf(s, results.filter(o => o.name === s.name)); // same-name stops: which one is which
-              return (
-                <button key={`${s.region}-${s.id}`} onClick={() => pick(s)}>
-                  <div>{s.name}</div>
-                  <div className="muted">
-                    {[s.toward ? `${s.toward} 방면` : side && `${side} 정류장`, s.region === 'seoul' ? '서울' : '경기', s.mobile_no?.trim(), s.dist_m != null ? formatDist(s.dist_m) : null]
-                      .filter(Boolean).join(' · ')}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        )}
-        {subResults && (
-          <div className="results">
-            {subResults.length === 0 && <p className="muted" style={{ padding: '12px 14px', margin: 0 }}>검색 결과가 없어요</p>}
-            {subResults.map(s => (
-              <button key={s.name} onClick={() => openStation(s.name)}>
-                <div>{s.name}</div>
-                <div className="muted">{[s.lines.join(', '), s.realtime ? null : '시간표 기준'].filter(Boolean).join(' · ')}</div>
-              </button>
-            ))}
-          </div>
-        )}
-        {searching && !results && !subResults && <div className="results"><p className="muted" style={{ padding: '12px 14px', margin: 0 }}>찾는 중…</p></div>}
+        <SearchSuggest inputRef={input} value={q} onChange={setQ} onClear={() => setQ('')} searching={searching}
+          placeholder={mode === 'subway' ? '역 이름 검색' : '정류장 이름 또는 번호 검색'} ariaLabel={mode === 'subway' ? '역 검색' : '정류장 검색'}
+          items={mode === 'subway'
+            ? subResults && subResults.map(s => ({ key: s.name, title: s.name, icon: <TrainFront aria-hidden />,
+                meta: [s.lines.join(', '), s.realtime ? null : '시간표 기준'].filter(Boolean).join(' · ') }))
+            : results && results.map(s => {
+                const side = sideOf(s, results.filter(o => o.name === s.name)); // same-name stops: which one is which
+                return { key: `${s.region}-${s.id}`, title: s.name, icon: <Bus aria-hidden />,
+                  meta: [s.toward ? `${s.toward} 방면` : side && `${side} 정류장`, s.region === 'seoul' ? '서울' : '경기', s.mobile_no?.trim(), s.dist_m != null ? formatDist(s.dist_m) : null]
+                    .filter(Boolean).join(' · ') };
+              })}
+          onPick={i => { if (mode === 'subway') { if (subResults?.[i]) openStation(subResults[i].name); } else if (results?.[i]) pick(results[i]); }} />
         {!searchedOrSearching && (
           <div className="radius-chips">
             <span className="mode-chips" role="group" aria-label="지도에 보일 것">
