@@ -26,4 +26,4 @@
 
 ## 남은 위험
 - 2번은 DB에 들어온 노선 목록(`bus_route_stops`) 기준이라, 가져오기에 없는 새 노선은 사본으로 채울 때 빠짐(정류장 호출 땐 나옴). 가져오기를 최신으로 유지.
-- 11-25 버스위치정보조회 전체도 5만으로 올라감(`seoul_location` 화면 49,000, `seoul_bus_veh` Worker 49,000). 남은 1만은 한 노선 조회(`getArrInfoByRoute`, 알림): 바닥나면 Worker가 정류장 호출로 넘어감.
+- 11-25 버스위치정보조회 전체도 5만으로 올라감(`seoul_location` 화면 49,000, `seoul_bus_veh` Worker 49,000). 한 노선 조회(`getArrInfoByRoute`, `seoul_route_stop`)도 5만(Worker 49,000). 서울 버스에 1만인 기능은 없음.

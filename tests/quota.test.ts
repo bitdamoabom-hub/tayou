@@ -108,10 +108,10 @@ test('paced 한도: 화면 몫은 지금 시각까지의 몫만 쓰고, 남은 �
   assert.equal(await q.spend('tp', 'screen'), true);
 });
 
-test('LIMITS: 서울 버스 정류소·노선 전체 도착·버스 위치는 하루 5만(11-25), 한 노선 조회는 1만, 화면 몫은 출퇴근에 몰아 씀', () => {
+test('LIMITS: 서울 버스 API는 모두 하루 5만(11-25), 화면 몫은 출퇴근에 몰아 씀', () => {
   assert.deepEqual(LIMITS.seoul_route_arrival, { screen: 48_000, paced: true });
   assert.deepEqual(LIMITS.seoul_arrival, { screen: 42_000, worker: 49_000, paced: true }); // alerts keep at least 7,000
   assert.deepEqual(LIMITS.seoul_location, { screen: 49_000, paced: true });
-  assert.deepEqual(LIMITS.seoul_route_stop, { screen: 0, worker: 9_800 });
+  assert.deepEqual(LIMITS.seoul_route_stop, { screen: 0, worker: 49_000 });
   assert.deepEqual(LIMITS.seoul_bus_veh, { screen: 0, worker: 49_000 });
 });
