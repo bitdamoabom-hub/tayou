@@ -1056,41 +1056,80 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .cm-cats button::after { content: ''; position: absolute; inset: -4px -4px; }
 
 /* 동네 탭: map card, tiles, post cards (app/town/page.tsx, components/TownMap.tsx, PostList.tsx). Spec: docs/superpowers/specs/2026-11-20-town-map-design.md */
-.tw-hero .rh-big { font-size: 28px; }
-.tw-hero .rh-big em { font-style: normal; color: #8ee9ff; }
-.tw-loc { display: inline-flex; align-items: center; gap: 4px; padding: 5px 11px; border-radius: 999px; background: rgb(0 0 0 / .28); font-size: 12.5px; font-weight: 700; }
-.tw-chips button { background: var(--card); border-color: transparent; gap: 5px; }
-.tw-mapcard { padding: 10px; display: grid; gap: 10px; }
-.tw-ctl { display: flex; gap: 8px; }
-.tw-ctl select { height: 34px; padding: 0 28px 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card-2); color: var(--text);
+/* 11-25 layout (spec 2026-11-25-town-map-sheet-design.md): the page doesn't scroll; the map fills .tw-stage and the sheet scrolls. */
+.tw-page { height: 100%; display: flex; flex-direction: column; padding-bottom: 0; }
+.tw-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.tw-head-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex: none; background: var(--accent-soft); color: var(--accent); }
+.tw-head .grow { min-width: 0; }
+.tw-scope { display: block; height: 24px; margin: -4px 0 0; padding: 0 16px 0 0; border: 0; background: none; color: var(--sub); appearance: none; cursor: pointer;
+  font: inherit; font-size: 12.5px; font-weight: 600;
+  background-image: linear-gradient(45deg, transparent 50%, var(--sub) 50%), linear-gradient(135deg, var(--sub) 50%, transparent 50%);
+  background-position: right 6px top 10px, right 2px top 10px; background-size: 4px 4px; background-repeat: no-repeat; }
+.tw-scope option, .tw-radius option { color: var(--text); background: var(--card); }
+.tw-dong { display: block; font-size: 19px; font-weight: 800; letter-spacing: -0.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tw-radius { flex: none; height: 34px; padding: 0 28px 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--text);
   font: inherit; font-size: 13px; font-weight: 700; appearance: none; cursor: pointer;
   background-image: linear-gradient(45deg, transparent 50%, var(--sub) 50%), linear-gradient(135deg, var(--sub) 50%, transparent 50%);
   background-position: right 14px top 15px, right 9px top 15px; background-size: 5px 5px; background-repeat: no-repeat; }
-.tw-map { position: relative; height: 220px; border-radius: 14px; overflow: hidden; background: var(--card-2); }
+.tw-chips { flex: none; }
+.tw-chips button { background: var(--card); border-color: transparent; gap: 5px; }
+.tw-stage { --tw-peek: 140px; --tw-sh: var(--tw-peek); /* keep --tw-peek in sync with PEEK in components/TownSheet.tsx */
+  position: relative; flex: 1; min-height: 0; margin: 12px -16px 0; overflow: hidden; }
+.tw-map { position: absolute; inset: 0; background: var(--card-2); }
 .tw-map-box { position: absolute; inset: 0; }
-.tw-off { margin: 4px 2px; font-size: 13px; line-height: 1.55; }
+.tw-off { margin: 4px 2px 12px; font-size: 13px; line-height: 1.55; }
+.tw-tools { position: absolute; top: 12px; right: 12px; z-index: 5; display: grid; gap: 8px; }
+.tw-tool { width: 42px; height: 42px; border: 0; border-radius: 12px; display: grid; place-items: center; background: var(--card); color: var(--text);
+  box-shadow: 0 4px 14px rgb(0 0 0 / .3); }
+.tw-tool[aria-expanded='true'] { color: var(--accent); }
+.tw-layers { position: absolute; top: 12px; right: 62px; z-index: 15; width: 190px; padding: 4px 12px; border-radius: 14px; background: var(--card);
+  box-shadow: 0 8px 24px rgb(0 0 0 / .35); }
+.tw-layer { display: flex; align-items: center; gap: 8px; min-height: 46px; font-size: 14px; font-weight: 600; }
+.tw-layer + .tw-layer { border-top: 1px solid var(--line); }
+.tw-key { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.tw-key.story { background: #ff7a45; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); }
+.tw-key.spot { background: #e5484d; border-radius: 3px; } .tw-key.stop { background: #fff; border: 2px solid var(--sub); }
+/* markers keep fixed colors (Kakao has no dark map). Story kind colors, one place: the chips' kinds */
+:is(.tw-drop, .tw-peek-ic).food { --c: #ff7a45; } :is(.tw-drop, .tw-peek-ic).news { --c: #3b82f6; } :is(.tw-drop, .tw-peek-ic).question { --c: #1fa776; }
+:is(.tw-drop, .tw-peek-ic).life { --c: #8b5cf6; } :is(.tw-drop, .tw-peek-ic).daily { --c: #e5486a; }
+.tw-drop { position: relative; display: block; width: 26px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; color: var(--c, #5b616c);
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / .35)); transform-origin: 50% 100%; transition: transform .15s; }
+.tw-drop-bg { position: absolute; inset: 0; width: 100%; height: 100%; fill: currentColor; stroke: #fff; stroke-width: 2; }
+.tw-drop-ic { position: absolute; left: 6px; top: 5.5px; width: 14px; height: 14px; color: #fff; }
+.tw-drop.on { transform: scale(1.23); }
+.tw-drop.on .tw-drop-bg { stroke: var(--accent); stroke-width: 2.5; }
+.tw-stop { display: inline-flex; align-items: center; gap: 3px; height: 20px; padding: 0 5px; border-radius: 999px; border: 1.5px solid #fff; background: #fff;
+  color: #3a3f47; font: 700 10.5px/1 system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-shadow: 0 1px 4px rgb(0 0 0 / .3); }
+.tw-stop b { min-width: 15px; height: 15px; padding: 0 4px; border-radius: 999px; display: inline-grid; place-items: center; font-size: 10px; font-weight: 800; }
+.tw-stop b.r { background: #ff7a45; color: #fff; } .tw-stop b.p { background: var(--accent); color: var(--accent-ink); }
+.tw-stop.on { transform: scale(1.15); box-shadow: 0 0 0 3px rgb(31 122 236 / .55), 0 2px 8px rgb(0 0 0 / .35); }
 .tw-pin { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 9px; border-radius: 999px; border: 2px solid #fff; background: #fff;
   color: #3a3f47; font: 700 11.5px/1 system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-shadow: 0 2px 6px rgb(0 0 0 / .3); }
-.tw-pin.live { background: #ff7a45; color: #fff; } .tw-pin.talk { background: #1fa776; color: #fff; }
-.tw-pin.none { padding: 0 7px; opacity: .92; }
 .tw-pin.on { transform: scale(1.15); box-shadow: 0 0 0 3px rgb(31 122 236 / .55), 0 2px 8px rgb(0 0 0 / .35); }
-.tw-pin b { font-weight: 800; }
 .tw-ic { width: 8px; height: 8px; border-radius: 2px; background: currentColor; flex: none; } .tw-ic.bus { border-radius: 50%; }
-.tw-peek { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 10; display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 12px;
-  background: var(--card); border-radius: 14px; box-shadow: 0 6px 20px rgb(0 0 0 / .35); }
+.tw-peek { position: absolute; left: 12px; right: 12px; bottom: calc(var(--tw-sh) + 8px); z-index: 10; display: flex; align-items: center; gap: 8px;
+  padding: 10px 10px 10px 12px; background: var(--card); border-radius: 14px; box-shadow: 0 6px 20px rgb(0 0 0 / .35); transition: bottom .25s ease; }
+.tw-peek .grow { min-width: 0; }
+.tw-peek b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tw-peek .muted { font-size: 12px; margin-top: 2px; }
 .tw-peek .btn { height: 34px; padding: 0 10px; font-size: 12.5px; flex: none; display: inline-flex; align-items: center; gap: 2px; }
-.tw-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.tw-tile { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 4px 10px; border: 1px solid transparent; border-radius: 16px;
-  background: var(--card); color: var(--text); font: inherit; cursor: pointer; }
-.tw-tile[aria-pressed='true'] { border-color: var(--accent); }
-.tw-tile b { font-size: 12.5px; } .tw-tile small { font-size: 10.5px; color: var(--sub); }
-.tw-ti { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; color: #fff; }
-.tw-tile.food .tw-ti { background: #ff7a45; } .tw-tile.news .tw-ti { background: #3b82f6; }
-.tw-tile.question .tw-ti { background: #1fa776; } .tw-tile.life .tw-ti { background: #8b5cf6; }
-@media (max-width: 360px) { .tw-tile small { display: none; } }
-.tw-pick { display: flex; align-items: center; gap: 8px; margin: 14px 2px 0; padding: 8px 6px 8px 14px; border-radius: 12px; background: var(--accent-soft); font-size: 13px; }
-.tw-pick .link-btn { padding: 4px 8px; display: inline-flex; align-items: center; gap: 2px; color: var(--accent); font-weight: 700; }
+.tw-peek-ic { width: 44px; height: 44px; border-radius: 12px; flex: none; display: grid; place-items: center; background: var(--c); color: #fff; }
+.tw-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 12; height: var(--tw-peek); display: flex; flex-direction: column;
+  background: var(--bg); border-radius: 20px 20px 0 0; box-shadow: 0 -6px 24px rgb(var(--shadow-rgb) / calc(.45 * var(--shadow-k))); transition: height .25s ease; }
+.tw-sheet.up { height: 100%; }
+.tw-sheet.fixed { border-radius: 0; box-shadow: none; transition: none; }
+.tw-sh-head { flex: none; padding: 0 16px 4px; touch-action: none; cursor: grab; }
+.tw-sheet.fixed .tw-sh-head { padding-top: 4px; touch-action: auto; cursor: default; }
+.tw-grip { display: block; width: 100%; height: 22px; padding: 0; border: 0; background: none; cursor: inherit; }
+.tw-grip span { display: block; width: 40px; height: 5px; margin: 9px auto 0; border-radius: 3px; background: var(--dot); }
+.tw-sh-title { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: 17px; }
+.tw-sh-title .link-btn { padding: 4px 8px; display: inline-flex; align-items: center; gap: 2px; color: var(--accent); font-size: 13px; font-weight: 700; }
+.tw-live { padding: 3px 8px; border-radius: 999px; background: rgb(255 107 107 / .16); color: var(--danger); font-size: 11.5px; font-weight: 800; letter-spacing: .02em; }
+.tw-sh-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 96px; }
+.tw-sheet:not(.up) .tw-sh-body { overflow: hidden; }
+.tw-sh-body .section-title:first-child { margin-top: 6px; }
+.tw-stage.tw-dragging :is(.tw-sheet, .tw-fab, .tw-peek) { transition: none; }
+@media (prefers-reduced-motion: reduce) { :is(.tw-sheet, .tw-fab, .tw-peek, .tw-drop) { transition: none; } }
 .section-title .lucide { vertical-align: -3px; margin-right: 4px; }
 .tw-post { display: flex; gap: 12px; }
 .tw-main { flex: 1; min-width: 0; }
@@ -1107,9 +1146,12 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .tw-cat.food, .tw-thumb.food { color: #ff7a45; } .tw-cat.news, .tw-thumb.news { color: #3b82f6; } .tw-cat.question, .tw-thumb.question { color: #1fa776; }
 .tw-cat.lost, .tw-thumb.lost { color: #8b5cf6; } .tw-cat.safety, .tw-thumb.safety { color: var(--danger); }
 .tw-thumb { width: 64px; height: 64px; border-radius: 14px; flex: none; align-self: center; display: grid; place-items: center; background: var(--card-2); }
-.tw-fab { position: fixed; z-index: 20; right: max(16px, calc(50% - 280px + 16px)); bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + var(--ad-h, 0px) + 16px);
+/* 글쓰기 rides on the peeking sheet (or above a marker's card) and sits bottom right when the sheet is up */
+.tw-fab { position: absolute; z-index: 14; right: 16px; bottom: calc(var(--tw-sh) + 12px); transition: bottom .25s ease;
   display: inline-flex; align-items: center; gap: 6px; height: 48px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--accent); color: var(--accent-ink);
   font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; box-shadow: 0 8px 24px rgb(0 0 0 / .35); }
+.tw-stage.carded .tw-fab { bottom: calc(var(--tw-sh) + 84px); }
+.tw-stage.up .tw-fab { bottom: 16px; }
 
 /* 글쓰기 5단계 (map reports) */
 .ws-photos { display: flex; gap: 8px; }

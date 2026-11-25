@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { snapHeight } from '../lib/sheet-snap.ts';
+import { snapHeight, townSheetStop } from '../lib/sheet-snap.ts';
 
 const H = [400, 700]; // half, full
 
@@ -30,4 +30,12 @@ test('keyboardBox: fits the sheet in the visible area above the keyboard, also w
   assert.deepEqual(keyboardBox(844, 508, 0), { bottom: 336, max: 496 }); // keyboard covers the bottom, page not moved
   assert.deepEqual(keyboardBox(844, 508, 336), { bottom: 0, max: 496 }); // iOS scrolled the page up by the keyboard height
   assert.deepEqual(keyboardBox(844, 508, 400), { bottom: 0, max: 496 }); // rubber-band overshoot
+});
+
+test('town sheet: settles on peek or full, never below peek', () => {
+  assert.equal(townSheetStop(100, 0, 140, 600), 140); // dragged under peek → peek, not closed
+  assert.equal(townSheetStop(30, 1, 140, 600), 140); // flicked down from peek → still peek
+  assert.equal(townSheetStop(500, 0, 140, 600), 600);
+  assert.equal(townSheetStop(200, -1, 140, 600), 600); // flicked up
+  assert.equal(townSheetStop(560, 1, 140, 600), 140); // flicked down from full
 });

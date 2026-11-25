@@ -182,6 +182,23 @@ export const spotPast = (p: { endsAt: string | null }, now: number) => !!p.endsA
 /** A live map report (지도에서 바로 제보) in the radius: its first photo's key, if any. */
 export type SpotPin = { id: number; category: string; title: string; lat: number; lng: number; dist: number; photo: string | null; createdAt: string };
 
+/** A 동네 이야기 post with its exact location (not a map report), as a pin on the 동네 map. title = its title or its body's first line. */
+export type StoryPin = { id: number; category: string; title: string; lat: number; lng: number; dist: number; photo: string | null; createdAt: string };
+/** Which kinds' story pins the 동네 map shows under a chip: one kind, none for 교통 제보, every kind a new post can take for 전체. */
+export const storyKinds = (cat: string): string[] => (cat === 'all' ? Object.keys(CATEGORIES) : CATEGORIES[cat] ? [cat] : []);
+/** The 동네 map's layer switches (localStorage town-layers); all on by default. */
+export type TownLayers = { story: boolean; spot: boolean; stop: boolean };
+export const TOWN_LAYERS: TownLayers = { story: true, spot: true, stop: true };
+export function readLayers(raw: string | null): TownLayers {
+  let v: any = null;
+  try { v = raw ? JSON.parse(raw) : null; } catch { /* broken: defaults */ }
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return { ...TOWN_LAYERS };
+  const on = (k: keyof TownLayers) => (typeof v[k] === 'boolean' ? v[k] : true);
+  return { story: on('story'), spot: on('spot'), stop: on('stop') };
+}
+/** The sheet title's LIVE n: 교통 제보 lines plus live map reports (hidden at 0). */
+export const liveCount = (reportGroups: number, spots: number) => reportGroups + spots;
+
 /** A post as the place, feed and post APIs return it. author = an opaque key for hiding blocked people (never the user id). */
 export type PostRow = { id: number; place: string; placeName: string; category: string; body: string; routeName: string | null; happenedAt: string | null;
   walkMin: number | null; helpful: number; comments: number; createdAt: string; handle: string; author: string;

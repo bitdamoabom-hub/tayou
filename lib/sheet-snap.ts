@@ -20,3 +20,8 @@ export function keyboardBox(innerH: number, vvH: number, vvTop: number): { botto
   if (innerH - vvH <= 80) return null;
   return { bottom: Math.max(0, innerH - vvH - vvTop), max: vvH - 12 };
 }
+
+/** Where the 동네 tab's "동네 한 바퀴" sheet settles: peek or full, never closed (spec 2026-11-25-town-map-sheet-design.md). */
+export function townSheetStop(height: number, velocity: number, peek: number, full: number): number {
+  return snapHeight(height, velocity, [peek, full]) || peek;
+}
