@@ -1,7 +1,7 @@
 # 서울 버스 5만 한도에 맞춘 호출 설계 (2026-11-25, 짧은 설계)
 
 ## 왜
-서울시가 `getStationByUid`(정류소 도착, 카운터 `seoul_arrival`)와 `getArrInfoByRouteAll`(노선 전체 도착, `seoul_route_arrival`)을 하루 1만 → **5만**으로 올려 줌(사용자 확인 11-25). 위치 `getBusPosByRtid`(`seoul_location`)와 한 노선 조회 `getArrInfoByRoute`(`seoul_route_stop`)는 1만 그대로.
+서울시가 `getStationByUid`(정류소 도착, 카운터 `seoul_arrival`)와 `getArrInfoByRouteAll`(노선 전체 도착, `seoul_route_arrival`)을 하루 1만 → **5만**으로 올려 줌(사용자 확인 11-25). (같은 날 위치·한 노선 조회도 5만, 아래 남은 위험.)
 코드는 9,000/9,500에서 스스로 멈춰서 늘린 양을 못 씀. 목표: 도착 정보를 지금보다 늦추지 않고 호출·서버 부담을 줄임.
 
 ## 생각한 방법
@@ -26,4 +26,4 @@
 
 ## 남은 위험
 - 2번은 DB에 들어온 노선 목록(`bus_route_stops`) 기준이라, 가져오기에 없는 새 노선은 사본으로 채울 때 빠짐(정류장 호출 땐 나옴). 가져오기를 최신으로 유지.
-- 11-25 버스위치정보조회 전체도 5만으로 올라감(`seoul_location` 화면 49,000, `seoul_bus_veh` Worker 49,000). 한 노선 조회(`getArrInfoByRoute`, `seoul_route_stop`)도 5만(Worker 49,000). 서울 버스에 1만인 기능은 없음.
+- 11-25 버스위치정보조회 전체도 5만으로 올라감(`seoul_location` 화면 49,000, `seoul_bus_veh` Worker 49,000). 한 노선 조회(`getArrInfoByRoute`, `seoul_route_stop`)도 5만(Worker 49,000). 서울 버스 도착·위치에 1만인 기능은 없음(노선정보조회 4개만 1만: 노선 정류장은 DB 가져오기 먼저, 정류장·경로 모두 CDN 하루라 충분).

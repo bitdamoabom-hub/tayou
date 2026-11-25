@@ -668,7 +668,7 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 
 ### 3-46. 서울 버스 5만 한도 맞춤 (2026-11-25, push 안 함)
 설계: `docs/superpowers/specs/2026-11-25-seoul-bus-50k-design.md`
-- 서울시가 `getStationByUid`·`getArrInfoByRouteAll`과 버스위치정보조회 전체(`getBusPosByRtid`·`getBusPosByVehId` 등)를 하루 5만으로 올려 줌. 위치 한도: `seoul_location` 화면 49,000, `seoul_bus_veh` Worker 49,000. 한 노선 조회 `getArrInfoByRoute`(`seoul_route_stop`)도 5만, Worker 49,000. 이제 서울 버스에 1만인 기능은 없음. 한도(`lib/quota.ts`): `seoul_arrival` 화면 42,000(출퇴근 몰아 씀)·Worker 하루 합계 49,000(알림 몫 최소 7,000), `seoul_route_arrival` 48,000. 위치·한 노선 조회는 1만 그대로
+- 서울시가 `getStationByUid`·`getArrInfoByRouteAll`과 버스위치정보조회 전체(`getBusPosByRtid`·`getBusPosByVehId` 등)를 하루 5만으로 올려 줌. 위치 한도: `seoul_location` 화면 49,000, `seoul_bus_veh` Worker 49,000. 한 노선 조회 `getArrInfoByRoute`(`seoul_route_stop`)도 5만, Worker 49,000. 이제 서울 버스 도착·위치에 1만인 기능은 없음(노선정보조회 4개만 1만: 노선 정류장은 DB 가져오기 먼저, 정류장·경로 모두 CDN 하루라 충분). 한도(`lib/quota.ts`): `seoul_arrival` 화면 42,000(출퇴근 몰아 씀)·Worker 하루 합계 49,000(알림 몫 최소 7,000), `seoul_route_arrival` 48,000.
 - 정류장 화면 재사용(`seoulStop`, BUS_CDN 꺼짐일 때): 정류장의 모든 노선이 서울 노선이고 20초 노선 사본이 이 서버에 있으면(하나만 빠졌으면 그 사본 하나만 받고) 정류장 호출 없이 채움. 경기 노선이 섞이면 정류장 호출. `memo.has`·`memo.at`
 - Worker: 노선 사본 기준 알림 정류장 3곳 → 2곳(`BUSY_ROUTE_STOPS`)
 - 분 표시: 정류장 도착 응답에 `age`(쓴 데이터 중 가장 오래된 것, 초). 화면은 받은 시각 − age부터 남은 분을 줄임(정류장 화면 목록·내 버스 목록·길 그림, 홈 카드·내 버스 큰 카드는 기준만 정확해짐). `lib/eta.ts` `dataTime`·`secLeft`, `lib/use-now.ts`
