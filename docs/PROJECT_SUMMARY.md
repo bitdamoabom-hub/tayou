@@ -678,6 +678,13 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 - 커밋: 288b5ba(5만 맞춤), 7b3826f(첫차까지 쉬기), f8d5de9(위치 5만), 5a8dcd4(한 노선 조회 5만), 문서 436a824·fc6ebec
 - 출시 때: 위젯 15분 갱신 줄이기, CDN 켜면 재사용은 꺼짐(Age 헤더 더하기)
 
+### 3-47. 보안 점검 고친 것 (2026-11-25)
+점검(읽기만): 모든 표 RLS 켜짐·anon 권한 없음, 남의 데이터는 `user_id = 본인`으로만, 작성자는 해시, 사진 Exif 두 번 지움, 받은 알림 24시간, 탈퇴 시 전부 지움, 인덱스·호출 수 쓰기(5초 묶음) 괜찮음. 고친 것:
+- **Vercel Firewall 요청 제한(운영에 바로 적용됨)**: 규칙 `rule_ip_120_9MdBaa` "버스 도착·위치 IP당 분당 150" — `/api/stations/`·`/api/routes/`를 IP당 60초 150번, 넘으면 429. 스크립트 하나가 서울 정류소(4.2만)·노선(4.8만)·위치(4.9만) 하루 한도를 바닥내지 못하게. Hobby 요금제라 요금 제한 규칙은 하나만 됨(둘째는 402). 160번 보내 150번 통과·10번 429 확인. MCP 커넥터는 방화벽 권한이 없어 `vercel api`(CLI)로 바꿈. Worker도 이 경로를 부르지만(노선 사본·위치·환승) 한 회차에 몇 번이라 안 걸림, 알림이 많아지면 Worker 비밀 헤더로 빼기
+- 보안 헤더(`next.config.ts`): `X-Frame-Options: SAMEORIGIN`·`frame-ancestors 'self'`(Firebase `/__/auth/iframe`이 같은 출처라 DENY 아님), `nosniff`, `Referrer-Policy`
+- 웹 푸시 주소는 브라우저 푸시 서비스만(`pushEndpointOk`: FCM·애플·모질라·윈도우), 아무 https 주소를 받아 서버가 그쪽으로 요청하던 것
+- 남은 것: 로그인 쿠키 60일(서버에서 끊을 수 없음), Worker 로그에 사용자 번호·알림 문장, Firebase 웹 키 사용처 제한은 Google Cloud 콘솔에서 확인
+
 ## 4. 공공데이터 API와 호출량
 
 ### 버스 API 한도 (data.go.kr 활용신청 화면 기준, 2026-11-24 사용자 확인)

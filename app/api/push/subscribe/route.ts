@@ -1,12 +1,12 @@
 import { getSql } from '@/lib/db.ts';
 import { getUserId } from '@/lib/session.ts';
-import { fcmTokenOf } from '@/lib/push.ts';
+import { fcmTokenOf, pushEndpointOk } from '@/lib/push.ts';
 
 const B64U = /^[A-Za-z0-9_-]{16,200}$/;
 
 function parse(b: any): { endpoint: string; p256dh: string; auth: string } | null {
   const endpoint = b?.endpoint, p256dh = b?.keys?.p256dh, auth = b?.keys?.auth;
-  if (typeof endpoint !== 'string' || endpoint.length > 1000 || !endpoint.startsWith('https://')) return null;
+  if (typeof endpoint !== 'string' || endpoint.length > 1000 || !pushEndpointOk(endpoint)) return null;
   if (typeof p256dh !== 'string' || !B64U.test(p256dh) || typeof auth !== 'string' || !B64U.test(auth)) return null;
   return { endpoint, p256dh, auth };
 }

@@ -7,6 +7,16 @@ const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_BUILD: BUILD },
   // Firebase Auth's redirect helper served from our own domain (authDomain = this site), so Google sign-in survives
   // Safari / iOS home-screen apps blocking third-party storage. https://firebase.google.com/docs/auth/web/redirect-best-practices
+  // Other sites can't frame our pages (clickjacking); same origin stays allowed for Firebase's /__/auth/iframe. The app's WebView
+  // opens the site top-level (mobile/capacitor.config server.url), so it isn't framed either.
+  async headers() {
+    return [{ source: '/:path*', headers: [
+      { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+      { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+      { key: 'X-Content-Type-Options', value: 'nosniff' },
+      { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+    ] }];
+  },
   async rewrites() {
     return [{ source: '/__/:path*', destination: 'https://tayou-60798.firebaseapp.com/__/:path*' }];
   },

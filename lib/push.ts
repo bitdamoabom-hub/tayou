@@ -112,6 +112,16 @@ async function dropGone(sql: Sql, subs: PushSub[], res: ('ok' | 'gone' | 'fail')
 }
 
 /** { fcmToken } from the Android app → the token, or null. FCM tokens are ~150+ chars of [A-Za-z0-9_:-]. */
+/** Browsers only hand out these push services' addresses (Chrome/Samsung/Opera FCM, Safari, Firefox, Edge WNS): anything else would
+ *  make our server POST to a host a user picked. */
+const PUSH_HOSTS = ['fcm.googleapis.com', 'android.googleapis.com', 'web.push.apple.com', 'push.services.mozilla.com', 'notify.windows.com'];
+export function pushEndpointOk(endpoint: string): boolean {
+  let u: URL;
+  try { u = new URL(endpoint); } catch { return false; }
+  return u.protocol === 'https:' && !u.username && !u.password && !u.port
+    && PUSH_HOSTS.some(h => u.hostname === h || u.hostname.endsWith(`.${h}`));
+}
+
 export function fcmTokenOf(b: unknown): string | null {
   const t = (b as { fcmToken?: unknown } | null)?.fcmToken;
   return typeof t === 'string' && /^[A-Za-z0-9_:-]{20,4096}$/.test(t) ? t : null;

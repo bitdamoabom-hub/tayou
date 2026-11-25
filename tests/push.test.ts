@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { toPayload, sendPush, pushAll } from '../lib/push.ts';
+import { toPayload, sendPush, pushAll, pushEndpointOk } from '../lib/push.ts';
 
 const b64u = (b: ArrayBuffer | Uint8Array) => Buffer.from(b as ArrayBuffer).toString('base64url');
 
@@ -110,4 +110,11 @@ test('pushAll: true if any device got it, deletes gone subscriptions', async () 
     assert.equal(await pushAll(sql, jwk, 'https://x.app', [sub('https://push.test/gone')], toPayload('a', 'u', 't')), false);
     assert.equal(await pushAll(sql, jwk, 'https://x.app', [], toPayload('a', 'u', 't')), false);
   } finally { m.restore(); }
+});
+
+test('pushEndpointOk: only browser push services (Chrome/Samsung FCM, Safari, Firefox, Edge)', () => {
+  for (const ok of ['https://fcm.googleapis.com/fcm/send/abc:APA91b', 'https://web.push.apple.com/QK3x', 'https://updates.push.services.mozilla.com/wpush/v2/gAAA',
+    'https://wns2-par02p.notify.windows.com/w/?token=AQE', 'https://android.googleapis.com/gcm/send/abc']) assert.equal(pushEndpointOk(ok), true, ok);
+  for (const bad of ['https://example.com/hook', 'https://fcm.googleapis.com.evil.com/x', 'https://evilfcm.googleapis.com/x', 'http://fcm.googleapis.com/fcm/send/a',
+    'https://notify.windows.com.evil.com/', 'https://user@evil.com@web.push.apple.com/', 'https://127.0.0.1/', 'not a url', '']) assert.equal(pushEndpointOk(bad), false, bad);
 });
