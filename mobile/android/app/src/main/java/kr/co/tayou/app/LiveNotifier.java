@@ -118,11 +118,13 @@ final class LiveNotifier {
         v.setChronometer(R.id.countdown, SystemClock.elapsedRealtime() + (arrive - now), "(%s 뒤)", arrive > now);
         v.setChronometerCountDown(R.id.countdown, true);
         v.setViewVisibility(R.id.countdown, arrive > now ? View.VISIBLE : View.GONE);
-        text(v, R.id.more, items.length() > 1 ? "외 " + (items.length() - 1) + "대" : null);
+        // The reference time sits in the time row's free space: on the position line it cut the stop name (spec 2).
+        text(v, R.id.more, (items.length() > 1 ? "외 " + (items.length() - 1) + "대 · " : "") + LiveState.asOf(at));
         text(v, R.id.leave, big && !top.isNull("leaveAt") ? LiveState.hhmm(top.getLong("leaveAt")) + "에 나가세요" : null);
 
         boolean known = !top.isNull("stopsAway"); // isNull is also true for a missing key
-        v.setTextViewText(R.id.pos, (known ? WidgetRender.position(top, subway) : "위치 정보 없음") + " · " + LiveState.asOf(at));
+        v.setImageViewResource(R.id.mascot, subway ? R.drawable.mascot_train : R.drawable.mascot_wait);
+        v.setTextViewText(R.id.pos, known ? WidgetRender.position(top, subway) : "위치 정보 없음");
         WidgetRender.track(c, v, new JSONArray(known ? LiveState.trackCells(top.getInt("stopsAway")) : Arrays.asList(WidgetRender.UNKNOWN_TRACK)), subway, !known);
         WidgetRender.color(c, v, R.id.pos, known ? R.color.widget_text : R.color.widget_faded);
 
@@ -155,6 +157,7 @@ final class LiveNotifier {
     private static RemoteViews rideView(Context c, JSONObject p, long at, String message, boolean big) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.live_ride);
         v.setViewVisibility(R.id.mascot, big ? View.VISIBLE : View.GONE);
+        v.setImageViewResource(R.id.mascot, "subway".equals(p.optString("mode")) ? R.drawable.mascot_train : R.drawable.mascot_wait);
         text(v, R.id.message, message);
         String dest = p.optString("dest");
         boolean known = !p.isNull("stopsAway");

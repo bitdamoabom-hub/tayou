@@ -22,8 +22,9 @@ export function trackCells(stopsAway: number | null): TrackCell[] {
   return ['bus', ...Array<TrackCell>(stopsAway - 1).fill('stop'), 'mine'];
 }
 
-const leave = (firstMs: number | undefined, walkMin: number | null) =>
-  firstMs === undefined || walkMin === null ? null : hhmm(firstMs - walkMin * 60_000);
+// Already past = that one can't be caught on foot: say nothing rather than "나가세요" at a time gone by.
+const leave = (firstMs: number | undefined, walkMin: number | null, now: Date) =>
+  firstMs === undefined || walkMin === null || firstMs - walkMin * 60_000 < now.getTime() ? null : hhmm(firstMs - walkMin * 60_000);
 
 export function busRow(arrivals: Arrival[], stops: RouteStop[], pick: { region: string; id: string; routeId: number | null; pinned?: number; place: string; walkMin: number | null }, now: Date): WidgetRow | null {
   // No route chosen: what the home card shows (★ route, else the soonest bus).
@@ -34,7 +35,7 @@ export function busRow(arrivals: Arrival[], stops: RouteStop[], pick: { region: 
   return {
     mode: 'bus', title: a.routeName, place: pick.place, times: ms.slice(0, MAX_TIMES).map(hhmm),
     position: { stopsAway: loc, nowName: loc === null ? null : stops.find(s => s.seq === a.staOrder - loc)?.name ?? null, track: trackCells(loc) },
-    leaveAt: leave(ms[0], pick.walkMin), url: `/buses?stop=${pick.region}:${pick.id}`,
+    leaveAt: leave(ms[0], pick.walkMin, now), url: `/buses?stop=${pick.region}:${pick.id}`,
   };
 }
 
@@ -47,7 +48,7 @@ export function subwayRow(trains: SubwayTrain[], pick: { name: string; lineId: s
   return {
     mode: 'subway', title: pick.name, place: pick.place, times: timed.slice(0, MAX_TIMES).map(x => hhmm(x.ms)),
     position: { stopsAway, nowName: first.now || null, track: trackCells(stopsAway) },
-    leaveAt: leave(timed[0].ms, pick.walkMin), url: `/subway?station=${encodeURIComponent(pick.name)}`,
+    leaveAt: leave(timed[0].ms, pick.walkMin, now), url: `/subway?station=${encodeURIComponent(pick.name)}`,
   };
 }
 

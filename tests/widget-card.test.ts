@@ -70,3 +70,10 @@ test('liveTrains: one direction, or the direction of the soonest train; stale tr
   assert.equal(liveTrains(dirs, '', now)!.trains.length, 1);
   assert.equal(liveTrains(dirs, '없음', now), null);
 });
+
+test('a leave time already past is dropped (the first bus is gone on foot)', () => {
+  // 2 min away, 3 min walk: "08:04에 나가세요" at 08:05 would be wrong
+  assert.equal(busRow([arr({ predictTimeSec1: 120, locationNo1: 1 })], stops, bpick, now)!.leaveAt, null);
+  assert.equal(busRow([arr({ predictTimeSec1: 180, locationNo1: 1 })], stops, bpick, now)!.leaveAt, '08:05'); // leave now
+  assert.equal(subwayRow([train({ rawSec: 60 })], { name: '사당', lineId: '1004', updn: '상행', place: '', walkMin: 2 }, now)!.leaveAt, null);
+});

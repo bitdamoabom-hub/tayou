@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- shortcut: placeholder teal train front with the bus mascot's face; replace with the user's subway mascot PNG when it arrives. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+    <!-- body: rounder top than the bus -->
+    <path android:fillColor="@color/widget_mascot"
+        android:pathData="M16,4h16a10,10 0,0 1,10 10v20a4,4 0,0 1,-4 4H10a4,4 0,0 1,-4 -4V14a10,10 0,0 1,10 -10z" />
+    <!-- destination sign -->
+    <path android:fillColor="#FFF3B0" android:pathData="M19,6.5h10a1,1 0,0 1,1 1v1a1,1 0,0 1,-1 1H19a1,1 0,0 1,-1 -1v-1a1,1 0,0 1,1 -1z" />
+    <!-- windscreen -->
+    <path android:fillColor="#E6FFFFFF" android:pathData="M12,12h24a2,2 0,0 1,2 2v7a2,2 0,0 1,-2 2H12a2,2 0,0 1,-2 -2v-7a2,2 0,0 1,2 -2z" />
+    <!-- eyes and smile -->
+    <path android:fillColor="#14161A" android:pathData="M18,17m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0M30,17m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0" />
+    <path android:strokeColor="#14161A" android:strokeWidth="1.6" android:strokeLineCap="round"
+        android:pathData="M20,20.5q4,3 8,0" />
+    <!-- lights -->
+    <path android:fillColor="#FFF3B0" android:pathData="M13,31m-2.5,0a2.5,2.5 0,1 1,5 0a2.5,2.5 0,1 1,-5 0M35,31m-2.5,0a2.5,2.5 0,1 1,5 0a2.5,2.5 0,1 1,-5 0" />
+    <!-- coupler and rails -->
+    <path android:fillColor="#14161A" android:pathData="M21,38h6v3h-6zM6,43h36v2H6z" />
+</vector>

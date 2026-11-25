@@ -17,7 +17,7 @@ final class WidgetRender {
 
     private WidgetRender() {}
 
-    static RemoteViews build(Context c, int id, boolean small, boolean locked, boolean synced, String cardJson, boolean roomy, long now) {
+    static RemoteViews build(Context c, int id, boolean small, boolean locked, boolean synced, String cardJson, boolean roomy, boolean wide, long now) {
         RemoteViews v = new RemoteViews(c.getPackageName(), small ? R.layout.widget_small : R.layout.widget_large);
         v.setOnClickPendingIntent(R.id.refresh, WidgetUpdater.broadcast(c, WidgetUpdater.ACTION_REFRESH));
         if (locked) return message(c, v, id, "구독하면 위젯을 더 쓸 수 있어요", "/me");
@@ -43,13 +43,13 @@ final class WidgetRender {
         color(c, v, R.id.at, stale ? R.color.widget_accent : R.color.widget_sub);
         if (small) {
             v.setTextViewText(R.id.at, at);
-            fill(c, v, rows.optJSONObject(0), stale, true, roomy, id, 0);
+            fill(c, v, rows.optJSONObject(0), stale, true, roomy, wide, id, 0);
         } else {
             v.setTextViewText(R.id.at, at + " 기준");
             v.removeAllViews(R.id.rows); // a same-layout update re-applies onto the old views: clear before adding
             for (int i = 0; i < Math.min(2, rows.length()); i++) {
                 RemoteViews r = new RemoteViews(c.getPackageName(), R.layout.widget_row);
-                fill(c, r, rows.optJSONObject(i), stale, false, true, id, i);
+                fill(c, r, rows.optJSONObject(i), stale, false, true, true, id, i);
                 r.setViewVisibility(R.id.divider, i == 0 ? View.GONE : View.VISIBLE);
                 v.addView(R.id.rows, r);
             }
@@ -60,25 +60,33 @@ final class WidgetRender {
         return v;
     }
 
-    private static void fill(Context c, RemoteViews v, JSONObject row, boolean stale, boolean small, boolean roomy, int id, int index) {
+    /** wide = a 2×1 with room for the "다음 08:27" chip beside the time; a narrower one moves it to the bottom line when tall enough. */
+    private static void fill(Context c, RemoteViews v, JSONObject row, boolean stale, boolean small, boolean roomy, boolean wide, int id, int index) {
         if (row == null) row = new JSONObject();
         boolean subway = "subway".equals(row.optString("mode"));
         String place = row.optString("place");
-        v.setTextViewText(R.id.title, (small ? "📍 " : "") + row.optString("title") + (place.isEmpty() ? "" : " · " + place + (subway ? " 방면" : "")));
+        v.setImageViewResource(R.id.mascot, subway ? R.drawable.mascot_train : R.drawable.mascot_wait);
+        v.setTextViewText(R.id.title, row.optString("title") + (place.isEmpty() ? "" : " · " + place + (subway ? " 방면" : "")));
 
         JSONArray times = row.optJSONArray("times");
         if (times == null) times = new JSONArray();
         String leave = row.isNull("leaveAt") ? null : row.optString("leaveAt", null);
         v.setTextViewText(R.id.time, times.optString(0, "--:--"));
-        String next = null;
-        if (small) next = !roomy && leave != null ? leave + " 출발" : times.length() > 1 ? "다음 " + times.optString(1) : null;
-        else if (times.length() > 1) next = "다음 " + times.optString(1) + (times.length() > 2 ? " · 그다음 " + times.optString(2) : "");
-        text(v, R.id.next, next);
-        text(v, R.id.walk, leave != null && roomy ? "🚶 " + leave + "에 나가세요" : null);
+        String next = times.length() > 1 ? "다음 " + times.optString(1) : null, walk = leave != null ? "🚶 " + leave + "에 나가세요" : null;
+        if (!small) {
+            text(v, R.id.next, next == null ? null : next + (times.length() > 2 ? " · 그다음 " + times.optString(2) : ""));
+            text(v, R.id.walk, walk);
+        } else if (wide) {
+            text(v, R.id.next, !roomy && leave != null ? leave + " 출발" : next);
+            text(v, R.id.walk, roomy ? walk : null);
+        } else { // a squeezed chip draws as an empty pill
+            text(v, R.id.next, null);
+            text(v, R.id.walk, roomy ? (walk != null ? walk : next) : null);
+        }
 
         JSONObject pos = row.optJSONObject("position");
         boolean known = pos != null && !pos.isNull("stopsAway");
-        v.setTextViewText(R.id.pos, known ? position(pos, subway) : "위치 정보 없음");
+        v.setTextViewText(R.id.pos, known ? position(pos, subway, small) : "위치 정보 없음");
         JSONArray cells = known ? pos.optJSONArray("track") : null;
         track(c, v, cells != null && cells.length() > 0 ? cells : new JSONArray(Arrays.asList(UNKNOWN_TRACK)), subway, stale || !known);
 
@@ -92,11 +100,16 @@ final class WidgetRender {
 
     /** "🚌 3정거장 전 · 이수 지나는 중", "🚇 2정거장 전 · 이수", "곧 도착 · 이수" (spec 0). */
     static String position(JSONObject pos, boolean subway) {
+        return position(pos, subway, false);
+    }
+
+    /** brief (2×1): "3정거장 전 · 이수", no icon (the track shows it) and no "지나는 중", so the stop name gets the room. */
+    static String position(JSONObject pos, boolean subway, boolean brief) {
         int n = pos.optInt("stopsAway");
         String now = pos.isNull("nowName") ? "" : pos.optString("nowName");
-        String icon = subway ? "🚇 " : "🚌 ";
+        String icon = brief ? "" : subway ? "🚇 " : "🚌 ";
         if (n == 0) return icon + "곧 도착" + (now.isEmpty() ? "" : " · " + now);
-        return icon + n + "정거장 전" + (now.isEmpty() ? "" : " · " + now + (subway ? "" : " 지나는 중"));
+        return icon + n + "정거장 전" + (now.isEmpty() ? "" : " · " + now + (subway || brief ? "" : " 지나는 중"));
     }
 
     /** ●──●──🚌──●──📍: a cell per track entry with a line between. */

@@ -84,7 +84,9 @@ public final class WidgetUpdater {
             Bundle o = m.getAppWidgetOptions(id);
             // A 2×1 too short for the walk line drops it first (spec 0); unknown height counts as short.
             boolean roomy = !isSmall || o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0) >= 100;
-            m.updateAppWidget(id, WidgetRender.build(c, id, isSmall, locked(sync, all, id), sync != null, WidgetStore.card(c, id), roomy, now));
+            // Portrait width; a 2-cell 2×1 (~180dp) has no room for the chip beside "08:12 도착".
+            boolean wide = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) >= 220;
+            m.updateAppWidget(id, WidgetRender.build(c, id, isSmall, locked(sync, all, id), sync != null, WidgetStore.card(c, id), roomy, wide, now));
         }
     }
 
