@@ -3,7 +3,7 @@
 // signed in get asked too; closing it asks again on the next visit (a first post without one still gets "파란버스 4821").
 // Design: the user's 닉네임 sheet (11-21) — character, title, input, one button. No suggested/random names (user's call).
 import { useEffect, useState, type FormEvent } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePath } from '@/lib/i18n/client.tsx';
 import { ChevronRight, Lock, WandSparkles } from 'lucide-react';
 import Sheet from '../Sheet.tsx';
 import { ONBOARDED_KEY } from '../Onboarding.tsx';
@@ -15,7 +15,7 @@ import HandleInput from './HandleInput.tsx';
 const onboarded = () => { try { return localStorage.getItem(ONBOARDED_KEY) === '1'; } catch { return true; } };
 
 export default function HandleSheet() {
-  const path = usePathname();
+  const path = usePath();
   const [open, setOpen] = useState(false);
   const [handle, setHandle] = useState('');
   const [error, setError] = useState<string | null>(null);

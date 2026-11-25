@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePath } from '@/lib/i18n/client.tsx';
 import { useEffect, useState } from 'react';
 import { hasNewReply, markTownSeen, useCommunityMe } from '@/lib/community-client.ts';
 
@@ -17,7 +17,7 @@ const TABS = [
 ];
 
 export default function TabBar() {
-  const path = usePathname();
+  const path = usePath();
   const { me } = useCommunityMe();
   const [dot, setDot] = useState(false); // a reply to my post or comment since I last opened 동네 (no push)
   useEffect(() => { if (path.startsWith('/town')) { markTownSeen(); setDot(false); } else setDot(hasNewReply(me)); }, [me, path]);

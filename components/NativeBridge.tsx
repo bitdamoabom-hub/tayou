@@ -3,7 +3,7 @@
 // in use (the server forgets my others). Android app: re-saves the FCM token, opens tapped notifications, restores Play
 // subscriptions and shows the AdMob banner to free users.
 import { useEffect, useState } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePath } from '@/lib/i18n/client.tsx';
 import { isNativeApp, tapUrl } from '@/lib/native.ts';
 import { shouldShowAd } from '@/lib/native-ads.ts';
 import { useFavorites } from '@/lib/favorites.ts';
@@ -18,7 +18,7 @@ import { savePush } from './usePush.ts';
 type Plan = 'free' | 'paid' | null;
 
 export default function NativeBridge() {
-  const path = usePathname();
+  const path = usePath();
   const [plan, setPlan] = useState<Plan>(null);
 
   useEffect(() => {

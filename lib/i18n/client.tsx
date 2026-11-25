@@ -1,6 +1,7 @@
 'use client';
 // 화면용: 루트 레이아웃이 그 언어 사전(빠진 키는 한국어)을 한 번 내려 주고, 컴포넌트는 useT()로 꺼내 쓴다.
 import { createContext, useCallback, useContext, type ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
 import { fill, type FullDict, type Key, type Lang, type Vars } from './index.ts';
 import { ko } from './ko.ts';
 
@@ -18,3 +19,9 @@ export function useT(): T {
 }
 
 export const useLang = (): Lang => useContext(Ctx).lang;
+
+/** The address without the language: the server renders /en/alerts while the browser shows /alerts (proxy rewrite), and both must
+ *  agree or hydration breaks. Use this instead of usePathname(). */
+export function usePath(): string {
+  return usePathname().replace(/^\/(?:ko|en|zh|ja)(?=\/|$)/, '') || '/';
+}
