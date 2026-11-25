@@ -66,7 +66,7 @@ const CASES = [
   ['C1', '동네', '정류장 소식', 'GET', `/api/community/place?key=${enc(PLACE_BUS)}`, 200, has('reports', 'posts'), { header: ['x-vercel-cache', /HIT|MISS|STALE/] }], // Vercel strips s-maxage from what browsers see; the CDN header shows it's cacheable
   ['C2', '동네', '역 소식', 'GET', `/api/community/place?key=${enc(PLACE_SUB)}`, 200, has('reports', 'posts')],
   ['C3', '동네', '동네 피드', 'GET', `/api/community/feed?keys=${enc(`${PLACE_BUS},${PLACE_SUB}`)}&cat=all`, 200, has('reports', 'posts', 'more')],
-  ['C4', '동네', '분실물만', 'GET', `/api/community/feed?keys=${enc(PLACE_SUB)}&cat=lost`, 200, has('posts')],
+  ['C4', '동네', '한 종류만 (질문·답변)', 'GET', `/api/community/feed?keys=${enc(PLACE_SUB)}&cat=question`, 200, has('posts')],
   ['C5', '동네', '피드 입력 검사 (없는 카테고리)', 'GET', `/api/community/feed?keys=${enc(PLACE_BUS)}&cat=nope`, 400, null],
   ['C6', '동네', '소식 입력 검사 (잘못된 장소)', 'GET', '/api/community/place?key=post:1', 400, null],
   ['C7', '동네', '없는 글', 'GET', '/api/community/posts/999999999', 404, null],
