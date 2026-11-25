@@ -9,6 +9,7 @@ export type Arrival = {
   turnSeq?: number | null; // Gyeonggi: staOrder <= turnSeq is the 기점→종점 (up) direction
   stationId?: string; // route-wide items (Seoul getArrInfoByRouteAll): which stop this row is for
   nowName1?: string | null; nowName2?: string | null; // the stop each bus is at now (GBIS/Seoul stationNm1/2; TAGO has none)
+  ended?: string | null; // Seoul 운행종료 for today: the route's first bus HHMM (firstTm), null = not given
 };
 
 export type AlertRow = {

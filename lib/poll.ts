@@ -31,8 +31,17 @@ export function pollVisible(tick: () => Promise<number | null>, doc: Doc = docum
   };
 }
 
-/** Bus arrival screens: every 30 s while some bus is within 5 minutes, else every 60 s (user 2026-11-25, to stretch the
- *  10,000/day Seoul quota). */
-export function arrivalPollMs(arrivals: { predictTimeSec1: number | null }[]): number {
-  return arrivals.some(a => a.predictTimeSec1 !== null && a.predictTimeSec1 <= 300) ? 30_000 : 60_000;
+const FIRST_LEAD_MIN = 10, NIGHT_GAP_MIN = 8 * 60;
+
+/** Bus arrival screens: every 30 s while some bus is within 5 minutes, else every 60 s (user 2026-11-25, to stretch the Seoul
+ *  quota). Every bus here 운행종료 with its first-bus time (Seoul): nothing to ask until 10 min before the earliest one (user
+ *  2026-11-25). Only across a night gap (under 8 h away): a first bus long past means a route not running today, so keep asking. */
+export function arrivalPollMs(arrivals: { predictTimeSec1: number | null; ended?: string | null }[], now = Date.now()): number {
+  if (arrivals.some(a => a.predictTimeSec1 !== null && a.predictTimeSec1 <= 300)) return 30_000;
+  if (arrivals.length && arrivals.every(a => a.ended)) {
+    const m = (Math.floor(now / 60_000) + 9 * 60) % 1440; // KST minute of day
+    const until = Math.min(...arrivals.map(a => (Number(a.ended!.slice(0, 2)) * 60 + Number(a.ended!.slice(2)) - m + 1440) % 1440));
+    if (until > FIRST_LEAD_MIN && until < NIGHT_GAP_MIN) return (until - FIRST_LEAD_MIN) * 60_000;
+  }
+  return 60_000;
 }

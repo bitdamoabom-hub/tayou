@@ -54,3 +54,13 @@ test('arrivalPollMs: 30 s while a bus is within 5 minutes, 60 s when every bus i
 test('pollVisible pauses after 1 minute without a touch by default', () => {
   assert.equal(IDLE_MS, 60_000);
 });
+
+test('arrivalPollMs: every bus here 운행종료 → wait until 10 min before the earliest first bus (night gap only)', () => {
+  const kst = (h: number, m = 0) => Date.UTC(2026, 10, 25, h - 9, m); // KST wall time
+  const ended = (first: string | null) => ({ predictTimeSec1: null, ended: first });
+  assert.equal(arrivalPollMs([ended('0430'), ended('0500')], kst(23)), (5 * 60 + 30 - 10) * 60_000); // 23:00 → 04:20
+  assert.equal(arrivalPollMs([ended('0430')], kst(4, 25)), 60_000); // within 10 min of it: normal
+  assert.equal(arrivalPollMs([ended('0430')], kst(10)), 60_000); // first bus long past (a route not running today): normal
+  assert.equal(arrivalPollMs([ended('0430'), { predictTimeSec1: 200 }], kst(23)), 30_000); // one still running
+  assert.equal(arrivalPollMs([ended('0430'), ended(null)], kst(23)), 60_000); // a first time unknown
+});

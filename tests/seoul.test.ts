@@ -91,3 +91,16 @@ test('planSeoulStops: 같은 노선 2곳 이상은 노선 사본(5만, 11-25), �
   assert.deepEqual(Object.fromEntries(pick), { s1: 'route', s2: 'route', s3: 'route', s4: 'route', s5: 'station', s6: 'route' });
   assert.equal(BUSY_ROUTE_STOPS, 2);
 });
+
+test('parseSeoulArrivals: 운행종료 keeps the route first-bus time (firstTm "0430  ") as ended; running or 출발대기 has none', () => {
+  const [done, waiting, running, unknown] = parseSeoulArrivals(res([
+    item({ arrmsg1: '운행종료', arrmsg2: '운행종료', firstTm: '0430  ' }),
+    item({ arrmsg1: '출발대기', firstTm: '0430  ' }),
+    item({ firstTm: '0430  ' }),
+    item({ arrmsg1: '운행종료', firstTm: '' }),
+  ]))!;
+  assert.equal(done.ended, '0430');
+  assert.equal(waiting.ended, undefined);
+  assert.equal(running.ended, undefined);
+  assert.equal(unknown.ended, null);
+});

@@ -28,6 +28,7 @@ export function parseSeoulArrivals(json: unknown): Arrival[] | null {
       locationNo2: loc2, predictTimeSec2: loc2 === null ? null : Number(r.traTime2), remainSeatCnt2: null, plateNo2: str(r.plainNo2), last2: r.isLast2 === '1',
       ...(r.stId != null && { stationId: String(r.stId) }),
       nowName1: loc1 === null ? null : str(r.stationNm1), nowName2: loc2 === null ? null : str(r.stationNm2),
+      ...(r.arrmsg1 === '운행종료' && { ended: /^\d{4}$/.test(String(r.firstTm ?? '').trim()) ? String(r.firstTm).trim() : null }),
     };
   });
 }
