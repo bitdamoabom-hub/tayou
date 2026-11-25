@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { arrivalPollMs, pollVisible } from '../lib/poll.ts';
+import { arrivalPollMs, IDLE_MS, pollVisible } from '../lib/poll.ts';
 
 const fakeDoc = (state: 'visible' | 'hidden' = 'visible') => Object.assign(new EventTarget(), { visibilityState: state as DocumentVisibilityState });
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -29,12 +29,12 @@ test('pollVisible: waits while hidden, runs on return, and stop() ends it', asyn
 test('pollVisible: pauses after idleMs without a touch and refreshes at once on the next one', async () => {
   const doc = fakeDoc();
   let calls = 0;
-  const stop = pollVisible(async () => { calls++; return 5; }, doc, 15);
+  const stop = pollVisible(async () => { calls++; return 5; }, doc, 50); // Windows timers tick ~15 ms: leave room
   try {
-    await sleep(60);
+    await sleep(150);
     const idle = calls;
-    assert.ok(idle >= 2 && idle <= 6, `stopped after ~15 ms of no input (${idle})`);
-    await sleep(30);
+    assert.ok(idle >= 1 && idle <= 12, `stopped after ~50 ms of no input (${idle})`);
+    await sleep(60);
     assert.equal(calls, idle); // nobody touched: no more requests
     doc.dispatchEvent(new Event('pointerdown'));
     await sleep(1);
@@ -42,11 +42,15 @@ test('pollVisible: pauses after idleMs without a touch and refreshes at once on 
   } finally { stop(); }
 });
 
-test('arrivalPollMs: 30 s while a bus is within 10 minutes, 60 s when every bus is farther or none is coming', () => {
+test('arrivalPollMs: 30 s while a bus is within 5 minutes, 60 s when every bus is farther or none is coming', () => {
   const a = (s: number | null) => ({ predictTimeSec1: s });
-  assert.equal(arrivalPollMs([a(900), a(540)]), 30_000);
-  assert.equal(arrivalPollMs([a(600)]), 30_000);
-  assert.equal(arrivalPollMs([a(601), a(1500)]), 60_000);
+  assert.equal(arrivalPollMs([a(900), a(240)]), 30_000);
+  assert.equal(arrivalPollMs([a(300)]), 30_000);
+  assert.equal(arrivalPollMs([a(301), a(1500)]), 60_000);
   assert.equal(arrivalPollMs([a(null)]), 60_000);
   assert.equal(arrivalPollMs([]), 60_000);
+});
+
+test('pollVisible pauses after 1 minute without a touch by default', () => {
+  assert.equal(IDLE_MS, 60_000);
 });

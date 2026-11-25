@@ -12,11 +12,10 @@ import { buzz } from '@/lib/haptics.ts';
 import { crowdAdvice } from '@/lib/crowd-advice.ts';
 import { walkWithWeather } from '@/lib/weather.ts';
 import { useWeather } from '@/lib/use-weather.ts';
-import { pollVisible } from '@/lib/poll.ts';
+import { arrivalPollMs, pollVisible } from '@/lib/poll.ts';
 import { getJson, once } from './BusView.tsx';
 import { Bell, Megaphone } from 'lucide-react';
 
-const POLL_MS = 15_000, FAR_POLL_MS = 60_000; // the bus 10+ min away: its dot moves a stop every few minutes
 const DOTS_MAX = 7; // dots = the stops between the bus and mine; farther buses get "···" first
 const STRIP_MAX_STOPS = 15; // farther than this: no position polling (daily quota), dots only
 const CROWD = ['', '여유', '보통', '혼잡', '매우혼잡'];
@@ -59,21 +58,21 @@ type Props = { stop: Favorite; pick: MyBusPick; fetchedAt: Date; onOpen: () => v
 export default function MyBusHero({ stop, pick, fetchedAt, onOpen, onAlert, onRide, onWalk, paid, reports = [], onReport }: Props) {
   const a = pick.arrival;
 
-  // Strip data: stops once per route, positions every 15s while visible; any failure (429 quota, 502) → dots only.
+  // Strip data: stops once per route, positions every 30 s while visible (60 s while the bus is 5+ min away); any failure (429 quota, 502) → dots only.
   const base = `/api/routes/${a.routeId}`;
   const [stops, setStops] = useState<RouteStop[] | null>(() => stopsMemo.get(base) ?? null);
   const [buses, setBuses] = useState<BusPos[] | null>(() => freshPos(base));
   const [posFailed, setPosFailed] = useState(false);
   const near = a.locationNo1 !== null && a.locationNo1 <= STRIP_MAX_STOPS;
-  const far = useRef(false);
-  far.current = (a.predictTimeSec1 ?? 0) > 600;
+  const pollMs = useRef(0);
+  pollMs.current = arrivalPollMs([a]);
   useEffect(() => { setStops(stopsMemo.get(base) ?? null); setBuses(freshPos(base)); setPosFailed(false); }, [base]);
   useEffect(() => {
     if (!near || posFailed) return;
     let alive = true;
     once<RouteStop[]>(`${base}/stops`).then(s => { stopsMemo.set(base, s); if (alive) setStops(s); }, () => alive && setPosFailed(true));
     const stop = pollVisible(async () => {
-      try { const d = await getJson<BusPos[]>(`${base}/positions`); posMemo.set(base, { at: Date.now(), data: d.data }); if (alive) setBuses(d.data); return far.current ? FAR_POLL_MS : POLL_MS; }
+      try { const d = await getJson<BusPos[]>(`${base}/positions`); posMemo.set(base, { at: Date.now(), data: d.data }); if (alive) setBuses(d.data); return pollMs.current; }
       catch { if (alive) setPosFailed(true); return null; }
     });
     return () => { alive = false; stop(); };

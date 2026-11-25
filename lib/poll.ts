@@ -4,7 +4,7 @@
 
 type Doc = Pick<Document, 'visibilityState' | 'addEventListener' | 'removeEventListener'>;
 
-export const IDLE_MS = 3 * 60_000;
+export const IDLE_MS = 60_000;
 const INPUT = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const;
 
 /** Runs `tick` now and again after the ms it returns (null or a throw = stop). Returns stop(). */
@@ -31,8 +31,8 @@ export function pollVisible(tick: () => Promise<number | null>, doc: Doc = docum
   };
 }
 
-/** Bus arrival screens: every 30 s while some bus is within 10 minutes, else every 60 s (user 2026-11-25, to stretch the
- *  10,000/day Seoul quota; predictions 10–20 min out are ±67 s anyway, measured 11-24). */
+/** Bus arrival screens: every 30 s while some bus is within 5 minutes, else every 60 s (user 2026-11-25, to stretch the
+ *  10,000/day Seoul quota). */
 export function arrivalPollMs(arrivals: { predictTimeSec1: number | null }[]): number {
-  return arrivals.some(a => a.predictTimeSec1 !== null && a.predictTimeSec1 <= 600) ? 30_000 : 60_000;
+  return arrivals.some(a => a.predictTimeSec1 !== null && a.predictTimeSec1 <= 300) ? 30_000 : 60_000;
 }

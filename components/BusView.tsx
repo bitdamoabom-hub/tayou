@@ -22,8 +22,7 @@ export type BusTarget = { routeId: string; routeName: string; dest?: string | nu
 type Coming = BusPos & { left: number };
 
 const ROW = 52; // px per stop in the strip; keep in sync with .bv-stop height
-const POLL_MS = 15_000;
-const IDLE_POLL_MS = 30_000; // nothing coming to my stop: look less often
+const POLL_MS = 30_000;
 const SEATS_POLL_MS = 60_000; // GBIS seats (10,000/day): only while the chosen Gyeonggi bus is near
 const SEATS_NEAR = 2; // stops
 const CROWD = ['', '여유', '보통', '혼잡', '매우혼잡'];
@@ -57,7 +56,6 @@ export default function BusView({ target, onBack, onAlert }: Props) {
   const [stopsError, setStopsError] = useState<string | null>(null);
   const [tab, setTab] = useState<'line' | 'map'>('line');
   const [tick, setTick] = useState(0); // bump = refresh now
-  const idle = useRef(false);
   const noPoll = useRef(false); // route without position info: don't spend the quota
   const [ride, setRide] = useState<BusRide | null | undefined>(undefined); // 하차 알림 (undefined = logged out)
   const [riding, setRiding] = useState<string | null>(null); // plate → BusRideSheet
@@ -76,14 +74,13 @@ export default function BusView({ target, onBack, onAlert }: Props) {
         const d = await getJson<BusPos[]>(`${base}/positions`);
         if (alive) { setBuses(d.data); setAt(d.at); setError(null); }
       } catch (e) { if (alive) setError((e as Error).message); }
-      return noPoll.current ? null : idle.current ? IDLE_POLL_MS : POLL_MS;
+      return noPoll.current ? null : POLL_MS;
     });
     return () => { alive = false; stop(); };
   }, [base, tick]);
 
   const mySeq = stops ? findMySeq(stops, target.stationId, target.staOrder) : null;
   const coming = buses && mySeq !== null ? approaching(withSeats(buses, seats), mySeq) : null;
-  idle.current = coming?.length === 0;
   const chosen = coming?.find(b => b.plate === target.plate) ?? coming?.[0] ?? null;
   // 방금 지나간 버스: the pushed plate if it left my stop (up to what the server takes), else the nearest one 1–2 stops past.
   const past = buses && mySeq !== null ? buses.filter(b => b.seq > mySeq && b.seq <= mySeq + LATE_STOPS).sort((a, b) => a.seq - b.seq) : [];
