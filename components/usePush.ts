@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import { isNativeApp } from '@/lib/native.ts';
 import { track } from '@/lib/track.ts';
+import { useT } from '@/lib/i18n/client.tsx';
 
 export type PushState = 'loading' | 'unsupported' | 'ios-home' | 'denied' | 'off' | 'on';
 
@@ -24,6 +25,7 @@ export const savePush = (sub: PushSubscription) =>
 
 /** say: where messages go (else msg). */
 export function usePush({ onMessage }: { onMessage?: (m: string) => void } = {}) {
+  const t = useT();
   const [state, setState] = useState<PushState>('loading');
   const [ownMsg, setOwnMsg] = useState<string | null>(null);
   const say = onMessage ?? setOwnMsg;
@@ -46,8 +48,8 @@ export function usePush({ onMessage }: { onMessage?: (m: string) => void } = {})
   async function enable() {
     if (isNativeApp()) {
       const ok = await import('@/lib/native-push.ts').then(p => p.enableNativePush()).catch(e => { console.error('native push', e); return false; });
-      if (ok) { track('push_enable', { app: 'android' }); setState('on'); say('휴대폰 알림을 켰어요.'); }
-      else { setState(await import('@/lib/native-push.ts').then(p => p.nativePushState()).catch(() => 'off' as const)); say('휴대폰 알림을 켜지 못했어요. 잠시 후 다시 시도해 주세요.'); }
+      if (ok) { track('push_enable', { app: 'android' }); setState('on'); say(t('push.enabled')); }
+      else { setState(await import('@/lib/native-push.ts').then(p => p.nativePushState()).catch(() => 'off' as const)); say(t('push.enableFail')); }
       return;
     }
     try {
@@ -60,10 +62,10 @@ export function usePush({ onMessage }: { onMessage?: (m: string) => void } = {})
       if (!r.ok) throw new Error(String(r.status));
       track('push_enable', { app: 'web' });
       setState('on');
-      say('휴대폰 알림을 켰어요.');
+      say(t('push.enabled'));
     } catch (e) {
       console.error('push subscribe failed', e);
-      say('휴대폰 알림을 켜지 못했어요. 잠시 후 다시 시도해 주세요.');
+      say(t('push.enableFail'));
     }
   }
 

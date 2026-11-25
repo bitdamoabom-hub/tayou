@@ -20,7 +20,7 @@ export default function BoardPage() {
     fetch(`/api/community/place?key=${encodeURIComponent(BOARD.key)}`).then(r => (r.ok ? r.json() : null))
       .then(d => setPosts(d?.posts ?? false), () => setPosts(false));
   }, []);
-  const write = () => (me ? setWriting(true) : requestLogin('문의·건의는 로그인하고 남길 수 있어요'));
+  const write = () => (me ? setWriting(true) : requestLogin('login.why.ask'));
 
   return (
     <div className="page">

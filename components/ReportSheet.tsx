@@ -28,7 +28,7 @@ export default function ReportSheet({ place, placeName, mode, targets, target, o
       body: JSON.stringify({ place, placeName, targetId: t?.id ?? null, targetName: t?.name ?? null, kind, car: KINDS[kind].car && car ? car : null, note: note.trim() || null }),
     }).catch(() => null);
     setBusy(false);
-    if (r?.status === 401) return requestLogin('제보는 로그인하고 남길 수 있어요');
+    if (r?.status === 401) return requestLogin('login.why.report');
     if (r?.ok) { track('report_create', { kind }); buzz(); return onSaved(); }
     setError((await r?.json().catch(() => null))?.error ?? '보내지 못했어요. 잠시 후 다시 시도해 주세요.');
   }
@@ -76,7 +76,7 @@ export function ReportList({ groups, onChange }: { groups: ReportGroup[]; onChan
   const now = Date.now();
   async function post(url: string, body?: object) {
     const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) }).catch(() => null);
-    if (r?.status === 401) { requestLogin('로그인하고 함께 확인해 주세요'); return false; }
+    if (r?.status === 401) { requestLogin('login.why.confirm'); return false; }
     const d = await r?.json().catch(() => null);
     if (!r?.ok) { setMsg(d?.error ?? '보내지 못했어요.'); return false; }
     return true;

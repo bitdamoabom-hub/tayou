@@ -17,9 +17,9 @@ const current = (s: { name: string }) => store.get().find(f => f.name === s.name
 
 export async function toggleSubwayFavorite(s: SubwayStation) {
   await store.ready();
-  if (store.loggedOut()) return requestLogin('자주 가는 역을 즐겨찾기할 수 있어요');
+  if (store.loggedOut()) return requestLogin('login.why.favStation');
   const f = current(s);
-  if (f) { if (await store.remove(f)) notify('즐겨찾기에서 뺐어요'); } else if (await store.add([s])) notify('즐겨찾기에 넣었어요 · 홈에서 바로 보여요');
+  if (f) { if (await store.remove(f)) notify('fav.removed'); } else if (await store.add([s])) notify('fav.added');
 }
 
 /** Empty alias clears it. */

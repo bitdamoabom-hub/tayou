@@ -3,7 +3,7 @@
 // signed in get asked too; closing it asks again on the next visit (a first post without one still gets "파란버스 4821").
 // Design: the user's 닉네임 sheet (11-21) — character, title, input, one button. No suggested/random names (user's call).
 import { useEffect, useState, type FormEvent } from 'react';
-import { usePath } from '@/lib/i18n/client.tsx';
+import { rich, usePath, useT } from '@/lib/i18n/client.tsx';
 import { ChevronRight, Lock, WandSparkles } from 'lucide-react';
 import Sheet from '../Sheet.tsx';
 import { ONBOARDED_KEY } from '../Onboarding.tsx';
@@ -15,6 +15,7 @@ import HandleInput from './HandleInput.tsx';
 const onboarded = () => { try { return localStorage.getItem(ONBOARDED_KEY) === '1'; } catch { return true; } };
 
 export default function HandleSheet() {
+  const t = useT();
   const path = usePath();
   const [open, setOpen] = useState(false);
   const [handle, setHandle] = useState('');
@@ -31,13 +32,13 @@ export default function HandleSheet() {
     const r = await fetch('/api/community/me', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ handle }) }).catch(() => null);
     const d = await r?.json().catch(() => null);
     setBusy(false);
-    if (!r?.ok) return setError(d?.error ?? '정하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    if (!r?.ok) return setError(d?.error ?? t('handle.fail'));
     loadCommunityMe(true); // 내 정보 and 글쓰기 show the new name
     setOpen(false);
   }
 
   return (
-    <Sheet label="닉네임 정하기" full onClose={() => setOpen(false)}>
+    <Sheet label={t('handle.label')} full onClose={() => setOpen(false)}>
       <form className="hs" onSubmit={save}>
         <div className="hs-hero">
           <svg className="hs-city" viewBox="0 0 320 60" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -45,13 +46,13 @@ export default function HandleSheet() {
           </svg>
           <Mascot size={112} />
         </div>
-        <h2><em>닉네임</em>을 정해주세요!</h2>
-        <p className="hs-lead">타유에서 사용할 닉네임을 입력해 주세요.<br /><b>동네에 글·댓글을 쓸 때 보이는 이름이에요.</b></p>
+        <h2>{rich(t('handle.title'))}</h2>
+        <p className="hs-lead">{rich(t('handle.lead'))}</p>
         <HandleInput value={handle} onChange={v => { setHandle(v); setError(null); }} invalid={!!error} />
         {error && <p className="error hs-error" role="alert">{error}</p>}
-        <p className="hs-note"><Lock size={13} aria-hidden /> 한 번 정하면 바꿀 수 없어요. 구글 이름은 보이지 않아요.</p>
+        <p className="hs-note"><Lock size={13} aria-hidden /> {t('handle.note')}</p>
         <button className="btn block hs-go" disabled={busy || handle.trim().length < 2}>
-          <WandSparkles size={19} aria-hidden /> {busy ? '정하는 중…' : '이 닉네임으로 정하기'} <ChevronRight size={19} aria-hidden />
+          <WandSparkles size={19} aria-hidden /> {busy ? t('handle.busy') : t('handle.go')} <ChevronRight size={19} aria-hidden />
         </button>
       </form>
     </Sheet>

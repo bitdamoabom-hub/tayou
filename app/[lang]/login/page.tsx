@@ -7,11 +7,13 @@ import LoginLoader from '@/components/LoginLoader.tsx';
 import { safeNext } from '@/lib/next-path.ts';
 import { isNativeApp, nativeGoogleIdToken } from '@/lib/native.ts';
 import { track } from '@/lib/track.ts';
+import { useT } from '@/lib/i18n/client.tsx';
 
 const DONE_MS = 600; // let the ✓ land before leaving
 const NEXT_KEY = 'tayou.next';
 
 export default function LoginPage() {
+  const t = useT();
   const [state, setState] = useState<'checking' | 'idle' | 'busy' | 'exchanging' | 'done' | 'error'>('checking');
 
   useEffect(() => {
@@ -56,10 +58,10 @@ export default function LoginPage() {
   if (state === 'done') return <LoginLoader step="done" />;
   return (
     <div className="page">
-      <h1>로그인</h1>
-      <p className="muted">로그인하면 알림을 만들고 휴대폰으로 받을 수 있어요.</p>
-      {state === 'error' && <p className="error">로그인하지 못했어요. 다시 시도해 주세요.</p>}
-      <button className="btn block google" onClick={go}>Google로 시작하기</button>
+      <h1>{t('login.title')}</h1>
+      <p className="muted">{t('login.desc')}</p>
+      {state === 'error' && <p className="error">{t('login.error')}</p>}
+      <button className="btn block google" onClick={go}>{t('common.google')}</button>
     </div>
   );
 }

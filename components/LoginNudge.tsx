@@ -2,10 +2,13 @@
 // Answers requestLogin() with a login sheet and notify() with a short toast (lib/fav-store.ts).
 import { useEffect, useState } from 'react';
 import Sheet from './Sheet.tsx';
+import { useT } from '@/lib/i18n/client.tsx';
+import type { Key } from '@/lib/i18n/index.ts';
 
 const TOAST_MS = 2500;
 
 export default function LoginNudge() {
+  const t = useT();
   const [reason, setReason] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -21,13 +24,13 @@ export default function LoginNudge() {
   return (
     <>
       {reason && (
-        <Sheet label="로그인" onClose={() => setReason(null)}>
-          <h2>로그인하면 {reason}</h2>
-          <p className="muted">즐겨찾기는 계정에 저장돼서 다른 기기에서도 그대로 보여요.</p>
-          <a className="btn block google" href={`/login?go=1&next=${encodeURIComponent(location.pathname + location.search)}`}>Google로 시작하기</a>
+        <Sheet label={t('login.title')} onClose={() => setReason(null)}>
+          <h2>{t('login.nudgeTitle', { reason: t(reason as Key) })}</h2>
+          <p className="muted">{t('login.nudgeDesc')}</p>
+          <a className="btn block google" href={`/login?go=1&next=${encodeURIComponent(location.pathname + location.search)}`}>{t('common.google')}</a>
         </Sheet>
       )}
-      {notice && <div className="toast nudge-toast" role="status">{notice}</div>}
+      {notice && <div className="toast nudge-toast" role="status">{t(notice as Key)}</div>}
     </>
   );
 }

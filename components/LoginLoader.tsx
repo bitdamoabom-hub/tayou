@@ -1,9 +1,12 @@
 'use client';
 // Google sign-in wait screen: a bus passing three stops (they light up as it goes), then a check when we're in.
 
-const LABEL = { going: '구글로 이동하는 중…', checking: '계정 확인하는 중…', done: '환영해요' } as const;
+import { useT } from '@/lib/i18n/client.tsx';
+
+const LABEL = { going: 'login.going', checking: 'login.checking', done: 'login.done' } as const;
 
 export default function LoginLoader({ step }: { step: keyof typeof LABEL }) {
+  const t = useT();
   return (
     <div className="login-loader" role="status" aria-live="polite">
       <img className="logo" src="/icon.svg" alt="" />
@@ -16,7 +19,7 @@ export default function LoginLoader({ step }: { step: keyof typeof LABEL }) {
             <span className="ll-bus">🚌</span>
           </div>
         )}
-      <p>{LABEL[step]}</p>
+      <p>{t(LABEL[step])}</p>
     </div>
   );
 }

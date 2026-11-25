@@ -43,7 +43,7 @@ export default function PostView({ id }: { id: string }) {
 
   async function call(url: string, method: string, body?: object): Promise<Record<string, unknown> | null> {
     const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) }).catch(() => null);
-    if (r?.status === 401) { requestLogin('로그인하고 참여할 수 있어요'); return null; }
+    if (r?.status === 401) { requestLogin('login.why.join'); return null; }
     const d = await r?.json().catch(() => ({}));
     if (!r?.ok) { setMsg(d?.error ?? '하지 못했어요. 잠시 후 다시 시도해 주세요.'); return null; }
     return d ?? {};

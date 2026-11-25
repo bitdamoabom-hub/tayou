@@ -5,20 +5,23 @@ import { useEffect, useState } from 'react';
 import Sheet from './Sheet.tsx';
 import { ONBOARDED_KEY } from './Onboarding.tsx';
 import { isIos } from '@/lib/ios.ts';
+import { rich, useT } from '@/lib/i18n/client.tsx';
 
 const SEEN_KEY = 'tayou.iosGeoTip';
 
 export function IosGeoSteps() {
+  const t = useT();
   return (
     <ol className="ios-geo">
-      <li><b>설정 → 앱 → Safari → 위치</b>를 <b>허용</b>으로<span className="muted">iOS 17 이하는 설정 → Safari → 위치</span></li>
-      <li><b>설정 → 개인정보 보호 및 보안 → 위치 서비스 → Safari 웹 사이트</b>를 <b>앱을 사용하는 동안</b>으로</li>
+      <li>{rich(t('iosGeo.step1'))}<span className="muted">{t('iosGeo.step1Old')}</span></li>
+      <li>{rich(t('iosGeo.step2'))}</li>
     </ol>
   );
 }
 
 /** Once per install, from the visit after onboarding (so the two never stack). */
 export default function IosGeoTip() {
+  const t = useT();
   const [open, setOpen] = useState(false);
   useEffect(() => {
     try {
@@ -29,12 +32,12 @@ export default function IosGeoTip() {
   }, []);
   if (!open) return null;
   return (
-    <Sheet label="위치 허용 유지하기" onClose={() => setOpen(false)}>
-      <h2>위치를 매번 다시 묻는다면</h2>
-      <p className="muted">아이폰은 앱을 닫으면 위치 허용을 잊을 때가 있어요. 아래 두 가지를 바꾸면 덜 물어봐요.</p>
+    <Sheet label={t('iosGeo.label')} onClose={() => setOpen(false)}>
+      <h2>{t('iosGeo.title')}</h2>
+      <p className="muted">{t('iosGeo.why')}</p>
       <IosGeoSteps />
-      <p className="muted">이 안내는 내 정보에서 다시 볼 수 있어요.</p>
-      <button className="btn block" onClick={() => setOpen(false)}>알겠어요</button>
+      <p className="muted">{t('iosGeo.again')}</p>
+      <button className="btn block" onClick={() => setOpen(false)}>{t('onb.ok')}</button>
     </Sheet>
   );
 }

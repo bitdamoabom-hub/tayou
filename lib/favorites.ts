@@ -14,7 +14,6 @@ export type Favorite = Station & { alias?: string; walkMin?: number; pinned?: nu
 export const sameStop = (a: Pick<Station, 'region' | 'id'>, b: Pick<Station, 'region' | 'id'>) => a.region === b.region && a.id === b.id;
 export const favLabel = (f: Favorite) => f.alias || f.name;
 
-const LOGIN_REASON = '자주 타는 정류장을 즐겨찾기할 수 있어요';
 const toBody = (f: Favorite) => ({ region: f.region, id: f.id, alias: f.alias ?? null, walkMin: f.walkMin ?? null, pinnedRoute: f.pinned ?? null });
 
 function readLocal(): Favorite[] {
@@ -49,7 +48,7 @@ const current = (s: Pick<Station, 'region' | 'id'>) => store.get().find(f => sam
 
 async function loggedIn(): Promise<boolean> {
   await store.ready();
-  if (store.loggedOut()) { requestLogin(LOGIN_REASON); return false; }
+  if (store.loggedOut()) { requestLogin('login.why.favStop'); return false; }
   return true;
 }
 
@@ -60,7 +59,7 @@ export async function addFavorites(stops: Favorite[]) {
 export async function toggleFavorite(s: Station) {
   if (!(await loggedIn())) return;
   const f = current(s);
-  if (f) { if (await store.remove(f)) notify('즐겨찾기에서 뺐어요'); } else if (await store.add([s])) notify('즐겨찾기에 넣었어요 · 홈에서 바로 보여요');
+  if (f) { if (await store.remove(f)) notify('fav.removed'); } else if (await store.add([s])) notify('fav.added');
 }
 
 /** Empty alias clears it. */

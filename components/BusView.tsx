@@ -144,7 +144,7 @@ export default function BusView({ target, onBack, onAlert }: Props) {
       {placeKey && (
         <div className="bv-reports">
           {chipsFor(place.groups ?? [], target.routeId).map(c => <span key={c.text} className={`rp-chip ${c.tone}`} style={{ marginLeft: 0 }}><Megaphone size={13} aria-hidden /> {c.text}</span>)}
-          <button className="pill tap-pill" onClick={() => (ride === undefined ? requestLogin('제보는 로그인하고 남길 수 있어요') : setReporting(true))}><Megaphone size={14} aria-hidden /> 제보</button>
+          <button className="pill tap-pill" onClick={() => (ride === undefined ? requestLogin('login.why.report') : setReporting(true))}><Megaphone size={14} aria-hidden /> 제보</button>
         </div>
       )}
       {/* 화면 안에서 묻기: opened from an arrival push */}

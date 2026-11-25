@@ -147,7 +147,7 @@ export default function TownPage() {
     (places ?? []).forEach(add);
     return [...out.values()];
   }, [pin, dong, pins, places]);
-  const write = () => (me === null ? requestLogin('글은 로그인하고 쓸 수 있어요') : setWriting(true));
+  const write = () => (me === null ? requestLogin('login.why.post') : setWriting(true));
   const showReports = cat === 'all' || cat === 'report';
   const label = CATEGORIES[cat]?.label;
   const live = near && !pick ? liveCount(feed?.groups.length ?? 0, spots.length, accs.filter(a => a.kind === 'live').length) : 0;

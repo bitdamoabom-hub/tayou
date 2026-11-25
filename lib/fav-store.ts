@@ -2,13 +2,15 @@
 // server says no. Logged out = an empty list; the screens offer login instead (requestLogin).
 import { useSyncExternalStore } from 'react';
 import { moveItem } from './favorites-input.ts';
+import type { Key } from './i18n/index.ts';
 
 export type LoadState = 'ok' | 'login' | 'error';
 
-/** Opens the login sheet (components/LoginNudge.tsx) with "로그인하면 {reason}". */
-export const requestLogin = (reason: string) => dispatchEvent(new CustomEvent('tayou:login', { detail: reason }));
-/** A short message at the bottom of the screen (same component). */
-export const notify = (message: string) => dispatchEvent(new CustomEvent('tayou:notice', { detail: message }));
+/** Opens the login sheet (components/LoginNudge.tsx) with "로그인하면 {reason}". A dictionary key; plain Korean still works for
+ *  screens not translated yet (subway). */
+export const requestLogin = (reason: Key | (string & {})) => dispatchEvent(new CustomEvent('tayou:login', { detail: reason }));
+/** A short message at the bottom of the screen (same component): a dictionary key, or text already in the user's language. */
+export const notify = (message: Key | (string & {})) => dispatchEvent(new CustomEvent('tayou:notice', { detail: message }));
 
 type Opts<T> = {
   url: string;

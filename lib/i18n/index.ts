@@ -45,6 +45,10 @@ export function fill(dict: FullDict, key: string, vars?: Vars): string {
   return vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : s;
 }
 
+/** A translate function: what useT() gives screens and tFor() gives server code. Shared lib/ helpers that build text take one. */
+export type Tr = (key: Key, vars?: Vars) => string;
+export const tFor = (lang: Lang): Tr => (key, vars) => t(lang, key, vars);
+
 const cache = new Map<Lang, FullDict>();
 /** For server code and the Worker: t('en', 'alerts.empty'). */
 export function t(lang: Lang, key: Key, vars?: Vars): string {

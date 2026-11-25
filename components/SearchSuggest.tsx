@@ -4,6 +4,7 @@
 // one sliding highlight pill, ↑↓/Enter/Esc and ⌘K (Ctrl K).
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import './SearchSuggest.css';
+import { useT } from '@/lib/i18n/client.tsx';
 
 export type Suggestion = { key: string; title: string; meta?: string; icon: ReactNode };
 
@@ -32,6 +33,7 @@ export default function SearchSuggest({ inputRef, value, onChange, onClear, item
   const dd = useRef<HTMLDivElement>(null);
   const [act, setAct] = useState(-1);
   const [closed, setClosed] = useState(false); // Esc / focus left; typing or clicking opens again
+  const t = useT();
   const [ver, setVer] = useState(0); // new list → pill remounts in place instead of sliding from the old row
   const [kbd, setKbd] = useState('Ctrl K');
   const open = !closed && (items !== null || searching);
@@ -53,7 +55,7 @@ export default function SearchSuggest({ inputRef, value, onChange, onClear, item
 
   const n = items?.length ?? 0;
   const reopen = () => { setClosed(false); setAct(n ? 0 : -1); setVer(v => v + 1); }; // like a fresh list: first row, pill in place
-  const status = searching ? '찾는 중' : items ? (n ? `결과 ${n}개` : '검색 결과가 없어요') : '';
+  const status = searching ? t('search.searching') : items ? (n ? t('search.count', { n }) : t('search.none')) : '';
 
   return (
     <div ref={root} className={`u429${open ? ' is-open' : ''}`}
@@ -74,7 +76,7 @@ export default function SearchSuggest({ inputRef, value, onChange, onClear, item
             else if (e.key === 'Escape' && open) { e.preventDefault(); e.stopPropagation(); setClosed(true); }
           }} />
         {searching && <span className="spinner in-input" aria-hidden />}
-        {value && !searching && <button type="button" className="u429-x" onClick={onClear} aria-label="검색어 지우기">×</button>}
+        {value && !searching && <button type="button" className="u429-x" onClick={onClear} aria-label={t('search.clear')}>×</button>}
         <kbd className="u429-kb" aria-hidden="true">{kbd}</kbd>
       </label>
       <div ref={dd} className="u429-dd" onMouseDown={e => e.preventDefault()}>
@@ -95,8 +97,8 @@ export default function SearchSuggest({ inputRef, value, onChange, onClear, item
               </div>
             ))}
           </div>
-          {items?.length === 0 && <div className="u429-no">검색 결과가 없어요</div>}
-          {!items && searching && <div className="u429-no">찾는 중…</div>}
+          {items?.length === 0 && <div className="u429-no">{t('search.none')}</div>}
+          {!items && searching && <div className="u429-no">{t('search.searchingDots')}</div>}
         </div>
       </div>
       <p className="u429-live" role="status">{status}</p>

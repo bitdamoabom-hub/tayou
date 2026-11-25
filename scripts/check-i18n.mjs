@@ -23,7 +23,7 @@ const strict = process.argv.includes('--strict');
 const rows = [];
 for (const f of [...walk('components'), ...walk('app'), ...walk('lib')].map(f => f.split(path.sep).join('/'))) {
   const src = fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-  const lines = src.split('\n').map((l, i) => [i + 1, l.replace(/(^|[^:'"`])\/\/.*$/, '$1')]).filter(([, l]) => /[가-힣]/.test(l));
+  const lines = src.split(/\r?\n/).map((l, i) => [i + 1, l.replace(/(^|[^:'"`])\/\/.*$/, '$1')]).filter(([, l]) => /[가-힣]/.test(l));
   if (lines.length) rows.push({ f, n: lines.length, first: lines[0][0], allowed: ALLOW.some(r => r.test(f)) });
 }
 rows.sort((a, b) => b.n - a.n);

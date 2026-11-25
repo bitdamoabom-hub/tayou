@@ -108,7 +108,7 @@ export default function WriteSheet({ places, place, category, kakao = false, me:
     shots.forEach((s, i) => { f.set(`photo${i}`, s.blob, `photo${i}.jpg`); f.set(`w${i}`, String(s.w)); f.set(`h${i}`, String(s.h)); });
     const r = await fetch('/api/community/posts', { method: 'POST', body: f }).catch(() => null);
     setBusy(false);
-    if (r?.status === 401) return requestLogin('글은 로그인하고 쓸 수 있어요');
+    if (r?.status === 401) return requestLogin('login.why.post');
     const d = await r?.json().catch(() => null);
     if (r?.ok) { track('post_create', { category: cat, photos: shots.length, map: !!(withMap && picked) }); buzz(); reload(); return onSaved(d.id); }
     setError(d?.error ?? '올리지 못했어요. 잠시 후 다시 시도해 주세요.');

@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { keyboardBox, snapHeight } from '@/lib/sheet-snap.ts';
+import { useT } from '@/lib/i18n/client.tsx';
 
 type Props = {
   label: string;
@@ -20,6 +21,7 @@ const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
  * Android back and Esc close it.
  */
 export default function Sheet({ label, onClose, full = false, children }: Props) {
+  const t = useT();
   const el = useRef<HTMLElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(full);
@@ -143,7 +145,7 @@ export default function Sheet({ label, onClose, full = false, children }: Props)
         style={kb ? { bottom: kb.bottom, height: kb.max, maxHeight: kb.max } : undefined}>
         <div className="sheet-handle">
           <div className="grip" />
-          <button className="sheet-close" onClick={close} aria-label="닫기">×</button>
+          <button className="sheet-close" onClick={close} aria-label={t('common.close')}>×</button>
         </div>
         <div ref={body} className="sheet-body">{children}</div>
       </section>

@@ -133,7 +133,7 @@ export default function MyBuses() {
   const rideOnCard = (a: Arrival) => canRide(a) && a.predictTimeSec1! < 60; // "곧 도착"
   const soon = arrivals.list?.some(a => a.predictTimeSec1 !== null && a.predictTimeSec1 < SOON_SEC);
   const choose = (k: string) => { setSelKey(k); setShowNoInfo(false); setTab('soon'); };
-  const openReport = (target: string | null) => (me === null ? requestLogin('제보는 로그인하고 남길 수 있어요') : setReport({ target }));
+  const openReport = (target: string | null) => (me === null ? requestLogin('login.why.report') : setReport({ target }));
   const openStory = () => { setTab('story'); setTimeout(() => tabsRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 0); };
   const soonList = soonBuses(live, isFav ? sel?.pinned : undefined, new Set(alerts.filter(x => sel && sameStop({ region: x.region, id: x.station_id }, sel)).flatMap(x => [Number(x.route_id), ...(x.also_routes ?? []).map(r => r.routeId)])));
   const targets = [...new Map(live.map(a => [String(a.routeId), { id: String(a.routeId), name: a.routeName }])).values()];
@@ -313,7 +313,7 @@ export default function MyBuses() {
               <>
                 <div className="rp-acts">
                   <button className="btn" onClick={() => openReport(pick ? String(pick.arrival.routeId) : null)}><Megaphone size={16} aria-hidden /> 제보</button>
-                  <button className="btn ghost" onClick={() => (me === null ? requestLogin('글은 로그인하고 쓸 수 있어요') : setWriting(true))}><PenLine size={16} aria-hidden /> 글쓰기</button>
+                  <button className="btn ghost" onClick={() => (me === null ? requestLogin('login.why.post') : setWriting(true))}><PenLine size={16} aria-hidden /> 글쓰기</button>
                 </div>
                 <div className="section-title"><span>지금 이 정류장 · 1시간</span></div>
                 {place.groups ? <ReportList groups={groups} onChange={() => place.reload(true)} /> : <div className="skeleton card-skel" />}
