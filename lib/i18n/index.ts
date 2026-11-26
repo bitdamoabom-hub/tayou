@@ -7,8 +7,8 @@ import { ja } from './ja.ts';
 
 export type Lang = 'ko' | 'en' | 'zh' | 'ja';
 export const LANGS: readonly Lang[] = ['ko', 'en', 'zh', 'ja'];
-/** Languages shown in the picker. Others still work by cookie (for review) but aren't offered until every screen is done. */
-export const READY: readonly Lang[] = ['ko'];
+/** Languages chosen from the browser's Accept-Language and offered in onboarding (opened 11-26 after every screen was done). */
+export const READY: readonly Lang[] = ['ko', 'en', 'zh', 'ja'];
 export const LANG_NAMES: Record<Lang, string> = { ko: '한국어', en: 'English', zh: '简体中文', ja: '日本語' };
 export const LANG_COOKIE = 'lang';
 

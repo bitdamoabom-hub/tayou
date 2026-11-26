@@ -12,6 +12,14 @@ const ALLOW = [
   /^lib\/i18n\//, /^app\/\[lang\]\/admin\//, /^app\/api\//,
   /^lib\/(db|seoul|tago|gbis|subway-tago|subway-tt|subway-line-source|subway-segments|subway-graph|notifications-server|community-server)\.ts$/,
   /^lib\/(subway|subway-.*|fast-info|platform-view)\.ts$/,
+  // Korean originals and translation tables: the 약관 source text, station/line name tables, 레일포털 data
+  /^app\/\[lang\]\/(privacy|community-rules)\/content\.ko\.tsx$/, /^lib\/(station-names|kric)\.ts$/,
+  // Korean as data, not shown: API values compared (혼잡·정체·급행·특급·좌석버스·N정거장 전), stored labels (출근/퇴근, 커뮤니티 칩 기본값),
+  // the nickname maker and swear filter, Korean particles, label parsing ("146번", "지하철"), the API-only bad-request fallback
+  /^lib\/(community|city|routine|routine-save|routine-transfer|bus-ride|favorites-input|stop-arrivals|stop-heading|notifications)\.ts$/,
+  /^components\/(Subway|CityInfo|RideSheet|ExpressStopsSheet|LineSheet|StationLockers|StationToilets)\.tsx$/,
+  // Android widget and live card: on hold until the app launches (memory: Android at launch)
+  /^lib\/(live|widget-card)\.ts$/,
 ];
 
 const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => {

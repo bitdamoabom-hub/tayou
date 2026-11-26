@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseRoutineSet, legTarget, leaveLine, nextLeg, activeLeg } from '../lib/routine-set.ts';
+import { parseRoutineSet, legTarget, nextLeg, activeLeg } from '../lib/routine-set.ts';
 
 const bus = (o: Record<string, unknown> = {}) => ({ kind: 'bus', alert: {
   region: 'gg', stationId: 206000001, stationName: '찬우물', routeId: 200000002, routeName: '540', staOrder: 5, threshold: 3,
@@ -28,13 +28,6 @@ test('parseRoutineSet: 퇴근 is optional; walk time is required; go and back mu
   assert.ok(!parseRoutineSet(null).ok);
 });
 
-test('leaveLine: later, now, missed → the next one, none catchable', () => {
-  assert.deepEqual(leaveLine([480, 1020], 180), { big: '5분 뒤 나가세요', sub: '8분 뒤 도착 · 걸어서 3분', leaveIn: 300, arriveIn: 480 });
-  assert.equal(leaveLine([200], 180).big, '지금 나가세요');
-  assert.deepEqual(leaveLine([40, 600], 180), { big: '7분 뒤 나가세요', sub: '다음 차 10분 뒤 도착 · 걸어서 3분', leaveIn: 420, arriveIn: 600 });
-  assert.deepEqual(leaveLine([40], 180), { big: '이번 건 어려워요', sub: '가장 빠른 차 곧 도착 · 걸어서 3분', leaveIn: null, arriveIn: null });
-  assert.equal(leaveLine([], 180).big, '지금 오는 차 정보가 없어요');
-});
 
 const leg = (o: Record<string, unknown>) => ({ days: 31, startTime: '07:30', endTime: '08:30', skipHolidays: true, pausedOn: null as string | null, ...o });
 // 2026-11-18 is a Wednesday; KST 22:00 = 13:00Z.

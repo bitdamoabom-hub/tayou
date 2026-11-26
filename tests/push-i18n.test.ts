@@ -87,3 +87,11 @@ test('screen labels: line badges, short station names, routine labels', async ()
   assert.equal(routineLabel('출근', tFor('en')), tFor('en')('alerts.routine.go'));
   assert.equal(routineLabel('내 루틴', tFor('en')), '내 루틴');
 });
+
+test('city area names: stations translated, other places kept', async () => {
+  const { areaName } = await import('../lib/station-names.ts');
+  assert.equal(areaName('강남역', 'en'), 'Gangnam');
+  assert.equal(areaName('서울역', 'en'), 'Seoul Station');
+  assert.equal(areaName('광화문광장', 'en'), '광화문광장');
+  assert.equal(areaName('강남역', 'ko'), '강남역');
+});

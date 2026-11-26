@@ -486,7 +486,7 @@ export default function Subway() {
         <LineSheet lineId={line.id} color={line.color} station={sel.name} directions={line.directions} updn={lineSheet} onClose={() => setLineSheet(null)} />
       )}
       {cityOpen && city && <CitySheet city={city} bus={false} onClose={() => setCityOpen(false)} />}
-      {walk && sel && <WalkSheet label={stationTitle(sel.name)} initial={fav?.walkMin ?? null} onSave={m => setSubwayWalkMin(sel, m)} onClose={() => setWalk(false)} />}
+      {walk && sel && <WalkSheet label={stationLabel(sel.name, lang)} initial={fav?.walkMin ?? null} onSave={m => setSubwayWalkMin(sel, m)} onClose={() => setWalk(false)} />}
     </div>
   );
 }

@@ -55,19 +55,6 @@ export function parseRoutineSet(b: any, lang: Lang = 'ko'): { ok: true; value: R
   return { ok: true, value: { go: go.value, back: back.value } };
 }
 
-const soon = (sec: number) => (sec < 60 ? '곧 도착' : `${Math.round(sec / 60)}분 뒤 도착`);
-
-/** The alerts tab header: when to leave for the first catchable bus or train (a minute of slack, like the Worker). */
-export function leaveLine(secs: number[], walkSec: number): { big: string; sub: string; leaveIn: number | null; arriveIn: number | null } {
-  const walk = `걸어서 ${Math.round(walkSec / 60)}분`;
-  if (!secs.length) return { big: '지금 오는 차 정보가 없어요', sub: walk, leaveIn: null, arriveIn: null };
-  const i = secs.findIndex(s => s >= walkSec - 60);
-  if (i < 0) return { big: '이번 건 어려워요', sub: `가장 빠른 차 ${soon(secs[0])} · ${walk}`, leaveIn: null, arriveIn: null };
-  const leave = secs[i] - walkSec;
-  return { big: leave <= 60 ? '지금 나가세요' : `${Math.round(leave / 60)}분 뒤 나가세요`, sub: `${i ? '다음 차 ' : ''}${soon(secs[i])} · ${walk}`,
-    leaveIn: Math.max(0, leave), arriveIn: secs[i] };
-}
-
 type LegDay = Window & { skipHolidays: boolean; pausedOn: string | null };
 const on = (l: LegDay, date: string, dayBit: number, holiday: boolean) => (l.days & dayBit) !== 0 && !(holiday && l.skipHolidays) && l.pausedOn !== date;
 

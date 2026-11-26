@@ -4,7 +4,8 @@
 import { Car, TriangleAlert, Users } from 'lucide-react';
 import { accName, clearText, congestName, congestTone, fcstSummary, flowHint, kstHm, peopleText, ridersHidden, roadSlow, startText, type CityAnswer } from '@/lib/city.ts';
 import { formatDist } from '@/lib/geo.ts';
-import { rich, useT } from '@/lib/i18n/client.tsx';
+import { rich, useLang, useT } from '@/lib/i18n/client.tsx';
+import { areaName } from '@/lib/station-names.ts';
 import { tFor, type Tr } from '@/lib/i18n/index.ts';
 import Sheet from './Sheet.tsx';
 
@@ -12,13 +13,13 @@ const IC = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const;
 
 /** Chips for `.sub-meta`; nothing when the place is unknown or stale. Road only on bus screens and only when slow. */
 export function CityChips({ city, bus, onOpen }: { city: CityAnswer | null; bus: boolean; onOpen: () => void }) {
-  const t = useT();
+  const t = useT(), lang = useLang();
   const p = city?.place;
   if (!p) return null;
   return (
     <>
       {p.congest && (
-        <button className={`city-chip ${congestTone(p.congest)}`} onClick={onOpen} aria-label={t('home.city.chipLabel', { name: p.name, lvl: congestName(p.congest, t) })}>
+        <button className={`city-chip ${congestTone(p.congest)}`} onClick={onOpen} aria-label={t('home.city.chipLabel', { name: areaName(p.name, lang), lvl: congestName(p.congest, t) })}>
           <Users {...IC} /> {congestName(p.congest, t)}<small>{t('home.city.src')}</small>
         </button>
       )}
@@ -36,7 +37,7 @@ export const incidentTicks = (city: CityAnswer | null, now: number, t: Tr = tFor
   (city?.near ?? []).map(i => ({ emoji: '⚠️', text: `${accName(i.type, t)} · ${formatDist(i.dist)}`, meta: clearText(i, now, t) ?? t('home.city.src') }));
 
 export function CitySheet({ city, bus, onClose }: { city: CityAnswer; bus: boolean; onClose: () => void }) {
-  const t = useT();
+  const t = useT(), lang = useLang();
   const now = Date.now();
   const p = city.place?.congest ? city.place : null;
   const bars = p ? [{ t: p.at ?? now, lvl: p.congest!, max: p.ppltnMax ?? 0, now: true }, ...p.fcst.map(f => ({ ...f, now: false }))] : [];
@@ -46,10 +47,10 @@ export function CitySheet({ city, bus, onClose }: { city: CityAnswer; bus: boole
   const hour = (ms: number) => t('home.city.hour', { h: new Date(ms + 9 * 3600_000).getUTCHours() });
   const src = t('home.city.src');
   return (
-    <Sheet label={p ? t('home.city.sheetLabel', { name: p.name }) : t('home.city.accTitle')} onClose={onClose}>
+    <Sheet label={p ? t('home.city.sheetLabel', { name: areaName(p.name, lang) }) : t('home.city.accTitle')} onClose={onClose}>
       {p ? (
         <>
-          <h2>{t('home.city.area', { name: p.name })} · <span className={`city-t ${congestTone(p.congest!)}`}>{congestName(p.congest!, t)}</span></h2>
+          <h2>{t('home.city.area', { name: areaName(p.name, lang) })} · <span className={`city-t ${congestTone(p.congest!)}`}>{congestName(p.congest!, t)}</span></h2>
           <div className="muted">
             {[p.ppltnMin !== null && p.ppltnMax !== null && t('home.city.people', { lo: peopleText(p.ppltnMin, t), hi: peopleText(p.ppltnMax, t) }), p.at !== null && t('home.city.asOf', { at: kstHm(p.at) }), src].filter(Boolean).join(' · ')}
           </div>

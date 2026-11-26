@@ -142,7 +142,8 @@ export default function TownPage() {
   const story = stories.find(s => `story:${s.id}` === picked) ?? null;
   const accs = cat === 'all' || cat === 'report' ? incidents : []; // road news: hidden under the other kinds' chips
   const acc = accs.find(a => `acc:${a.id}` === picked) ?? null;
-  const pickName = pick && (pins.find(p => p.key === pick) ? pinName(pins.find(p => p.key === pick)!) : places?.find(p => p.key === pick)?.name ?? t('town.here'));
+  const pickPin = pick ? pins.find(p => p.key === pick) : undefined; // shown only: pinName stays Korean where it is stored (placeName)
+  const pickName = pick && (pickPin ? (pickPin.mode === 'subway' ? stationLabel(pickPin.name, lang) : pickPin.name) : places?.find(p => p.key === pick)?.name ?? t('town.here'));
   const writePlaces = useMemo(() => {
     const out = new Map<string, MyPlace>();
     const add = (p: MyPlace) => { if (!out.has(p.key)) out.set(p.key, p); };

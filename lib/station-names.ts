@@ -18,6 +18,14 @@ export function stationName(name: string, lang: Lang): string {
 /** A station name where room is short (map pins, line strips): without the bracketed part other languages add ("Gongneung(Seoul National Univ. of …)"). */
 export const stationShort = (name: string, lang: Lang): string => (lang === 'ko' ? name : stationName(name, lang).replace(/\s*\(.*\)$/, ''));
 
+/** A 서울 도시데이터 area ("강남역", "광화문광장"): stations in the screen's language, other places stay Korean (no table for them). */
+export function areaName(name: string, lang: Lang): string {
+  const base = name.replace(/역$/, '');
+  if (lang === 'ko' || base === name) return name;
+  const n = stationName(base, lang);
+  return n === base ? name : n;
+}
+
 /** A station as a title: Korean "강남역" (stationTitle), other languages the plain name ("Gangnam"). */
 export const stationLabel = (name: string, lang: Lang): string => (lang === 'ko' ? stationTitle(name) : stationName(name, lang));
 

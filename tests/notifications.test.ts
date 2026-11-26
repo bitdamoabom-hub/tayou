@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agoText, bodyOf, busKind, categoryOf, clockOf, isVisible, logOf, matchesFilter, titleOf } from '../lib/notifications.ts';
+import { bodyOf, busKind, categoryOf, clockOf, isVisible, logOf, matchesFilter, titleOf } from '../lib/notifications.ts';
 import { insertNotifications } from '../lib/notifications-server.ts';
 
 const T = Date.parse('2026-11-20T12:20:00Z'); // 21:20 KST
@@ -54,10 +54,7 @@ test('isVisible: seen goes after 30 minutes, unseen after 24 hours', () => {
   assert.equal(isVisible({ sentAt: ago(24 * 60 + 1), readAt: null }, T), false);
 });
 
-test('agoText and clockOf', () => {
-  assert.equal(agoText(ago(0.5), T), '지금');
-  assert.equal(agoText(ago(2), T), '2분 전');
-  assert.equal(agoText(ago(125), T), '2시간 전');
+test('clockOf', () => {
   assert.equal(clockOf('2026-11-20T12:20:00Z'), '21:20');
 });
 

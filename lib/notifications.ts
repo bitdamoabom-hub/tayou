@@ -14,11 +14,8 @@ export type NotifItem = Omit<NotifLog, 'userId'> & { id: number; sentAt: string;
 export const SEEN_KEEP_MIN = 30;
 export const UNSEEN_KEEP_H = 24;
 
-/** The feed's filter chips. 출퇴근 = routine alerts (규칙적인 알림), which the bus and subway chips leave out. */
+/** The feed's filters. 출퇴근 = routine alerts (규칙적인 알림), which the bus and subway filters leave out. */
 export type NotifFilter = 'all' | 'subway' | 'bus' | 'routine';
-export const FILTERS: { key: NotifFilter; label: string }[] = [
-  { key: 'all', label: '전체' }, { key: 'subway', label: '지하철' }, { key: 'bus', label: '버스' }, { key: 'routine', label: '출퇴근' },
-];
 
 /** The card's color and icon. */
 export type NotifCategory = 'subway' | 'bus' | 'routine' | 'ride' | 'notice';
@@ -38,14 +35,6 @@ export function matchesFilter(n: Pick<NotifLog, 'mode' | 'kind' | 'routine'>, f:
 export function isVisible(n: { sentAt: string; readAt: string | null }, now: number): boolean {
   if (n.readAt) return now - Date.parse(n.readAt) < SEEN_KEEP_MIN * 60_000;
   return now - Date.parse(n.sentAt) < UNSEEN_KEEP_H * 3_600_000;
-}
-
-/** "지금" under a minute, then "N분 전", "N시간 전". */
-export function agoText(sentAt: string, now: number): string {
-  const min = Math.floor((now - Date.parse(sentAt)) / 60_000);
-  if (min < 1) return '지금';
-  if (min < 60) return `${min}분 전`;
-  return `${Math.floor(min / 60)}시간 전`;
 }
 
 /** "21:20" in KST. */
