@@ -2,13 +2,14 @@
 // 내 정보: profile, 휴대폰 알림, 교통 알림 설정 (내 알림 관리 → 알림 설정, 지하철 운행 알림), 동네, 화면 테마, 도움말·계정.
 // Design: docs/design/me-tab.html (A–D). 문의·건의 goes to the 타유 운영 board (app/town/board).
 import { useEffect, useState, type ReactNode } from 'react';
-import { BookOpen, CircleHelp, FileText, ListChecks, LogOut, MapPin, MessageSquare, TrainFront, Trash2 } from 'lucide-react';
+import { BookOpen, CircleHelp, FileText, ListChecks, LogOut, MapPin, MessageSquare, Smartphone, TrainFront, Trash2 } from 'lucide-react';
 import { ONBOARDED_KEY } from '@/components/Onboarding.tsx';
 import { loadMe, type Me } from '@/lib/alerts-client.ts';
 import { kstNow } from '@/lib/alert-logic.ts';
 import { countsText } from '@/lib/alerts-summary.ts';
 import { firebaseSignOut } from '@/lib/firebase-client.ts';
 import { isIos } from '@/lib/ios.ts';
+import { installable } from '@/lib/install.ts';
 import { IosGeoSteps } from '@/components/IosGeoTip.tsx';
 import PlanCard from '@/components/PlanCard.tsx';
 import { plansOn } from '@/lib/plan.ts';
@@ -39,10 +40,11 @@ export default function MePage() {
   const [msg, setMsg] = useState<string | null>(null);
   const [welcome, setWelcome] = useState(false);
   const [ios, setIos] = useState(false);
+  const [canInstall, setCanInstall] = useState(false); // phone browser, not installed yet
   const [geoOpen, setGeoOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const reload = () => { setFailed(false); loadMe().then(setMe, () => setFailed(true)); };
-  useEffect(() => { setWelcome(new URLSearchParams(location.search).has('welcome')); setIos(isIos()); reload(); }, []);
+  useEffect(() => { setWelcome(new URLSearchParams(location.search).has('welcome')); setIos(isIos()); setCanInstall(installable(isNativeApp(), isIos())); reload(); }, []);
   const sum = useAlertSummary(!!me);
 
   async function logout() {
@@ -111,6 +113,7 @@ export default function MePage() {
       <Section title={me ? t('me.sec.helpAccount') : t('me.sec.help')}>
         <div className="me-card me-list">
           <SettingRow icon={CircleHelp} tone="plain" title={t('me.replay')} onClick={replayOnboarding} />
+          {canInstall && <SettingRow icon={Smartphone} tone="plain" title={t('me.install')} sub={t('me.installSub')} onClick={() => dispatchEvent(new Event('tayou:install'))} />}
           <SettingRow icon={MessageSquare} tone="plain" title={t('me.ask')} pill={t('me.askPill')} href="/town/board" />
           {ios && <SettingRow icon={MapPin} tone="plain" title={t('iosGeo.title')} onClick={() => setGeoOpen(o => !o)} />}
           {ios && geoOpen && (

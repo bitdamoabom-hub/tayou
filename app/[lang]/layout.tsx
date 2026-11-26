@@ -7,6 +7,7 @@ import Splash from '@/components/Splash.tsx';
 import Onboarding from '@/components/Onboarding.tsx';
 import LoginNudge from '@/components/LoginNudge.tsx';
 import NativeBridge from '@/components/NativeBridge.tsx';
+import InstallPrompt from '@/components/InstallPrompt.tsx';
 import HandleSheet from '@/components/handle/HandleSheet.tsx';
 import { themeScript } from '@/lib/theme.ts';
 import { TAG_ID } from '@/lib/analytics.ts';
@@ -65,6 +66,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <HandleSheet />
           <Splash />
           <NativeBridge />
+          <InstallPrompt />
         </I18nProvider>
         {TAG_ID && <>{/* Google's snippet for this tag; in-app page changes count as history events (GA4 enhanced measurement) */}
           <Script src={`https://www.googletagmanager.com/gtm.js?id=${TAG_ID}`} strategy="afterInteractive" />

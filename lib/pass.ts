@@ -7,13 +7,18 @@ import { loadMe } from './alerts-client.ts';
 export const COUPANG_LINK = 'https://link.coupang.com/a/iZhZDJVvjM';
 export const passOn = () => process.env.NEXT_PUBLIC_PASS_OFF !== '1';
 
+/** Koreans only (2026-11-26, user: 쿠팡 means nothing to visitors): the screen is in Korean and so is the phone.
+ * The screen alone isn't enough: everyone gets Korean until other languages are ready (lib/i18n). */
+export const koreanUser = (pageLang: string, phoneLangs: readonly string[]) =>
+  pageLang.toLowerCase().startsWith('ko') && phoneLangs.some(l => l.toLowerCase().startsWith('ko'));
+
 let passDay: string | null = null; // KST date this device already knows the pass for (no /api/me call per form)
 const today = () => kstNow(new Date()).date;
 
-/** true = show the pass card first. Logged out, subscribers, a pass today or a failed check never block. */
+/** true = show the pass card first. Logged out, subscribers, non-Korean users, a pass today or a failed check never block. */
 // shortcut: checked on the screen only (the alert APIs don't ask for the pass); add a server check if people get around it.
 export async function needPass(): Promise<boolean> {
-  if (!passOn() || passDay === today()) return false;
+  if (!passOn() || passDay === today() || !koreanUser(document.documentElement.lang, navigator.languages ?? [navigator.language])) return false;
   const u = await loadMe().catch(() => null);
   if (!u) return false;
   if (u.plan === 'paid' || u.pass) { passDay = today(); return false; }
