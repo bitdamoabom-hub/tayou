@@ -4,6 +4,7 @@ import { parseBusRideInput, pickBoardedBus } from '@/lib/bus-ride.ts';
 import { rideTransfer } from '@/lib/routine-transfer.ts';
 import { takeRide, limitResponse } from '@/lib/subscription.ts';
 import type { BusPos, RouteStop } from '@/lib/bus-position.ts';
+import { errText, langOf } from '@/lib/i18n/server.ts';
 
 const login = () => Response.json({ error: 'login' }, { status: 401 });
 
@@ -29,18 +30,18 @@ async function routeData<T>(origin: string, routeId: string, kind: 'stops' | 'po
 export async function POST(req: Request) {
   const uid = await getUserId();
   if (!uid) return login();
-  const parsed = parseBusRideInput(await req.json().catch(() => null));
+  const parsed = parseBusRideInput(await req.json().catch(() => null), langOf(req));
   if (!parsed.ok) return Response.json({ error: parsed.error }, { status: 400 });
   const r = parsed.value, origin = new URL(req.url).origin;
   const [stops, buses] = await Promise.all([routeData<RouteStop[]>(origin, r.routeId, 'stops'), routeData<BusPos[]>(origin, r.routeId, 'positions')]);
-  if (!stops || !buses) return Response.json({ error: '버스 위치를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.' }, { status: 502 });
+  if (!stops || !buses) return Response.json({ error: errText(req, 'err.busPosRetry') }, { status: 502 });
   const dest = stops.find(s => s.seq === r.destSeq);
-  if (!dest || !stops.some(s => s.seq === r.boardSeq)) return Response.json({ error: '정류장 정보가 올바르지 않아요.' }, { status: 400 });
+  if (!dest || !stops.some(s => s.seq === r.boardSeq)) return Response.json({ error: errText(req, 'err.stopInfo') }, { status: 400 });
   const bus = pickBoardedBus(buses, r.boardSeq, r.plate);
-  if (!bus) return Response.json({ error: '탄 버스를 아직 못 찾았어요. 버스가 출발한 뒤 다시 눌러 주세요.' }, { status: 409 });
-  if (bus.seq >= r.destSeq) return Response.json({ error: `버스가 벌써 ${dest.name} 근처예요. 더 뒤의 정류장을 골라 주세요.` }, { status: 409 });
+  if (!bus) return Response.json({ error: errText(req, 'err.busNotYet') }, { status: 409 });
+  if (bus.seq >= r.destSeq) return Response.json({ error: errText(req, 'err.busNear', { name: dest.name }) }, { status: 409 });
   const sql = getSql();
-  const limit = await takeRide(sql, uid);
+  const limit = await takeRide(sql, uid, langOf(req));
   if (limit) return limitResponse(limit);
   await sql`delete from subway_rides where user_id = ${uid}`;
   await sql`

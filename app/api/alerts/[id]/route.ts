@@ -4,6 +4,7 @@ import { kstNow } from '@/lib/alert-logic.ts';
 import { parseAlertInput, restTodayRequest } from '@/lib/alert-input.ts';
 import { busAlertClass } from '@/lib/plan.ts';
 import { busLimitError, limitResponse } from '@/lib/subscription.ts';
+import { errText, langOf } from '@/lib/i18n/server.ts';
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -30,9 +31,9 @@ export async function PATCH(req: Request, ctx: Ctx) {
     from alerts where id = ${id} and user_id = ${uid}`;
   if (!row) return Response.json({ error: 'not found' }, { status: 404 });
   if (typeof body.active !== 'boolean') {
-    if (row.once_on || row.routine) return Response.json({ error: '이 알림은 고칠 수 없어요.' }, { status: 400 }); // routine ones: edit the set
+    if (row.once_on || row.routine) return Response.json({ error: errText(req, 'err.noEdit') }, { status: 400 }); // routine ones: edit the set
     const parsed = parseAlertInput({ ...body, region: row.region, stationId: row.station_id, stationName: row.station_name,
-      routeId: row.route_id, routeName: row.route_name, staOrder: row.sta_order, kind: row.kind });
+      routeId: row.route_id, routeName: row.route_name, staOrder: row.sta_order, kind: row.kind }, langOf(req));
     if (!parsed.ok) return Response.json({ error: parsed.error }, { status: 400 });
     const a = parsed.value;
     await sql`update alerts set threshold = ${a.threshold}, days = ${a.days}, start_time = ${a.startTime}, end_time = ${a.endTime},
@@ -40,7 +41,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
     return Response.json({ ok: true });
   }
   if (body.active) { // turning one back on counts against the plan's limit, like making a new one
-    const limit = await busLimitError(sql, uid, busAlertClass(row as { kind: string; once_on: string | null }), id);
+    const limit = await busLimitError(sql, uid, busAlertClass(row as { kind: string; once_on: string | null }), id, langOf(req));
     if (limit) return limitResponse(limit);
   }
   const rows = await sql`update alerts set active = ${body.active} where id = ${id} and user_id = ${uid} returning id`;

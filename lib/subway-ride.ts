@@ -5,6 +5,8 @@ import type { LiveTrain } from './subway-live.ts';
 import type { Times } from './subway-segments.ts';
 import { LINES, SUBWAY_PER_STOP_SEC } from './subway.ts';
 import { servicesFor, type ExpressService, type ExpressServices } from './subway-express.ts';
+import { tFor, type Lang } from './i18n/index.ts';
+import { stationName } from './station-names.ts';
 
 export type RideRow = { trainNo: string; updn: string; trigger: string; dest: string; destName: string; seenAt: number; expiresAt: number };
 type Where = { lineId: string; updn: string; board: string; term: string; express: boolean; special?: boolean | null }; // station names as the arrival feed gives them; special = 특급
@@ -63,15 +65,16 @@ export function stationsAhead(g: Graph, lineId: string, board: string, updn: str
 }
 
 /** The stop whose arrival fires the push: `before` stops ahead of dest (0 = dest itself), never before boarding. */
-export function planRide(g: Graph, times: Times, w: Where & { dest: string; before: 0 | 1 | 2 }, svc: ExpressServices = {}):
+export function planRide(g: Graph, times: Times, w: Where & { dest: string; before: 0 | 1 | 2 }, svc: ExpressServices = {}, lang: Lang = 'ko'):
   { board: string; dest: string; trigger: string; destName: string } | { error: string } {
+  const tr = tFor(lang);
   const board = findId(g, w.lineId, w.board), dest = findId(g, w.lineId, w.dest), term = findId(g, w.lineId, w.term);
-  if (!board || !dest) return { error: '역 정보가 올바르지 않아요.' };
-  if (board === dest) return { error: '타는 역 다음 역부터 고를 수 있어요.' };
+  if (!board || !dest) return { error: tr('err.stationInfo') };
+  if (board === dest) return { error: tr('err.afterBoard') };
   const path = route(g, board, dest, w.updn, term ?? dest);
-  if (!path) return { error: `이 열차는 ${w.term}까지만 가요.` };
+  if (!path) return { error: tr('err.onlyTo', { name: stationName(w.term, lang) }) };
   const ss = w.express ? fitting(svc, w.lineId, w.special ?? null, g.stations[board].name, g.stations[dest].name, nameOf(g, term)) : null;
-  if (w.express && (ss ? !ss.length : !g.express.includes(dest))) return { error: `이 급행은 ${w.dest}에 서지 않아요.` };
+  if (w.express && (ss ? !ss.length : !g.express.includes(dest))) return { error: tr('err.exNoStop', { name: stationName(w.dest, lang) }) };
   const stops = stopsOn(path, !w.express ? ALL : ss ? ofServices(g, ss, true) : union(g));
   let ti = Math.max(0, stops.length - 1 - w.before);
   const runTo = (from: string) => path.slice(path.indexOf(from)).reduce((s, id, i, p) => (i ? s + (times.run[`${p[i - 1]}>${id}`] ?? SUBWAY_PER_STOP_SEC) : 0), 0);
@@ -88,25 +91,27 @@ export function rideDecision(r: RideRow, tr: LiveTrain | undefined, g: Graph, no
 }
 
 /** The push text, counting the stops left from where the train is now. */
-export function rideMessage(r: RideRow, tr: LiveTrain | undefined, g: Graph, svc: ExpressServices = {}): string {
-  if (!tr) return `🚇 열차 위치를 놓쳤어요 · ${r.destName}에서 내리는 건 직접 확인해 주세요`;
+export function rideMessage(r: RideRow, tr: LiveTrain | undefined, g: Graph, svc: ExpressServices = {}, lang: Lang = 'ko'): string {
+  const t = tFor(lang), dest = stationName(r.destName, lang);
+  if (!tr) return t('push.ride.lost', { dest });
   const left = route(g, tr.st, r.dest, r.updn, tr.term);
   const ss = tr.express ? fitting(svc, tr.line, null, null, nameOf(g, r.dest) ?? r.destName, nameOf(g, tr.term)) : null;
   const ways = !tr.express ? [ALL] : ss?.length ? ss.map(s => ofServices(g, [s], true)) : [union(g)];
   const counts = new Set(ways.map(w => (left ? stopsOn(left, w).length - 1 : 0) + (tr.sttus === '3' ? 1 : 0)));
-  if (counts.size > 1) return `🚇 곧 ${r.destName}에 도착해요 · 내릴 준비를 하세요`;
+  if (counts.size > 1) return t('push.ride.soon', { dest });
   const [n] = counts;
-  return n <= 0 ? `🚇 지금 ${r.destName}에 도착해요 · 내리세요` : n === 1 ? `🚇 다음 역 ${r.destName}에서 내리세요` : `🚇 ${n}정거장 뒤 ${r.destName}에서 내리세요`;
+  return n <= 0 ? t('push.ride.now', { dest }) : n === 1 ? t('push.ride.next', { dest }) : t('push.ride.n', { n, dest });
 }
 
 export type RideInput = Where & { trainNo: string; dest: string; before: 0 | 1 | 2 };
 const name = (v: unknown) => typeof v === 'string' && v.trim().length > 0 && v.length <= 30;
 
 /** The POST /api/subway/rides body. */
-export function parseRideInput(b: any): { ok: true; value: RideInput } | { ok: false; error: string } {
+export function parseRideInput(b: any, lang: Lang = 'ko'): { ok: true; value: RideInput } | { ok: false; error: string } {
+  const tr = tFor(lang);
   if (!b || typeof b !== 'object' || !Object.hasOwn(LINES, b.lineId) || !['상행', '하행', '내선', '외선'].includes(b.updn)
     || typeof b.trainNo !== 'string' || !/^[A-Za-z0-9]{1,12}$/.test(b.trainNo) || typeof b.express !== 'boolean'
-    || ![0, 1, 2].includes(b.before) || !name(b.board) || !name(b.dest) || !name(b.term) || ![undefined, true, false].includes(b.special)) return { ok: false, error: '잘못된 요청이에요.' };
+    || ![0, 1, 2].includes(b.before) || !name(b.board) || !name(b.dest) || !name(b.term) || ![undefined, true, false].includes(b.special)) return { ok: false, error: tr('err.bad') };
   const { lineId, updn, trainNo, board, dest, term, express, before } = b;
   return { ok: true, value: { lineId, updn, trainNo, board, dest, term, express, before, special: b.special ?? null } };
 }

@@ -4,6 +4,7 @@ import { parseAlertInput } from '@/lib/alert-input.ts';
 import { kstNow, onceWindow } from '@/lib/alert-logic.ts';
 import { busAlertClass } from '@/lib/plan.ts';
 import { busLimitError, limitResponse } from '@/lib/subscription.ts';
+import { errText, langOf } from '@/lib/i18n/server.ts';
 
 export async function GET() {
   const uid = await getUserId();
@@ -27,19 +28,19 @@ export async function POST(req: Request) {
   const once = body?.once === true;
   if (once) {
     const w = onceWindow(now);
-    if (!w) return Response.json({ error: '자정 직전에는 만들 수 없어요. 잠시 후 다시 시도해 주세요.' }, { status: 400 });
+    if (!w) return Response.json({ error: errText(req, 'err.midnight') }, { status: 400 });
     body = { ...body, ...w };
   }
-  const parsed = parseAlertInput(body);
+  const parsed = parseAlertInput(body, langOf(req));
   if (!parsed.ok) return Response.json({ error: parsed.error }, { status: 400 });
   const a = parsed.value;
   const sql = getSql();
   // A new one-off for the same bus replaces the old one; past one-offs don't count toward the limit.
   if (once) await sql`delete from alerts where user_id = ${uid} and once_on is not null and region = ${a.region} and station_id = ${a.stationId} and route_id = ${a.routeId}`;
-  const limit = await busLimitError(sql, uid, busAlertClass({ kind: a.kind, once_on: once ? now.date : null }));
+  const limit = await busLimitError(sql, uid, busAlertClass({ kind: a.kind, once_on: once ? now.date : null }), null, langOf(req));
   if (limit) return limitResponse(limit);
   const [station] = await sql`select 1 from stations where region = ${a.region} and id = ${a.stationId}`;
-  if (!station) return Response.json({ error: '정류장을 찾을 수 없어요.' }, { status: 400 });
+  if (!station) return Response.json({ error: errText(req, 'err.noStop') }, { status: 400 });
   const [row] = await sql`
     insert into alerts (user_id, region, station_id, station_name, route_id, route_name, sta_order, threshold, days, start_time, end_time, once_on,
                         lead_min, min_seats, skip_holidays, kind)

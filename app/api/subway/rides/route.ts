@@ -5,6 +5,7 @@ import { parseRideInput, planRide } from '@/lib/subway-ride.ts';
 import { POSITION_LINES } from '@/lib/subway-graph.ts';
 import services from '@/lib/subway-express-services.json';
 import { takeRide, limitResponse } from '@/lib/subscription.ts';
+import { errText, langOf } from '@/lib/i18n/server.ts';
 
 const login = () => Response.json({ error: 'login' }, { status: 401 });
 
@@ -22,14 +23,14 @@ export async function GET() {
 export async function POST(req: Request) {
   const uid = await getUserId();
   if (!uid) return login();
-  const parsed = parseRideInput(await req.json().catch(() => null));
+  const parsed = parseRideInput(await req.json().catch(() => null), langOf(req));
   if (!parsed.ok) return Response.json({ error: parsed.error }, { status: 400 });
   const r = parsed.value;
-  if (!POSITION_LINES[r.lineId]) return Response.json({ error: '이 노선은 열차 위치를 받을 수 없어서 하차 알림을 쓸 수 없어요.' }, { status: 400 });
-  const plan = planRide(g, times, r, services);
+  if (!POSITION_LINES[r.lineId]) return Response.json({ error: errText(req, 'err.noPosLine') }, { status: 400 });
+  const plan = planRide(g, times, r, services, langOf(req));
   if ('error' in plan) return Response.json({ error: plan.error }, { status: 400 });
   const sql = getSql();
-  const limit = await takeRide(sql, uid);
+  const limit = await takeRide(sql, uid, langOf(req));
   if (limit) return limitResponse(limit);
   await sql`delete from bus_rides where user_id = ${uid}`; // one vehicle at a time
   await sql`

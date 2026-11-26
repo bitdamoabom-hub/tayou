@@ -1,10 +1,7 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { getSql } from '@/lib/db.ts';
 import { setSession } from '@/lib/session.ts';
-import { LANG_COOKIE, pickLang } from '@/lib/i18n/index.ts';
-
-const cookieOf = (req: Request, name: string) =>
-  req.headers.get('cookie')?.split(';').map(c => c.trim().split('=')).find(([k]) => k === name)?.[1];
+import { langOf } from '@/lib/i18n/server.ts';
 
 const PROJECT = 'tayou-60798';
 // Firebase ID tokens are signed with these Google keys (cached by jose between requests).
@@ -30,7 +27,7 @@ export async function POST(req: Request) {
     on conflict (firebase_uid) do update set nickname = excluded.nickname, email = excluded.email
     returning id, (xmax = 0) as "isNew"`; // xmax 0 = inserted, not updated
   // This device's language goes with the account for push wording. Separate and allowed to fail: before DB 042 there is no column.
-  const lang = pickLang(cookieOf(req, LANG_COOKIE), req.headers.get('accept-language'));
+  const lang = langOf(req);
   await getSql()`update users set lang = ${lang} where id = ${u.id}`.catch(() => {});
   await setSession(Number(u.id));
   return Response.json({ ok: true, isNew: u.isNew === true });

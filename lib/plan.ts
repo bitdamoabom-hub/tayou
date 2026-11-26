@@ -1,4 +1,5 @@
 // Free vs paid (monthly subscription in the Android app): how many *active* alerts of each class, per mode (bus / subway).
+import { t, type Lang } from './i18n/index.ts';
 export type Plan = 'free' | 'paid';
 export type AlertClass = 'regular' | 'once' | 'last';
 export type AlertMode = 'bus' | 'subway';
@@ -20,15 +21,15 @@ export const FAVORITES: Record<Plan, number> = { free: 4, paid: 8 };
 /** 탔어요 starts per KST day (bus + subway together); replacing the ride I'm on doesn't count. 2026-11-26 (user). */
 export const RIDES_PER_DAY: Record<Plan, number> = { free: 2, paid: Infinity };
 
-const CLASS = { regular: '정기', once: '한 번만', last: '막차' } as const;
+const CLASS_KEY = { regular: 'err.limitRegular', once: 'err.limitOnce', last: 'err.limitLast' } as const;
 
 /** Error to show when one more active alert of this class doesn't fit, else null. activeCount = the user's active ones now
  *  (regular: bus + subway together). The subscribe hint only once there is something to subscribe to. */
-export function alertLimitError(plan: Plan, cls: AlertClass, activeCount: number): string | null {
+export function alertLimitError(plan: Plan, cls: AlertClass, activeCount: number, lang: Lang = 'ko'): string | null {
   const max = LIMITS[plan][cls];
   if (activeCount < max) return null;
-  const hint = plan === 'free' && plansOn() ? ' 구독하면 더 쓸 수 있어요.' : '';
-  return (cls === 'regular' ? `정기 알림은 버스·지하철 합쳐서 ${max}개까지 켤 수 있어요.` : `${CLASS[cls]} 알림은 ${max}개까지 켤 수 있어요.`) + hint;
+  const hint = plan === 'free' && plansOn() ? t(lang, 'err.subHint') : '';
+  return t(lang, CLASS_KEY[cls], { n: max }) + hint;
 }
 
 export const busAlertClass = (row: { kind: string; once_on: string | null }): AlertClass =>

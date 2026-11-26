@@ -1,5 +1,6 @@
 // Pure functions shared by the Next.js app and the Cloudflare Worker. No I/O here.
 import { isHoliday } from './holidays.ts';
+import { tFor, type Lang, type Tr } from './i18n/index.ts';
 
 export type Arrival = {
   routeId: number; routeName: string; routeDestName: string; staOrder: number;
@@ -22,6 +23,7 @@ export type AlertRow = {
   kind?: 'arrival' | 'last'; // 'last' = 막차 알림
   skipPlate?: string | null; // "놓쳤어요, 다음 차도": the bus just missed
   alsoRoutes?: { routeId: number; routeName: string; staOrder: number }[] | null; // 출퇴근 루틴: more buses at the same stop
+  lang?: Lang; // the owner's push language (users.lang; the Worker fills it)
 };
 
 /** 출퇴근 루틴: extra buses a leg may watch at its stop (4 with its own). */
@@ -92,12 +94,13 @@ export const LAST_MIN = 20;
 /** route: which of the alert's routes came (decideAny; staOrder null = the alert's own). */
 export type Decision = { notify: true; message: string; plate: string | null; route?: { routeId: number; routeName: string; staOrder: number | null } } | { notify: false; diff: number | null };
 
-const minText = (sec: number) => `약 ${Math.max(1, Math.round(sec / 60))}분 후`;
-const seatText = (seat: number | null) => (seat !== null && seat >= 0 ? `남은좌석 ${seat}` : null);
+const minText = (sec: number, t: Tr) => t('push.bus.min', { n: Math.max(1, Math.round(sec / 60)) });
+const seatText = (seat: number | null, t: Tr) => (seat !== null && seat >= 0 ? t('push.bus.seat', { n: seat }) : null);
 
 export function decide(a: AlertRow, arr: Arrival | undefined): Decision {
   const none = { notify: false as const, diff: null };
   if (!arr) return none;
+  const t = tFor(a.lang ?? 'ko');
   const buses = [
     { loc: arr.locationNo1, sec: arr.predictTimeSec1, seat: arr.remainSeatCnt1, plate: arr.plateNo1, last: !!arr.last1 },
     { loc: arr.locationNo2, sec: arr.predictTimeSec2, seat: arr.remainSeatCnt2, plate: arr.plateNo2, last: !!arr.last2 },
@@ -109,7 +112,7 @@ export function decide(a: AlertRow, arr: Arrival | undefined): Decision {
   if (a.kind === 'last') {
     const bus = buses.find(b => b.last && b.sec !== null);
     if (!bus) return none;
-    if (bus.sec! <= LAST_MIN * 60 + LOOKAHEAD_SEC) return say(`🌙 ${a.routeName}번 막차가 ${minText(bus.sec!)} 와요`, bus.plate);
+    if (bus.sec! <= LAST_MIN * 60 + LOOKAHEAD_SEC) return say(t('push.bus.last', { route: a.routeName, min: minText(bus.sec!, t) }), bus.plate);
     return { notify: false, diff: Math.ceil(bus.sec! / 60 - LAST_MIN) };
   }
 
@@ -118,8 +121,8 @@ export function decide(a: AlertRow, arr: Arrival | undefined): Decision {
     const bus = buses.find(b => b.sec !== null && b.sec >= lead - 60);
     if (!bus) return none;
     if (bus.sec! > lead + LOOKAHEAD_SEC) return { notify: false, diff: Math.ceil((bus.sec! - lead) / 60) };
-    const seat = seatText(bus.seat);
-    return say(`🚶 지금 나가세요 · ${a.routeName}번 ${minText(bus.sec!)} 도착${seat ? ` (${seat})` : ''}`, bus.plate);
+    const seat = seatText(bus.seat, t);
+    return say(t('push.bus.leave', { route: a.routeName, min: minText(bus.sec!, t), seat: seat ? ` (${seat})` : '' }), bus.plate);
   }
 
   // A bus 1 stop away arriving within a minute is too late to catch; judge the next one.
@@ -129,10 +132,9 @@ export function decide(a: AlertRow, arr: Arrival | undefined): Decision {
   const early = loc > a.threshold;
   // Not there yet: announce now only if, at its current pace, it reaches the threshold before we look again.
   if (early && (bus.sec === null || (loc - a.threshold) * (bus.sec / loc) > LOOKAHEAD_SEC)) return { notify: false, diff: loc - a.threshold };
-  const parts = [early ? `지금 ${loc}정거장 전` : null, bus.sec !== null ? minText(bus.sec) : null, seatText(bus.seat)].filter(Boolean);
+  const parts = [early ? t('push.bus.nowAway', { n: loc }) : null, bus.sec !== null ? minText(bus.sec, t) : null, seatText(bus.seat, t)].filter(Boolean);
   const detail = parts.length ? ` (${parts.join(' · ')})` : '';
-  const where = early ? `곧 ${a.threshold}정거장 전이에요` : `${loc}정거장 전이에요`;
-  return say(`🚌 ${a.routeName}번이 ${where}${detail}`, bus.plate);
+  return say(t(early ? 'push.bus.soonAt' : 'push.bus.at', { route: a.routeName, n: early ? a.threshold : loc, detail }), bus.plate);
 }
 
 /** decide over every route the alert watches: the first that notifies (its own route first), else the nearest diff. */
@@ -204,7 +206,7 @@ export function fitSends(costs: number[], left: number): boolean[] {
 /** Alerts as they'd be judged on TAGO alone: one stop (a minute) early for its lag, and no seat filter (TAGO has no seats). */
 export function tagoFallback(alerts: AlertRow[]): AlertRow[] {
   return alerts.map(a => ({ ...a, threshold: a.threshold + 1, leadMin: a.leadMin ? a.leadMin + 1 : a.leadMin, minSeats: null,
-    stationName: a.minSeats ? `${a.stationName} · 빈자리 정보 없음` : a.stationName }));
+    stationName: a.minSeats ? `${a.stationName} · ${tFor(a.lang ?? 'ko')('push.bus.noSeatInfo')}` : a.stationName }));
 }
 
 /** Worth a GBIS call: TAGO says an alert would go off one stop early, or a 막차 alert's route has a bus within LAST_MIN + 5 min. */

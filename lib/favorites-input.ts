@@ -1,4 +1,5 @@
 // Checks for the favorites APIs (bus + subway). Login-only, saved per account. Spec §6-4, §6-5.
+import { tFor, type Lang } from './i18n/index.ts';
 
 export const MAX_FAVORITES = 8; // the most any plan keeps (lib/plan.ts FAVORITES); per-plan limits are checked on add
 
@@ -14,18 +15,19 @@ const fail = (error = BAD) => ({ ok: false as const, error });
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
 /** Only the fields present in the body; null clears one. */
-export function parseFavPatch(body: unknown): Result<FavFields> {
+export function parseFavPatch(body: unknown, lang: Lang = 'ko'): Result<FavFields> {
+  const tr = tFor(lang);
   if (!isObj(body)) return fail();
   const v: FavFields = {};
   if ('alias' in body) {
     if (body.alias !== null && typeof body.alias !== 'string') return fail();
     const a = (body.alias ?? '').trim();
-    if ([...a].length > 12) return fail('별명은 12자까지예요.');
+    if ([...a].length > 12) return fail(tr('err.aliasMax'));
     v.alias = a || null;
   }
   if ('walkMin' in body) {
     const m = body.walkMin;
-    if (m !== null && !(Number.isInteger(m) && (m as number) >= 1 && (m as number) <= 30)) return fail('걸음 시간은 1~30분이에요.');
+    if (m !== null && !(Number.isInteger(m) && (m as number) >= 1 && (m as number) <= 30)) return fail(tr('err.walk30'));
     v.walkMin = m as number | null;
   }
   if ('pinnedRoute' in body) {

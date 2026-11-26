@@ -4,6 +4,7 @@ import { alertsLeft, planOf } from '@/lib/subscription.ts';
 import { deletePhotos } from '@/lib/photos-server.ts';
 import { isLang } from '@/lib/i18n/index.ts';
 import { kstNow } from '@/lib/alert-logic.ts';
+import { errText } from '@/lib/i18n/server.ts';
 
 export async function GET() {
   const uid = await getUserId();
@@ -36,7 +37,7 @@ export async function PATCH(req: Request) {
   }
   const v = b?.pausedUntil;
   if (v !== null && !(typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v)))) {
-    return Response.json({ error: '날짜가 올바르지 않아요.' }, { status: 400 });
+    return Response.json({ error: errText(req, 'err.badDate') }, { status: 400 });
   }
   await getSql()`update users set paused_until = ${v}::date where id = ${uid}`;
   return Response.json({ ok: true });

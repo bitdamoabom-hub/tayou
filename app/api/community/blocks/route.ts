@@ -1,6 +1,7 @@
 import { getSql } from '@/lib/db.ts';
 import { getUserId } from '@/lib/session.ts';
 import { json, login } from '@/lib/community-server.ts';
+import { errText } from '@/lib/i18n/server.ts';
 
 // POST { type: 'post' | 'comment', id }: block whoever wrote it. Their posts and comments leave my screens; they aren't told.
 export async function POST(req: Request) {
@@ -10,8 +11,8 @@ export async function POST(req: Request) {
   if (!['post', 'comment'].includes(b?.type) || !Number.isSafeInteger(b.id) || b.id <= 0) return json({ error: 'bad request' }, 400);
   const sql = getSql();
   const [w] = b.type === 'post' ? await sql`select user_id from posts where id = ${b.id}` : await sql`select user_id from comments where id = ${b.id}`;
-  if (!w) return json({ error: '지워진 글이에요.' }, 404);
-  if (Number(w.user_id) === uid) return json({ error: '내가 쓴 글이에요.' }, 400);
+  if (!w) return json({ error: errText(req, 'err.postGone') }, 404);
+  if (Number(w.user_id) === uid) return json({ error: errText(req, 'err.ownPost') }, 400);
   await sql`insert into blocks (user_id, blocked_id) values (${uid}, ${w.user_id}) on conflict do nothing`;
   return json({ ok: true });
 }

@@ -3,6 +3,7 @@ import { getUserId } from '@/lib/session.ts';
 import { fitFavorites, parseFavOrder, parseSubwayFavPost } from '@/lib/favorites-input.ts';
 import { FAVORITES } from '@/lib/plan.ts';
 import { planOf } from '@/lib/subscription.ts';
+import { errText } from '@/lib/i18n/server.ts';
 
 const login = () => Response.json({ error: 'login' }, { status: 401 });
 
@@ -30,11 +31,11 @@ export async function POST(req: Request) {
   return getSql().begin(async sql => {
     await sql`select pg_advisory_xact_lock(hashtext(${'fav:' + uid}))`; // one add at a time per user, so the max holds
     const [st] = await sql`select 1 from subway_stations where name = ${name}`;
-    if (!st) return Response.json({ error: '역을 찾을 수 없어요.' }, { status: 400 });
+    if (!st) return Response.json({ error: errText(req, 'err.noStation') }, { status: 400 });
     const mine = await sql`select name from subway_favorites where user_id = ${uid}`;
     const max = FAVORITES[(await planOf(sql as any, uid)).plan];
     const { add, skipped } = fitFavorites(mine.map(m => m.name as string), [name], n => n, max);
-    if (skipped.length) return Response.json({ error: `즐겨찾기는 ${max}개까지예요.` }, { status: 409 });
+    if (skipped.length) return Response.json({ error: errText(req, 'err.favMax', { n: max }) }, { status: 409 });
     if (add.length) await sql`insert into subway_favorites (user_id, name) values (${uid}, ${name}) on conflict do nothing`;
     return Response.json({ added: add.length, skipped: [] });
   });

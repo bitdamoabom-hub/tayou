@@ -1,6 +1,7 @@
 // Validates the alert form body at the API boundary.
 import { isRegion, type Region } from './arrivals.ts';
 import { MAX_ALSO, MAX_STOPS, MIN_STOPS } from './alert-logic.ts';
+import { tFor, type Lang } from './i18n/index.ts';
 
 export type AlertInput = {
   region: Region; stationId: number; stationName: string; routeId: number; routeName: string; staOrder: number;
@@ -17,23 +18,24 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const shortText = (v: unknown, max: number) => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
 const int = (v: unknown) => (typeof v === 'number' || typeof v === 'string') && /^\d{1,12}$/.test(String(v));
 
-export function parseAlertInput(b: any): { ok: true; value: AlertInput } | { ok: false; error: string } {
+export function parseAlertInput(b: any, lang: Lang = 'ko'): { ok: true; value: AlertInput } | { ok: false; error: string } {
+  const tr = tFor(lang);
   const fail = (error: string) => ({ ok: false as const, error });
-  if (!b || typeof b !== 'object' || !isRegion(b.region)) return fail('잘못된 요청이에요.');
-  if (!int(b.stationId) || !int(b.routeId) || !int(b.staOrder)) return fail('정류장이나 버스 정보가 올바르지 않아요.');
-  if (!shortText(b.stationName, 100) || !shortText(b.routeName, 20)) return fail('정류장이나 버스 이름이 올바르지 않아요.');
-  if (!Number.isInteger(b.threshold) || b.threshold < MIN_STOPS || b.threshold > MAX_STOPS) return fail(`${MIN_STOPS}~${MAX_STOPS}정거장 사이로 골라 주세요.`);
-  if (!Number.isInteger(b.days) || b.days < 1 || b.days > 127) return fail('요일을 하나 이상 골라 주세요.');
-  if (!TIME.test(b.startTime) || !TIME.test(b.endTime)) return fail('시간 형식이 올바르지 않아요.');
-  if (b.startTime >= b.endTime) return fail('시작 시각이 끝 시각보다 빨라야 해요.');
-  if (!optInt(b.leadMin, 1, 30)) return fail('걷는 시간은 1분에서 30분 사이로 정해 주세요.');
-  if (!optInt(b.minSeats, 1, 60)) return fail('좌석 수가 올바르지 않아요.');
-  if (b.kind != null && b.kind !== 'arrival' && b.kind !== 'last') return fail('잘못된 요청이에요.');
+  if (!b || typeof b !== 'object' || !isRegion(b.region)) return fail(tr('err.bad'));
+  if (!int(b.stationId) || !int(b.routeId) || !int(b.staOrder)) return fail(tr('err.stopBusInfo'));
+  if (!shortText(b.stationName, 100) || !shortText(b.routeName, 20)) return fail(tr('err.stopBusName'));
+  if (!Number.isInteger(b.threshold) || b.threshold < MIN_STOPS || b.threshold > MAX_STOPS) return fail(tr('err.stopsRange', { min: MIN_STOPS, max: MAX_STOPS }));
+  if (!Number.isInteger(b.days) || b.days < 1 || b.days > 127) return fail(tr('err.days'));
+  if (!TIME.test(b.startTime) || !TIME.test(b.endTime)) return fail(tr('err.timeFormat'));
+  if (b.startTime >= b.endTime) return fail(tr('err.timeOrder'));
+  if (!optInt(b.leadMin, 1, 30)) return fail(tr('err.walkRange'));
+  if (!optInt(b.minSeats, 1, 60)) return fail(tr('err.seats'));
+  if (b.kind != null && b.kind !== 'arrival' && b.kind !== 'last') return fail(tr('err.bad'));
   const kind = b.kind ?? 'arrival';
   const also = b.alsoRoutes ?? [];
   if (!Array.isArray(also) || also.length > MAX_ALSO
     || !also.every(r => r && typeof r === 'object' && int(r.routeId) && shortText(r.routeName, 20) && int(r.staOrder))
-    || new Set([Number(b.routeId), ...also.map(r => Number(r.routeId))]).size !== also.length + 1) return fail('함께 볼 버스 정보가 올바르지 않아요.');
+    || new Set([Number(b.routeId), ...also.map(r => Number(r.routeId))]).size !== also.length + 1) return fail(tr('err.alsoBus'));
   return { ok: true, value: {
     region: b.region, stationId: Number(b.stationId), stationName: b.stationName, routeId: Number(b.routeId), routeName: b.routeName,
     staOrder: Number(b.staOrder), threshold: b.threshold, days: b.days, startTime: b.startTime, endTime: b.endTime,

@@ -1,7 +1,7 @@
 // 길 위 제보 (1단계) and 길 위 이야기 (2단계): kinds, lifetimes, input checks, 닉네임, 내 장소, and the lines the screens show. Pure.
 // Spec: docs/superpowers/specs/2026-11-19-community-plan.md §2, §9. No pushes: reports are only read on screen.
-// Shown words come from lib/i18n/dict/town.ts (t: Tr, Korean by default for callers that don't pass one); API errors stay Korean (server text).
-import { tFor, type Key, type Tr } from './i18n/index.ts';
+// Shown words come from lib/i18n/dict/town.ts (t: Tr, Korean by default for callers that don't pass one); API errors take the request's lang.
+import { tFor, type Key, type Lang, type Tr } from './i18n/index.ts';
 
 const KO = tFor('ko');
 
@@ -70,8 +70,9 @@ export type ReportInput = { place: string; placeName: string; targetId: string |
 const short = (v: unknown, max: number) => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
 
 /** The POST /api/community/reports body. targetId = bus route id or `<lineId>:<updn>`; null = the whole stop. */
-export function parseReportInput(b: any): { ok: true; value: ReportInput } | { ok: false; error: string } {
-  const bad = { ok: false as const, error: '잘못된 요청이에요.' };
+export function parseReportInput(b: any, lang: Lang = 'ko'): { ok: true; value: ReportInput } | { ok: false; error: string } {
+  const tr = tFor(lang);
+  const bad = { ok: false as const, error: tr('err.bad') };
   const place = b && typeof b === 'object' ? parsePlace(b.place) : null;
   const kind = place && KINDS[b.kind];
   if (!place || !kind || kind.mode !== place.mode || !short(b.placeName, 40)) return bad;
@@ -81,8 +82,8 @@ export function parseReportInput(b: any): { ok: true; value: ReportInput } | { o
   if (b.car != null && (!kind.car || typeof b.car !== 'string' || !/^\d{1,2}-\d$/.test(b.car))) return bad;
   const note = typeof b.note === 'string' ? b.note.trim() : '';
   if (b.note != null && typeof b.note !== 'string') return bad;
-  if (note.length > 60) return { ok: false, error: '메모는 60자까지 쓸 수 있어요.' };
-  if (note && blockedText(note)) return { ok: false, error: '전화번호·링크·계좌번호는 쓸 수 없어요.' };
+  if (note.length > 60) return { ok: false, error: tr('err.noteMax') };
+  if (note && blockedText(note)) return { ok: false, error: tr('err.noteBlocked') };
   return { ok: true, value: { place: b.place, placeName: b.placeName.trim(), targetId: target?.id ?? null, targetName: target?.name ?? null, kind: b.kind, car: b.car ?? null, note: note || null } };
 }
 
@@ -216,17 +217,17 @@ type LatLngT = { lat: number; lng: number };
 export type PostInput = { place: string; placeName: string; category: string; title: string; body: string; routeName: string | null;
   happenedAt: string | null; walkMin: number | null; at: LatLngT | null; spot: string | null };
 
-const BLOCKED = '전화번호·링크·계좌번호와 욕설은 쓸 수 없어요.';
 const given = (v: unknown) => v != null && v !== '';
 
 /** The POST /api/community/posts body: a title (1–40) and a body (0–500); map reports also an event location in 서울·경기·인천 and
  *  its address line. 맛집·카페 keeps a walk in minutes. (Route and time were for 분실물, which new posts can't take since 11-23.) */
-export function parsePostInput(b: any): { ok: true; value: PostInput } | { ok: false; error: string } {
-  const bad = { ok: false as const, error: '잘못된 요청이에요.' };
+export function parsePostInput(b: any, lang: Lang = 'ko'): { ok: true; value: PostInput } | { ok: false; error: string } {
+  const tr = tFor(lang);
+  const bad = { ok: false as const, error: tr('err.bad') };
   if (!b || typeof b !== 'object' || !parsePlace(b.place) || !short(b.placeName, 40) || !(CATEGORIES[b.category] || SPOTS[b.category])
     || typeof b.body !== 'string' || !short(b.title, TITLE_MAX)) return bad;
   const body = b.body.trim(), title = b.title.trim();
-  if (body.length > POST_MAX) return { ok: false, error: '글은 500자까지 쓸 수 있어요.' };
+  if (body.length > POST_MAX) return { ok: false, error: tr('err.postMax') };
   const at = b.at ?? null;
   if (at !== null && (typeof at !== 'object' || !Number.isFinite(at.lat) || !Number.isFinite(at.lng) || !inArea(at))) return bad;
   if (SPOTS[b.category] && !at) return bad;
@@ -236,16 +237,17 @@ export function parsePostInput(b: any): { ok: true; value: PostInput } | { ok: f
   if (spot !== null && !short(spot, SPOT_MAX)) return bad;
   const walkMin = b.category === 'food' && given(b.walkMin) ? b.walkMin : null;
   if (walkMin !== null && (!Number.isInteger(walkMin) || walkMin < 0 || walkMin > 60)) return bad;
-  if (blockedText(title) || blockedText(body)) return { ok: false, error: BLOCKED };
+  if (blockedText(title) || blockedText(body)) return { ok: false, error: tr('err.textBlocked') };
   return { ok: true, value: { place: b.place, placeName: board ? BOARD.name : b.placeName.trim(), category: b.category, title, body, routeName: null,
     happenedAt: null, walkMin, at: at && { lat: at.lat, lng: at.lng }, spot: spot?.trim() ?? null } };
 }
 
-export function parseCommentInput(b: any): { ok: true; value: { body: string } } | { ok: false; error: string } {
-  if (!b || typeof b.body !== 'string' || !b.body.trim()) return { ok: false, error: '잘못된 요청이에요.' };
+export function parseCommentInput(b: any, lang: Lang = 'ko'): { ok: true; value: { body: string } } | { ok: false; error: string } {
+  const tr = tFor(lang);
+  if (!b || typeof b.body !== 'string' || !b.body.trim()) return { ok: false, error: tr('err.bad') };
   const body = b.body.trim();
-  if (body.length > COMMENT_MAX) return { ok: false, error: '댓글은 300자까지 쓸 수 있어요.' };
-  if (blockedText(body)) return { ok: false, error: BLOCKED };
+  if (body.length > COMMENT_MAX) return { ok: false, error: tr('err.commentMax') };
+  if (blockedText(body)) return { ok: false, error: tr('err.textBlocked') };
   return { ok: true, value: { body } };
 }
 

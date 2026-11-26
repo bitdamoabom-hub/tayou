@@ -12,6 +12,7 @@ import { limitPlan } from '../../lib/plan.ts';
 import { runSubway, SUBWAY_CRON, type SubwayEnv } from './subway.ts';
 import { runCity, CITY_CRON, type CityEnv } from './city.ts';
 import { busKind, logOf } from '../../lib/notifications.ts';
+import { isLang } from '../../lib/i18n/index.ts';
 import { logNotifications, pruneNotifications } from '../../lib/notifications-server.ts';
 import { busRideRound } from './bus-ride.ts';
 import { busWait, waitLive, type LiveWait } from '../../lib/live.ts';
@@ -65,7 +66,7 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
     select a.id, a.user_id, a.region, a.station_id::text, a.station_name, a.route_id, a.route_name, a.threshold, a.days,
            a.start_time::text, a.end_time::text, a.active, a.last_notified_on::text, a.once_on::text, s.mobile_no,
            a.lead_min, a.min_seats, a.skip_holidays, a.kind, a.skip_plate, a.sta_order, a.routine, a.also_routes,
-           exists (select 1 from subscriptions b where b.user_id = u.id and b.expires_at > now()) as paid,
+           exists (select 1 from subscriptions b where b.user_id = u.id and b.expires_at > now()) as paid, u.lang,
            (select r.set_no from routines r where r.alert_id = a.id limit 1) as set_no
     from alerts a
     join users u on u.id = a.user_id
@@ -81,7 +82,8 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
       threshold: r.threshold, days: r.days, startTime: r.start_time, endTime: r.end_time, active: r.active,
       lastNotifiedOn: r.last_notified_on, onceOn: r.once_on, leadMin: r.lead_min, minSeats: r.min_seats,
       skipHolidays: r.skip_holidays, kind: r.kind, skipPlate: r.skip_plate,
-      alsoRoutes: Array.isArray(r.also_routes) ? r.also_routes.map((x: any) => ({ routeId: Number(x.routeId), routeName: String(x.routeName), staOrder: Number(x.staOrder) })) : null } as AlertRow,
+      alsoRoutes: Array.isArray(r.also_routes) ? r.also_routes.map((x: any) => ({ routeId: Number(x.routeId), routeName: String(x.routeName), staOrder: Number(x.staOrder) })) : null,
+      lang: isLang(r.lang) ? r.lang : 'ko' } as AlertRow,
     userId: Number(r.user_id), paid: r.paid === true, region: r.region, stationId: r.station_id, mobileNo: r.mobile_no, staOrder: Number(r.sta_order), routine: r.routine === true,
     setNo: r.set_no == null ? null : Number(r.set_no),
   })).filter(x => isDue(x.row, now));
@@ -285,7 +287,7 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
   await sendLive(sql, env.FCM_SERVICE_ACCOUNT, live, waitNexts(waits, live, new Set(rung.map(r => r.userId)), at), rung, at, SUBREQUESTS - used - FINAL_WRITES + 1);
   if (notified.length) await sql`update alerts set last_notified_on = ${now.date}::date, active = active and once_on is null where id = any(${notified}::bigint[])`;
   await logNotifications(sql, all.filter(x => ok.get(x)).map(x => logOf({ userId: x.item.userId, mode: 'bus', kind: busKind(x.item.row), routine: x.item.routine,
-    label: `${x.s.route?.routeName ?? x.item.row.routeName}번`, message: x.s.message, url: busUrl(env.APP_URL, x.item, x.s.plate, x.s.route), place: x.item.row.stationName })));
+    label: `${x.s.route?.routeName ?? x.item.row.routeName}번`, message: x.s.message, url: busUrl(env.APP_URL, x.item, x.s.plate, x.s.route), place: x.item.row.stationName, lang: x.item.row.lang })));
   if (pollIds.length) await sql`
     insert into station_polls (region, station_id, next_check_at)
     select * from unnest(${pollRegions}::text[], ${pollIds}::bigint[], ${pollAts}::timestamptz[])

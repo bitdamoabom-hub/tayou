@@ -7,6 +7,7 @@ import { parseRoutineSet } from '@/lib/routine-set.ts';
 import { insertSet, replyRejected } from '@/lib/routine-save.ts';
 import { ROUTINE_SETS } from '@/lib/plan.ts';
 import { planOf, limitResponse } from '@/lib/subscription.ts';
+import { errText, langOf } from '@/lib/i18n/server.ts';
 
 const login = () => Response.json({ error: 'login' }, { status: 401 });
 
@@ -30,16 +31,16 @@ export async function GET() {
 export async function POST(req: Request) {
   const uid = await getUserId();
   if (!uid) return login();
-  const parsed = parseRoutineSet(await req.json().catch(() => null));
+  const parsed = parseRoutineSet(await req.json().catch(() => null), langOf(req));
   if (!parsed.ok) return Response.json({ error: parsed.error }, { status: 400 });
   return getSql().begin(async tx => {
     const sql = tx as unknown as Sql;
     await sql`select pg_advisory_xact_lock(hashtext(${'routine:' + uid}))`; // one change at a time per user, so the count holds
     const max = ROUTINE_SETS[(await planOf(sql, uid)).plan];
-    if (!max) return limitResponse('출퇴근 루틴은 구독하면 쓸 수 있어요.');
+    if (!max) return limitResponse(errText(req, 'err.routinePaid'));
     const used = (await sql`select distinct set_no from routines where user_id = ${uid} and set_no is not null`).map(r => r.set_no as number);
     const setNo = Array.from({ length: max }, (_, i) => i + 1).find(n => !used.includes(n));
-    if (!setNo) return limitResponse(`출퇴근 루틴은 ${max}세트까지예요.`);
+    if (!setNo) return limitResponse(errText(req, 'err.routineMax', { n: max }));
     await insertSet(sql, uid, setNo, parsed.value);
     return Response.json({ setNo }, { status: 201 });
   }).catch(replyRejected); // thrown to roll back the alerts already inserted

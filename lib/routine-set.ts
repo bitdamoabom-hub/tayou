@@ -5,6 +5,7 @@ import { parseSubwayAlertInput, type SubwayAlertInput } from './subway-alert-inp
 import { overlaps } from './routine.ts';
 import { parseLegDest, parseTransfer, type LegDest, type Transfer } from './routine-transfer.ts';
 import type { KstNow } from './alert-logic.ts';
+import { tFor, type Lang } from './i18n/index.ts';
 
 /** transfer: where I get off and what I take next (lib/routine-transfer.ts), null = straight there. */
 export type Leg = ({ kind: 'bus'; alert: AlertInput } | { kind: 'subway'; alert: SubwayAlertInput }) & { transfer: Transfer | null; dest: LegDest | null }; // dest: a straight leg's end (null when changing)
@@ -22,33 +23,35 @@ export const legWindow = (l: Leg): Window => ({ days: l.alert.days, startTime: l
 /** The routines.target of a leg: bus 'region:stationId', subway the station name (same keys as the old routines). */
 export const legTarget = (l: Leg) => (l.kind === 'bus' ? `${l.alert.region}:${l.alert.stationId}` : l.alert.name);
 
-function parseLeg(b: any): { ok: true; value: Leg } | { ok: false; error: string } {
-  if (!b || typeof b !== 'object' || !b.alert || typeof b.alert !== 'object') return { ok: false, error: '잘못된 요청이에요.' };
-  if (b.alert.leadMin == null) return { ok: false, error: '걸음 시간을 정해 주세요.' };
+function parseLeg(b: any, lang: Lang): { ok: true; value: Leg } | { ok: false; error: string } {
+  const tr = tFor(lang);
+  if (!b || typeof b !== 'object' || !b.alert || typeof b.alert !== 'object') return { ok: false, error: tr('err.bad') };
+  if (b.alert.leadMin == null) return { ok: false, error: tr('err.walkSet') };
   if (b.kind === 'bus') {
-    const p = parseAlertInput({ ...b.alert, kind: 'arrival', minSeats: null });
+    const p = parseAlertInput({ ...b.alert, kind: 'arrival', minSeats: null }, lang);
     if (!p.ok) return p;
-    const first = { kind: 'bus', staOrder: p.value.staOrder } as const, t = parseTransfer(b.transfer, first), e = parseLegDest(b.dest, first);
+    const first = { kind: 'bus', staOrder: p.value.staOrder } as const, t = parseTransfer(b.transfer, first, lang), e = parseLegDest(b.dest, first, lang);
     return !t.ok ? t : !e.ok ? e : { ok: true, value: { kind: 'bus', alert: p.value, transfer: t.value, dest: t.value ? null : e.value } };
   }
   if (b.kind === 'subway') {
-    const p = parseSubwayAlertInput({ ...b.alert, kind: 'arrival', threshold: null, expressOnly: false });
+    const p = parseSubwayAlertInput({ ...b.alert, kind: 'arrival', threshold: null, expressOnly: false }, lang);
     if (!p.ok) return p;
-    const first = { kind: 'subway', name: p.value.name } as const, t = parseTransfer(b.transfer, first), e = parseLegDest(b.dest, first);
+    const first = { kind: 'subway', name: p.value.name } as const, t = parseTransfer(b.transfer, first, lang), e = parseLegDest(b.dest, first, lang);
     return !t.ok ? t : !e.ok ? e : { ok: true, value: { kind: 'subway', alert: p.value, transfer: t.value, dest: t.value ? null : e.value } };
   }
-  return { ok: false, error: '잘못된 요청이에요.' };
+  return { ok: false, error: tr('err.bad') };
 }
 
 /** Body { go: { kind, alert }, back?: { kind, alert } | null } at the API boundary; alert = the bus or subway alert body. */
-export function parseRoutineSet(b: any): { ok: true; value: RoutineSetInput } | { ok: false; error: string } {
-  if (!b || typeof b !== 'object') return { ok: false, error: '잘못된 요청이에요.' };
-  const go = parseLeg(b.go);
+export function parseRoutineSet(b: any, lang: Lang = 'ko'): { ok: true; value: RoutineSetInput } | { ok: false; error: string } {
+  const tr = tFor(lang);
+  if (!b || typeof b !== 'object') return { ok: false, error: tr('err.bad') };
+  const go = parseLeg(b.go, lang);
   if (!go.ok) return go;
   if (b.back == null) return { ok: true, value: { go: go.value, back: null } };
-  const back = parseLeg(b.back);
+  const back = parseLeg(b.back, lang);
   if (!back.ok) return back;
-  if (overlaps(legWindow(go.value), legWindow(back.value))) return { ok: false, error: '출근과 퇴근 시간이 겹쳐요.' };
+  if (overlaps(legWindow(go.value), legWindow(back.value))) return { ok: false, error: tr('err.legOverlap') };
   return { ok: true, value: { go: go.value, back: back.value } };
 }
 

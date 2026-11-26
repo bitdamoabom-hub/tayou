@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto';
 import type { Sql } from 'postgres';
 import { autoHandle, CATEGORIES, FEED_PAGE, type PostRow } from './community.ts';
+import { t, type Lang } from './i18n/index.ts';
 
 /** Same person → same key, but the user id can't be read back. Lets a cached list hide people I blocked. */
 export const authorKey = (uid: number | string) =>
@@ -15,9 +16,9 @@ export const json = (body: unknown, status = 200) => Response.json(body, { statu
 export const login = () => json({ error: 'login' }, 401);
 
 /** null = may write; else the refusal. */
-export async function writeBlock(sql: Sql, uid: number): Promise<Response | null> {
+export async function writeBlock(sql: Sql, uid: number, lang: Lang = 'ko'): Promise<Response | null> {
   const [u] = await sql`select banned_at from users where id = ${uid}`;
-  return u?.banned_at ? json({ error: '이용규칙 위반으로 글쓰기가 멈췄어요.' }, 403) : null;
+  return u?.banned_at ? json({ error: t(lang, 'err.banned') }, 403) : null;
 }
 
 /** My 닉네임, given on the first post or comment ("파란버스 4821"); retried on a clash. */

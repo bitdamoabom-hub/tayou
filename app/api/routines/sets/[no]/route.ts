@@ -7,6 +7,7 @@ import { parseRoutineSet } from '@/lib/routine-set.ts';
 import { deleteSet, insertSet, replyRejected } from '@/lib/routine-save.ts';
 import { ROUTINE_SETS } from '@/lib/plan.ts';
 import { planOf, limitResponse } from '@/lib/subscription.ts';
+import { errText, langOf } from '@/lib/i18n/server.ts';
 
 type Ctx = { params: Promise<{ no: string }> };
 const login = () => Response.json({ error: 'login' }, { status: 401 });
@@ -27,14 +28,14 @@ export async function PUT(req: Request, ctx: Ctx) {
   const uid = await getUserId();
   if (!uid) return login();
   const no = await setNoOf(ctx);
-  const parsed = parseRoutineSet(await req.json().catch(() => null));
+  const parsed = parseRoutineSet(await req.json().catch(() => null), langOf(req));
   if (!no) return Response.json({ error: 'bad request' }, { status: 400 });
   if (!parsed.ok) return Response.json({ error: parsed.error }, { status: 400 });
   return getSql().begin(async tx => {
     const sql = tx as unknown as Sql;
     await sql`select pg_advisory_xact_lock(hashtext(${'routine:' + uid}))`; // same lock as POST
     const max = ROUTINE_SETS[(await planOf(sql, uid)).plan];
-    if (no > max) return limitResponse(`출퇴근 루틴은 ${max}세트까지예요.`);
+    if (no > max) return limitResponse(errText(req, 'err.routineMax', { n: max }));
     if (!(await deleteSet(sql, uid, no))) return Response.json({ error: 'not found' }, { status: 404 });
     await insertSet(sql, uid, no, parsed.value);
     return Response.json({ ok: true });

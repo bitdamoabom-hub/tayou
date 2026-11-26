@@ -1,6 +1,7 @@
 import { getSql } from '@/lib/db.ts';
 import { getUserId } from '@/lib/session.ts';
 import { parseFavPatch } from '@/lib/favorites-input.ts';
+import { langOf } from '@/lib/i18n/server.ts';
 
 type Ctx = { params: Promise<{ region: string; id: string }> };
 
@@ -15,7 +16,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
   if (!uid) return Response.json({ error: 'login' }, { status: 401 });
   const t = await target(ctx);
   if (!t) return Response.json({ error: 'id' }, { status: 400 });
-  const parsed = parseFavPatch(await req.json().catch(() => null));
+  const parsed = parseFavPatch(await req.json().catch(() => null), langOf(req));
   if (!parsed.ok) return Response.json({ error: parsed.error }, { status: 400 });
   const v = parsed.value;
   const set: Record<string, unknown> = {};

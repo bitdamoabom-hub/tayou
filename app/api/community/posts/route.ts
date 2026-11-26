@@ -4,6 +4,7 @@ import { DAILY_POSTS, NEW_USER_POSTS, parsePostInput, spotEnds } from '@/lib/com
 import { ensureHandle, json, login, writeBlock } from '@/lib/community-server.ts';
 import { readPostForm, uploadAll } from '@/lib/post-create.ts';
 import { deletePhotos } from '@/lib/photos-server.ts';
+import { errText, langOf } from '@/lib/i18n/server.ts';
 
 // POST JSON { place, placeName, category, title, body, at?, spot?, routeName?, happenedAt?, walkMin? }, or multipart with that JSON
 // as `data` plus photo0/photo1 (JPEG, Exif dropped) and w0,h0,w1,h1: a post under my 닉네임.
@@ -12,17 +13,17 @@ export async function POST(req: Request) {
   const uid = await getUserId();
   if (!uid) return login();
   const sql = getSql();
-  const blocked = await writeBlock(sql, uid);
+  const blocked = await writeBlock(sql, uid, langOf(req));
   if (blocked) return blocked;
   const form = await readPostForm(req);
   if ('error' in form) return json({ error: form.error }, 400);
-  const parsed = parsePostInput(form.body);
+  const parsed = parsePostInput(form.body, langOf(req));
   if (!parsed.ok) return json({ error: parsed.error }, 400);
   const [{ n, fresh }] = await sql`
     select (select count(*)::int from posts where user_id = ${uid} and created_at > now() - interval '1 day') as n,
            (select created_at > now() - interval '1 day' from users where id = ${uid}) as fresh`;
   const limit = fresh ? NEW_USER_POSTS : DAILY_POSTS;
-  if (n >= limit) return json({ error: fresh ? '가입 첫날에는 글을 하루 1개만 쓸 수 있어요.' : '글은 하루 5개까지 쓸 수 있어요.' }, 429);
+  if (n >= limit) return json({ error: fresh ? errText(req, 'err.postFirstDay') : errText(req, 'err.postDaily') }, 429);
   const p = parsed.value;
   const pt = p.at ? sql`st_makepoint(${p.at.lng}, ${p.at.lat})::geography` : null;
   if (p.category === 'stop_issue' && pt) { // the stop it is about: the nearest one within 200m
@@ -32,7 +33,7 @@ export async function POST(req: Request) {
   }
   const handle = await ensureHandle(sql, uid);
   const keys = await uploadAll(form.photos);
-  if (!keys) return json({ error: '사진을 올리지 못했어요. 잠시 후 다시 시도해 주세요.' }, 502);
+  if (!keys) return json({ error: errText(req, 'err.photoUpload') }, 502);
   try {
     const id = await sql.begin(async tx => {
       const [row] = await tx`

@@ -3,6 +3,7 @@ import { getUserId } from '@/lib/session.ts';
 import { fitFavorites, parseFavOrder, parseBusFavPost } from '@/lib/favorites-input.ts';
 import { FAVORITES } from '@/lib/plan.ts';
 import { planOf } from '@/lib/subscription.ts';
+import { errText } from '@/lib/i18n/server.ts';
 
 const login = () => Response.json({ error: 'login' }, { status: 401 });
 
@@ -34,11 +35,11 @@ export async function POST(req: Request) {
     const keys = [...new Set(parsed.value.map(key))];
     const known = new Set((await sql`select region || ':' || id::text as k from stations where region || ':' || id::text = any(${keys}::text[])`).map(r => r.k));
     const stops = parsed.value.filter(s => known.has(key(s))); // a stop gone from the data is skipped, not a failed batch
-    if (!stops.length) return Response.json({ error: '정류장을 찾을 수 없어요.' }, { status: 400 });
+    if (!stops.length) return Response.json({ error: errText(req, 'err.noStop') }, { status: 400 });
     const mine = await sql`select region, station_id::text as id from bus_favorites where user_id = ${uid}`;
     const max = FAVORITES[(await planOf(sql as any, uid)).plan];
     const { add, skipped } = fitFavorites(mine.map(m => key(m as any)), stops, key, max);
-    if (!add.length && skipped.length) return Response.json({ error: `즐겨찾기는 ${max}개까지예요.` }, { status: 409 });
+    if (!add.length && skipped.length) return Response.json({ error: errText(req, 'err.favMax', { n: max }) }, { status: 409 });
     for (const s of add) {
       await sql`insert into bus_favorites (user_id, region, station_id, alias, walk_min, pinned_route)
         values (${uid}, ${s.region}, ${s.id}, ${s.alias ?? null}, ${s.walkMin ?? null}, ${s.pinnedRoute ?? null})

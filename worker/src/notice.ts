@@ -7,6 +7,7 @@ import { serviceDay } from '../../lib/subway-tt.ts';
 import { LINES } from '../../lib/subway.ts';
 import { logOf, type NotifLog } from '../../lib/notifications.ts';
 import { logNotifications } from '../../lib/notifications-server.ts';
+import { isLang } from '../../lib/i18n/index.ts';
 
 export type NoticeEnv = { DATA_GO_KR_SERVICE_KEY?: string; APP_URL: string; VAPID_PRIVATE_KEY: string; FCM_SERVICE_ACCOUNT?: string };
 
@@ -56,7 +57,7 @@ export async function noticeRound(env: NoticeEnv, sql: ReturnType<typeof getSql>
   used++;
   const kstMidnight = new Date(Math.floor((runStart + KST) / 86_400_000) * 86_400_000 - KST).toISOString();
   const rows = await sql`
-    select u.id as user_id,
+    select u.id as user_id, u.lang,
       coalesce((select array_agg(distinct a.line_id) from subway_alerts a where a.user_id = u.id and a.active), '{}') as alert_lines,
       coalesce((select array_agg(distinct l) from subway_favorites f join subway_stations s on s.name = f.name, unnest(s.lines) l
                 where f.user_id = u.id), '{}') as fav_lines,
@@ -71,6 +72,8 @@ export async function noticeRound(env: NoticeEnv, sql: ReturnType<typeof getSql>
     lines: [...r.fav_lines, ...r.alert_lines.map((id: string) => LINES[id]?.name ?? '')],
   }));
   const targets = noticeTargets(hot, users, runStart);
+  // the 받은 알림 title's language (the notice itself stays Korean: it is the operator's text)
+  const langOf = new Map(rows.map(r => [Number(r.user_id), isLang(r.lang) ? r.lang : 'ko'] as const));
   if (!targets.length) return;
 
   used++;
@@ -88,7 +91,7 @@ export async function noticeRound(env: NoticeEnv, sql: ReturnType<typeof getSql>
     const ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(noticeMessage(notice), `${env.APP_URL}/subway`, `notice-${notice.id}`), env.FCM_SERVICE_ACCOUNT);
     console.log('notice send', notice.id, userId, ok ? 'ok' : 'FAILED');
     if (ok) { sentIds.push(notice.id); sentUsers.push(userId); logs.push(logOf({ userId, mode: 'subway', kind: 'notice', label: notice.lines.join('·') || '지하철',
-      message: noticeMessage(notice), url: `${env.APP_URL}/subway` })); }
+      message: noticeMessage(notice), url: `${env.APP_URL}/subway`, lang: langOf.get(userId) })); }
   }
   await logNotifications(sql, logs);
   if (sentIds.length) await sql`

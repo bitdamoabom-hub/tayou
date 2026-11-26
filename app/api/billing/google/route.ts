@@ -3,6 +3,7 @@ import { getUserId } from '@/lib/session.ts';
 import { claimDecision } from '@/lib/play.ts';
 import { applySubscription, fetchPlaySubscription } from '@/lib/play-api.ts';
 import { planOf } from '@/lib/subscription.ts';
+import { errText } from '@/lib/i18n/server.ts';
 
 // POST { purchaseToken } from the Android app after a Play purchase (or on app start, to restore): verify with Google, then save.
 export async function POST(req: Request) {
@@ -13,16 +14,16 @@ export async function POST(req: Request) {
   const sql = getSql();
   const [owner] = await sql`select user_id from subscriptions where purchase_token = ${token}`;
   if (claimDecision(owner ? Number(owner.user_id) : null, uid) === 'conflict') {
-    return Response.json({ error: '이미 다른 계정에 연결된 구독이에요.' }, { status: 409 });
+    return Response.json({ error: errText(req, 'err.subOther') }, { status: 409 });
   }
   let s;
   try {
     s = await fetchPlaySubscription(token);
   } catch (e) {
     console.error('play verify failed', (e as Error).message);
-    return Response.json({ error: '구독을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.' }, { status: 502 });
+    return Response.json({ error: errText(req, 'err.subCheck') }, { status: 502 });
   }
-  if (!s?.active) return Response.json({ error: '유효한 구독이 아니에요.' }, { status: 402 });
+  if (!s?.active) return Response.json({ error: errText(req, 'err.subInvalid') }, { status: 402 });
   await applySubscription(sql, uid, token, s);
   const p = await planOf(sql, uid);
   return Response.json({ plan: p.plan, planUntil: p.until });

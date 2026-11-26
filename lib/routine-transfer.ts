@@ -3,8 +3,9 @@
 import type { Arrival } from './alert-logic.ts';
 import { PER_STOP_SEC } from './eta.ts';
 import { distM } from './geo.ts';
-import { LINES, SUBWAY_PER_STOP_SEC, secondsLeft, stationTitle, type SubwayLine } from './subway.ts';
-import { tFor, type Tr } from './i18n/index.ts';
+import { LINES, SUBWAY_PER_STOP_SEC, secondsLeft, type SubwayLine } from './subway.ts';
+import { tFor, type Lang, type Tr } from './i18n/index.ts';
+import { lineName, stationLabel, stationName } from './station-names.ts';
 
 export type TransferNext =
   | { kind: 'bus'; region: 'gg' | 'seoul'; stationId: string; stationName: string; routeId: string; routeName: string }
@@ -22,17 +23,18 @@ const intIn = (v: unknown, min: number, max: number) => Number.isInteger(v) && (
 const inKorea = (lng: unknown, lat: unknown) => typeof lng === 'number' && typeof lat === 'number' && lng > 124 && lng < 132 && lat > 33 && lat < 39;
 
 /** The leg body's transfer at the API boundary: null = no transfer. first = what the leg rides before it. */
-export function parseTransfer(b: any, first: { kind: 'bus'; staOrder: number } | { kind: 'subway'; name: string })
+export function parseTransfer(b: any, first: { kind: 'bus'; staOrder: number } | { kind: 'subway'; name: string }, lang: Lang = 'ko')
   : { ok: true; value: Transfer | null } | { ok: false; error: string } {
+  const tr = tFor(lang);
   if (b == null) return { ok: true, value: null };
-  const bad = { ok: false as const, error: '갈아타는 정보가 올바르지 않아요.' };
+  const bad = { ok: false as const, error: tr('err.xferInfo') };
   const o = b?.off, n = b?.next;
   if (!o || !n || !text(o.name, 40) || !inKorea(o.lng, o.lat)) return bad;
-  if (first.kind === 'bus' ? !intIn(o.seq, first.staOrder + 1, 999) : o.seq != null || o.name === first.name) return { ok: false, error: '내리는 곳을 다시 골라 주세요.' };
-  if (!intIn(b.walk, 1, 30)) return { ok: false, error: '갈아타러 걷는 시간은 1분에서 30분 사이로 정해 주세요.' };
+  if (first.kind === 'bus' ? !intIn(o.seq, first.staOrder + 1, 999) : o.seq != null || o.name === first.name) return { ok: false, error: tr('err.offAgain') };
+  if (!intIn(b.walk, 1, 30)) return { ok: false, error: tr('err.xferWalk') };
   const off = { name: o.name, seq: first.kind === 'bus' ? o.seq : null, lng: o.lng, lat: o.lat };
   // optional; a bus seq past the change stop is the screen's job (the server doesn't read the route)
-  const e = parseLegDest(b.dest, n?.kind === 'bus' ? { kind: 'bus', staOrder: 0 } : { kind: 'subway', name: n?.name });
+  const e = parseLegDest(b.dest, n?.kind === 'bus' ? { kind: 'bus', staOrder: 0 } : { kind: 'subway', name: n?.name }, lang);
   if (!e.ok) return e;
   const dest = e.value ? { dest: e.value } : {};
   if (n.kind === 'bus') {
@@ -45,17 +47,19 @@ export function parseTransfer(b: any, first: { kind: 'bus'; staOrder: number } |
 }
 
 /** A leg's or ride's destination at the API boundary: null = not set. Past where I board: a later bus stop, another station. */
-export function parseLegDest(v: any, first: { kind: 'bus'; staOrder: number } | { kind: 'subway'; name: string })
+export function parseLegDest(v: any, first: { kind: 'bus'; staOrder: number } | { kind: 'subway'; name: string }, lang: Lang = 'ko')
   : { ok: true; value: LegDest | null } | { ok: false; error: string } {
+  const tr = tFor(lang);
   if (v == null) return { ok: true, value: null };
   if (!text(v.name, 40) || (first.kind === 'bus' ? !intIn(v.seq, first.staOrder + 1, 999) : v.seq != null || v.name === first.name))
-    return { ok: false, error: '내릴 곳을 다시 골라 주세요.' };
+    return { ok: false, error: tr('err.destAgain') };
   return { ok: true, value: { name: v.name, seq: first.kind === 'bus' ? v.seq : null } };
 }
 
 /** "당산역 2호선 홍대입구 방면", "염창역 6716번": what I change to. */
-export const transferWhat = (n: TransferNext, t: Tr = tFor('ko')) => // the Worker's 하차 알림 text stays Korean (no t)
-  n.kind === 'bus' ? `${n.stationName} ${t('alerts.busNo', { n: n.routeName })}` : `${stationTitle(n.name)} ${LINES[n.lineId]?.name ?? ''} ${t('alerts.toward', { name: n.heading })}`;
+export const transferWhat = (n: TransferNext, t: Tr = tFor('ko'), lang: Lang = 'ko') =>
+  n.kind === 'bus' ? `${n.stationName} ${t('alerts.busNo', { n: n.routeName })}`
+    : `${stationLabel(n.name, lang)} ${lineName(LINES[n.lineId]?.name ?? '', lang)} ${t('alerts.toward', { name: stationName(n.heading, lang) })}`;
 
 /** Where the Worker reads the next ride's arrivals: the app's own cached APIs, shared with screens. */
 export const nextUrl = (app: string, n: TransferNext) =>
@@ -75,13 +79,14 @@ export function nextSecs(n: TransferNext, data: { arrivals?: Arrival[]; lines?: 
 const clock = (ms: number) => new Date(ms + 9 * 3600_000).toISOString().slice(11, 16); // KST HH:MM
 
 /** The lines the 하차 알림 adds: what to change to, then the first bus/train I can make (a minute of slack, like leaveLine). */
-export function transferText(t: Transfer, secs: number[], ready: number, now: number): string {
-  const head = `🔁 갈아타기: ${transferWhat(t.next)} · 걸어서 ${t.walk}분`;
-  if (!secs.length) return `${head}\n지금 오는 차 정보를 못 찾았어요`;
+export function transferText(t: Transfer, secs: number[], ready: number, now: number, lang: Lang = 'ko'): string {
+  const tr = tFor(lang);
+  const head = tr('push.xfer.head', { what: transferWhat(t.next, tr, lang), n: t.walk });
+  if (!secs.length) return `${head}\n${tr('push.xfer.none')}`;
   const i = secs.findIndex(s => s >= ready - 60);
-  if (i < 0) return `${head}\n지금 오는 차는 빠듯해요. 다음 차를 타세요`;
+  if (i < 0) return `${head}\n${tr('push.xfer.tight')}`;
   const after = secs[i + 1];
-  return `${head}\n${clock(now + secs[i] * 1000)} 차 타면 돼요 (${Math.max(1, Math.round(secs[i] / 60))}분 뒤)` + (after != null ? ` · 놓치면 ${clock(now + after * 1000)}` : '');
+  return `${head}\n${tr('push.xfer.take', { time: clock(now + secs[i] * 1000), n: Math.max(1, Math.round(secs[i] / 60)) })}` + (after != null ? tr('push.xfer.miss', { time: clock(now + after * 1000) }) : '');
 }
 
 // ---- 루틴 ④ "어디서 내려요?" (B안, docs/design/routine-transfer-off.html): good places to change first, then the whole list ----

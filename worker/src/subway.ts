@@ -22,6 +22,7 @@ import { rideDecision, rideMessage, type RideRow } from '../../lib/subway-ride.t
 import { noticeRound, type NoticeEnv } from './notice.ts';
 import { lineName } from '../../lib/subway-alert-logic.ts';
 import { logOf, type NotifLog } from '../../lib/notifications.ts';
+import { isLang, type Lang } from '../../lib/i18n/index.ts';
 import { logNotifications } from '../../lib/notifications-server.ts';
 import type { Transfer } from '../../lib/routine-transfer.ts';
 import { withTransfer } from './transfer.ts';
@@ -70,7 +71,7 @@ export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>
   const rows = await sql`
     select a.id, a.user_id, a.name, a.line_id, a.updn, a.heading, a.kind, a.threshold, a.lead_min, a.days,
            to_char(a.start_time, 'HH24:MI') as start_time, to_char(a.end_time, 'HH24:MI') as end_time,
-           a.active, a.last_notified_on::text, a.skip_holidays, a.express_only, a.routine,
+           a.active, a.last_notified_on::text, a.skip_holidays, a.express_only, a.routine, u.lang,
            (select r.set_no from routines r where r.subway_alert_id = a.id limit 1) as set_no
     from subway_alerts a join users u on u.id = a.user_id
     where a.active
@@ -83,7 +84,7 @@ export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>
     userId: Number(r.user_id), routine: r.routine === true, setNo: r.set_no == null ? null : Number(r.set_no),
     row: { id: Number(r.id), name: r.name, lineId: r.line_id, updn: r.updn, heading: r.heading, kind: r.kind, threshold: r.threshold,
       leadMin: r.lead_min, days: r.days, startTime: r.start_time, endTime: r.end_time, active: r.active, lastNotifiedOn: r.last_notified_on,
-      skipHolidays: r.skip_holidays, expressOnly: r.express_only },
+      skipHolidays: r.skip_holidays, expressOnly: r.express_only, lang: isLang(r.lang) ? r.lang : 'ko' },
   })).filter(d => isSubwayDue(d.row, day, nowTime));
   const lastDue = due.filter(d => d.row.kind === 'last' || d.row.kind === 'first');
   const arrDue = due.filter(d => d.row.kind === 'arrival' && !TT_LINES[d.row.lineId]);
@@ -126,7 +127,7 @@ export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>
         ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(message, url, `subway-${d.row.id}`), env.FCM_SERVICE_ACCOUNT, ring);
       }
       if (ok && ring) rung.push({ userId: d.userId, p: ring, items: lines });
-      if (ok) logs.push(logOf({ userId: d.userId, mode: 'subway', kind: d.row.kind, routine: d.routine, label: lineName(d.row.lineId),
+      if (ok) logs.push(logOf({ userId: d.userId, mode: 'subway', kind: d.row.kind, routine: d.routine, label: lineName(d.row.lineId), lang: d.row.lang,
         message, url, place: stationTitle(d.row.name) }));
       console.log('subway send', d.row.id, ok ? 'ok' : 'FAILED', message.split('\n')[0]);
       if (ok) notified.push(d.row.id);
@@ -154,7 +155,8 @@ export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>
 /** 하차 알림: one position-feed call per line someone is riding, shared by all riders on it; fire, lose or expire each ride. */
 async function rideRound(env: SubwayEnv, key: string, sql: ReturnType<typeof getSql>, b: Budget, now: number) {
   b.used++;
-  const rides = await sql`select user_id, line_id, updn, train_no, board, trigger, dest, dest_name, before, seen_at, expires_at, transfer from subway_rides`;
+  const rides = await sql`select user_id, line_id, updn, train_no, board, trigger, dest, dest_name, before, seen_at, expires_at, transfer,
+    (select u.lang from users u where u.id = subway_rides.user_id) as lang from subway_rides`;
   if (!rides.length) return;
   const lines = [...new Set(rides.map(r => r.line_id as string))].filter(l => POSITION_LINES[l]);
   if (b.used + 1 + lines.length + 3 > SUBREQUESTS) return;
@@ -163,7 +165,7 @@ async function rideRound(env: SubwayEnv, key: string, sql: ReturnType<typeof get
   const feeds = new Map<string, LiveTrain[] | null>(await Promise.all(lines.map(async l => [l, parsePositions(
     await fetch(positionUrl(key, POSITION_LINES[l]), { signal: AbortSignal.timeout(5000) }).then(r => r.json()).catch(() => null), rideGraph)] as const)));
 
-  const sends: { userId: number; message: string; label: string; place: string; transfer: Transfer | null; before: number; payload: (at: number, ring?: LiveRing) => LivePayload }[] = [],
+  const sends: { userId: number; message: string; label: string; place: string; transfer: Transfer | null; before: number; lang: Lang; payload: (at: number, ring?: LiveRing) => LivePayload }[] = [],
     done: number[] = [], seen: number[] = [], next: LiveNext[] = [];
   for (const r of rides) {
     const feed = feeds.get(r.line_id);
@@ -172,10 +174,10 @@ async function rideRound(env: SubwayEnv, key: string, sql: ReturnType<typeof get
       seenAt: new Date(r.seen_at).getTime(), expiresAt: new Date(r.expires_at).getTime() };
     const tr = feed?.find(t => t.no === row.trainNo && t.updn === row.updn);
     const dec = rideDecision(row, tr, rideGraph, now);
-    const uid = Number(r.user_id);
+    const uid = Number(r.user_id), lang: Lang = isLang(r.lang) ? r.lang : 'ko';
     const payload = (at: number, ring?: LiveRing) => rideLiveOf(r, tr, at, ring);
-    if (dec === 'notify' || dec === 'lost') sends.push({ userId: uid, message: rideMessage(row, tr, rideGraph, expressServices), label: lineName(r.line_id), place: r.dest_name,
-      transfer: dec === 'notify' ? r.transfer : null, before: r.before, payload }); // lost: no use telling what to catch
+    if (dec === 'notify' || dec === 'lost') sends.push({ userId: uid, message: rideMessage(row, tr, rideGraph, expressServices, lang), label: lineName(r.line_id), place: r.dest_name,
+      transfer: dec === 'notify' ? r.transfer : null, before: r.before, lang, payload }); // lost: no use telling what to catch
     if (dec === 'wait') { next.push({ userId: uid, p: payload(Date.now()), items: null }); if (tr) seen.push(uid); } else done.push(uid);
   }
   const logs: NotifLog[] = [];
@@ -188,11 +190,11 @@ async function rideRound(env: SubwayEnv, key: string, sql: ReturnType<typeof get
       const cost = pushCost(subs, true);
       if (b.used + cost + 3 > SUBREQUESTS) { done.splice(done.indexOf(x.userId), 1); continue; } // no budget: keep the ride for the next round
       b.used += cost;
-      if (x.transfer && b.used + 4 <= SUBREQUESTS) { b.used++; x.message = await withTransfer(env.APP_URL, x.message, x.transfer, 'subway', x.before, now); }
+      if (x.transfer && b.used + 4 <= SUBREQUESTS) { b.used++; x.message = await withTransfer(env.APP_URL, x.message, x.transfer, 'subway', x.before, now, x.lang); }
       const ring = x.payload(ringAt(i), { message: x.message }); // app devices: the ride notification rings instead of the 하차 push
       const ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(x.message, `${env.APP_URL}/subway`, 'ride'), env.FCM_SERVICE_ACCOUNT, ring);
       console.log('ride send', x.userId, ok ? 'ok' : 'FAILED', x.message);
-      if (ok) logs.push(logOf({ userId: x.userId, mode: 'subway', kind: 'ride', label: x.label, message: x.message, url: `${env.APP_URL}/subway`, place: x.place }));
+      if (ok) logs.push(logOf({ userId: x.userId, mode: 'subway', kind: 'ride', label: x.label, message: x.message, url: `${env.APP_URL}/subway`, place: x.place, lang: x.lang }));
       if (ok && subs.some(s => s.kind === 'fcm')) rung.push({ userId: x.userId, p: ring, items: null });
     }
   }

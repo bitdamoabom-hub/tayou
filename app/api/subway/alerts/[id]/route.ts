@@ -5,6 +5,7 @@ import { restTodayRequest } from '@/lib/alert-input.ts';
 import { serviceDay } from '@/lib/subway-tt.ts';
 import { subwayAlertClass } from '@/lib/plan.ts';
 import { subwayLimitError, limitResponse } from '@/lib/subscription.ts';
+import { errText, langOf } from '@/lib/i18n/server.ts';
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -30,8 +31,8 @@ export async function PATCH(req: Request, ctx: Ctx) {
   const [row] = await sql`select name, line_id, updn, heading, kind, routine from subway_alerts where id = ${id} and user_id = ${uid}`;
   if (!row) return Response.json({ error: 'not found' }, { status: 404 });
   if (typeof body.active !== 'boolean') {
-    if (row.routine) return Response.json({ error: '이 알림은 고칠 수 없어요.' }, { status: 400 }); // edit the routine set instead
-    const parsed = parseSubwayAlertInput({ ...body, name: row.name, lineId: row.line_id, updn: row.updn, heading: row.heading, kind: row.kind });
+    if (row.routine) return Response.json({ error: errText(req, 'err.noEdit') }, { status: 400 }); // edit the routine set instead
+    const parsed = parseSubwayAlertInput({ ...body, name: row.name, lineId: row.line_id, updn: row.updn, heading: row.heading, kind: row.kind }, langOf(req));
     if (!parsed.ok) return Response.json({ error: parsed.error }, { status: 400 });
     const a = parsed.value;
     await sql`update subway_alerts set threshold = ${a.threshold}, lead_min = ${a.leadMin}, days = ${a.days}, start_time = ${a.startTime},
@@ -39,7 +40,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
     return Response.json({ ok: true });
   }
   if (body.active) { // turning one back on counts against the plan's limit, like making a new one
-    const limit = await subwayLimitError(sql, uid, subwayAlertClass(row.kind), id);
+    const limit = await subwayLimitError(sql, uid, subwayAlertClass(row.kind), id, langOf(req));
     if (limit) return limitResponse(limit);
   }
   const rows = await sql`update subway_alerts set active = ${body.active} where id = ${id} and user_id = ${uid} returning id`;
