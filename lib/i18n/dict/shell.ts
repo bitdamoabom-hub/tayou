@@ -44,6 +44,7 @@ const ko = {
   'install.add': '홈 화면에 추가', 'install.later': '나중에 할게요', 'install.android1': '브라우저 오른쪽 위 <b>⋮ 메뉴</b> 누르기', 'install.android2': '<b>홈 화면에 추가</b> 또는 <b>앱 설치</b> 누르기',
   'install.inappKakao': '카톡 안에서는 <b>알림을 받을 수 없어요</b>', 'install.inapp': '이 앱 안에서는 <b>알림을 받을 수 없어요</b>',
   'install.inappIos': '오른쪽 <b>··· 메뉴</b>에서 <b>Safari로 열기</b>를 눌러 주세요', 'install.openBrowser': '브라우저로 열기', 'install.close': '닫기',
+  'install.subPc': '휴대폰 브라우저로 tayou.co.kr을 열고 아래처럼 추가해 주세요', 'install.android': '안드로이드', 'install.iphone': '아이폰 (Safari)',
 
   // components/HomeIntro.tsx (로그아웃 홈)
   'intro.title': '기다리지 말고, 맞춰 나가세요',
@@ -150,6 +151,7 @@ export default {
     'install.add': 'Add to home screen', 'install.later': 'Maybe later', 'install.android1': 'Tap the <b>⋮ menu</b> at the top right of the browser', 'install.android2': 'Tap <b>Add to home screen</b> or <b>Install app</b>',
     'install.inappKakao': "<b>Alerts don't work</b> inside KakaoTalk", 'install.inapp': "<b>Alerts don't work</b> inside this app",
     'install.inappIos': 'Tap the <b>··· menu</b> and choose <b>Open in Safari</b>', 'install.openBrowser': 'Open in browser', 'install.close': 'Close',
+    'install.subPc': 'Open tayou.co.kr in your phone browser and add it like this', 'install.android': 'Android', 'install.iphone': 'iPhone (Safari)',
     'intro.title': "Don't wait. Leave right on time.",
     'intro.alertTitle': 'Alert 3 stops ahead', 'intro.alertSub': "We tell you before it reaches your stop",
     'intro.goChip': 'Leave now', 'intro.goTitle': 'When to leave', 'intro.goSub': 'Based on your walking time',
@@ -241,6 +243,7 @@ export default {
     'install.add': '添加到主屏幕', 'install.later': '以后再说', 'install.android1': '点浏览器右上角的 <b>⋮ 菜单</b>', 'install.android2': '点<b>添加到主屏幕</b>或<b>安装应用</b>',
     'install.inappKakao': '在 KakaoTalk 内<b>无法接收提醒</b>', 'install.inapp': '在此 App 内<b>无法接收提醒</b>',
     'install.inappIos': '请点 <b>··· 菜单</b>，选择<b>在 Safari 中打开</b>', 'install.openBrowser': '用浏览器打开', 'install.close': '关闭',
+    'install.subPc': '请用手机浏览器打开 tayou.co.kr，然后按下面的步骤添加', 'install.android': 'Android', 'install.iphone': 'iPhone（Safari）',
     'intro.title': '不用干等，准时出门',
     'intro.alertTitle': '提前3站提醒', 'intro.alertSub': '车到站前提前告诉你',
     'intro.goChip': '现在出门', 'intro.goTitle': '何时出门', 'intro.goSub': '按步行时间判断',
@@ -332,6 +335,7 @@ export default {
     'install.add': 'ホーム画面に追加', 'install.later': 'また今度', 'install.android1': 'ブラウザ右上の<b>⋮ メニュー</b>をタップ', 'install.android2': '<b>ホーム画面に追加</b>または<b>アプリをインストール</b>をタップ',
     'install.inappKakao': 'カカオトーク内では<b>通知を受け取れません</b>', 'install.inapp': 'このアプリ内では<b>通知を受け取れません</b>',
     'install.inappIos': '<b>··· メニュー</b>から<b>Safariで開く</b>をタップしてください', 'install.openBrowser': 'ブラウザで開く', 'install.close': '閉じる',
+    'install.subPc': 'スマホのブラウザで tayou.co.kr を開き、次のように追加してください', 'install.android': 'Android', 'install.iphone': 'iPhone（Safari）',
     'intro.title': '待たずに、ちょうどよく出発',
     'intro.alertTitle': '3つ前の停留所で通知', 'intro.alertSub': 'バス停に着く前にお知らせ',
     'intro.goChip': '今出発しましょう', 'intro.goTitle': 'いつ出るか', 'intro.goSub': '歩く時間に合わせて判断',

@@ -22,8 +22,8 @@ export function externalUrl(inApp: InApp, ua: string, href: string): string | nu
   return null;
 }
 
-/** A phone browser that isn't the home-screen app or our Android app: 내 정보 shows 홈 화면에 추가. Client only. */
-export const installable = (native: boolean, ios: boolean) => !native && !standalone() && (ios || isAndroidUa(navigator.userAgent));
+/** Not the home-screen app or our Android app: 내 정보 shows 앱처럼 쓰기 (a computer gets the phone steps). Client only. */
+export const installable = (native: boolean) => !native && !standalone();
 
 /** Already opened from the home screen. */
 export const standalone = () =>

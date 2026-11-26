@@ -13,7 +13,7 @@ import { rich, useT } from '@/lib/i18n/client.tsx';
 const EXT_KEY = 'tayou.extTried'; // the automatic KakaoTalk hop runs once per visit, so a failed hop can't loop
 const SHOW_DELAY_MS = 1200; // after the saving sheet has closed
 
-type Ask = 'prompt' | 'ios' | 'android';
+type Ask = 'prompt' | 'ios' | 'android' | 'pc';
 
 export default function InstallPrompt() {
   const t = useT();
@@ -35,7 +35,11 @@ export default function InstallPrompt() {
       return () => removeEventListener('tayou:install', show);
     }
     const ios = isIos(), android = isAndroidUa(ua);
-    if (!ios && !android) return; // computers: nothing to add
+    if (!ios && !android) { // computers: nothing to add here, 내 정보 shows the phone steps
+      const onPc = () => { setAsk('pc'); track('install_show', { how: 'pc', from: 'me' }); };
+      addEventListener('tayou:install', onPc);
+      return () => removeEventListener('tayou:install', onPc);
+    }
     listenInstall();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const open = (from: string) => {
@@ -75,8 +79,15 @@ export default function InstallPrompt() {
       <div className="install">
         <img src="/icon-192.png" alt="" width={56} height={56} />
         <h2>{t('install.title')}</h2>
-        <p className="muted">{t(ask === 'ios' ? 'install.subIos' : 'install.sub')}</p>
-        {ask === 'prompt' ? (
+        <p className="muted">{t(ask === 'ios' ? 'install.subIos' : ask === 'pc' ? 'install.subPc' : 'install.sub')}</p>
+        {ask === 'pc' ? (
+          <>
+            <b className="install-os">{t('install.android')}</b>
+            <ol className="install-steps">{(['install.android1', 'install.android2'] as const).map(k => <li key={k}>{rich(t(k))}</li>)}</ol>
+            <b className="install-os">{t('install.iphone')}</b>
+            <ol className="install-steps">{(['onb.ios1', 'onb.ios2', 'onb.ios3'] as const).map(k => <li key={k}>{rich(t(k))}</li>)}</ol>
+          </>
+        ) : ask === 'prompt' ? (
           <button className="btn block" onClick={add}>{t('install.add')}</button>
         ) : (
           <ol className="install-steps">

@@ -1,5 +1,5 @@
 'use client';
-// 내 정보: profile, 휴대폰 알림, 교통 알림 설정 (내 알림 관리 → 알림 설정, 지하철 운행 알림), 동네, 화면 테마, 도움말·계정.
+// 내 정보: profile, 앱처럼 쓰기 (홈 화면에 추가), 휴대폰 알림, 교통 알림 설정 (내 알림 관리 → 알림 설정, 지하철 운행 알림), 동네, 화면 테마, 도움말·계정.
 // Design: docs/design/me-tab.html (A–D). 문의·건의 goes to the 타유 운영 board (app/town/board).
 import { useEffect, useState, type ReactNode } from 'react';
 import { BookOpen, CircleHelp, FileText, ListChecks, LogOut, MapPin, MessageSquare, Smartphone, TrainFront, Trash2 } from 'lucide-react';
@@ -9,7 +9,7 @@ import { kstNow } from '@/lib/alert-logic.ts';
 import { countsText } from '@/lib/alerts-summary.ts';
 import { firebaseSignOut } from '@/lib/firebase-client.ts';
 import { isIos } from '@/lib/ios.ts';
-import { installable } from '@/lib/install.ts';
+import { installable, isAndroidUa } from '@/lib/install.ts';
 import { IosGeoSteps } from '@/components/IosGeoTip.tsx';
 import PlanCard from '@/components/PlanCard.tsx';
 import { plansOn } from '@/lib/plan.ts';
@@ -40,11 +40,12 @@ export default function MePage() {
   const [msg, setMsg] = useState<string | null>(null);
   const [welcome, setWelcome] = useState(false);
   const [ios, setIos] = useState(false);
-  const [canInstall, setCanInstall] = useState(false); // phone browser, not installed yet
+  const [canInstall, setCanInstall] = useState(false); // not installed yet
+  const [pc, setPc] = useState(false);
   const [geoOpen, setGeoOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const reload = () => { setFailed(false); loadMe().then(setMe, () => setFailed(true)); };
-  useEffect(() => { setWelcome(new URLSearchParams(location.search).has('welcome')); setIos(isIos()); setCanInstall(installable(isNativeApp(), isIos())); reload(); }, []);
+  useEffect(() => { setWelcome(new URLSearchParams(location.search).has('welcome')); setIos(isIos()); setCanInstall(installable(isNativeApp())); setPc(!isIos() && !isAndroidUa(navigator.userAgent)); reload(); }, []);
   const sum = useAlertSummary(!!me);
 
   async function logout() {
@@ -92,6 +93,13 @@ export default function MePage() {
       </div>
       {welcome && me && <div className="banner">{rich(t('me.welcome'))}</div>}
       {msg && <p className="muted me-msg" role="status">{msg}</p>}
+      {canInstall && (
+        <Section title={t('me.sec.install')}>
+          <div className="me-card me-list">
+            <SettingRow icon={Smartphone} title={t('me.install')} sub={t(pc ? 'me.installSubPc' : ios ? 'me.installSubIos' : 'me.installSub')} onClick={() => dispatchEvent(new Event('tayou:install'))} />
+          </div>
+        </Section>
+      )}
       {me && (
         <>
           <PushCard onMessage={setMsg} />
@@ -113,7 +121,6 @@ export default function MePage() {
       <Section title={me ? t('me.sec.helpAccount') : t('me.sec.help')}>
         <div className="me-card me-list">
           <SettingRow icon={CircleHelp} tone="plain" title={t('me.replay')} onClick={replayOnboarding} />
-          {canInstall && <SettingRow icon={Smartphone} tone="plain" title={t('me.install')} sub={t('me.installSub')} onClick={() => dispatchEvent(new Event('tayou:install'))} />}
           <SettingRow icon={MessageSquare} tone="plain" title={t('me.ask')} pill={t('me.askPill')} href="/town/board" />
           {ios && <SettingRow icon={MapPin} tone="plain" title={t('iosGeo.title')} onClick={() => setGeoOpen(o => !o)} />}
           {ios && geoOpen && (
