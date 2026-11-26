@@ -1,4 +1,4 @@
-// 출퇴근 루틴 세트 (subscribers only, even before the launch switch: user ruling 2026-11-24). A set = 출근 + optional 퇴근; each leg = a routines row + its own alert.
+// 출퇴근 루틴 세트 (free 1, paid 4: lib/plan.ts ROUTINE_SETS, user ruling 2026-11-26). A set = 출근 + optional 퇴근; each leg = a routines row + its own alert.
 // Spec: docs/superpowers/specs/2026-11-18-routine-alerts-design.md
 import type { Sql } from 'postgres';
 import { getSql } from '@/lib/db.ts';
@@ -10,7 +10,7 @@ import { planOf, limitResponse } from '@/lib/subscription.ts';
 
 const login = () => Response.json({ error: 'login' }, { status: 401 });
 
-// GET: my legs with what their alert watches. After a subscription ends nothing is returned (the rows stay saved).
+// GET: my legs with what their alert watches. After a subscription ends only set 1 is returned (the others stay saved).
 export async function GET() {
   const uid = await getUserId();
   if (!uid) return login();

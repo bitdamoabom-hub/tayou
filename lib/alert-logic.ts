@@ -58,7 +58,7 @@ export function isDue(a: AlertRow, now: KstNow): boolean {
 const resting = (a: AlertRow, now: KstNow) => !!a.skipHolidays && !a.onceOn && isHoliday(now.date);
 
 /** "다음 버스 한 번만": today, from now for ONCE_MIN minutes (cut at 23:59). null right before midnight. */
-export const ONCE_MIN = 60;
+export const ONCE_MIN = 30; // 60 → 30 on 2026-11-26 (user)
 export function onceWindow(now: KstNow): { days: number; startTime: string; endTime: string } | null {
   const [h, m] = now.time.split(':').map(Number);
   const end = Math.min(h * 60 + m + ONCE_MIN, 23 * 60 + 59);

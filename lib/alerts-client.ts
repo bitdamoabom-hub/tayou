@@ -7,7 +7,8 @@ import type { Lang, Tr } from './i18n/index.ts';
 import { stationLabel, stationName } from './station-names.ts';
 
 export type Me = { nickname: string | null; email: string | null; pausedUntil: string | null; subwayNotice?: boolean; plan?: 'free' | 'paid'; planUntil?: string | null;
-  handle?: string | null } | null; // 동네 닉네임: null = not chosen yet (HandleSheet asks once after login)
+  handle?: string | null; // 동네 닉네임: null = not chosen yet (HandleSheet asks once after login)
+  left?: { regular: number; once: number; busLast: number; subwayLast: number } } | null; // alerts still allowed (lib/subscription.ts alertsLeft)
 
 export type AlertItem = {
   id: string; region: 'gg' | 'seoul'; station_id: string; station_name: string; route_id: string; route_name: string;

@@ -4,6 +4,7 @@ import { g, times } from '@/lib/subway-line-source.ts';
 import { parseRideInput, planRide } from '@/lib/subway-ride.ts';
 import { POSITION_LINES } from '@/lib/subway-graph.ts';
 import services from '@/lib/subway-express-services.json';
+import { takeRide, limitResponse } from '@/lib/subscription.ts';
 
 const login = () => Response.json({ error: 'login' }, { status: 401 });
 
@@ -28,6 +29,8 @@ export async function POST(req: Request) {
   const plan = planRide(g, times, r, services);
   if ('error' in plan) return Response.json({ error: plan.error }, { status: 400 });
   const sql = getSql();
+  const limit = await takeRide(sql, uid);
+  if (limit) return limitResponse(limit);
   await sql`delete from bus_rides where user_id = ${uid}`; // one vehicle at a time
   await sql`
     insert into subway_rides (user_id, line_id, updn, train_no, board, dest, trigger, dest_name, before)

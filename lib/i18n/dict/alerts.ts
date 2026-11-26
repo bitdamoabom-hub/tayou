@@ -68,8 +68,13 @@ const ko = {
   'alerts.once.noInfo': '정보 없음', 'alerts.once.soon': '곧 도착',
   'alerts.once.savedLeave': '{name}번, 나갈 시간이 되면 알려드릴게요 ({time}까지)',
   'alerts.once.savedStops': '{name}번이 {n}정거장 전에 오면 알려드릴게요 ({time}까지)',
+  'alerts.kind.title': '어떻게 알려 드릴까요?', 'alerts.kind.daily': '매일 이 시간에', 'alerts.kind.dailySub': '출근길처럼 정한 요일·시간마다 알려 드려요',
+  'alerts.kind.dailySubway': '열차가 가까워지면 정한 요일·시간마다 알려 드려요', 'alerts.kind.once': '지금 한 번만', 'alerts.kind.onceSub': '30분 동안 지켜봐요',
+  'alerts.kind.last': '막차', 'alerts.kind.lastSub': '막차가 오기 전에 알려 드려요', 'alerts.kind.lastTrain': '막차', 'alerts.kind.first': '첫차', 'alerts.kind.at': '{time} 열차',
+  'alerts.kind.left': '{n}개 남음', 'alerts.kind.none': '다 썼어요', 'alerts.kind.set': '켜져 있어요',
+  'alerts.kind.full': '다 썼어요 · 알림 탭에서 하나를 끄면 다시 만들 수 있어요', 'alerts.kind.pickBus': '어느 버스요?', 'alerts.kind.back': '뒤로',
   'alerts.once.label': '다음 버스 한 번만 알려줘', 'alerts.once.title': '어떤 버스를 기다려요?',
-  'alerts.once.desc': '지금부터 1시간 동안 한 번만 알려드려요', 'alerts.once.none': '지금 이 정류장에 오는 버스 정보가 없어요.',
+  'alerts.once.desc': '지금부터 30분 동안 한 번만 알려드려요', 'alerts.once.none': '지금 이 정류장에 오는 버스 정보가 없어요.',
   'alerts.once.go': '알려줘',
 
   // components/MyAlerts.tsx
@@ -85,7 +90,7 @@ const ko = {
   'alerts.del.go': '삭제하기',
 
   // components/AgainButton.tsx
-  'alerts.again.err': '다시 시도해 주세요.', 'alerts.again.done': '1시간 안에 오는 다음 버스를 지켜볼게요.', 'alerts.again.btn': '놓쳤어요, 다음 차도 알려줘',
+  'alerts.again.err': '다시 시도해 주세요.', 'alerts.again.done': '30분 안에 오는 다음 버스를 지켜볼게요.', 'alerts.again.btn': '놓쳤어요, 다음 차도 알려줘',
 
   // components/alerts/VacationCard.tsx, PushRow.tsx, LoginCard.tsx
   'alerts.vac.until': '<b>{m}월 {d}일</b>까지 알림을 쉬어요', 'alerts.vac.title': '휴가 모드 · 정한 날까지 반복 알림 쉬기',
@@ -213,8 +218,13 @@ export default {
     'alerts.once.noInfo': 'No info', 'alerts.once.soon': 'Arriving soon',
     'alerts.once.savedLeave': "Bus {name}: we'll tell you when it's time to leave (until {time})",
     'alerts.once.savedStops': "We'll alert you when Bus {name} is {n} stops away (until {time})",
+    'alerts.kind.title': 'How should we alert you?', 'alerts.kind.daily': 'Every day at this time', 'alerts.kind.dailySub': 'On the days and hours you pick, like your commute',
+    'alerts.kind.dailySubway': 'When the train is close, on the days and hours you pick', 'alerts.kind.once': 'Just once, now', 'alerts.kind.onceSub': 'We watch for 30 minutes',
+    'alerts.kind.last': 'Last bus', 'alerts.kind.lastSub': 'Before the last one comes', 'alerts.kind.lastTrain': 'Last train', 'alerts.kind.first': 'First train', 'alerts.kind.at': '{time} train',
+    'alerts.kind.left': '{n} left', 'alerts.kind.none': 'All used', 'alerts.kind.set': 'On',
+    'alerts.kind.full': 'All used · turn one off in the Alerts tab to make a new one', 'alerts.kind.pickBus': 'Which bus?', 'alerts.kind.back': 'Back',
     'alerts.once.label': 'Alert me once for the next bus', 'alerts.once.title': 'Which bus are you waiting for?',
-    'alerts.once.desc': "We'll alert you once within the next hour", 'alerts.once.none': 'No buses coming to this stop right now.',
+    'alerts.once.desc': "We'll alert you once within the next 30 minutes", 'alerts.once.none': 'No buses coming to this stop right now.',
     'alerts.once.go': 'Alert me',
 
     'alerts.my.title': 'My alerts', 'alerts.my.all': 'See all',
@@ -228,7 +238,7 @@ export default {
     'alerts.del.postLead': "Once deleted, this post can't be recovered.", 'alerts.del.commentLead': "Once deleted, this comment can't be recovered.",
     'alerts.del.go': 'Delete',
 
-    'alerts.again.err': 'Please try again.', 'alerts.again.done': "We'll watch for the next bus within an hour.", 'alerts.again.btn': 'Missed it, alert me for the next one',
+    'alerts.again.err': 'Please try again.', 'alerts.again.done': "We'll watch for the next bus within 30 minutes.", 'alerts.again.btn': 'Missed it, alert me for the next one',
 
     'alerts.vac.until': 'Alerts paused until <b>{m}/{d}</b>', 'alerts.vac.title': 'Vacation mode · pause repeating alerts until a date',
     'alerts.vac.lastDay': 'Last day off', 'alerts.vac.untilWord': '(last day)', 'alerts.vac.go': 'Pause',
@@ -350,8 +360,13 @@ export default {
     'alerts.once.noInfo': '暂无信息', 'alerts.once.soon': '即将到站',
     'alerts.once.savedLeave': '{name}路：到出门时间时提醒你（{time}前）',
     'alerts.once.savedStops': '{name}路还有{n}站时提醒你（{time}前）',
+    'alerts.kind.title': '要怎么提醒你？', 'alerts.kind.daily': '每天这个时间', 'alerts.kind.dailySub': '像通勤一样，在选定的日子和时段提醒',
+    'alerts.kind.dailySubway': '列车快到时，在选定的日子和时段提醒', 'alerts.kind.once': '现在提醒一次', 'alerts.kind.onceSub': '关注30分钟',
+    'alerts.kind.last': '末班车', 'alerts.kind.lastSub': '末班车来之前提醒', 'alerts.kind.lastTrain': '末班车', 'alerts.kind.first': '首班车', 'alerts.kind.at': '{time} 列车',
+    'alerts.kind.left': '还剩{n}个', 'alerts.kind.none': '已用完', 'alerts.kind.set': '已开启',
+    'alerts.kind.full': '已用完 · 在提醒页关掉一个就能新建', 'alerts.kind.pickBus': '哪路公交？', 'alerts.kind.back': '返回',
     'alerts.once.label': '下一班公交提醒一次', 'alerts.once.title': '你在等哪路公交？',
-    'alerts.once.desc': '从现在起1小时内提醒一次', 'alerts.once.none': '目前没有开往本站的公交信息。',
+    'alerts.once.desc': '从现在起30分钟内提醒一次', 'alerts.once.none': '目前没有开往本站的公交信息。',
     'alerts.once.go': '提醒我',
 
     'alerts.my.title': '我的提醒', 'alerts.my.all': '查看全部',
@@ -364,7 +379,7 @@ export default {
     'alerts.del.postLead': '帖子删除后无法恢复。', 'alerts.del.commentLead': '评论删除后无法恢复。',
     'alerts.del.go': '删除',
 
-    'alerts.again.err': '请重试。', 'alerts.again.done': '我们会关注1小时内的下一班公交。', 'alerts.again.btn': '错过了，下一班也提醒我',
+    'alerts.again.err': '请重试。', 'alerts.again.done': '我们会关注30分钟内的下一班公交。', 'alerts.again.btn': '错过了，下一班也提醒我',
 
     'alerts.vac.until': '提醒暂停至<b>{m}月{d}日</b>', 'alerts.vac.title': '休假模式 · 暂停重复提醒至指定日期',
     'alerts.vac.lastDay': '暂停的最后一天', 'alerts.vac.untilWord': '为止', 'alerts.vac.go': '暂停',
@@ -485,8 +500,13 @@ export default {
     'alerts.once.noInfo': '情報なし', 'alerts.once.soon': 'まもなく到着',
     'alerts.once.savedLeave': '{name}番、出発時刻になったらお知らせします（{time}まで）',
     'alerts.once.savedStops': '{name}番があと{n}停留所に来たらお知らせします（{time}まで）',
+    'alerts.kind.title': 'どのように通知しますか？', 'alerts.kind.daily': '毎日この時間に', 'alerts.kind.dailySub': '通勤のように、決めた曜日・時間に通知します',
+    'alerts.kind.dailySubway': '列車が近づいたら、決めた曜日・時間に通知します', 'alerts.kind.once': '今1回だけ', 'alerts.kind.onceSub': '30分間見守ります',
+    'alerts.kind.last': '終バス', 'alerts.kind.lastSub': '終バスが来る前に通知します', 'alerts.kind.lastTrain': '終電', 'alerts.kind.first': '始発', 'alerts.kind.at': '{time}の列車',
+    'alerts.kind.left': '残り{n}件', 'alerts.kind.none': '使い切りました', 'alerts.kind.set': 'オン',
+    'alerts.kind.full': '使い切りました · 通知タブで1つオフにすると新しく作れます', 'alerts.kind.pickBus': 'どのバスですか？', 'alerts.kind.back': '戻る',
     'alerts.once.label': '次のバスを1回だけ通知', 'alerts.once.title': 'どのバスを待っていますか？',
-    'alerts.once.desc': '今から1時間以内に1回だけお知らせします', 'alerts.once.none': '今このバス停に来るバスの情報がありません。',
+    'alerts.once.desc': '今から30分以内に1回だけお知らせします', 'alerts.once.none': '今このバス停に来るバスの情報がありません。',
     'alerts.once.go': '通知する',
 
     'alerts.my.title': 'マイ通知', 'alerts.my.all': 'すべて見る',
@@ -499,7 +519,7 @@ export default {
     'alerts.del.postLead': 'この投稿を削除すると元に戻せません。', 'alerts.del.commentLead': 'このコメントを削除すると元に戻せません。',
     'alerts.del.go': '削除する',
 
-    'alerts.again.err': 'もう一度お試しください。', 'alerts.again.done': '1時間以内に来る次のバスを見守ります。', 'alerts.again.btn': '乗り遅れた、次のバスも通知して',
+    'alerts.again.err': 'もう一度お試しください。', 'alerts.again.done': '30分以内に来る次のバスを見守ります。', 'alerts.again.btn': '乗り遅れた、次のバスも通知して',
 
     'alerts.vac.until': '<b>{m}月{d}日</b>まで通知をお休みします', 'alerts.vac.title': '休暇モード · 指定日まで繰り返し通知をお休み',
     'alerts.vac.lastDay': '休む最終日', 'alerts.vac.untilWord': 'まで', 'alerts.vac.go': '休む',

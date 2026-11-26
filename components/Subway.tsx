@@ -4,7 +4,7 @@
 // Design: docs/design/subway-c.html
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
-import { Footprints, Map as MapIcon, MapPin, Megaphone, Moon, OctagonX, PenLine, Pencil, Plus, Search, Star, Sunrise, TrainFront, TriangleAlert } from 'lucide-react';
+import { Bell, CalendarDays, Footprints, Map as MapIcon, MapPin, Megaphone, Moon, OctagonX, PenLine, Pencil, Search, Star, Sunrise, TrainFront, TriangleAlert } from 'lucide-react';
 import { useSubwayFavorites, subwayFavLabel, toggleSubwayFavorite, renameSubwayFavorite, setSubwayWalkMin } from '@/lib/subway-favorites.ts';
 import { notify, requestLogin } from '@/lib/fav-store.ts';
 import { useGeo } from '@/lib/use-geo.ts';
@@ -27,6 +27,7 @@ import { VERDICT } from './MyBusHero.tsx';
 import { tFor } from '@/lib/i18n/index.ts';
 import WalkSheet from './WalkSheet.tsx';
 import SubwayAlertSheet from './SubwayAlertSheet.tsx';
+import AlertKindSheet from './AlertKindSheet.tsx';
 import RideSheet, { BEFORE_TEXT, type Ride } from './RideSheet.tsx';
 import PlaceTicker, { usePlace } from './PlaceTicker.tsx';
 import { CityChips, CitySheet, incidentTicks } from './CityInfo.tsx';
@@ -89,6 +90,7 @@ export default function Subway() {
   const [lineId, setLineId] = useState<string | null>(null);
   const [subAlerts, setSubAlerts] = useState<SubwayAlertItem[]>([]);
   const [form, setForm] = useState<{ dir: SubwayDirection } & ({ kind: 'last'; last: LastTrain; week: 1 | 2 | 3 } | { kind: 'first'; first: { time: string; dest: string }; week: 1 | 2 | 3 } | { kind: 'arrival' }) | null>(null);
+  const [kinds, setKinds] = useState<SubwayDirection | null>(null); // 알림 받기 sheet for this 방면
   const [flash, setFlash] = useState<string | null>(null);
   const [ride, setRide] = useState<Ride | null | undefined>(undefined); // the train I'm on (하차 알림; undefined = not known yet)
   const [rideForm, setRideForm] = useState<{ dir: SubwayDirection; train: SubwayTrain; from?: string } | null>(null); // from: where a train that already left is now
@@ -270,21 +272,13 @@ export default function Subway() {
         </div>
         <div className="sub-bh">
           <span className="sub-times">
-            {l && (line!.noAlerts ? <span className="pill"><Moon {...IC} /> 막차 <b>{clockText(l.time)}</b></span> : (
-              <button className={`pill tap-pill${hasAlert(d, 'last') ? ' on' : ''}`} onClick={() => onLast(d)} aria-label={`${d.heading} 방면 막차 알림`}>
-                <Moon {...IC} /> 막차 <b>{clockText(l.time)}</b>
-              </button>
-            ))}
-            {l?.first && (line!.noAlerts ? <span className="pill"><Sunrise {...IC} /> 첫차 <b>{clockText(l.first.time)}</b></span> : (
-              <button className={`pill tap-pill${hasAlert(d, 'first') ? ' on' : ''}`} onClick={() => onFirst(d)} aria-label={`${d.heading} 방면 첫차 알림`}>
-                <Sunrise {...IC} /> 첫차 <b>{clockText(l.first.time)}</b>
-              </button>
-            ))}
+            {l && <span className="pill"><Moon {...IC} /> 막차 <b>{clockText(l.time)}</b></span>}
+            {l?.first && <span className="pill"><Sunrise {...IC} /> 첫차 <b>{clockText(l.first.time)}</b></span>}
           </span>
           <span className="sub-acts">
             <button className="pill tap-pill" onClick={() => openReport(`${line!.id}:${d.updn}`)} aria-label={`${d.heading} 방면 제보`}><Megaphone size={14} aria-hidden /> 제보</button>
             {exHere && <button className={`pill tap-pill${exOnly ? ' on' : ''}`} aria-pressed={exOnly} onClick={toggleExpress}>급행만</button>}
-            {!line!.noAlerts && <button className={`pill tap-pill${hasAlert(d, 'arrival') ? ' on' : ''}`} onClick={() => onArrival(d)} aria-label={`${d.heading} 방면 도착 알림`}><Plus {...IC} />알림</button>}
+            {!line!.noAlerts && <button className="pill tap-pill ak-bell" onClick={() => (me ? setKinds(d) : onArrival(d))} aria-label={`${d.heading} 방면 알림 받기`}><Bell {...IC} />알림</button>}
           </span>
         </div>
         {line!.timetable && <p className="muted sub-row sub-tt">실시간 정보가 없는 노선이라 시간표로 보여드려요 · 지연은 반영 안 돼요</p>}
@@ -441,11 +435,24 @@ export default function Subway() {
         </>
       )}
 
+      {kinds && sel && line && (() => {
+        const l = lasts[kinds.updn]?.last, left = me?.left;
+        return (
+          <AlertKindSheet label={tr('alerts.kind.title')} title={tr('alerts.kind.title')} sub={`${stationName(sel.name, lang)} · ${tr('alerts.toward', { name: stationName(kinds.heading, lang) })}`}
+            options={[
+              { key: 'arrival', icon: CalendarDays, title: tr('alerts.kind.daily'), sub: tr('alerts.kind.dailySubway'), left: left?.regular, on: hasAlert(kinds, 'arrival') },
+              ...(l ? [{ key: 'last', icon: Moon, title: tr('alerts.kind.lastTrain'), sub: tr('alerts.kind.at', { time: clockText(l.time) }), left: left?.subwayLast, on: hasAlert(kinds, 'last') }] : []),
+              ...(l?.first ? [{ key: 'first', icon: Sunrise, title: tr('alerts.kind.first'), sub: tr('alerts.kind.at', { time: clockText(l.first.time) }), left: left?.regular, on: hasAlert(kinds, 'first') }] : []),
+            ]}
+            onPick={k => { const d = kinds; setKinds(null); if (k === 'last') onLast(d); else if (k === 'first') onFirst(d); else onArrival(d); }}
+            onClose={() => setKinds(null)} />
+        );
+      })()}
       {form && sel && line && (
         <SubwayAlertSheet {...(form.kind === 'last' ? form : { ...form, walkMin })} name={sel.name} line={line} onClose={() => setForm(null)}
           onSaved={() => {
             setFlash({ last: '막차', first: '첫차', arrival: '도착' }[form.kind] + ' 알림을 만들었어요'); setForm(null);
-            setTimeout(() => setFlash(null), 3000); loadSubwayAlerts().then(setSubAlerts);
+            setTimeout(() => setFlash(null), 3000); loadSubwayAlerts().then(setSubAlerts); loadMe().then(setMe, () => {});
           }} />
       )}
       {stopsFor && sel && line && (

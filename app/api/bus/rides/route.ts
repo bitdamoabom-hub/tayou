@@ -2,6 +2,7 @@ import { getSql } from '@/lib/db.ts';
 import { getUserId } from '@/lib/session.ts';
 import { parseBusRideInput, pickBoardedBus } from '@/lib/bus-ride.ts';
 import { rideTransfer } from '@/lib/routine-transfer.ts';
+import { takeRide, limitResponse } from '@/lib/subscription.ts';
 import type { BusPos, RouteStop } from '@/lib/bus-position.ts';
 
 const login = () => Response.json({ error: 'login' }, { status: 401 });
@@ -39,6 +40,8 @@ export async function POST(req: Request) {
   if (!bus) return Response.json({ error: '탄 버스를 아직 못 찾았어요. 버스가 출발한 뒤 다시 눌러 주세요.' }, { status: 409 });
   if (bus.seq >= r.destSeq) return Response.json({ error: `버스가 벌써 ${dest.name} 근처예요. 더 뒤의 정류장을 골라 주세요.` }, { status: 409 });
   const sql = getSql();
+  const limit = await takeRide(sql, uid);
+  if (limit) return limitResponse(limit);
   await sql`delete from subway_rides where user_id = ${uid}`;
   await sql`
     insert into bus_rides (user_id, route_id, route_name, plate, board_seq, dest_seq, dest_name, dest_station, before)

@@ -1,7 +1,7 @@
 'use client';
 // The bus screen: the home sky with the stop, a road of the buses coming, and the cards hanging off it. Design: docs/design/bus-mockups.html (A)
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, Bus, Footprints, MapPin, Megaphone, Moon, PenLine, Pencil, Search, Star } from 'lucide-react';
+import { Bell, Bus, CalendarDays, Clock, Footprints, MapPin, Megaphone, Moon, PenLine, Pencil, Search, Star } from 'lucide-react';
 import { staleLabel } from '@/lib/stale.ts';
 import { dataTime, secLeft } from '@/lib/eta.ts';
 import { useNow } from '@/lib/use-now.ts';
@@ -45,6 +45,7 @@ import AlertForm from './AlertForm.tsx';
 import MyAlerts from './MyAlerts.tsx';
 import LoadError from './LoadError.tsx';
 import OnceSheet from './OnceSheet.tsx';
+import AlertKindSheet from './AlertKindSheet.tsx';
 import Sheet from './Sheet.tsx';
 import BusView from './BusView.tsx';
 import BusRideSheet, { BusRideBanner, cancelBusRide, loadBusRide, type BusRide } from './BusRideSheet.tsx';
@@ -71,7 +72,8 @@ export default function MyBuses() {
   const [me, setMe] = useState<Me | undefined>(undefined);
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [form, setForm] = useState<{ arrival: Arrival; kind: 'arrival' | 'last' } | null>(null);
-  const [once, setOnce] = useState(false);
+  const [once, setOnce] = useState<{ arrival: Arrival | null } | null>(null); // 한 번만 sheet, with the bus when one was tapped
+  const [kinds, setKinds] = useState<{ arrival: Arrival | null } | null>(null); // 알림 받기: which kind (then which bus when null)
   const [bus, setBus] = useState<Arrival | null>(null); // 버스 위치 보기
   const [ride, setRide] = useState<BusRide | null | undefined>(undefined); // 하차 알림 in progress (undefined = not known yet)
   const [riding, setRiding] = useState<Arrival | null>(null); // 탔어요 → BusRideSheet
@@ -120,7 +122,7 @@ export default function MyBuses() {
   const place = usePlace(placeKey);
   const groups = place.groups ?? [];
 
-  const reloadAlerts = () => loadAlerts().then(setAlerts, () => {}); // after a save: a failed reload keeps the list shown
+  const reloadAlerts = () => { loadAlerts().then(setAlerts, () => {}); loadMe().then(setMe, () => {}); }; // after a save (me: alerts left); a failed reload keeps what's shown
   const [meErr, setMeErr] = useState(false); // login or my alerts failed: arrivals still show, the alert status can't
   const loadMine = () => {
     setMeErr(false);
@@ -159,8 +161,8 @@ export default function MyBuses() {
         <div className="top">
           <div><span className="no">{a.routeName}</span><span className="dir">{t('bus.dir', { dir: a.routeDestName })}</span></div>
           {al ? <span className={`pill${al.active ? ' on' : ''}`}>{t(al.once_on ? 'bus.my.once' : al.active ? 'bus.my.on' : 'bus.my.off')}</span>
-            : me ? <button className="pill tap-pill" onClick={() => setForm({ arrival: a, kind: 'arrival' })}>{t('bus.my.addAlert')}</button>
-            : me === null ? <a className="pill tap-pill" href="/login?go=1">{t('bus.my.addAlert')}</a> : null}
+            : me ? <button className="pill tap-pill ak-bell" onClick={() => setKinds({ arrival: a })} aria-label={t('bus.my.alertLabel', { route: a.routeName })}><Bell size={13} aria-hidden /> {t('bus.my.alertBtn')}</button>
+            : me === null ? <a className="pill tap-pill ak-bell" href="/login?go=1"><Bell size={13} aria-hidden /> {t('bus.my.alertBtn')}</a> : null}
         </div>
         <div className="bottom">
           <div>
@@ -177,8 +179,7 @@ export default function MyBuses() {
             {seats !== null && <span className="pill">{t('bus.my.seats', { n: seats })}</span>}
             {sel && isFav && <button className="pill tap-pill pin" aria-pressed={sel.pinned === a.routeId} onClick={() => togglePin(sel, a.routeId)}
               aria-label={t('bus.my.pin', { route: a.routeName })}>★</button>}
-            {rideOnCard(a) ? <button className="pill tap-pill on" onClick={() => setRiding(a)} aria-label={t('bus.my.rideLabel', { route: a.routeName })}><Bus size={14} aria-hidden /> {t('bus.onBoard')}</button>
-              : me && <button className="pill tap-pill" onClick={() => setForm({ arrival: a, kind: 'last' })} aria-label={t('bus.my.lastLabel', { route: a.routeName })}><Moon size={14} aria-hidden /> {t('bus.my.last')}</button>}
+            {rideOnCard(a) && <button className="pill tap-pill on" onClick={() => setRiding(a)} aria-label={t('bus.my.rideLabel', { route: a.routeName })}><Bus size={14} aria-hidden /> {t('bus.onBoard')}</button>}
           </div>
         </div>
       </div>
@@ -277,12 +278,12 @@ export default function MyBuses() {
             ))}
             {pick && arrivals.at && (
               <MyBusHero paid={limitPlan(me?.plan ?? 'free', plansOn()) === 'paid'} stop={sel} pick={pick} fetchedAt={arrivals.at} onOpen={() => setBus(pick.arrival)} onWalk={() => (isFav && !nearMode ? setWalk(true) : notify('bus.my.walkFavOnly'))}
-                onAlert={me ? () => setForm({ arrival: pick.arrival, kind: 'arrival' }) : undefined}
+                onAlert={me ? () => setKinds({ arrival: pick.arrival }) : undefined}
                 onRide={canRide(pick.arrival) ? () => setRiding(pick.arrival) : undefined}
                 reports={chipsFor(groups, String(pick.arrival.routeId), t)} onReport={() => openReport(String(pick.arrival.routeId))} />
             )}
-            {me ? <button className="once-cta" onClick={() => setOnce(true)} disabled={!arrivals.list?.length}><Bell size={16} aria-hidden /> {t('bus.my.onceNext')}</button>
-              : me === null ? <a className="once-cta" href="/login?go=1"><Bell size={16} aria-hidden /> {t('bus.my.onceNext')}</a> : null}
+            {me ? <button className="once-cta" onClick={() => setKinds({ arrival: null })} disabled={!arrivals.list?.length}><Bell size={18} aria-hidden /> {t('bus.my.alertCta')}</button>
+              : me === null ? <a className="once-cta" href="/login?go=1"><Bell size={18} aria-hidden /> {t('bus.my.alertCta')}</a> : null}
             {arrivals.error && !arrivals.list && <p className="error">{t(arrivals.error as Key)}</p>}
             {arrivals.error && arrivals.at && staleLabel(arrivals.at.getTime(), Date.now(), t) && <p className="muted">{staleLabel(arrivals.at.getTime(), Date.now(), t)}</p>}
             {!arrivals.list && !arrivals.error && [0, 1].map(i => <div key={i} className="skeleton card-skel" />)}
@@ -331,14 +332,33 @@ export default function MyBuses() {
       <MyAlerts me={me} alerts={alerts} />
 
       {cityOpen && city && <CitySheet city={city} bus onClose={() => setCityOpen(false)} />}
+      {kinds && sel && (
+        <AlertKindSheet label={t('bus.my.alertCta')} title={t('alerts.kind.title')}
+          sub={kinds.arrival ? `${t('alerts.busNo', { n: kinds.arrival.routeName })} · ${favLabel(sel)}` : favLabel(sel)}
+          options={[
+            { key: 'arrival', icon: CalendarDays, title: t('alerts.kind.daily'), sub: t('alerts.kind.dailySub'), left: me?.left?.regular, choose: !kinds.arrival },
+            { key: 'once', icon: Clock, title: t('alerts.kind.once'), sub: t('alerts.kind.onceSub'), left: me?.left?.once },
+            { key: 'last', icon: Moon, title: t('alerts.kind.last'), sub: t('alerts.kind.lastSub'), left: me?.left?.busLast, choose: !kinds.arrival },
+          ]}
+          choices={live.map(a => ({ key: `${a.routeId}-${a.staOrder}`, title: a.routeName, sub: t('alerts.toward', { name: a.routeDestName }),
+            aside: a.predictTimeSec1 === null ? undefined : mins(t, left(a.predictTimeSec1)) }))}
+          chooseTitle={t('alerts.kind.pickBus')}
+          onPick={(k, c) => {
+            const a = kinds.arrival ?? live.find(x => `${x.routeId}-${x.staOrder}` === c) ?? null;
+            setKinds(null);
+            if (k === 'once') setOnce({ arrival: kinds.arrival });
+            else if (a) setForm({ arrival: a, kind: k as 'arrival' | 'last' });
+          }}
+          onClose={() => setKinds(null)} />
+      )}
       {once && sel && arrivals.list && (
-        <OnceSheet station={sel} arrivals={arrivals.list} onClose={() => setOnce(false)}
-          onSaved={m => { setOnce(false); setFlash(m); buzz(); reloadAlerts(); }} />
+        <OnceSheet station={sel} arrivals={arrivals.list} initial={once.arrival} onClose={() => setOnce(null)}
+          onSaved={m => { setOnce(null); setFlash(m); buzz(); reloadAlerts(); }} />
       )}
       {bus && sel && (
         <Sheet label={t('bus.whereTitle', { route: bus.routeName })} full onClose={() => setBus(null)}>
           <BusView target={{ routeId: String(bus.routeId), routeName: bus.routeName, dest: bus.routeDestName, stationId: sel.id, staOrder: bus.staOrder, plate: bus.plateNo1, region: sel.region, stopName: favLabel(sel) }}
-            onAlert={me ? () => { setBus(null); setForm({ arrival: bus, kind: 'arrival' }); } : undefined} />
+            onAlert={me ? () => { setBus(null); setKinds({ arrival: bus }); } : undefined} />
         </Sheet>
       )}
       {riding && sel && (

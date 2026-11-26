@@ -33,7 +33,8 @@ export async function PUT(req: Request, ctx: Ctx) {
   return getSql().begin(async tx => {
     const sql = tx as unknown as Sql;
     await sql`select pg_advisory_xact_lock(hashtext(${'routine:' + uid}))`; // same lock as POST
-    if (no > ROUTINE_SETS[(await planOf(sql, uid)).plan]) return limitResponse('출퇴근 루틴은 구독하면 쓸 수 있어요.');
+    const max = ROUTINE_SETS[(await planOf(sql, uid)).plan];
+    if (no > max) return limitResponse(`출퇴근 루틴은 ${max}세트까지예요.`);
     if (!(await deleteSet(sql, uid, no))) return Response.json({ error: 'not found' }, { status: 404 });
     await insertSet(sql, uid, no, parsed.value);
     return Response.json({ ok: true });

@@ -1,6 +1,6 @@
 // Checks for the favorites APIs (bus + subway). Login-only, saved per account. Spec §6-4, §6-5.
 
-export const MAX_FAVORITES = 8;
+export const MAX_FAVORITES = 8; // the most any plan keeps (lib/plan.ts FAVORITES); per-plan limits are checked on add
 
 /** Moving device favorites to the account: done (clear them) unless offline, logged out or the server failed — those retry next visit. */
 export const localMoveDone = (status: number | null) => status !== null && status !== 401 && status < 500;
@@ -56,15 +56,15 @@ export function parseSubwayFavPost(body: unknown): Result<{ name: string }> {
   return name && [...name].length <= 30 ? { ok: true, value: { name } } : fail();
 }
 
-/** New items that fit under MAX_FAVORITES; ones already saved are left alone (the account's values win). */
-export function fitFavorites<T>(existingKeys: string[], incoming: T[], keyOf: (t: T) => string): { add: T[]; skipped: T[] } {
+/** New items that fit under max; ones already saved are left alone (the account's values win). */
+export function fitFavorites<T>(existingKeys: string[], incoming: T[], keyOf: (t: T) => string, max = MAX_FAVORITES): { add: T[]; skipped: T[] } {
   const seen = new Set(existingKeys);
   const add: T[] = [], skipped: T[] = [];
   for (const t of incoming) {
     const k = keyOf(t);
     if (seen.has(k)) continue;
     seen.add(k);
-    (seen.size <= MAX_FAVORITES ? add : skipped).push(t);
+    (seen.size <= max ? add : skipped).push(t);
   }
   return { add, skipped };
 }

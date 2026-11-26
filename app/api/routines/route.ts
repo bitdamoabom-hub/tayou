@@ -4,7 +4,7 @@ import { ROUTINE_SETS } from '@/lib/plan.ts';
 import { planOf } from '@/lib/subscription.ts';
 
 // GET: the legs of my commute sets (made at app/api/routines/sets), for the home card and 탔어요 (the first ride: routeId, or lineId + updn).
-// Subscribers only, switch or not (user ruling 2026-11-24): none for free accounts or after a subscription ends.
+// Free accounts get set 1 (lib/plan.ts ROUTINE_SETS); after a subscription ends the sets past that are left out.
 export async function GET() {
   const uid = await getUserId();
   if (!uid) return Response.json({ error: 'login' }, { status: 401 });

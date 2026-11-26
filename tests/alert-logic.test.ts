@@ -144,9 +144,9 @@ test('isDue: a one-off alert only runs on its own date', () => {
   assert.equal(isDue(once, { date: '2026-11-23', dayBit: 1, time: '07:45:00' }), false); // next Monday
 });
 
-test('onceWindow: now for 60 minutes today, cut at 23:59, none at 23:59', () => {
-  assert.deepEqual(onceWindow({ date: '2026-11-16', dayBit: 1, time: '07:42:31' }), { days: 1, startTime: '07:42', endTime: '08:42' });
-  assert.deepEqual(onceWindow({ date: '2026-11-16', dayBit: 1, time: '23:30:00' }), { days: 1, startTime: '23:30', endTime: '23:59' });
+test('onceWindow: now for 30 minutes today, cut at 23:59, none at 23:59', () => {
+  assert.deepEqual(onceWindow({ date: '2026-11-16', dayBit: 1, time: '07:42:31' }), { days: 1, startTime: '07:42', endTime: '08:12' });
+  assert.deepEqual(onceWindow({ date: '2026-11-16', dayBit: 1, time: '23:40:00' }), { days: 1, startTime: '23:40', endTime: '23:59' });
   assert.equal(onceWindow({ date: '2026-11-16', dayBit: 1, time: '23:59:10' }), null);
 });
 
