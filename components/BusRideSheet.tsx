@@ -13,6 +13,8 @@ import { BEFORE_KEY } from './RideSheet.tsx';
 import { rich, useT } from '@/lib/i18n/client.tsx';
 import { markTransfer, myRoutines } from '@/lib/routine.ts';
 import { track } from '@/lib/track.ts';
+import { needPass } from '@/lib/pass.ts';
+import { PassCard } from './PassGate.tsx';
 import { rideDests } from '@/lib/routine-transfer.ts';
 import { ridePick, routineStops } from '@/lib/routine-reverse.ts';
 
@@ -40,6 +42,7 @@ export default function BusRideSheet({ bus, onClose, onSaved }: Props) {
   const [before, setBefore] = useState<0 | 1 | 2>(1);
   const [q, setQ] = useState('');
   const [all, setAll] = useState(false);
+  const [passFor, setPassFor] = useState<BusRide | null>(null); // saved; today's pass card shows before closing
   const [jump, setJump] = useState<number | null>(null); // seq to scroll to after a search or shortcut pick
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -96,11 +99,17 @@ export default function BusRideSheet({ bus, onClose, onSaved }: Props) {
       saveLast(bus.routeId, ahead[destIdx].id);
       track('ride_start', { mode: 'bus', transfer: !!d.transferOff });
       if (d.transferOff) markTransfer(d.transferOff); // home shows the next ride (lib/routine.ts)
-      return onSaved({ routeId: bus.routeId, routeName: bus.routeName, plate: d.plate, destName: d.destName, before });
+      const ride = { routeId: bus.routeId, routeName: bus.routeName, plate: d.plate, destName: d.destName, before };
+      return (await needPass()) ? setPassFor(ride) : onSaved(ride); // the 하차 알림 is on either way
     }
     setError(d?.error ?? t('bus.ride.saveFail'));
   }
 
+  if (passFor) return (
+    <Sheet label={t('alerts.pass.label')} onClose={() => onSaved(passFor)}>
+      <PassCard after onPassed={() => onSaved(passFor)} onClose={() => onSaved(passFor)} />
+    </Sheet>
+  );
   return (
     <Sheet label={t('bus.ride.label')} full onClose={onClose}>
       <h2>{t('bus.ride.where')}</h2>

@@ -19,6 +19,7 @@ import { backLeg, backText, goRides, reverseAlso, reverseGoBus, reverseSubwayRid
 import { byDistance, formatDist } from '@/lib/geo.ts';
 import { buzz } from '@/lib/haptics.ts';
 import Sheet from './Sheet.tsx';
+import PassGate from './PassGate.tsx';
 import UpgradeLink from './UpgradeLink.tsx';
 import { Bell, Briefcase, Bus, Check, Clock, Copy, Flag, Footprints, MapPin, Repeat, Route, Shuffle, Star, Sun, Sunset, TrainFront } from 'lucide-react';
 import { track } from '@/lib/track.ts';
@@ -370,6 +371,7 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
 
   return (
     <Sheet label={t(edit ? 'alerts.routine.editLabel' : 'alerts.routine.makeLabel')} full onClose={onClose}>
+      <PassGate onClose={onClose} skip={!!edit}>
       <div className="rb-hero">
         <div className="rb-brand"><MapPin size={16} aria-hidden /> Tayou</div>
         <h2>{title}</h2>
@@ -573,6 +575,7 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
           {leg === 'back' && leaving ? <><Bell size={18} aria-hidden /> {t(busy ? 'alerts.saving' : 'alerts.routine.done')}</> : t('alerts.routine.next')}
         </button>
       </div>
+      </PassGate>
     </Sheet>
   );
 }

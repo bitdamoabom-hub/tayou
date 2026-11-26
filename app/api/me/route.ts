@@ -3,16 +3,18 @@ import { getUserId, clearSession } from '@/lib/session.ts';
 import { alertsLeft, planOf } from '@/lib/subscription.ts';
 import { deletePhotos } from '@/lib/photos-server.ts';
 import { isLang } from '@/lib/i18n/index.ts';
+import { kstNow } from '@/lib/alert-logic.ts';
 
 export async function GET() {
   const uid = await getUserId();
   if (!uid) return Response.json({ user: null });
   const sql = getSql();
-  const [u] = await sql`select nickname, email, paused_until::text, subway_notice, handle from users where id = ${uid}`;
+  const [u] = await sql`select nickname, email, paused_until::text, subway_notice, handle, pass_on::text from users where id = ${uid}`;
   if (!u) return Response.json({ user: null });
   const { plan, until } = await planOf(sql, uid);
   const left = await alertsLeft(sql, uid, plan);
-  return Response.json({ user: { nickname: u.nickname, email: u.email, pausedUntil: u.paused_until, subwayNotice: u.subway_notice, plan, planUntil: until, handle: u.handle, left } });
+  return Response.json({ user: { nickname: u.nickname, email: u.email, pausedUntil: u.paused_until, subwayNotice: u.subway_notice, plan, planUntil: until, handle: u.handle, left,
+    pass: plan === 'paid' || u.pass_on === kstNow(new Date()).date } }); // pass: today's 쿠팡 패스 (lib/pass.ts)
 }
 
 // PATCH { pausedUntil: 'YYYY-MM-DD' | null }: 휴가 모드. Recurring alerts stay quiet through that KST date.

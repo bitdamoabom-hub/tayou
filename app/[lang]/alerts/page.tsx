@@ -20,6 +20,7 @@ import { scheduleText, statusOf, whenText, subwayScheduleText, subwayStatusOf, s
 import Sheet from '@/components/Sheet.tsx';
 import AlertForm from '@/components/AlertForm.tsx';
 import SubwayAlertSheet from '@/components/SubwayAlertSheet.tsx';
+import { PassCard } from '@/components/PassGate.tsx';
 import { buzz } from '@/lib/haptics.ts';
 import { routineCard, todayTimeline } from '@/lib/alerts-summary.ts';
 import { categoryOf } from '@/lib/notifications.ts';
@@ -115,6 +116,11 @@ export default function AlertsPage() {
       )}
       {editing && 'subway' in editing && <SubwayAlertSheet edit={editing.subway} onClose={() => setEditing(null)} onSaved={saved} />}
       {editing && 'set' in editing && <RoutineBuilder edit={sets.legs.filter(l => l.setNo === editing.set)} onClose={() => setEditing(null)} onSaved={saved} />}
+      {m.passNext && (
+        <Sheet label={t('alerts.pass.label')} onClose={() => m.setPassNext(null)}>
+          <PassCard onPassed={() => { m.passNext?.(); m.setPassNext(null); }} onClose={() => m.setPassNext(null)} />
+        </Sheet>
+      )}
       {m.undo && (
         <div className="snackbar" role="status">
           <span className="grow">{m.undo.label}</span>

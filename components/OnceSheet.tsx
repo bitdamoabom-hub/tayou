@@ -6,6 +6,7 @@ import WhenField, { DEFAULT_WHEN } from './WhenField.tsx';
 import { stopsPace } from '@/lib/eta.ts';
 import { sameStop, useFavorites } from '@/lib/favorites.ts';
 import Sheet from './Sheet.tsx';
+import PassGate from './PassGate.tsx';
 import PushButton from './PushButton.tsx';
 import UpgradeLink from '@/components/UpgradeLink.tsx';
 import { Bell } from 'lucide-react';
@@ -46,6 +47,7 @@ export default function OnceSheet({ station, arrivals, initial, onClose, onSaved
 
   return (
     <Sheet label={t('alerts.once.label')} full onClose={onClose}>
+      <PassGate onClose={onClose}>
       <h2>{t('alerts.once.title')}</h2>
       <div className="muted">{station.name} · {t('alerts.once.desc')}</div>
       <div style={{ display: 'grid', gap: 8, marginTop: 12 }}><PushButton quiet /></div>
@@ -70,6 +72,7 @@ export default function OnceSheet({ station, arrivals, initial, onClose, onSaved
         <button className="btn ghost" onClick={onClose} style={{ flex: 1 }}>{t('alerts.cancel')}</button>
         <button className="btn" onClick={save} disabled={busy || !pick} style={{ flex: 2 }}>{busy ? t('alerts.creating') : <><Bell size={16} aria-hidden /> {t('alerts.once.go')}</>}</button>
       </div>
+      </PassGate>
     </Sheet>
   );
 }

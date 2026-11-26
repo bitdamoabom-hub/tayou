@@ -287,6 +287,14 @@ button.pill, a.pill { border: 0; cursor: pointer; }
 .ak-left { font-size: 12px; font-weight: 600; color: var(--accent); white-space: nowrap; }
 .ak-left.none { color: var(--sub); }
 .ak-back { display: inline-flex; align-items: center; gap: 2px; margin-bottom: 4px; }
+/* 오늘 패스 (components/PassGate.tsx) */
+.pass { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 4px 0 2px; }
+.pass h2 { margin: 2px 0 0; }
+.pass > p { margin: 0 0 4px; }
+.pass-ic { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
+.pass-card { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--card-2); color: var(--text); text-decoration: none; }
+.pass-card small { color: var(--faint); font-size: 11px; line-height: 1.4; }
+.pass .btn { width: 100%; text-decoration: none; }
 
 /* v2: alias link, holiday checkbox, vacation card */
 /* Small-looking buttons with a 44px touch area (negative margin keeps the layout as it was). */

@@ -22,6 +22,7 @@ export default function Privacy({ plans, ga }: { plans: boolean; ga: boolean }) 
         <li><b>Photos and incident locations</b>: photos attached to posts (up to 2) and the incident location and address you choose yourself in map reports. They are shown to other users with the post. Photo capture information (Exif: location and device) is removed before storing.</li>
         <li><b>Location</b>: used on your device only to find nearby stops and stations; requests to the server use a location rounded to about 100 m. We do not store your location.</li>
         {ga && <li><b>Usage statistics</b>: Google Analytics collects usage records with cookies, such as which screens you opened, device and browser type, and approximate region (city level). Names, emails, alert content and precise locations are not sent.</li>}
+        <li><b>Coupang Partners</b>: when a free user taps &lsquo;Visit Coupang&rsquo;, Coupang opens and may record the visit with cookies. The service stores only the date of the tap and sends no name or email to Coupang. The service earns a commission as a Coupang Partners affiliate.</li>
         {plans && <li><b>Advertising ID</b>: Google AdMob may use the advertising ID to show ads to free users of the Android app.</li>}
       </ul>
 

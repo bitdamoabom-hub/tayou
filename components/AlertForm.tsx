@@ -10,6 +10,7 @@ import { useT } from '@/lib/i18n/client.tsx';
 import PushButton from './PushButton.tsx';
 import UpgradeLink from '@/components/UpgradeLink.tsx';
 import { track } from '@/lib/track.ts';
+import PassGate from './PassGate.tsx';
 
 // New: a stop and the bus picked there. Edit: one of my alerts (only its settings change; the bus and stop stay).
 type Props = { onCancel: () => void; onSaved: () => void }
@@ -50,6 +51,7 @@ export default function AlertForm({ station, arrival, kind: newKind = 'arrival',
   }
 
   return (
+    <PassGate onClose={onCancel} skip={!!edit}>
     <div>
       <h2>{t(last ? (edit ? 'alerts.form.titleLastEdit' : 'alerts.form.titleLast') : edit ? 'alerts.form.titleEdit' : 'alerts.form.title', { name: edit ? edit.route_name : arrival!.routeName })}</h2>
       <div className="muted">{edit ? edit.station_name : `${station!.name} · ${t('alerts.toward', { name: arrival!.routeDestName })}`}</div>
@@ -87,5 +89,6 @@ export default function AlertForm({ station, arrival, kind: newKind = 'arrival',
         <button className="btn" onClick={save} disabled={busy || days === 0} style={{ flex: 2 }}>{busy ? t('alerts.saving') : edit ? t('alerts.save') : t('alerts.form.create')}</button>
       </div>
     </div>
+    </PassGate>
   );
 }

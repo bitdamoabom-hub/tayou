@@ -13,6 +13,7 @@ import { clockText } from '@/lib/subway-tt.ts';
 import { isExpressStop } from '@/lib/subway-express.ts';
 import expressJson from '@/lib/subway-express.json';
 import Sheet from './Sheet.tsx';
+import PassGate from './PassGate.tsx';
 import PushButton from './PushButton.tsx';
 import UpgradeLink from '@/components/UpgradeLink.tsx';
 import { Clock, Footprints, TrainFront } from 'lucide-react';
@@ -82,6 +83,7 @@ export default function SubwayAlertSheet(p: Props) {
 
   return (
     <Sheet label={e ? `${title} 수정` : arrival ? '지하철 알림 만들기' : `${title} 만들기`} full onClose={onClose}>
+      <PassGate onClose={onClose} skip={!!e}>
       <h2>{lineName} {title}{e && ' 수정'}</h2>
       <div className="muted">{stationLabel(name, lang)} · {tr('subway.toward', { name: stationName(dir.heading, lang) })}</div>
       {tt && <p className="muted">이 노선은 실시간 정보가 없어서 <b>시간표 기준</b>으로 알려드려요. 열차가 늦으면 실제와 다를 수 있어요.</p>}
@@ -149,6 +151,7 @@ export default function SubwayAlertSheet(p: Props) {
         <button className="btn ghost" onClick={onClose} style={{ flex: 1 }}>취소</button>
         <button className="btn" onClick={save} disabled={busy || days === 0} style={{ flex: 2 }}>{busy ? '저장 중…' : e ? '저장' : '알림 만들기'}</button>
       </div>
+      </PassGate>
     </Sheet>
   );
 }

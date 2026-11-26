@@ -8,7 +8,8 @@ import { stationLabel, stationName } from './station-names.ts';
 
 export type Me = { nickname: string | null; email: string | null; pausedUntil: string | null; subwayNotice?: boolean; plan?: 'free' | 'paid'; planUntil?: string | null;
   handle?: string | null; // 동네 닉네임: null = not chosen yet (HandleSheet asks once after login)
-  left?: { regular: number; once: number; busLast: number; subwayLast: number } } | null; // alerts still allowed (lib/subscription.ts alertsLeft)
+  left?: { regular: number; once: number; busLast: number; subwayLast: number }; // alerts still allowed (lib/subscription.ts alertsLeft)
+  pass?: boolean } | null; // today's 쿠팡 패스, or a subscriber (lib/pass.ts)
 
 export type AlertItem = {
   id: string; region: 'gg' | 'seoul'; station_id: string; station_name: string; route_id: string; route_name: string;

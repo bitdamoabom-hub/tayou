@@ -22,6 +22,7 @@ export default function Privacy({ plans, ga }: { plans: boolean; ga: boolean }) 
         <li><b>照片和事件位置</b>：帖子附带的照片（最多2张），以及在地图报料中自行选择的事件位置·地址。会与帖子一起向其他用户显示。照片的拍摄信息（Exif：拍摄位置·设备）会删除后再保存。</li>
         <li><b>位置</b>：仅在查找附近车站时在设备上使用，向服务器请求时使用四舍五入到约100米的位置。不保存位置。</li>
         {ga && <li><b>使用统计</b>：Google Analytics 通过 Cookie 收集使用记录，如打开了哪些页面、设备·浏览器类型、大致地区（城市级别）等。不会发送姓名、电子邮件、提醒内容或精确位置。</li>}
+        <li><b>Coupang Partners</b>：免费用户点击「逛 Coupang」时会打开 Coupang，Coupang 可能用 Cookie 记录访问。本服务只保存点击日期，不向 Coupang 发送姓名或邮箱。本服务通过 Coupang Partners 推广获得一定佣金。</li>
         {plans && <li><b>广告标识符</b>：为向安卓 App 的免费用户展示广告，Google AdMob 可能会使用广告 ID。</li>}
       </ul>
 

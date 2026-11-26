@@ -6,6 +6,7 @@ import { loadAlerts, loadMe, loadSubwayAlerts, type AlertItem, type Me, type Sub
 import { buzz } from '@/lib/haptics.ts';
 import type { SetLeg } from '@/lib/routine-set.ts';
 import { useT } from '@/lib/i18n/client.tsx';
+import { needPass } from '@/lib/pass.ts';
 
 const UNDO_MS = 5000;
 
@@ -20,6 +21,7 @@ export function useMyAlerts() {
   const [undo, setUndo] = useState<{ label: string; restore: () => void } | null>(null);
   const pending = useRef<{ url: string; timer: ReturnType<typeof setTimeout> } | null>(null);
   const [sets, setSets] = useState<{ legs: SetLeg[]; max: number }>({ legs: [], max: 0 });
+  const [passNext, setPassNext] = useState<(() => void) | null>(null); // turning one back on waits for today's pass card
   const [failed, setFailed] = useState(false); // the page shows 다시 시도 instead of "logged out" or empty lists
   const fetchSets = () => fetch('/api/routines/sets').then(r => { if (!r.ok) throw new Error(`sets ${r.status}`); return r.json(); })
     .then(d => setSets({ legs: d.legs ?? [], max: d.max ?? 0 }));
@@ -35,13 +37,20 @@ export function useMyAlerts() {
   }
   useEffect(() => { load(); }, []);
 
-  async function toggle(a: AlertItem) {
+  // Turning on without today's pass: the page shows the pass card, then runs this.
+  async function gate(on: boolean, run: () => void) {
+    if (on && await needPass()) setPassNext(() => run); else run();
+  }
+  const toggle = (a: AlertItem) => gate(!a.active, () => toggleNow(a));
+  const toggleSubway = (a: SubwayAlertItem) => gate(!a.active, () => toggleSubwayNow(a));
+
+  async function toggleNow(a: AlertItem) {
     setAlerts(list => (list ?? []).map(x => (x.id === a.id ? { ...x, active: !a.active } : x)));
     const r = await fetch(`/api/alerts/${a.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ active: !a.active }) }).catch(() => null);
     if (!r?.ok) { await toggleFailed(r); load(); }
   }
 
-  async function toggleSubway(a: SubwayAlertItem) {
+  async function toggleSubwayNow(a: SubwayAlertItem) {
     setSubAlerts(list => (list ?? []).map(x => (x.id === a.id ? { ...x, active: !a.active } : x)));
     const r = await fetch(`/api/subway/alerts/${a.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ active: !a.active }) }).catch(() => null);
     if (!r?.ok) { await toggleFailed(r); load(); }
@@ -98,5 +107,5 @@ export function useMyAlerts() {
   }, []);
 
 
-  return { me, failed, alerts, subAlerts, sets, msg, setMsg, upgrade, undo, load, loadSets, toggle, toggleSubway, remove, removeSubway, restore, pause };
+  return { me, failed, alerts, subAlerts, sets, msg, setMsg, upgrade, undo, load, loadSets, toggle, toggleSubway, remove, removeSubway, restore, pause, passNext, setPassNext };
 }

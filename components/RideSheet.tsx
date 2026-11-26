@@ -7,6 +7,8 @@ import { markTransfer, myRoutines } from '@/lib/routine.ts';
 import Sheet from './Sheet.tsx';
 import PushButton from './PushButton.tsx';
 import { track } from '@/lib/track.ts';
+import { needPass } from '@/lib/pass.ts';
+import { PassCard } from './PassGate.tsx';
 import { nearestAhead, rideDests } from '@/lib/routine-transfer.ts';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
 import { lineName, stationName } from '@/lib/station-names.ts';
@@ -24,6 +26,7 @@ export default function RideSheet({ name, line, dir, train, from, onClose, onSav
   const [stops, setStops] = useState<string[] | null | undefined>(undefined);
   const [dest, setDest] = useState('');
   const [before, setBefore] = useState<0 | 1 | 2>(1);
+  const [passFor, setPassFor] = useState<Ride | null>(null); // saved; today's pass card shows before closing
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -50,10 +53,15 @@ export default function RideSheet({ name, line, dir, train, from, onClose, onSav
     const d = await r?.json().catch(() => null);
     if (r?.ok) track('ride_start', { mode: 'subway', transfer: !!d?.transferOff });
     if (r?.ok && d?.transferOff) markTransfer(d.transferOff); // home shows the next ride (lib/routine.ts)
-    if (r?.ok) return onSaved({ lineId: line.id, updn: dir.updn, trainNo: train.no, destName: dest, before });
+    if (r?.ok) { const ride = { lineId: line.id, updn: dir.updn, trainNo: train.no, destName: dest, before }; return (await needPass()) ? setPassFor(ride) : onSaved(ride); }
     setError(d?.error ?? t('bus.ride.saveFail'));
   }
 
+  if (passFor) return (
+    <Sheet label={t('alerts.pass.label')} onClose={() => onSaved(passFor)}>
+      <PassCard after onPassed={() => onSaved(passFor)} onClose={() => onSaved(passFor)} />
+    </Sheet>
+  );
   return (
     <Sheet label={t('bus.sride.label')} full onClose={onClose}>
       <h2>{t('bus.sride.title')}</h2>
