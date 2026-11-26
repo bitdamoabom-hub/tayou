@@ -2,27 +2,13 @@
 // Static data: re-run when stations open or the portal updates. ~30 calls for names + one toilet call per station (~800).
 // Usage: npm run import-kric-stations
 import fs from 'node:fs';
-import { KRIC_LINES, namesFromStations, toiletsFromRows, type KricStation, type KricToilet, type Toilet } from '../lib/kric.ts';
+import { KRIC_LINES, kricCall, namesFromStations, toiletsFromRows, type KricStation, type KricToilet, type Toilet } from '../lib/kric.ts';
 import { matchKey } from '../lib/subway-stations.ts';
 
 const KEY = process.env.KRIC_SERVICE_KEY;
 if (!KEY) throw new Error('KRIC_SERVICE_KEY 없음 (.env)');
 
-async function call<T>(op: string, q: Record<string, string>): Promise<T[]> {
-  const url = `https://openapi.kric.go.kr/openapi/convenientInfo/${op}?${new URLSearchParams({ serviceKey: KEY!, format: 'json', ...q })}`;
-  for (let attempt = 0; ; attempt++) {
-    try {
-      const r = await fetch(url, { signal: AbortSignal.timeout(20_000) });
-      const j = await r.json();
-      if (j?.header?.resultCode === '03') return []; // no data
-      if (j?.header?.resultCode !== '00') throw new Error(`${op} ${JSON.stringify(q)} → ${j?.header?.resultCode} ${j?.header?.resultMsg}`);
-      return j.body ?? [];
-    } catch (e) {
-      if (attempt >= 2) throw e;
-      await new Promise(res => setTimeout(res, 1000 * (attempt + 1)));
-    }
-  }
-}
+const call = <T>(op: string, q: Record<string, string>) => kricCall<T>(KEY!, op, q);
 
 const stations: (KricStation & { line: string })[] = [];
 for (const l of KRIC_LINES) {

@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { getSql } from '../lib/db.ts';
 import { matchStation, parseCsv, transfersFromCsv } from '../lib/fast-info.ts';
+import { KRIC_TRANSFER_LINES } from '../lib/kric.ts';
 
 const file = process.argv.slice(2).find(a => !a.startsWith('--'));
 if (!file) throw new Error('CSV 경로를 주세요: npm run import-fast-transfers -- <file.csv>');
@@ -13,7 +14,8 @@ try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { 
 // Renamed stations the file still writes by the old name.
 const ALIASES: Record<string, string> = { 자양: '뚝섬유원지' };
 
-const transfers = transfersFromCsv(parseCsv(text));
+const kricLines = KRIC_TRANSFER_LINES.map(l => l.line); // filled by import-kric-transfers
+const transfers = transfersFromCsv(parseCsv(text)).filter(t => !kricLines.includes(t.line));
 const sql = getSql();
 const stations = (await sql`select name, lines from subway_stations`) as unknown as { name: string; lines: string[] }[];
 const rows: (typeof transfers[number] & { name: string })[] = [];
@@ -26,7 +28,7 @@ console.log(`쓸 줄 ${rows.length}/${transfers.length} · 역 ${new Set(rows.ma
 if (unmatched.size) console.log(`역에 못 붙은 이름: ${[...unmatched].join(', ')}`);
 if (!dry) {
   await sql.begin(async tx => {
-    await tx`delete from fast_transfers`;
+    await tx`delete from fast_transfers where line <> all(${kricLines})`;
     await tx`insert into fast_transfers (name, line, end_stn, to_line, to_next, car, door)
       select * from unnest(${rows.map(r => r.name)}::text[], ${rows.map(r => r.line)}::text[], ${rows.map(r => r.end)}::text[],
                            ${rows.map(r => r.toLine)}::text[], ${rows.map(r => r.toNext)}::text[],

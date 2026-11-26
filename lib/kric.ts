@@ -1,6 +1,24 @@
-// 레일포털 (data.kric.go.kr) station data → our files: station names in en/zh/ja and station toilets.
-// Pure helpers for scripts/import-kric-stations.ts (which writes lib/station-names.json and lib/subway-toilets.json).
+// 레일포털 (data.kric.go.kr) station data → our files: station names in en/zh/ja, station toilets, and transfer doors on lines the 국토부 file misses.
+// Helpers for scripts/import-kric-stations.ts (lib/station-names.json, lib/subway-toilets.json) and scripts/import-kric-transfers.ts (fast_transfers).
 import { matchKey } from './subway-stations.ts';
+import type { FastTransfer } from './fast-info.ts';
+
+/** One 레일포털 convenientInfo call (JSON body rows; "03 no data" = []), retried twice. For scripts. */
+export async function kricCall<T>(key: string, op: string, q: Record<string, string>): Promise<T[]> {
+  const url = `https://openapi.kric.go.kr/openapi/convenientInfo/${op}?${new URLSearchParams({ serviceKey: key, format: 'json', ...q })}`;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+      const j = await r.json();
+      if (j?.header?.resultCode === '03') return []; // no data
+      if (j?.header?.resultCode !== '00') throw new Error(`${op} ${JSON.stringify(q)} → ${j?.header?.resultCode} ${j?.header?.resultMsg}`);
+      return j.body ?? [];
+    } catch (e) {
+      if (attempt >= 2) throw e;
+      await new Promise(res => setTimeout(res, 1000 * (attempt + 1)));
+    }
+  }
+}
 
 /** Operator + line codes that answer convenientInfo/stationInfo (probed 11-26), with our line name. */
 export const KRIC_LINES: { op: string; ln: string; line: string }[] = [
@@ -67,4 +85,31 @@ export function toiletsFromRows(rows: KricToilet[], line: string): Toilet[] {
     if ((r.diapExchNum ?? 0) > 0) m.diaper = true;
   }
   return [...out.values()];
+}
+
+/** Lines the 국토부 빠른 환승 file leaves out (cars per train): their transfer doors come from stationTransferInfo instead. */
+export const KRIC_TRANSFER_LINES = [
+  { op: 'IC', ln: 'I1', line: '인천1호선', cars: 8 }, { op: 'IC', ln: 'I2', line: '인천2호선', cars: 2 }, { op: 'UL', ln: 'U1', line: '의정부경전철', cars: 2 },
+];
+
+export type KricTransfer = { stLocCont: string; clsLocCont: string };
+
+/** One station's stationTransferInfo rows (API order) → our rows. The portal gives no riding direction, but it lists the door for
+ *  trains toward the line's first station before the one toward its last (75 of 77 two-door stations on 국토부 lines, 11-26).
+ *  So only two doors that mirror each other on the train (car a ↔ cars+1−a, one spot seen from both ways) are kept, the first
+ *  for trains ending at `first`, the second for `last`; anything else (one door, odd car numbers) is dropped. */
+export function transfersFromKric(rows: KricTransfer[], stn: string, line: string, cars: number, first: string, last: string): FastTransfer[] {
+  const parsed = rows.flatMap(r => {
+    const m = /(\d+)번 칸 (\d+)번 문/.exec(r.stLocCont);
+    const to = /^(.+?)\s*[([](.+?)\s*방면[)\]]$/.exec(r.clsLocCont.trim());
+    return m && +m[1] > 0 && +m[2] > 0 ? [{ car: +m[1], door: +m[2], toLine: (to?.[1] ?? r.clsLocCont).trim(), toNext: to?.[2].trim() ?? '' }] : [];
+  });
+  const doors = [...new Set(parsed.map(p => `${p.car}-${p.door}`))];
+  if (doors.length !== 2 || parsed[0].car + parsed.find(p => `${p.car}-${p.door}` === doors[1])!.car !== cars + 1) return [];
+  const seen = new Set<string>();
+  return parsed.flatMap(p => {
+    const row = { stn, line, end: `${p.car}-${p.door}` === doors[0] ? first : last, toLine: p.toLine, toNext: p.toNext, car: p.car, door: p.door };
+    const k = Object.values(row).join('|');
+    return seen.has(k) ? [] : (seen.add(k), [row]);
+  });
 }

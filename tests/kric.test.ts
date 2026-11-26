@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fixEn, namesFromStations, toiletsFromRows, type KricStation } from '../lib/kric.ts';
+import { fixEn, namesFromStations, toiletsFromRows, transfersFromKric, type KricStation } from '../lib/kric.ts';
 import { lineName, stationLabel, stationName } from '../lib/station-names.ts';
+import { fastForCards } from '../lib/fast-info.ts';
 
 const st = (stinNm: string, en: string | null, zh: string | null, ja: string | null): KricStation =>
   ({ railOprIsttCd: 'S1', lnCd: '2', stinCd: '1', stinNm, stinNmEng: en, stinNmRom: null, stinNmJpn: ja, stinNmSimpcina: zh });
@@ -44,4 +45,32 @@ test('lineName: numbered lines by rule, portal and app spellings of named lines,
   assert.equal(lineName('9호선(연장)', 'en'), 'Line 9');
   assert.equal(lineName('공항철도1호선', 'ja'), '空港鉄道');
   assert.equal(lineName('수도권 광역급행철도', 'zh'), 'GTX-A');
+});
+
+test('transfersFromKric: two mirrored doors → first one toward the first station, second toward the last', () => {
+  const r = (car: number, door: number, to: string) => ({ stLocCont: `인천1호선 ${car}번 칸 ${door}번 문`, clsLocCont: to });
+  // 부평 (11-26): 5-1 and 4-4 on an 8-car train are one spot seen from both ways
+  const rows = transfersFromKric([r(5, 1, '1호선(부개 방면)'), r(5, 1, '1호선(백운 방면)'), r(4, 4, '1호선(부개 방면)'), r(4, 4, '1호선(백운 방면)')],
+    '부평', '인천1호선', 8, '검단호수공원', '송도달빛축제공원');
+  assert.deepEqual(rows.map(x => `${x.end} ${x.car}-${x.door} ${x.toLine} ${x.toNext}`), [
+    '검단호수공원 5-1 1호선 부개', '검단호수공원 5-1 1호선 백운', '송도달빛축제공원 4-4 1호선 부개', '송도달빛축제공원 4-4 1호선 백운']);
+  // brackets and no direction
+  assert.equal(transfersFromKric([r(2, 3, '수인분당[연수 방면]'), r(7, 2, '인천2호선')], 'x', '인천1호선', 8, 'a', 'b')
+    .map(x => `${x.toLine}|${x.toNext}`).join(' '), '수인분당|연수 인천2호선|');
+});
+
+test('transfersFromKric: one door, doors that do not mirror, or 0번 칸 are dropped', () => {
+  const r = (car: number, door: number) => ({ stLocCont: `${car}번 칸 ${door}번 문`, clsLocCont: '공항철도(검암 방면)' });
+  assert.deepEqual(transfersFromKric([r(3, 3), r(3, 3)], '계양', '인천1호선', 8, 'a', 'b'), []);
+  assert.deepEqual(transfersFromKric([r(6, 4), r(2, 2)], '검암', '인천2호선', 2, 'a', 'b'), []);
+  assert.deepEqual(transfersFromKric([r(0, 0), r(0, 0)], '기흥', '에버라인', 2, 'a', 'b'), []);
+});
+
+test('transfersFromKric rows land in the right 방면 card on the station screen', () => {
+  const r = (car: number, door: number, to: string) => ({ stLocCont: `${car}번 칸 ${door}번 문`, clsLocCont: to });
+  const rows = transfersFromKric([r(5, 1, '1호선(부개 방면)'), r(4, 4, '1호선(부개 방면)')], '부평', '인천1호선', 8, '검단호수공원', '송도달빛축제공원')
+    .map(({ stn: _, ...t }) => t);
+  const { cards, rest } = fastForCards([{ heading: '송도달빛축제공원', dests: ['송도달빛축제공원'] }, { heading: '검단호수공원', dests: ['검단호수공원'] }], [], rows);
+  assert.deepEqual(cards.map(c => c.transfers.map(t => `${t.car}-${t.door}`)), [['4-4'], ['5-1']]);
+  assert.equal(rest.transfers.length, 0);
 });
