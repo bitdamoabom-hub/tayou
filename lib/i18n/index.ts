@@ -23,7 +23,7 @@ const DICTS: Record<Lang, Dict> = { ko, en, zh, ja };
 
 export const isLang = (x: unknown): x is Lang => typeof x === 'string' && (LANGS as readonly string[]).includes(x);
 
-/** Cookie first, then the browser's languages in q order (zh-TW / zh-Hant count as zh), else Korean. */
+/** Cookie first (any language: picked, or ?i18n=1 review), then the browser's READY languages in q order (zh-TW / zh-Hant count as zh), else Korean. */
 export function pickLang(cookie: string | undefined | null, acceptLanguage: string | null | undefined): Lang {
   if (isLang(cookie)) return cookie;
   const wanted = (acceptLanguage ?? '').split(',').map((part, i) => {
@@ -31,7 +31,7 @@ export function pickLang(cookie: string | undefined | null, acceptLanguage: stri
     const q = Number(params.find(p => p.trim().startsWith('q='))?.trim().slice(2) ?? 1);
     return { base: tag.trim().toLowerCase().split('-')[0], q: Number.isFinite(q) ? q : 0, i };
   }).filter(w => w.base && w.q > 0).sort((a, b) => b.q - a.q || a.i - b.i);
-  return wanted.map(w => w.base).find(isLang) ?? 'ko';
+  return wanted.map(w => w.base).find((l): l is Lang => isLang(l) && READY.includes(l)) ?? 'ko';
 }
 
 /** Korean with this language laid over it, so a missing key shows Korean, never a key name. */

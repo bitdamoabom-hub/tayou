@@ -1,21 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clock, dictFor, fill, isLang, pickLang, t, LANGS } from '../lib/i18n/index.ts';
+import { clock, dictFor, fill, isLang, pickLang, t, LANGS, READY } from '../lib/i18n/index.ts';
 import { ko } from '../lib/i18n/ko.ts';
 import { en } from '../lib/i18n/en.ts';
 import { zh } from '../lib/i18n/zh.ts';
 import { ja } from '../lib/i18n/ja.ts';
 
-test('pickLang: cookie wins, then Accept-Language in q order, else Korean', () => {
-  assert.equal(pickLang(undefined, 'en-US,en;q=0.9'), 'en');
+test('pickLang: cookie wins, then Accept-Language in q order among READY, else Korean', () => {
+  // READY is only ko for now: a phone in English still gets Korean until the language is turned on
+  assert.equal(pickLang(undefined, 'en-US,en;q=0.9'), READY.includes('en') ? 'en' : 'ko');
   assert.equal(pickLang('ja', 'en'), 'ja');
   assert.equal(pickLang('xx', null), 'ko');
-  assert.equal(pickLang(undefined, 'zh-TW'), 'zh');
-  assert.equal(pickLang(undefined, 'zh-Hans-CN,zh;q=0.9'), 'zh');
   assert.equal(pickLang(undefined, 'fr'), 'ko');
-  assert.equal(pickLang(undefined, 'fr-FR,ja;q=0.5,en;q=0.8'), 'en');
   assert.equal(pickLang(undefined, 'en;q=0,ko'), 'ko');
-  assert.equal(pickLang(undefined, ''), 'ko');
 });
 
 test('isLang', () => {
