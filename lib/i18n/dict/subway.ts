@@ -1,4 +1,4 @@
-// Subway screens: so far only the words around station names and the station toilet card (the rest of the subway screens is a later batch).
+// Subway screens: so far only the words around station names and the station toilet and locker cards (the rest of the subway screens is a later batch).
 import type { Part } from '../part.ts';
 
 const ko = {
@@ -15,6 +15,8 @@ const ko = {
   'subway.toilet.diaper': '기저귀 교환대',
   'subway.toilet.more': '{n}곳 더 보기',
   'subway.toilet.source': '레일포털 자료 · 실제와 다를 수 있어요',
+  'subway.locker.title': '물품보관함', 'subway.locker.xl': '특대', 'subway.locker.l': '대형', 'subway.locker.m': '중형', 'subway.locker.s': '소형',
+  'subway.locker.count': '{n}칸', 'subway.locker.fare': '{n}원', 'subway.locker.tel': '문의 {n}',
 };
 
 export default {
@@ -33,6 +35,8 @@ export default {
     'subway.toilet.diaper': 'Baby changing',
     'subway.toilet.more': 'Show {n} more', 'subway.toilet.more_one': 'Show {n} more',
     'subway.toilet.source': 'From the KRIC Rail Portal · may differ on site',
+    'subway.locker.title': 'Lockers', 'subway.locker.xl': 'XL', 'subway.locker.l': 'Large', 'subway.locker.m': 'Medium', 'subway.locker.s': 'Small',
+    'subway.locker.count': '×{n}', 'subway.locker.fare': '₩{n}', 'subway.locker.tel': 'Help {n}',
   },
   zh: {
     'subway.toward': '往{name}方向',
@@ -48,6 +52,8 @@ export default {
     'subway.toilet.diaper': '婴儿护理台',
     'subway.toilet.more': '再看{n}处',
     'subway.toilet.source': '铁路数据门户资料 · 可能与实际不同',
+    'subway.locker.title': '储物柜', 'subway.locker.xl': '特大', 'subway.locker.l': '大', 'subway.locker.m': '中', 'subway.locker.s': '小',
+    'subway.locker.count': '{n}个', 'subway.locker.fare': '{n}韩元', 'subway.locker.tel': '咨询 {n}',
   },
   ja: {
     'subway.toward': '{name}方面',
@@ -63,5 +69,7 @@ export default {
     'subway.toilet.diaper': 'おむつ交換台',
     'subway.toilet.more': 'あと{n}か所を見る',
     'subway.toilet.source': '鉄道データポータルの情報 · 実際と異なる場合があります',
+    'subway.locker.title': 'コインロッカー', 'subway.locker.xl': '特大', 'subway.locker.l': '大', 'subway.locker.m': '中', 'subway.locker.s': '小',
+    'subway.locker.count': '{n}個', 'subway.locker.fare': '{n}ウォン', 'subway.locker.tel': '問い合わせ {n}',
   },
 } satisfies Part<typeof ko>;

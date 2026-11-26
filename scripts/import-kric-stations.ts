@@ -1,8 +1,8 @@
-// 레일포털 station names (en/zh/ja) and station toilets → lib/station-names.json, lib/subway-toilets.json (KRIC_SERVICE_KEY).
-// Static data: re-run when stations open or the portal updates. ~30 calls for names + one toilet call per station (~800).
+// 레일포털 station names (en/zh/ja), station toilets and lockers → lib/station-names.json, lib/subway-toilets.json, lib/subway-lockers.json (KRIC_SERVICE_KEY).
+// Static data: re-run when stations open or the portal updates. ~30 calls for names + one toilet and one locker call per station (~1,600).
 // Usage: npm run import-kric-stations
 import fs from 'node:fs';
-import { KRIC_LINES, kricCall, namesFromStations, toiletsFromRows, type KricStation, type KricToilet, type Toilet } from '../lib/kric.ts';
+import { KRIC_LINES, kricCall, lockersFromRows, namesFromStations, toiletsFromRows, type KricLocker, type KricStation, type KricToilet, type Locker, type Toilet } from '../lib/kric.ts';
 import { matchKey } from '../lib/subway-stations.ts';
 
 const KEY = process.env.KRIC_SERVICE_KEY;
@@ -19,17 +19,21 @@ for (const l of KRIC_LINES) {
 const names = namesFromStations(stations);
 
 const toilets: Record<string, Toilet[]> = {};
+const lockers: Record<string, Locker[]> = {};
 let next = 0, done = 0;
 await Promise.all(Array.from({ length: 6 }, async () => {
   while (next < stations.length) {
     const s = stations[next++];
     const rows = await call<KricToilet>('stationToilet', { railOprIsttCd: s.railOprIsttCd, lnCd: s.lnCd, stinCd: s.stinCd });
     if (rows.length) (toilets[matchKey(s.stinNm)] ??= []).push(...toiletsFromRows(rows, s.line));
-    if (++done % 100 === 0) console.log(`화장실 ${done}/${stations.length}`);
+    const lk = await call<KricLocker>('stationLocker', { railOprIsttCd: s.railOprIsttCd, lnCd: s.lnCd, stinCd: s.stinCd });
+    if (lk.length) (lockers[matchKey(s.stinNm)] ??= []).push(...lockersFromRows(lk, s.line));
+    if (++done % 100 === 0) console.log(`화장실·보관함 ${done}/${stations.length}`);
   }
 }));
 
 const sorted = <T>(o: Record<string, T>) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => a.localeCompare(b, 'ko')));
 fs.writeFileSync('lib/station-names.json', JSON.stringify(sorted(names)) + '\n');
 fs.writeFileSync('lib/subway-toilets.json', JSON.stringify(sorted(toilets)) + '\n');
-console.log(`역 이름 ${Object.keys(names).length}곳 · 화장실 있는 역 ${Object.keys(toilets).length}곳 (${Object.values(toilets).flat().length}곳) 저장`);
+fs.writeFileSync('lib/subway-lockers.json', JSON.stringify(sorted(lockers)) + '\n');
+console.log(`역 이름 ${Object.keys(names).length}곳 · 화장실 있는 역 ${Object.keys(toilets).length}곳 (${Object.values(toilets).flat().length}곳) · 보관함 있는 역 ${Object.keys(lockers).length}곳 (${Object.values(lockers).flat().length}곳) 저장`);

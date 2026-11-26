@@ -15,7 +15,8 @@ import { LINES, secondsLeft, stationTitle, statusNow, trackPos, type SubwayDirec
 import { lineName, stationLabel, stationName } from '@/lib/station-names.ts';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
 import StationToilets from './StationToilets.tsx';
-import type { Toilet } from '@/lib/kric.ts';
+import StationLockers from './StationLockers.tsx';
+import type { Locker, Toilet } from '@/lib/kric.ts';
 import type { LastTrain } from '@/lib/subway-last.ts';
 import { kstNow } from '@/lib/alert-logic.ts';
 import { recordOpen } from '@/lib/routine.ts';
@@ -427,6 +428,7 @@ export default function Subway() {
           <NoticeBanners notices={notices} line={line?.name} />
           {fastSplit && <FastRest set={fastSplit.rest} station={sel.name} />}
           <StationToilets key={sel.name} list={fast.toilets} line={line?.name} />
+          <StationLockers key={`l${sel.name}`} list={fast.lockers} line={line?.name} />
           {arr.at && (
             <button className="refresh" onClick={() => { arr.refresh(); buzz(); }}>
               {arr.at.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })} 기준 · ↻ 새로고침
@@ -588,8 +590,8 @@ function RailSide({ side, feed: { view, place }, trains, now, off, onPassed }: {
 
 type FastRow = Omit<FastExit, 'stn'>;
 type TransferRow = Omit<FastTransfer, 'stn'>;
-type Fast = { exits: FastRow[]; transfers: TransferRow[]; toilets: Toilet[] };
-const NO_FAST: Fast = { exits: [], transfers: [], toilets: [] };
+type Fast = { exits: FastRow[]; transfers: TransferRow[]; toilets: Toilet[]; lockers: Locker[] };
+const NO_FAST: Fast = { exits: [], transfers: [], toilets: [], lockers: [] };
 const short = (stn: string) => stn.replace(/\(.*\)$/, '');
 
 type StationNotice = { id: string; lines: string[]; updn: string; title: string; body: string; startsAt: number; here: boolean };
@@ -637,7 +639,7 @@ function useFastExits(name: string | null): Fast {
     if (!name) return;
     let alive = true;
     fetch(`/api/subway/fast?name=${encodeURIComponent(name)}`).then(r => (r.ok ? r.json() : null)).catch(() => null)
-      .then(j => { if (alive && j) setFast({ exits: j.exits ?? [], transfers: j.transfers ?? [], toilets: j.toilets ?? [] }); });
+      .then(j => { if (alive && j) setFast({ exits: j.exits ?? [], transfers: j.transfers ?? [], toilets: j.toilets ?? [], lockers: j.lockers ?? [] }); });
     return () => { alive = false; };
   }, [name]);
   return fast;

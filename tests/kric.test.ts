@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fixEn, namesFromStations, toiletsFromRows, transfersFromKric, type KricStation } from '../lib/kric.ts';
+import { fixEn, lockersFromRows, namesFromStations, toiletsFromRows, transfersFromKric, type KricStation } from '../lib/kric.ts';
 import { lineName, stationLabel, stationName } from '../lib/station-names.ts';
 import { fastForCards } from '../lib/fast-info.ts';
 
@@ -73,4 +73,21 @@ test('transfersFromKric rows land in the right 방면 card on the station screen
   const { cards, rest } = fastForCards([{ heading: '송도달빛축제공원', dests: ['송도달빛축제공원'] }, { heading: '검단호수공원', dests: ['검단호수공원'] }], [], rows);
   assert.deepEqual(cards.map(c => c.transfers.map(t => `${t.car}-${t.door}`)), [['4-4'], ['5-1']]);
   assert.equal(rest.transfers.length, 0);
+});
+
+test('lockersFromRows: sizes of one place become one row, biggest first; trimmed', () => {
+  const r = (szNm: string, dtlLoc: string, faclNum: number, utlFare: number) =>
+    ({ szNm, grndDvNm: '지하', stinFlor: 1, dtlLoc, faclNum, utlFare, telNo: '1877-1265' });
+  const l = lockersFromRows([r('소', '1,12번 출입구 표 내는 곳 주변', 36, 2200), r('대 ', '1,12번 출입구  표 내는 곳 주변', 8, 4400),
+    r('중', '1,12번 출입구 표 내는 곳 주변', 8, 3300), r('대', '통로 상가 맞은편', 4, 4400)], '2호선');
+  assert.equal(l.length, 2);
+  assert.deepEqual(l[0].sizes.map(s => `${s.size}${s.count}/${s.fare}`), ['대8/4400', '중8/3300', '소36/2200']);
+  assert.equal(l[0].loc, '1,12번 출입구 표 내는 곳 주변');
+  assert.equal(l[0].under, true);
+  assert.equal(l[0].tel, '1877-1265');
+});
+
+test('lockersFromRows: a "(B1)" prefix is dropped when the floor is known', () => {
+  const l = lockersFromRows([{ szNm: '대', grndDvNm: '지하', stinFlor: 1, dtlLoc: '(B1) 서해선 연결통로 좌측벽면', faclNum: 19, utlFare: 7500, telNo: null }], '9호선');
+  assert.equal(l[0].loc, '서해선 연결통로 좌측벽면');
 });

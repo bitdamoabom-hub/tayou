@@ -113,3 +113,25 @@ export function transfersFromKric(rows: KricTransfer[], stn: string, line: strin
     return seen.has(k) ? [] : (seen.add(k), [row]);
   });
 }
+
+export type KricLocker = { szNm: string | null; grndDvNm: string | null; stinFlor: number | null; dtlLoc: string | null; faclNum: number | null; utlFare: number | null; telNo: string | null };
+export type LockerSize = { size: string; count: number | null; fare: number | null };
+export type Locker = { line: string; under: boolean; floor: number | null; loc: string; sizes: LockerSize[]; tel: string | null };
+
+const SIZE_ORDER = ['특대', '대', '중', '소'];
+
+/** One row per place: the API sends each size (대·중·소) as its own row. Sizes biggest first. */
+export function lockersFromRows(rows: KricLocker[], line: string): Locker[] {
+  const out = new Map<string, Locker>();
+  for (const r of rows) {
+    const loc = (r.dtlLoc ?? '').trim().replace(/\s+/g, ' ').replace(r.stinFlor != null ? /^\((B\d+|\d+F)\)\s*/i : /^$/, ''); // "(B1) …": the floor is shown already
+    const place: Locker = { line, under: r.grndDvNm?.trim() === '지하', floor: r.stinFlor ?? null, loc, sizes: [], tel: r.telNo?.trim() || null };
+    const k = [place.under, place.floor, loc].join('|');
+    const m = out.get(k) ?? out.set(k, place).get(k)!;
+    const size = (r.szNm ?? '').trim();
+    if (size && !m.sizes.some(s => s.size === size)) m.sizes.push({ size, count: r.faclNum ?? null, fare: r.utlFare || null });
+  }
+  const rank = (s: string) => (SIZE_ORDER.indexOf(s) + 5) % 5; // unknown sizes last
+  for (const l of out.values()) l.sizes.sort((a, b) => rank(a.size) - rank(b.size));
+  return [...out.values()].filter(l => l.loc || l.sizes.length);
+}

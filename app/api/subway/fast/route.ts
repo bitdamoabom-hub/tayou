@@ -1,12 +1,14 @@
 import { getSql } from '@/lib/db.ts';
 import { loopToward } from '@/lib/fast-info.ts';
 import { matchKey } from '@/lib/subway-stations.ts';
-import type { Toilet } from '@/lib/kric.ts';
+import type { Locker, Toilet } from '@/lib/kric.ts';
 import toiletsJson from '@/lib/subway-toilets.json' with { type: 'json' };
+import lockersJson from '@/lib/subway-lockers.json' with { type: 'json' };
 
 const TOILETS = toiletsJson as Record<string, Toilet[]>;
+const LOCKERS = lockersJson as Record<string, Locker[]>;
 
-// GET /api/subway/fast?name=강남 — 빠른 하차 and 빠른 환승 rows and the station's restrooms (static data, changes only on re-import).
+// GET /api/subway/fast?name=강남 — 빠른 하차 and 빠른 환승 rows and the station's restrooms and lockers (static data, changes only on re-import).
 export async function GET(req: Request) {
   const name = new URL(req.url).searchParams.get('name')?.trim();
   if (!name || name.length > 30) return Response.json({ error: 'name' }, { status: 400 });
@@ -20,5 +22,5 @@ export async function GET(req: Request) {
   ]);
   const names = loop.map(r => r.name as string);
   for (const t of transfers) if (t.line === '2호선') t.toward = loopToward(name, t.end, names) ?? undefined;
-  return Response.json({ exits, transfers, toilets: TOILETS[matchKey(name)] ?? [] }, { headers: { 'Cache-Control': 'public, max-age=3600, s-maxage=86400' } });
+  return Response.json({ exits, transfers, toilets: TOILETS[matchKey(name)] ?? [], lockers: LOCKERS[matchKey(name)] ?? [] }, { headers: { 'Cache-Control': 'public, max-age=3600, s-maxage=86400' } });
 }
