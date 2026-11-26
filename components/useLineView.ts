@@ -26,7 +26,7 @@ export function useLineView(lineId: string, station: string, updn: string, tick 
       const r = await fetch(`/api/subway/line?line=${lineId}&station=${encodeURIComponent(station)}&updn=${encodeURIComponent(updn)}`).catch(() => null);
       const d = r && (await r.json().catch(() => null));
       if (!alive) return null;
-      if (r?.ok && d) { setView(d); setError(null); } else setError(d?.message ?? tr('subway.posFail'));
+      if (r?.ok && d) { setView(d); setError(null); } else setError(tr(d?.error === 'quota' ? 'err.posQuota' : 'subway.posFail'));
       return r?.status === 400 || r?.status === 404 ? null : POLL_MS; // no position feed for this line or station: stop
     });
     return () => { alive = false; stop(); };

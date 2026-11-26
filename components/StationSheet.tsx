@@ -41,7 +41,7 @@ export default function StationSheet({ station, onClose }: { station: Station; o
       const r = await fetch(`/api/stations/${station.region}/${station.id}/arrivals`).catch(() => null);
       const d = await r?.json().catch(() => null);
       if (!alive) return null;
-      if (!r?.ok) { setError(d?.message ?? 'bus.err.arrivals'); return 30_000; }
+      if (!r?.ok) { setError(d?.error === 'quota' ? 'err.arrQuota' : 'bus.err.arrivals'); return 30_000; }
       setArrivals(d.arrivals); setError(null); setAt(dataTime(Date.now(), d.age));
       return arrivalPollMs(d.arrivals);
     });

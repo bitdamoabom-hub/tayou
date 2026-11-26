@@ -32,7 +32,7 @@ const CROWD: Key[] = ['bus.view.crowd1', 'bus.view.crowd1', 'bus.view.crowd2', '
 export async function getJson<T>(url: string): Promise<{ at: number; data: T }> {
   const r = await fetch(url).catch(() => null);
   const d = await r?.json().catch(() => null);
-  if (!r?.ok || !d) throw new Error(d?.message ?? 'bus.view.loadFail'); // a dictionary key unless the server sent text: shown through t()
+  if (!r?.ok || !d) throw new Error(d?.error === 'quota' ? 'err.busPosQuota' : 'bus.view.loadFail'); // a dictionary key, shown through t()
   return d;
 }
 // Route stops and shape barely change: once per route per page load (the server caches them for a day too).

@@ -25,7 +25,7 @@ import { buzz } from '@/lib/haptics.ts';
 import { routineCard, todayTimeline } from '@/lib/alerts-summary.ts';
 import { categoryOf } from '@/lib/notifications.ts';
 import { LINES } from '@/lib/subway.ts';
-import { lineName, stationLabel, stationName } from '@/lib/station-names.ts';
+import { lineMark, lineName, stationLabel, stationName } from '@/lib/station-names.ts';
 
 import { rich, useLang, useT } from '@/lib/i18n/client.tsx';
 
@@ -93,7 +93,7 @@ export default function AlertsPage() {
                   const line = LINES[a.line_id];
                   return (
                     <AlertRow key={`s${a.id}`} mode="subway" title={stationLabel(a.name, lang)} status={subwayStatusOf(a, me.pausedUntil)} active={a.active}
-                      badge={line ? { text: line.name.replace('호선', ''), color: line.color } : undefined}
+                      badge={line ? { text: lineMark(line.name, lang), color: line.color } : undefined}
                       lines={[`${line ? lineName(line.name, lang) : ''} ${t('alerts.toward', { name: stationName(a.heading, lang) })} · ${subwayWhenText(a, t)}`.trim(), subwayScheduleText(a, t)]}
                       switchLabel={t('alerts.switchSubway', { name: a.name })} onToggle={() => m.toggleSubway(a)} onEdit={() => setEditing({ subway: a })} onDelete={() => m.removeSubway(a)} />
                   );

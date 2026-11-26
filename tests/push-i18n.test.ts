@@ -74,3 +74,16 @@ test('API errors in the request language (cookie first)', () => {
   assert.equal(errText(req('lang=en'), 'err.favMax', { n: 4 }), 'You can have up to 4 favorites.');
   assert.equal(errText(req(null), 'err.favMax', { n: 4 }), '즐겨찾기는 4개까지예요.');
 });
+
+test('screen labels: line badges, short station names, routine labels', async () => {
+  const { lineMark, stationShort } = await import('../lib/station-names.ts');
+  const { routineLabel } = await import('../lib/routine.ts');
+  const { tFor } = await import('../lib/i18n/index.ts');
+  assert.equal(lineMark('2호선', 'en'), '2');
+  assert.equal(lineMark('공항철도', 'ko'), '공항철도');
+  assert.equal(lineMark('공항철도', 'en'), 'AR');
+  assert.equal(stationShort('공릉', 'en'), 'Gongneung');
+  assert.equal(stationShort('공릉', 'ko'), '공릉');
+  assert.equal(routineLabel('출근', tFor('en')), tFor('en')('alerts.routine.go'));
+  assert.equal(routineLabel('내 루틴', tFor('en')), '내 루틴');
+});

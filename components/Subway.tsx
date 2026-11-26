@@ -506,7 +506,7 @@ function useSubwayArrivals(name: string | null) {
       const d = await r?.json().catch(() => null);
       if (!alive) return null;
       if (r?.ok) setState({ lines: d.lines, realtime: d.realtime, error: null, at: new Date() });
-      else setState(s => ({ ...s, error: d?.message ?? tr('subway.loadFail') }));
+      else setState(s => ({ ...s, error: tr(d?.error === 'quota' ? 'err.subwayQuota' : 'subway.loadFail') }));
       return r?.status === 429 || r?.status === 404 ? null : REFRESH_MS; // quota spent or unknown station: stop polling
     });
     return () => { alive = false; stop(); };

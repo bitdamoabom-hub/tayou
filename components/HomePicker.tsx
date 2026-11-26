@@ -23,7 +23,7 @@ import { stationLabel, stationName } from '@/lib/station-names.ts';
 import { HERO_MODE_KEY, heroPick, parseMode, type HeroMode } from '@/lib/home-hero.ts';
 import { limitPlan, plansOn } from '@/lib/plan.ts';
 import { isHoliday } from '@/lib/holidays.ts';
-import { activeRoutine, suggestRoutine, transferStage, ROUTINE_LOG_KEY, ROUTINE_NO_KEY, XFER_KEY, type Routine } from '@/lib/routine.ts';
+import { activeRoutine, routineLabel, suggestRoutine, transferStage, ROUTINE_LOG_KEY, ROUTINE_NO_KEY, XFER_KEY, type Routine } from '@/lib/routine.ts';
 import { useWeather } from '@/lib/use-weather.ts';
 import type { Station } from './StationSheet.tsx';
 import MyAlerts from './MyAlerts.tsx';
@@ -243,8 +243,8 @@ export default function HomePicker() {
   return (
     <div className="page">
       <HomeHero item={hero} mode={mode} onMode={chooseMode} showSwitch={!!busStop && !!station} empty={heroEmpty} weather={weather} lastSoon={lastMin !== null}
-        sub={byRoutine && routine ? (xfer ? t('home.pick.routineXfer', { label: routine.label, off: xfer.off.name, n: xfer.walk })
-          : t('home.pick.routine', { label: routine.label, start: routine.startTime, end: routine.endTime }))
+        sub={byRoutine && routine ? (xfer ? t('home.pick.routineXfer', { label: routineLabel(routine.label, t), off: xfer.off.name, n: xfer.walk })
+          : t('home.pick.routine', { label: routineLabel(routine.label, t), start: routine.startTime, end: routine.endTime }))
           : lastMin !== null ? t('home.pick.last', { clock: clockText(last!), left: hm(lastMin, t) }) : undefined}>
         {hero?.kind === 'bus' && pick && heroBus === pick.arrival && (
           <HeroVerdict paid={limitPlan(me?.plan ?? 'free', plansOn()) === 'paid'} weather={weather} a={pick.arrival} walkMin={(busStop as Favorite).walkMin ?? pick.alert?.lead_min ?? null} at={busLive!.at} />

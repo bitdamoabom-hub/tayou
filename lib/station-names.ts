@@ -15,6 +15,9 @@ export function stationName(name: string, lang: Lang): string {
   return n?.[COL[lang]] || n?.[0] || name;
 }
 
+/** A station name where room is short (map pins, line strips): without the bracketed part other languages add ("Gongneung(Seoul National Univ. of …)"). */
+export const stationShort = (name: string, lang: Lang): string => (lang === 'ko' ? name : stationName(name, lang).replace(/\s*\(.*\)$/, ''));
+
 /** A station as a title: Korean "강남역" (stationTitle), other languages the plain name ("Gangnam"). */
 export const stationLabel = (name: string, lang: Lang): string => (lang === 'ko' ? stationTitle(name) : stationName(name, lang));
 
@@ -64,3 +67,7 @@ export function lineName(name: string, lang: Lang): string {
   const n = LINE_NAMES[k] ?? LINE_NAMES[k.replace(/라인$/, '')];
   return n ? n[COL[lang]] : name;
 }
+
+/** A line's badge: the number for "N호선"; otherwise Korean keeps the name, other languages its first two letters ("AR"). */
+export const lineMark = (name: string, lang: Lang): string =>
+  /^(\d)호선/.exec(name)?.[1] ?? (lang === 'ko' ? name : lineName(name, lang).slice(0, 2));

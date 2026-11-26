@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useFavorites, favLabel, type Favorite } from '@/lib/favorites.ts';
 import { useSubwayFavorites, subwayFavLabel, type SubwayFav } from '@/lib/subway-favorites.ts';
 import { DAY_KEYS, dayText } from '@/lib/alerts-client.ts';
-import { rich, useT } from '@/lib/i18n/client.tsx';
+import { rich, useLang, useT } from '@/lib/i18n/client.tsx';
+import { lineMark } from '@/lib/station-names.ts';
 import type { Tr } from '@/lib/i18n/index.ts';
 import type { Arrival } from '@/lib/alert-logic.ts';
 import { MAX_ALSO, MIN_STOPS } from '@/lib/alert-logic.ts';
@@ -131,10 +132,11 @@ function useDests(p: Place | null, w: What | null, on: boolean): OffItem[] | nul
 /** Line badges for a place to get off: its subway lines (short names), else how many bus routes stop there. */
 function OffBadges({ o, max = 4 }: { o: OffItem; max?: number }) {
   const t = useT();
+  const lang = useLang();
   if (!o.lines.length && (o.routes ?? 0) < 8) return null;
   return (
     <span className="rb-xbadges">
-      {o.lines.slice(0, max).map(id => <i key={id} style={{ background: LINES[id]?.color }}>{(LINES[id]?.name ?? '').replace(/호선$/, '')}</i>)}
+      {o.lines.slice(0, max).map(id => <i key={id} style={{ background: LINES[id]?.color }}>{lineMark(LINES[id]?.name ?? '', lang)}</i>)}
       {o.lines.length > max && <i className="more">+{o.lines.length - max}</i>}
       {!o.lines.length && <i className="bus">{t('alerts.routine.busRoutes', { n: o.routes ?? 0 })}</i>}
     </span>

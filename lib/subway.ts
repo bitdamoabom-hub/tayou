@@ -130,7 +130,7 @@ export const statusNow = (t: SubwayTrain, sec: number | null) => (sec !== null &
 
 const STATUS_KEY: Record<string, Key> = {
   '진입 중': 'subway.st.entering', 도착: 'subway.st.arrived', '전역 출발': 'subway.st.prevDep', '전역 진입': 'subway.st.prevIn',
-  '전역 도착': 'subway.st.prevArr', '곧 도착': 'subway.st.soon',
+  '전역 도착': 'subway.st.prevArr', '곧 도착': 'subway.st.soon', '시간표 기준': 'subway.st.tt',
 };
 const AT_KEY: Record<string, Key> = { 출발: 'subway.st.dep', 도착: 'subway.st.arr', '가는 중': 'subway.st.going' };
 /** A status line in the screen's language. It stays Korean upstream on purpose: the arrival API's cache is shared by every

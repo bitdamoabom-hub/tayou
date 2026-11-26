@@ -7,7 +7,7 @@ import Sheet from './Sheet.tsx';
 import { useLineView, type LineTrain } from './useLineView.ts';
 import { kindText, secondsLeft, statusText, type SubwayDirection } from '@/lib/subway.ts';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
-import { stationLabel, stationName } from '@/lib/station-names.ts';
+import { stationLabel, stationShort } from '@/lib/station-names.ts';
 
 const ROW = 56; // px per station row (keep in sync with .ls-row in globals.css)
 
@@ -17,7 +17,7 @@ export default function LineSheet({ lineId, color, station, directions, updn: fi
   const tr = useT();
   const lang = useLang();
   // rows are 56 px: translated names drop their "(…)" part (English ones run long); Korean stays as it was
-  const nm = (n: string) => (lang === 'ko' ? n : stationName(n, lang).replace(/\s*\(.*\)$/, ''));
+  const nm = (n: string) => stationShort(n, lang);
   const [updn, setUpdn] = useState(first);
   const [tick, setTick] = useState(0);
   const [now, setNow] = useState(() => Date.now());

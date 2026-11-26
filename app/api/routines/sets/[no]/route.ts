@@ -37,7 +37,7 @@ export async function PUT(req: Request, ctx: Ctx) {
     const max = ROUTINE_SETS[(await planOf(sql, uid)).plan];
     if (no > max) return limitResponse(errText(req, 'err.routineMax', { n: max }));
     if (!(await deleteSet(sql, uid, no))) return Response.json({ error: 'not found' }, { status: 404 });
-    await insertSet(sql, uid, no, parsed.value);
+    await insertSet(sql, uid, no, parsed.value, langOf(req));
     return Response.json({ ok: true });
   }).catch(replyRejected);
 }

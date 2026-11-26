@@ -1,6 +1,7 @@
 // 출퇴근 루틴: in a routine's days + time window the home header shows that favorite. Plan: docs/superpowers/plans/2026-11-18-commute-routine.md
 import type { KstNow } from './alert-logic.ts';
 import type { LegDest, Transfer } from './routine-transfer.ts';
+import type { Tr } from './i18n/index.ts';
 
 /** target = the favorite's key: bus 'region:id', subway the station name. */
 export type Routine = { id: string; label: string; days: number; startTime: string; endTime: string; skipHolidays: boolean; kind: 'bus' | 'subway'; target: string;
@@ -78,3 +79,6 @@ export function myRoutines(now = Date.now()): Promise<Routine[]> {
   return mine.p;
 }
 export const forgetMyRoutines = () => { mine = null; };
+
+/** A routine's label as stored ('출근'/'퇴근', written by lib/routine-save.ts) in the screen's language. */
+export const routineLabel = (label: string, t: Tr) => (label === '출근' ? t('alerts.routine.go') : label === '퇴근' ? t('alerts.routine.back') : label);

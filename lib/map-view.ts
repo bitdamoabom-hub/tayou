@@ -4,7 +4,7 @@ import { MARKER_H, MARKER_TIP, MARKER_W, markerStep, stopMarkerSvg } from './sto
 import type { SubwayStation } from './subway.ts';
 import type { LatLng } from './geo.ts';
 import type { Lang, Tr } from './i18n/index.ts';
-import { stationLabel, stationName } from './station-names.ts';
+import { stationLabel, stationShort } from './station-names.ts';
 
 export type MapStop = LatLng & { name: string; heading?: number | null; toward?: string | null };
 
@@ -35,7 +35,7 @@ export const CIRCLE = { color: '#1f7aec', line: 0.6, fill: 0.06 };
 export function stationPin(st: SubwayStation, nearest: boolean, onPick: (name: string) => void, t: Tr, lang: Lang): HTMLButtonElement {
   const b = document.createElement('button');
   b.className = `sub-pin${nearest ? ' near' : ''}`;
-  b.textContent = stationName(st.name, lang);
+  b.textContent = stationShort(st.name, lang);
   b.setAttribute('aria-label', t('bus.map.pinLabel', { name: stationLabel(st.name, lang) }));
   b.onclick = () => onPick(st.name);
   return b;

@@ -418,7 +418,7 @@ function useArrivals(stop: Station | null) {
       const r = await fetch(`/api/stations/${region}/${id}/arrivals`).catch(() => null);
       const d = await r?.json().catch(() => null);
       if (!alive) return null;
-      if (!r?.ok) { setState(s => ({ ...s, error: d?.message ?? 'bus.err.arrivals' })); return REFRESH_MS; }
+      if (!r?.ok) { setState(s => ({ ...s, error: d?.error === 'quota' ? 'err.arrQuota' : 'bus.err.arrivals' })); return REFRESH_MS; }
       const list = [...d.arrivals].sort((a: Arrival, b: Arrival) => order(a) - order(b)), now = dataTime(Date.now(), d.age); // when it was true
       setState(s => ({ list, error: null, at: new Date(now), left: s.list && s.at ? busesJustLeft(s.left, s.list, s.at.getTime(), list, now) : s.left }));
       return arrivalPollMs(list);

@@ -41,7 +41,7 @@ export async function POST(req: Request) {
     const used = (await sql`select distinct set_no from routines where user_id = ${uid} and set_no is not null`).map(r => r.set_no as number);
     const setNo = Array.from({ length: max }, (_, i) => i + 1).find(n => !used.includes(n));
     if (!setNo) return limitResponse(errText(req, 'err.routineMax', { n: max }));
-    await insertSet(sql, uid, setNo, parsed.value);
+    await insertSet(sql, uid, setNo, parsed.value, langOf(req));
     return Response.json({ setNo }, { status: 201 });
   }).catch(replyRejected); // thrown to roll back the alerts already inserted
 }
