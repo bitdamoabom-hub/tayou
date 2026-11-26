@@ -24,6 +24,7 @@
     "import-subway-segments-tago": "node --env-file=.env scripts/import-subway-segments-tago.ts",
     "import-subway-express": "node --env-file=.env scripts/import-subway-express.ts",
     "import-weather-cells": "node --env-file=.env scripts/import-weather-cells.ts",
+    "import-kric-stations": "node --env-file=.env scripts/import-kric-stations.ts",
     "check:overflow": "node scripts/check-overflow.cjs",
     "check:i18n": "node scripts/check-i18n.mjs"
   },

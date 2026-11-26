@@ -5,7 +5,9 @@ import { LAST_MIN } from '@/lib/alert-logic.ts';
 import { FIRST_MIN } from '@/lib/subway-alert-logic.ts';
 import { DAYS, type SubwayAlertItem } from '@/lib/alerts-client.ts';
 import { SUBWAY_MAX_STOPS, SUBWAY_MIN_STOPS } from '@/lib/subway-alert-input.ts';
-import { LINES, stationTitle, type SubwayDirection, type SubwayLine } from '@/lib/subway.ts';
+import { LINES, type SubwayDirection, type SubwayLine } from '@/lib/subway.ts';
+import { stationLabel, stationName } from '@/lib/station-names.ts';
+import { useLang, useT } from '@/lib/i18n/client.tsx';
 import type { LastTrain } from '@/lib/subway-last.ts';
 import { clockText } from '@/lib/subway-tt.ts';
 import { isExpressStop } from '@/lib/subway-express.ts';
@@ -24,6 +26,8 @@ type Props = { onClose: () => void; onSaved: () => void } & (({ name: string; li
   | { kind: 'arrival'; walkMin: number | null })) | { edit: SubwayAlertItem });
 
 export default function SubwayAlertSheet(p: Props) {
+  const lang = useLang();
+  const tr = useT();
   const { onClose, onSaved } = p;
   const e = 'edit' in p ? p.edit : null;
   const kind = e ? e.kind : 'kind' in p ? p.kind : 'arrival';
@@ -79,7 +83,7 @@ export default function SubwayAlertSheet(p: Props) {
   return (
     <Sheet label={e ? `${title} 수정` : arrival ? '지하철 알림 만들기' : `${title} 만들기`} full onClose={onClose}>
       <h2>{lineName} {title}{e && ' 수정'}</h2>
-      <div className="muted">{stationTitle(name)} · {dir.heading} 방면</div>
+      <div className="muted">{stationLabel(name, lang)} · {tr('subway.toward', { name: stationName(dir.heading, lang) })}</div>
       {tt && <p className="muted">이 노선은 실시간 정보가 없어서 <b>시간표 기준</b>으로 알려드려요. 열차가 늦으면 실제와 다를 수 있어요.</p>}
 
       {kind === 'last' ? (

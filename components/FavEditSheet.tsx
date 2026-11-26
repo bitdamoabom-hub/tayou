@@ -3,9 +3,9 @@
 import Sheet from './Sheet.tsx';
 import { favLabel, moveFavorite, toggleFavorite, useFavorites } from '@/lib/favorites.ts';
 import { moveSubwayFavorite, subwayFavLabel, toggleSubwayFavorite, useSubwayFavorites } from '@/lib/subway-favorites.ts';
-import { stationTitle } from '@/lib/subway.ts';
+import { stationLabel, stationName } from '@/lib/station-names.ts';
 import { buzz } from '@/lib/haptics.ts';
-import { useT } from '@/lib/i18n/client.tsx';
+import { useLang, useT } from '@/lib/i18n/client.tsx';
 
 type Item = { key: string; label: string; sub: string; move: (d: -1 | 1) => void; remove: () => void };
 
@@ -31,6 +31,7 @@ function Group({ title, icon, items }: { title: string; icon: string; items: Ite
 }
 
 export default function FavEditSheet({ onClose }: { onClose: () => void }) {
+  const lang = useLang();
   const bus = useFavorites() ?? [];
   const subway = useSubwayFavorites() ?? [];
   const t = useT();
@@ -43,7 +44,7 @@ export default function FavEditSheet({ onClose }: { onClose: () => void }) {
         move: d => moveFavorite(f, d), remove: () => toggleFavorite(f),
       }))} />
       <Group title={t('bus.fe.subway')} icon="🚇" items={subway.map(s => ({
-        key: s.name, label: subwayFavLabel(s), sub: s.alias ? stationTitle(s.name) : '',
+        key: s.name, label: s.alias || stationName(s.name, lang), sub: s.alias ? stationLabel(s.name, lang) : '',
         move: d => moveSubwayFavorite(s, d), remove: () => toggleSubwayFavorite(s),
       }))} />
       {!bus.length && !subway.length && <p className="muted">{t('bus.fe.empty')}</p>}

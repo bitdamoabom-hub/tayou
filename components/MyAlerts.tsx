@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import { scheduleText, statusOf, whenText, subwayScheduleText, subwayStatusOf, subwayTitle, subwayWhenText, type AlertItem, type Me, type SubwayAlertItem } from '@/lib/alerts-client.ts';
 import StatusPill from './StatusPill.tsx';
-import { rich, useT } from '@/lib/i18n/client.tsx';
+import { rich, useLang, useT } from '@/lib/i18n/client.tsx';
 import { Bus, Moon, Sunrise, TrainFront } from 'lucide-react';
 
 const SUB_ICON = { last: <Moon size={20} strokeWidth={1.75} />, first: <Sunrise size={20} strokeWidth={1.75} />, arrival: <TrainFront size={20} strokeWidth={1.75} /> };
@@ -12,6 +12,7 @@ const SUB_ICON = { last: <Moon size={20} strokeWidth={1.75} />, first: <Sunrise 
 /** home: an empty list offers both screens to make one (the bus screen says where its button is). */
 export default function MyAlerts({ me, alerts, subway = [], home = false }: { me: Me | undefined; alerts: AlertItem[]; subway?: SubwayAlertItem[]; home?: boolean }) {
   const t = useT();
+  const lang = useLang();
   const total = alerts.length + subway.length;
   return (
     <>
@@ -49,7 +50,7 @@ export default function MyAlerts({ me, alerts, subway = [], home = false }: { me
             <div className="al-row" key={`s${a.id}`}>
               <span className="pick-ico" aria-hidden>{SUB_ICON[a.kind]}</span>
               <div className="grow">
-                <div className="al-t ellipsis">{subwayTitle(a, t)}</div>
+                <div className="al-t ellipsis">{subwayTitle(a, t, lang)}</div>
                 <div className="al-m ellipsis">{subwayWhenText(a, t)} · {subwayScheduleText(a, t)}</div>
               </div>
               <StatusPill status={subwayStatusOf(a, me.pausedUntil)} />

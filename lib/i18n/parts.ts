@@ -6,5 +6,6 @@ import bus from './dict/bus.ts';
 import alerts from './dict/alerts.ts';
 import town from './dict/town.ts';
 import me from './dict/me.ts';
+import subway from './dict/subway.ts';
 
-export const PARTS = [common, shell, home, bus, alerts, town, me] as const;
+export const PARTS = [common, shell, home, bus, alerts, town, me, subway] as const;

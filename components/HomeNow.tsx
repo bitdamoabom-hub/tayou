@@ -6,9 +6,10 @@ import type { MyBusPick } from '@/lib/my-bus.ts';
 import { rangeText } from '@/lib/eta.ts';
 import { leaveBy } from '@/lib/home-now.ts';
 import { clockText } from '@/lib/subway-tt.ts';
-import { LINES, stationTitle } from '@/lib/subway.ts';
+import { LINES } from '@/lib/subway.ts';
+import { lineName, stationLabel, stationName } from '@/lib/station-names.ts';
 import { minText, useDeparture, VERDICT } from './MyBusHero.tsx';
-import { useT } from '@/lib/i18n/client.tsx';
+import { useLang, useT } from '@/lib/i18n/client.tsx';
 import type { Tr } from '@/lib/i18n/index.ts';
 
 const TRACK_MAX = 7; // dots between the bus and my stop; farther buses show "…"
@@ -31,11 +32,12 @@ function Kicker({ tone, label, place }: { tone: 'accent' | 'warn' | 'danger'; la
 
 export function NowNotice({ station, notice }: { station: string; notice: NoticeNow }) {
   const t = useT();
+  const lang = useLang();
   const ago = Math.max(0, Math.round((Date.now() - notice.startsAt) / 60_000));
-  const lines = notice.lines.map(l => LINES[l]?.name ?? l).join(' · ');
+  const lines = notice.lines.map(l => lineName(LINES[l]?.name ?? l, lang)).join(' · ');
   return (
     <Link className="now alarm" href="/subway" aria-label={t('home.now.noticeLabel', { title: notice.title })}>
-      <Kicker tone="danger" label={t('home.now.notice')} place={stationTitle(station)} />
+      <Kicker tone="danger" label={t('home.now.notice')} place={stationLabel(station, lang)} />
       <div className="now-title">{notice.title}</div>
       <div className="now-verdict danger">
         <span className="now-dot" aria-hidden />
@@ -48,14 +50,15 @@ export function NowNotice({ station, notice }: { station: string; notice: Notice
 
 export function NowLast({ last }: { last: LastNow }) {
   const t = useT();
+  const lang = useLang();
   const line = LINES[last.lineId];
   return (
     <Link className="now night" href="/subway" aria-label={t('home.now.lastLabel', { t: clockText(last.time) })}>
-      <Kicker tone="warn" label={t('home.now.last')} place={stationTitle(last.name)} />
+      <Kicker tone="warn" label={t('home.now.last')} place={stationLabel(last.name, lang)} />
       <div className="now-main">
         <div className="now-what">
-          <b className="now-route">{line?.name ?? t('home.subway')}</b>
-          <span className="now-sub">{t('home.toward', { dest: last.heading })}</span>
+          <b className="now-route">{line ? lineName(line.name, lang) : t('home.subway')}</b>
+          <span className="now-sub">{t('home.toward', { dest: stationName(last.heading, lang) })}</span>
         </div>
         <div className="now-eta">
           <div className="now-num"><b className="now-clock">{clockText(last.time)}</b></div>

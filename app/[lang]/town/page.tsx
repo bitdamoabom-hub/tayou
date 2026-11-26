@@ -15,6 +15,7 @@ import { KAKAO_KEY, loadKakao } from '@/lib/kakao.ts';
 import { distM, formatDist, snapNear, type LatLng } from '@/lib/geo.ts';
 import { accName, clearText, startText, type AccPin } from '@/lib/city.ts';
 import { stationTitle } from '@/lib/subway.ts';
+import { stationLabel } from '@/lib/station-names.ts';
 import PostList from '@/components/PostList.tsx';
 import WriteSheet from '@/components/WriteSheet.tsx';
 import TownMap from '@/components/TownMap.tsx';
@@ -22,7 +23,7 @@ import TownSheet, { PEEK } from '@/components/TownSheet.tsx';
 import StationSheet, { type Station } from '@/components/StationSheet.tsx';
 import { ReportList } from '@/components/ReportSheet.tsx';
 import type { Key } from '@/lib/i18n/index.ts';
-import { rich, useT } from '@/lib/i18n/client.tsx';
+import { rich, useLang, useT } from '@/lib/i18n/client.tsx';
 import { Bus, ChevronRight, TriangleAlert, CircleHelp, Heart, House, Layers, LocateFixed, MapPin, Megaphone, PenLine, ShoppingBag, TrainFront,
   Utensils, X, type LucideIcon } from 'lucide-react';
 
@@ -40,6 +41,7 @@ const chipIcon = (cat: string) => CHIPS.find(c => c[0] === cat)?.[2] ?? MapPin;
 
 export default function TownPage() {
   const t = useT();
+  const lang = useLang();
   const router = useRouter();
   const places = useMyPlaces();
   const { me } = useCommunityMe();
@@ -242,7 +244,7 @@ export default function TownPage() {
           <div className="tw-peek">
             {pin.mode === 'subway' ? <TrainFront size={18} aria-hidden /> : <Bus size={18} aria-hidden />}
             <div className="grow">
-              <b>{pinName(pin)}</b>
+              <b>{pin.mode === 'subway' ? stationLabel(pin.name, lang) : pin.name}</b>
               <div className="muted">{t('town.pinMeta', { min: walkMin(pin.dist), reports: pin.reports, posts: pin.posts })}</div>
             </div>
             <button className="btn ghost" onClick={() => { setPick(pin.key); setPicked(null); setUp(true); }}>{t('town.story')}</button>

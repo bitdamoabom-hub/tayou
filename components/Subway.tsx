@@ -12,6 +12,10 @@ import { walkMinFromDist } from '@/lib/nearby.ts';
 import { byDistance, distM, formatDist, snapNear } from '@/lib/geo.ts';
 import { etaBand, verdict } from '@/lib/eta.ts';
 import { LINES, secondsLeft, stationTitle, statusNow, trackPos, type SubwayDirection, type SubwayLine, type SubwayStation, type SubwayTrain } from '@/lib/subway.ts';
+import { lineName, stationLabel, stationName } from '@/lib/station-names.ts';
+import { useLang, useT } from '@/lib/i18n/client.tsx';
+import StationToilets from './StationToilets.tsx';
+import type { Toilet } from '@/lib/kric.ts';
 import type { LastTrain } from '@/lib/subway-last.ts';
 import { kstNow } from '@/lib/alert-logic.ts';
 import { recordOpen } from '@/lib/routine.ts';
@@ -72,6 +76,8 @@ const timeText = (s: ReturnType<typeof secondsLeft>, t: SubwayTrain) =>
 const lineMark = (name: string) => /^(\d)호선/.exec(name)?.[1] ?? name.slice(0, 2);
 
 export default function Subway() {
+  const lang = useLang();
+  const tr = useT(); // `t` is a train in this file
   const favs = useSubwayFavorites();
   const [me, setMe] = useState<Me | undefined>(undefined);
   const geo = useGeo();
@@ -259,7 +265,7 @@ export default function Subway() {
       <section className="card sub-board" style={{ '--lc': line!.color } as CSSProperties} aria-label={`${line!.name} ${d.heading} 방면`}>
         <div className="sub-tabs" role="tablist" aria-label="방면">
           {line!.directions.map(x => (
-            <button key={x.updn + x.heading} role="tab" aria-selected={x === d} onClick={() => pickDir(x)}><b>{x.heading}</b><span>{x.updn}</span></button>
+            <button key={x.updn + x.heading} role="tab" aria-selected={x === d} onClick={() => pickDir(x)}><b>{stationName(x.heading, lang)}</b><span>{x.updn}</span></button>
           ))}
         </div>
         <div className="sub-bh">
@@ -286,7 +292,7 @@ export default function Subway() {
           <div className={`sub-row${k ? '' : ' first'}`} key={(t.no || t.rawSec) + t.dest}>
             <span className={`big${s.sec !== null && s.sec < 180 ? '' : ' later'}`}>{timeText(s, t)}</span>
             <span className="grow">
-              <b>{t.dest}행</b>
+              <b>{tr('subway.bound', { name: stationName(t.dest, lang) })}</b>
               {!k && chipsFor(place.groups ?? [], `${line!.id}:${d.updn}`).map(c => <span key={c.text} className={`rp-chip ${c.tone}`}>{c.text}</span>)}
               {t.kind && t.kind !== '일반' && (isExpressKind(t.kind) && isExpressStop(expressJson, line!.id, sel!.name) !== null
                 ? <button className="pill on tap-pill" onClick={() => { setStopsFor({ dir: d, train: t }); buzz(); }} aria-label={`${t.dest}행 ${t.kind}이 서는 역`}>{t.kind} ›</button>
@@ -315,7 +321,7 @@ export default function Subway() {
           <div className="sub-fast"><FastLines set={fastSplit.cards[i]} station={sel.name} hint plat={{ line: line!.name, color: line!.color, heading: d.heading }} /></div>
         )}
         <div className="sub-bf">
-          <span>{line!.name} · {d.heading} 방면</span>
+          <span>{lineName(line!.name, lang)} · {tr('subway.toward', { name: stationName(d.heading, lang) })}</span>
           {!line!.timetable && <button className="link-btn" onClick={() => { setLineSheet(d.updn); buzz(); }}>노선 보기 ›</button>}
         </div>
       </section>
@@ -341,12 +347,12 @@ export default function Subway() {
         ) : (
           <div className="sub-stn">
             {line && !(arr.lines && arr.lines.length > 1) && <span className="ln-mark" style={{ '--lc': line.color } as CSSProperties} aria-hidden>{lineMark(line.name)}</span>}
-            <h1 className="ellipsis">{sel ? `${fav?.alias ? `${fav.alias} · ` : ''}${stationTitle(sel.name)}` : '지하철'}</h1>
+            <h1 className="ellipsis">{sel ? `${fav?.alias ? `${fav.alias} · ` : ''}${stationLabel(sel.name, lang)}` : '지하철'}</h1>
             {arr.lines && arr.lines.length > 1 && (
               <span className="sub-lines" role="group" aria-label="노선">
                 {arr.lines.map(l => (
                   <button key={l.id} aria-pressed={l === line} onClick={() => { setLineId(l.id); buzz(); }}>
-                    <span className="ln-mark" style={{ '--lc': l.color } as CSSProperties} aria-hidden>{lineMark(l.name)}</span>{l.name}
+                    <span className="ln-mark" style={{ '--lc': l.color } as CSSProperties} aria-hidden>{lineMark(l.name)}</span>{lineName(l.name, lang)}
                   </button>
                 ))}
               </span>
@@ -426,6 +432,7 @@ export default function Subway() {
         <>
           <NoticeBanners notices={notices} line={line?.name} />
           {fastSplit && <FastRest set={fastSplit.rest} station={sel.name} />}
+          <StationToilets key={sel.name} list={fast.toilets} line={line?.name} />
           {arr.at && (
             <button className="refresh" onClick={() => { arr.refresh(); buzz(); }}>
               {arr.at.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })} 기준 · ↻ 새로고침
@@ -522,6 +529,7 @@ function SkyRail({ color, views, station, now, shown, dirs, onPassed }: {
   color: string; views: LineFeed[]; station: string; now: number; shown?: string;
   dirs: { updn: string; trains: SubwayTrain[] }[]; onPassed: (updn: string, nos: string) => void;
 }) {
+  const lang = useLang();
   return (
     <div className="sub-rail" style={{ '--lc': color } as CSSProperties} aria-hidden="true">
       <i className="bar" />
@@ -530,7 +538,7 @@ function SkyRail({ color, views, station, now, shown, dirs, onPassed }: {
           off={d.updn !== shown} onPassed={nos => onPassed(d.updn, nos)} />
       ))}
       <i className="st me" style={{ left: '50%' }} />
-      <span className="nm me" style={{ left: '50%' }}>{short(station)}</span>
+      <span className="nm me" style={{ left: '50%' }}>{short(stationName(station, lang))}</span>
     </div>
   );
 }
@@ -538,6 +546,7 @@ function SkyRail({ color, views, station, now, shown, dirs, onPassed }: {
 function RailSide({ side, feed: { view, place }, trains, now, off, onPassed }: {
   side: -1 | 1; feed: LineFeed; trains: SubwayTrain[]; now: number; off: boolean; onPassed: (nos: string) => void;
 }) {
+  const lang = useLang();
   const pts = view ? view.trains.map(t => ({ t, p: place(t, now) })) : [];
   const gone = view ? passedMine(pts, view.mine).sort().join(',') : '';
   useEffect(() => onPassed(gone), [gone]); // eslint-disable-line react-hooks/exhaustive-deps -- onPassed is a new closure every render
@@ -556,7 +565,7 @@ function RailSide({ side, feed: { view, place }, trains, now, off, onPassed }: {
       {names.map((n, i) => n === undefined ? null : (
         <span key={i}>
           <i className="st" style={{ left: railX(i + 1, side) }} />
-          {n && <span className="nm" style={{ left: railX(i + 1, side) }}>{short(n)}</span>}
+          {n && <span className="nm" style={{ left: railX(i + 1, side) }}>{short(stationName(n, lang))}</span>}
         </span>
       ))}
       {chips.map(({ key, pos, min }) => (
@@ -572,8 +581,8 @@ function RailSide({ side, feed: { view, place }, trains, now, off, onPassed }: {
 
 type FastRow = Omit<FastExit, 'stn'>;
 type TransferRow = Omit<FastTransfer, 'stn'>;
-type Fast = { exits: FastRow[]; transfers: TransferRow[] };
-const NO_FAST: Fast = { exits: [], transfers: [] };
+type Fast = { exits: FastRow[]; transfers: TransferRow[]; toilets: Toilet[] };
+const NO_FAST: Fast = { exits: [], transfers: [], toilets: [] };
 const short = (stn: string) => stn.replace(/\(.*\)$/, '');
 
 type StationNotice = { id: string; lines: string[]; updn: string; title: string; body: string; startsAt: number; here: boolean };
@@ -621,7 +630,7 @@ function useFastExits(name: string | null): Fast {
     if (!name) return;
     let alive = true;
     fetch(`/api/subway/fast?name=${encodeURIComponent(name)}`).then(r => (r.ok ? r.json() : null)).catch(() => null)
-      .then(j => { if (alive && j) setFast({ exits: j.exits ?? [], transfers: j.transfers ?? [] }); });
+      .then(j => { if (alive && j) setFast({ exits: j.exits ?? [], transfers: j.transfers ?? [], toilets: j.toilets ?? [] }); });
     return () => { alive = false; };
   }, [name]);
   return fast;

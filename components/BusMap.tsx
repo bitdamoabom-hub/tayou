@@ -10,9 +10,11 @@ import { loadKakao } from '@/lib/kakao.ts';
 import { kakaoView, START, type MapView } from '@/lib/map-view.ts';
 import { RADIUS_OPTIONS, byDistance, distM, formatDist, pickRadius, planLoad, sideOf, snapNear, type LatLng } from '@/lib/geo.ts';
 import { readMode, saveMode, type Mode } from '@/lib/mode.ts';
-import { stationTitle, type SubwayStation } from '@/lib/subway.ts';
+import { type SubwayStation } from '@/lib/subway.ts';
+import { lineName, stationLabel, stationName } from '@/lib/station-names.ts';
+
 import { Bus, Map as MapIcon, TrainFront } from 'lucide-react';
-import { useT } from '@/lib/i18n/client.tsx';
+import { useLang, useT } from '@/lib/i18n/client.tsx';
 import type { Key } from '@/lib/i18n/index.ts';
 
 const RADIUS_KEY = 'tayou.radiusM';
@@ -28,6 +30,7 @@ const readRadius = () => { try { return pickRadius(localStorage.getItem(RADIUS_K
 
 export default function BusMap() {
   const t = useT();
+  const lang = useLang();
   const el = useRef<HTMLDivElement>(null);
   const view = useRef<MapView | null>(null);
   const run = useRef(0); // bumped when the screen goes: a map that finishes loading after that is dropped
@@ -145,14 +148,14 @@ export default function BusMap() {
       try {
         const kakao = await loadKakao(key);
         if (!live()) return;
-        v = kakaoView(kakao, el.current!, () => setMapReady(true), t); used = 'kakao';
+        v = kakaoView(kakao, el.current!, () => setMapReady(true), t, lang); used = 'kakao';
       } catch (e) { console.error('kakao map', e); }
     }
     if (!v && force !== 'list') {
       try {
         const { osmView } = await import('@/lib/osm-view.ts');
         if (!live()) return;
-        v = await osmView(el.current!, t); used = 'osm';
+        v = await osmView(el.current!, t, lang); used = 'osm';
         if (!live()) return v.detach();
         if (force !== 'osm') setToast('bus.map.osm');
       } catch (e) { console.error('osm map', e); }
@@ -237,8 +240,8 @@ export default function BusMap() {
         <SearchSuggest inputRef={input} value={q} onChange={setQ} onClear={() => setQ('')} searching={searching}
           placeholder={t(mode === 'subway' ? 'bus.map.phSubway' : 'bus.map.phBus')} ariaLabel={t(mode === 'subway' ? 'bus.map.searchSubway' : 'bus.map.searchBus')}
           items={mode === 'subway'
-            ? subResults && subResults.map(s => ({ key: s.name, title: s.name, icon: <TrainFront aria-hidden />,
-                meta: [s.lines.join(', '), s.realtime ? null : t('bus.map.timetable')].filter(Boolean).join(' · ') }))
+            ? subResults && subResults.map(s => ({ key: s.name, title: stationName(s.name, lang), icon: <TrainFront aria-hidden />,
+                meta: [lang === 'ko' ? null : s.name, s.lines.map(l => lineName(l, lang)).join(', '), s.realtime ? null : t('bus.map.timetable')].filter(Boolean).join(' · ') }))
             : results && results.map(s => {
                 const side = sideOf(s, results.filter(o => o.name === s.name), t); // same-name stops: which one is which
                 return { key: `${s.region}-${s.id}`, title: s.name, icon: <Bus aria-hidden />,
@@ -278,8 +281,8 @@ export default function BusMap() {
             ))}
             {mode === 'subway' && subList?.map(s => (
               <button key={s.name} onClick={() => openStation(s.name)}>
-                <div>{s.name}</div>
-                <div className="muted">{[s.lines.join(', '), formatDist(s.dist)].join(' · ')}</div>
+                <div>{stationName(s.name, lang)}</div>
+                <div className="muted">{[lang === 'ko' ? null : s.name, s.lines.map(l => lineName(l, lang)).join(', '), formatDist(s.dist)].filter(Boolean).join(' · ')}</div>
               </button>
             ))}
           </div>
@@ -291,7 +294,7 @@ export default function BusMap() {
         <button className="map-card" onClick={() => openStation(nearest.name)}>
           {/* without my location the distance is from the map's center, not from me: don't show it as mine */}
           <span className="muted">{t(myPos.current ? 'bus.map.nearest' : 'bus.map.nearestCenter')}</span>
-          <b>{stationTitle(nearest.name)}{myPos.current ? ` · ${formatDist(nearest.dist ?? 0)}` : ''}</b>
+          <b>{stationLabel(nearest.name, lang)}{myPos.current ? ` · ${formatDist(nearest.dist ?? 0)}` : ''}</b>
           <span className="go">{t('bus.map.seeArrivals')}</span>
         </button>
       )}

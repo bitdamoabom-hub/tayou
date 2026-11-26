@@ -8,7 +8,8 @@ import Sheet from './Sheet.tsx';
 import PushButton from './PushButton.tsx';
 import { track } from '@/lib/track.ts';
 import { nearestAhead, rideDests } from '@/lib/routine-transfer.ts';
-import { useT } from '@/lib/i18n/client.tsx';
+import { useLang, useT } from '@/lib/i18n/client.tsx';
+import { lineName, stationName } from '@/lib/station-names.ts';
 
 export type Ride = { lineId: string; updn: string; trainNo: string; destName: string; before: 0 | 1 | 2 };
 export const BEFORE_TEXT = { 2: '2정거장 전', 1: '1정거장 전', 0: '도착할 때' } as const; // still used by Subway.tsx (not translated yet)
@@ -18,6 +19,7 @@ type Props = { name: string; line: SubwayLine; dir: SubwayDirection; train: Subw
 
 export default function RideSheet({ name, line, dir, train, from, onClose, onSaved }: Props) {
   const t = useT();
+  const lang = useLang();
   const express = isExpressKind(train.kind);
   const [stops, setStops] = useState<string[] | null | undefined>(undefined);
   const [dest, setDest] = useState('');
@@ -55,7 +57,7 @@ export default function RideSheet({ name, line, dir, train, from, onClose, onSav
   return (
     <Sheet label={t('bus.sride.label')} full onClose={onClose}>
       <h2>{t('bus.sride.title')}</h2>
-      <div className="muted">{line.name} {t('bus.sride.bound', { dest: train.dest })}{express ? ` ${train.kind}` : ''} · {t('bus.sride.train', { no: train.no })}</div>
+      <div className="muted">{lineName(line.name, lang)} {t('bus.sride.bound', { dest: stationName(train.dest, lang) })}{express ? ` ${train.kind}` : ''} · {t('bus.sride.train', { no: train.no })}</div>
       <div className="field rt-form">
         <label htmlFor="ride-dest">{t('bus.ride.where')}</label>
         {stops === undefined ? <div className="skeleton pick-skel" />

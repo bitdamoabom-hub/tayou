@@ -17,7 +17,9 @@ import { dataTime } from '@/lib/eta.ts';
 import { useGeo } from '@/lib/use-geo.ts';
 import { previewSource } from '@/lib/nearby.ts';
 import { byDistance, formatDist, snapNear } from '@/lib/geo.ts';
-import { secondsLeft, stationTitle, type SubwayLine, type SubwayStation } from '@/lib/subway.ts';
+import { secondsLeft, type SubwayLine, type SubwayStation } from '@/lib/subway.ts';
+import { stationLabel, stationName } from '@/lib/station-names.ts';
+
 import { HERO_MODE_KEY, heroPick, parseMode, type HeroMode } from '@/lib/home-hero.ts';
 import { limitPlan, plansOn } from '@/lib/plan.ts';
 import { isHoliday } from '@/lib/holidays.ts';
@@ -38,7 +40,7 @@ import { MyRoadNews } from './MyRoadNews.tsx';
 import { agoText, KINDS, myPlaces, reportShort } from '@/lib/community.ts';
 import { minText } from './MyBusHero.tsx';
 import { hm } from './HomeNow.tsx';
-import { useT } from '@/lib/i18n/client.tsx';
+import { useLang, useT } from '@/lib/i18n/client.tsx';
 import { Bus, MapPin, Megaphone, TrainFront, TriangleAlert } from 'lucide-react';
 
 const REFRESH_MS = 30_000;
@@ -62,6 +64,7 @@ function useLive<T>(url: string | null, pick: (d: any) => T | null, every: (d: a
 
 export default function HomePicker() {
   const t = useT();
+  const lang = useLang();
   const mins = (sec: number) => minText(sec, t);
   const [me, setMe] = useState<Me | undefined>(undefined);
   const [editFavs, setEditFavs] = useState(false);
@@ -202,7 +205,7 @@ export default function HomePicker() {
   const subItem: HeroItem | null | undefined = !station ? (station === undefined || subSrc === 'wait' ? undefined : null)
     : trainLive === undefined ? undefined : !tb ? null : {
       kind: 'subway', sec: tb.sec, at: tb.at, stops: tb.t.arriving ? 0 : tb.t.stops,
-      place: `${stationTitle(station.name)} ${t('home.toward', { dest: tb.heading })}`, badge: tb.l.name, color: tb.l.color,
+      place: `${stationLabel(station.name, lang)} ${t('home.toward', { dest: stationName(tb.heading, lang) })}`, badge: tb.l.name, color: tb.l.color,
       href: `/subway?station=${encodeURIComponent(station.name)}`, left: tb.t.now ? `${tb.t.now} · ${t('home.bound', { dest: tb.t.dest })}` : t('home.bound', { dest: tb.t.dest }),
       next: trains!.slice(1, 3).map(x => ({ key: `${x.l.id}|${x.t.no}|${x.heading}`, badge: x.l.name, color: x.l.color, t: mins(x.sec), s: t('home.toward', { dest: x.heading }) })),
     };

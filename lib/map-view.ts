@@ -1,9 +1,10 @@
 // What the 지도 tab draws, so the same screen runs on Kakao (normal) or OpenStreetMap (when Kakao fails, lib/osm-view.ts).
 import { keptMap } from './kakao.ts';
 import { MARKER_H, MARKER_TIP, MARKER_W, markerStep, stopMarkerSvg } from './stop-marker.ts';
-import { stationTitle, type SubwayStation } from './subway.ts';
+import type { SubwayStation } from './subway.ts';
 import type { LatLng } from './geo.ts';
-import type { Tr } from './i18n/index.ts';
+import type { Lang, Tr } from './i18n/index.ts';
+import { stationLabel, stationName } from './station-names.ts';
 
 export type MapStop = LatLng & { name: string; heading?: number | null; toward?: string | null };
 
@@ -31,11 +32,11 @@ export const PICK_HTML = '<div style="width:22px;height:22px;margin-bottom:30px;
 export const CIRCLE = { color: '#1f7aec', line: 0.6, fill: 0.06 };
 
 /** A subway pin: the station name as a button. */
-export function stationPin(st: SubwayStation, nearest: boolean, onPick: (name: string) => void, t: Tr): HTMLButtonElement {
+export function stationPin(st: SubwayStation, nearest: boolean, onPick: (name: string) => void, t: Tr, lang: Lang): HTMLButtonElement {
   const b = document.createElement('button');
   b.className = `sub-pin${nearest ? ' near' : ''}`;
-  b.textContent = st.name;
-  b.setAttribute('aria-label', t('bus.map.pinLabel', { name: stationTitle(st.name) }));
+  b.textContent = stationName(st.name, lang);
+  b.setAttribute('aria-label', t('bus.map.pinLabel', { name: stationLabel(st.name, lang) }));
   b.onclick = () => onPick(st.name);
   return b;
 }
@@ -45,7 +46,7 @@ const images = new Map<string, any>(); // stop marker images, one per arrow step
 const clusters = new WeakMap<object, any>(); // one clusterer per kept map
 
 /** The 지도 tab on Kakao. onReady once the tiles are in (at once when the kept map comes back). */
-export function kakaoView(kakao: any, parent: HTMLElement, onReady: () => void, t: Tr): MapView {
+export function kakaoView(kakao: any, parent: HTMLElement, onReady: () => void, t: Tr, lang: Lang): MapView {
   const { map, fresh } = keptMap(kakao, 'stops', parent, START, LEVEL);
   if (!clusters.has(map)) clusters.set(map, new kakao.maps.MarkerClusterer({ map, averageCenter: true, minLevel: 7 }));
   const cluster = clusters.get(map);
@@ -77,7 +78,7 @@ export function kakaoView(kakao: any, parent: HTMLElement, onReady: () => void, 
     showStations(list, onPick) {
       cluster.clear();
       clearPins();
-      pins = list.map((st, i) => new kakao.maps.CustomOverlay({ position: ll(st), content: stationPin(st, i === 0, onPick, t), map,
+      pins = list.map((st, i) => new kakao.maps.CustomOverlay({ position: ll(st), content: stationPin(st, i === 0, onPick, t, lang), map,
         yAnchor: 1.3, zIndex: i === 0 ? 3 : 2, clickable: true }));
     },
     setMe(p) {

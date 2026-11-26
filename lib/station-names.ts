@@ -1,0 +1,66 @@
+// Subway station names in the screen's language (레일포털 names: scripts/import-kric-stations.ts → station-names.json).
+// Names stay Korean everywhere they are ids (favorites, alerts, API calls); only what's shown goes through here.
+import names from './station-names.json' with { type: 'json' };
+import { matchKey } from './subway-stations.ts';
+import { stationTitle } from './subway.ts';
+import type { Lang } from './i18n/index.ts';
+
+const NAMES: Record<string, string[]> = names;
+const COL = { en: 0, zh: 1, ja: 2 } as const;
+
+/** A bare station name ("강남", a train's destination): the translation, else the English one, else the Korean. */
+export function stationName(name: string, lang: Lang): string {
+  if (lang === 'ko') return name;
+  const n = NAMES[matchKey(name)];
+  return n?.[COL[lang]] || n?.[0] || name;
+}
+
+/** A station as a title: Korean "강남역" (stationTitle), other languages the plain name ("Gangnam"). */
+export const stationLabel = (name: string, lang: Lang): string => (lang === 'ko' ? stationTitle(name) : stationName(name, lang));
+
+// Line names: "2호선" by rule, named lines by hand (portal names end in 선/경전철/라인; LINES uses the bare name).
+const LINE_NAMES: Record<string, [string, string, string]> = {
+  경의중앙: ['Gyeongui–Jungang', '京义中央线', '京義・中央線'],
+  공항철도: ['AREX', '机场铁路', '空港鉄道'],
+  경춘: ['Gyeongchun', '京春线', '京春線'],
+  수인분당: ['Suin–Bundang', '水仁·盆唐线', '水仁・盆唐線'],
+  신분당: ['Shinbundang', '新盆唐线', '新盆唐線'],
+  경강: ['Gyeonggang', '京江线', '京江線'],
+  우이신설: ['Ui–Sinseol', '牛耳新设线', '牛耳新設線'],
+  서해: ['Seohae', '西海线', '西海線'],
+  신림: ['Sillim', '新林线', '新林線'],
+  에버라인: ['Everline', '爱宝线', 'エバーライン'],
+  의정부: ['U Line', '议政府轻轨', '議政府軽電鉄'],
+  김포골드: ['Gimpo Goldline', '金浦黄金线', '金浦ゴールドライン'],
+  진접: ['Jinjeop', '榛接线', '榛接線'],
+  // Seoul's station list (subway_stations.lines) names lines by their legal sections
+  공항철도1호: ['AREX', '机场铁路', '空港鉄道'],
+  '수도권 광역급행철도': ['GTX-A', 'GTX-A', 'GTX-A'],
+  경부: ['Gyeongbu', '京釜线', '京釜線'],
+  경원: ['Gyeongwon', '京元线', '京元線'],
+  경인: ['Gyeongin', '京仁线', '京仁線'],
+  과천: ['Gwacheon', '果川线', '果川線'],
+  안산: ['Ansan', '安山线', '安山線'],
+  일산: ['Ilsan', '一山线', '一山線'],
+  장항: ['Janghang', '长项线', '長項線'],
+  별내: ['Byeollae', '别内线', '別内線'],
+  분당: ['Bundang', '盆唐线', '盆唐線'],
+  수인: ['Suin', '水仁线', '水仁線'],
+  중앙: ['Jungang', '中央线', '中央線'],
+};
+const LINE_NO: Record<Exclude<Lang, 'ko'>, (n: string, city: string) => string> = {
+  en: (n, c) => `${c ? 'Incheon ' : ''}Line ${n}`,
+  zh: (n, c) => `${c ? '仁川' : ''}${n}号线`,
+  ja: (n, c) => `${c ? '仁川' : ''}${n}号線`,
+};
+
+/** A line name ("2호선", "공항철도", "경의중앙선") in the screen's language; unknown names stay as they are. */
+export function lineName(name: string, lang: Lang): string {
+  if (lang === 'ko') return name;
+  name = name.replace(/\(.*\)$/, ''); // 9호선(연장), 7호선(인천), 신분당선(연장2)
+  const no = name.match(/^(인천)?(\d)호선$/);
+  if (no) return LINE_NO[lang](no[2], no[1] ?? '');
+  const k = name.replace(/(경전철|선)$/, '');
+  const n = LINE_NAMES[k] ?? LINE_NAMES[k.replace(/라인$/, '')];
+  return n ? n[COL[lang]] : name;
+}

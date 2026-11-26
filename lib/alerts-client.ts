@@ -2,9 +2,9 @@
 import { alertStatus, kstNow, LAST_MIN, type AlertStatus } from './alert-logic.ts';
 import { isHoliday } from './holidays.ts';
 import { FIRST_MIN, isSubwayDue } from './subway-alert-logic.ts';
-import { stationTitle } from './subway.ts';
 import { serviceDay } from './subway-tt.ts';
-import type { Tr } from './i18n/index.ts';
+import type { Lang, Tr } from './i18n/index.ts';
+import { stationLabel, stationName } from './station-names.ts';
 
 export type Me = { nickname: string | null; email: string | null; pausedUntil: string | null; subwayNotice?: boolean; plan?: 'free' | 'paid'; planUntil?: string | null;
   handle?: string | null } | null; // 동네 닉네임: null = not chosen yet (HandleSheet asks once after login)
@@ -86,4 +86,5 @@ export function subwayStatusOf(a: SubwayAlertItem, pausedUntil: string | null = 
 }
 
 /** "🚇 강남역 · 역삼 방면". */
-export const subwayTitle = (a: SubwayAlertItem, t: Tr) => `🚇 ${stationTitle(a.name)} · ${t('alerts.toward', { name: a.heading })}`;
+export const subwayTitle = (a: SubwayAlertItem, t: Tr, lang: Lang = 'ko') =>
+  `🚇 ${stationLabel(a.name, lang)} · ${t('alerts.toward', { name: stationName(a.heading, lang) })}`;

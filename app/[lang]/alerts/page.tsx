@@ -23,8 +23,10 @@ import SubwayAlertSheet from '@/components/SubwayAlertSheet.tsx';
 import { buzz } from '@/lib/haptics.ts';
 import { routineCard, todayTimeline } from '@/lib/alerts-summary.ts';
 import { categoryOf } from '@/lib/notifications.ts';
-import { LINES, stationTitle } from '@/lib/subway.ts';
-import { rich, useT } from '@/lib/i18n/client.tsx';
+import { LINES } from '@/lib/subway.ts';
+import { lineName, stationLabel, stationName } from '@/lib/station-names.ts';
+
+import { rich, useLang, useT } from '@/lib/i18n/client.tsx';
 
 function Section({ title, count, add, children }: { title: string; count?: number; add?: string; children: ReactNode }) {
   const t = useT();
@@ -38,6 +40,7 @@ function Section({ title, count, add, children }: { title: string; count?: numbe
 
 export default function AlertsPage() {
   const t = useT();
+  const lang = useLang();
   const m = useMyAlerts();
   const { me, sets } = m;
   const { items: got } = useNotifications(!!me);
@@ -88,9 +91,9 @@ export default function AlertsPage() {
                 {subway.map(a => {
                   const line = LINES[a.line_id];
                   return (
-                    <AlertRow key={`s${a.id}`} mode="subway" title={stationTitle(a.name)} status={subwayStatusOf(a, me.pausedUntil)} active={a.active}
+                    <AlertRow key={`s${a.id}`} mode="subway" title={stationLabel(a.name, lang)} status={subwayStatusOf(a, me.pausedUntil)} active={a.active}
                       badge={line ? { text: line.name.replace('호선', ''), color: line.color } : undefined}
-                      lines={[`${line?.name ?? ''} ${t('alerts.toward', { name: a.heading })} · ${subwayWhenText(a, t)}`.trim(), subwayScheduleText(a, t)]}
+                      lines={[`${line ? lineName(line.name, lang) : ''} ${t('alerts.toward', { name: stationName(a.heading, lang) })} · ${subwayWhenText(a, t)}`.trim(), subwayScheduleText(a, t)]}
                       switchLabel={t('alerts.switchSubway', { name: a.name })} onToggle={() => m.toggleSubway(a)} onEdit={() => setEditing({ subway: a })} onDelete={() => m.removeSubway(a)} />
                   );
                 })}
