@@ -18,7 +18,7 @@
 | 바뀜 | 무료 한도: 정기 1 · 한 번만 2 · 막차 1 · 루틴 1 · 즐겨찾기 4 · 탔어요 하루 2 | 로그인한 무료 사용자 | (요금제 값 `lib/plan.ts`) |
 | 바뀜 | 한 번만 알림 1시간 → 30분 | 모두 | `lib/alert-logic.ts` `ONCE_MIN` |
 | 새 디자인 | 버스 "이 정류장 알림 받기" 큰 버튼, 카드 종 버튼, 종류 고르기 시트(남은 수 표시) / 지하철 방면마다 "알림" 버튼 | 모두 | — |
-| 새 기능 | 쿠팡 오늘 패스: 알림 만들기 전 하루 한 번 "쿠팡 들르고 알림 켜기" | 로그인한 무료 + 한국어 사용자 | Vercel `NEXT_PUBLIC_PASS_OFF=1` |
+| 새 기능 | 쿠팡 오늘 패스: 알림 만들기 전 하루 한 번 "쿠팡 들르고 알림 켜기" | 로그인한 무료 + 한국어 사용자 | **11-27부터 꺼 둠.** 켜기: Vercel `NEXT_PUBLIC_PASS_ON=1` |
 | 새 기능 | 홈 화면에 추가 시트 (첫 알림·루틴·탔어요 뒤, 7일 쉼) + 내 정보 › 도움말 줄 | 휴대폰 브라우저 | — |
 | 새 기능 | 앱 안 브라우저(카톡·인스타·네이버) "알림을 받을 수 없어요" 띠 + 바깥 브라우저로 열기 | 앱 안 브라우저 | — |
 
@@ -65,7 +65,7 @@
 - **이미 만든 알림은 패스와 상관없이 항상 옴.**
 - **저장**: 카드의 쿠팡 링크를 누르면 `POST /api/pass` → `users.pass_on = 오늘`(DB 044). `/api/me`가 `pass: 구독자 || pass_on = 오늘`을 보냄. 기기에도 기억해서 같은 날은 `/api/me`를 다시 안 부름.
 - **수수료 안내**: 카드 안에 "이 링크는 쿠팡 파트너스 활동의 일환으로, 타유는 일정액의 수수료를 제공받아요". 개인정보 처리방침 4개 언어에 쿠팡 파트너스 항목(쿠팡이 쿠키로 방문 기록 가능, 타유는 날짜만 저장).
-- **끄기**: Vercel 환경 변수 `NEXT_PUBLIC_PASS_OFF=1` → 카드 전부 안 나옴(다시 배포 필요).
+- **켜고 끄기**: 11-27부터 기본은 꺼짐. 다시 켜려면 Vercel 환경 변수 `NEXT_PUBLIC_PASS_ON=1`(다시 배포 필요).
 - **GA 이벤트**: `pass_show`, `pass_click` (`after`: 탔어요 뒤인지).
 - **알아 둘 것**: 패스는 **화면에서만** 확인(코드에 `shortcut:` 주석). 서버 API를 직접 부르면 패스 없이 만들 수 있음. 일시정지한 루틴을 다시 켤 때는 안 물음.
 - 파일: `lib/pass.ts`, `components/PassGate.tsx`(`PassCard`, `PassGate`), `app/api/pass/route.ts`, `app/api/me/route.ts`, `components/{AlertForm,OnceSheet,SubwayAlertSheet,RoutineBuilder,BusRideSheet,RideSheet}.tsx`, `components/alerts/useMyAlerts.ts`(`passNext`), `app/[lang]/alerts/page.tsx`, 사전 `alerts.pass.*`, `.pass*` CSS, `db/044-pass.sql`, `tests/pass.test.ts`.

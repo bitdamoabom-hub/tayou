@@ -1,11 +1,12 @@
 'use client';
 // 오늘 패스 (2026-11-26, user): a free account taps "쿠팡 들르고 오늘 패스 받기" once a KST day before making an alert, a routine
-// or turning one back on; 탔어요 saves first and asks after. Alerts already made are always sent. Off: NEXT_PUBLIC_PASS_OFF=1.
+// or turning one back on; 탔어요 saves first and asks after. Alerts already made are always sent.
+// Off since 2026-11-27 (user): on again with NEXT_PUBLIC_PASS_ON=1 in Vercel, or by changing passOn back.
 import { kstNow } from './alert-logic.ts';
 import { loadMe } from './alerts-client.ts';
 
 export const COUPANG_LINK = 'https://link.coupang.com/a/iZhZDJVvjM';
-export const passOn = () => process.env.NEXT_PUBLIC_PASS_OFF !== '1';
+export const passOn = () => process.env.NEXT_PUBLIC_PASS_ON === '1';
 
 /** Koreans only (2026-11-26, user: 쿠팡 means nothing to visitors): the screen is in Korean and so is the phone.
  * The screen alone isn't enough: everyone gets Korean until other languages are ready (lib/i18n). */
