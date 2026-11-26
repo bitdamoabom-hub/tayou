@@ -3,6 +3,7 @@
 // shortcut: OpenFreeMap is a free public tile host with no SLA and planet-wide OSM data; for regular use, self-host a
 // Korea extract without military sites (osm.kr) on R2.
 import { CIRCLE, ME_HTML, PAD, PICK_HTML, START, stationPin, type MapView, type MapStop } from './map-view.ts';
+import type { Tr } from './i18n/index.ts';
 import type { LatLng } from './geo.ts';
 
 const STYLE = 'https://tiles.openfreemap.org/styles/dark';
@@ -19,7 +20,7 @@ export function circleRing(c: LatLng, r: number, n = 64): [number, number][] {
 }
 
 /** Rejects if the map can't load (no WebGL, tiles down): the screen then shows a list instead. */
-export async function osmView(parent: HTMLElement): Promise<MapView> {
+export async function osmView(parent: HTMLElement, t: Tr): Promise<MapView> {
   const [ml] = await Promise.all([import('maplibre-gl'), import('maplibre-gl/dist/maplibre-gl.css')]);
   // Bundling breaks the worker's default URL (next to maplibre's own file): serve the copy `npm run map-worker` puts in public/.
   ml.setWorkerUrl(`/maplibre-gl-worker.mjs?v=${ml.getVersion()}`);
@@ -73,12 +74,12 @@ export async function osmView(parent: HTMLElement): Promise<MapView> {
       clearPins();
       stops = list; onStop = onPick;
       set('stops', list.map((s, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [s.lng, s.lat] },
-        properties: { i, label: s.toward ? `${s.name}\n${s.toward} 방면` : s.name } })));
+        properties: { i, label: s.toward ? `${s.name}\n${t('bus.dir', { dir: s.toward })}` : s.name } })));
     },
     showStations(list, onPick) {
       set('stops', []);
       clearPins();
-      pins = list.map((st, i) => new ml.Marker({ element: stationPin(st, i === 0, onPick), anchor: 'bottom', offset: [0, -6] })
+      pins = list.map((st, i) => new ml.Marker({ element: stationPin(st, i === 0, onPick, t), anchor: 'bottom', offset: [0, -6] })
         .setLngLat([st.lng, st.lat]).addTo(map));
     },
     setMe(p) { me?.remove(); me = new ml.Marker({ element: html(ME_HTML) }).setLngLat([p.lng, p.lat]).addTo(map); },

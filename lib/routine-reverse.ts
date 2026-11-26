@@ -5,6 +5,7 @@ import { findMySeq, type RouteStop } from './bus-position.ts';
 import { distM } from './geo.ts';
 import { nearestAhead, type LegDest } from './routine-transfer.ts';
 import { LINES, OPPOSITE } from './subway.ts';
+import type { Tr } from './i18n/index.ts';
 
 export const oppositeUpdn = (u: string): string | null => OPPOSITE[u] ?? null;
 
@@ -99,7 +100,7 @@ export type Back = { first: Turned; change: { off: { name: string; seq: number |
 
 const endOf = (t: Turned): LegDest => (t.kind === 'bus' ? { name: t.off.name, seq: t.off.seq } : { name: t.off, seq: null });
 export const boardName = (t: Turned) => (t.kind === 'bus' ? t.board.name : t.board);
-export const turnedLabel = (t: Turned) => (t.kind === 'bus' ? `${t.routeName}번` : `${LINES[t.lineId]?.name ?? ''} ${t.heading} 방면`.trim());
+export const turnedLabel = (t: Turned, tr: Tr) => (t.kind === 'bus' ? tr('alerts.busNo', { n: t.routeName }) : `${LINES[t.lineId]?.name ?? ''} ${tr('alerts.toward', { name: t.heading })}`.trim());
 
 /** The turned rides in way-out order → the way back, which rides the last one first. */
 export function backLeg(turned: Turned[]): Back {
@@ -109,5 +110,8 @@ export function backLeg(turned: Turned[]): Back {
 }
 
 /** also = the first ride's extra buses ("143번 외 1"). */
-export const backText = (b: Back, also = 0) => `${boardName(b.first)}에서 ${turnedLabel(b.first)}${also ? ` 외 ${also}` : ''}`
-  + (b.change ? ` → ${b.change.off.name}에서 갈아타기 → ${turnedLabel(b.change.next)}` : '') + ` → ${b.dest.name}까지`;
+export const backText = (b: Back, t: Tr, also = 0) => {
+  const what = also ? t('alerts.more', { s: turnedLabel(b.first, t), n: also }) : turnedLabel(b.first, t);
+  return t('alerts.routine.revFrom', { board: boardName(b.first), what })
+    + (b.change ? ` ${t('alerts.routine.changeAt', { off: b.change.off.name })} → ${turnedLabel(b.change.next, t)}` : '') + ` ${t('alerts.routine.revTo', { name: b.dest.name })}`;
+};

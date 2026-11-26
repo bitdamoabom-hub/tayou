@@ -20,6 +20,7 @@ import { buzz } from '@/lib/haptics.ts';
 import { loadMe, loadSubwayAlerts, type Me, type SubwayAlertItem } from '@/lib/alerts-client.ts';
 import { saveMode } from '@/lib/mode.ts';
 import { VERDICT } from './MyBusHero.tsx';
+import { tFor } from '@/lib/i18n/index.ts';
 import WalkSheet from './WalkSheet.tsx';
 import SubwayAlertSheet from './SubwayAlertSheet.tsx';
 import RideSheet, { BEFORE_TEXT, type Ride } from './RideSheet.tsx';
@@ -307,7 +308,7 @@ export default function Subway() {
           : <p className="muted sub-row">지금 들어오는 열차 정보가 없어요</p>)}
         {v && (
           <div className={`hero-verdict ${v.v.kind}`}>
-            <b>{VERDICT[v.v.kind](v.v)}</b>{v.t !== rows[0].t && <span className="next"> · 다음 열차 기준</span>}
+            <b>{VERDICT[v.v.kind](v.v, tFor('ko'))}</b>{v.t !== rows[0].t && <span className="next"> · 다음 열차 기준</span>}
           </div>
         )}
         {fastSplit && sel && !!(fastSplit.cards[i]?.exits.length || fastSplit.cards[i]?.transfers.length) && (

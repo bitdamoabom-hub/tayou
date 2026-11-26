@@ -1,5 +1,6 @@
 // 서울 실시간 도시데이터 + 돌발정보: parsing and the rules for what the screens show.
 // Spec: docs/superpowers/specs/2026-11-25-seoul-citydata-design.md.
+import { tFor, type Tr } from './i18n/index.ts';
 
 /** 서울 주요 장소 121곳 (POI001~131 with gaps, enumerated 2026-11-25; a missing code answers ERROR-500). */
 export const CITY_CODES: string[] = Array.from({ length: 131 }, (_, i) => `POI${String(i + 1).padStart(3, '0')}`)
@@ -8,11 +9,9 @@ export const CITY_CODES: string[] = Array.from({ length: 131 }, (_, i) => `POI${
 export const accInfoUrl = (key: string) => `http://openapi.seoul.go.kr:8088/${key}/xml/AccInfo/1/1000/`; // xml only: json answers ERROR-301
 export const citydataUrl = (key: string, code: string) => `http://openapi.seoul.go.kr:8088/${key}/json/citydata/1/5/${code}`;
 
-/** 돌발 유형 (AccMainCode, 2026-11-25). */
-export const ACC_NAMES: Record<string, string> = {
-  A01: '교통사고', A02: '차량고장', A03: '보행사고', A04: '공사', A05: '낙하물', A06: '버스사고', A07: '지하철사고',
-  A08: '화재', A09: '기상·재난', A10: '집회·행사', A11: '기타', A12: '제보', A13: '단순정보',
-};
+/** 돌발 유형 (AccMainCode, 2026-11-25): 교통사고 차량고장 보행사고 공사 낙하물 버스사고 지하철사고 화재 기상·재난 집회·행사 기타 제보 단순정보.
+ *  Names: lib/i18n/dict/home.ts home.acc.*. */
+const ACC_TYPES = ['A01', 'A02', 'A03', 'A04', 'A05', 'A06', 'A07', 'A08', 'A09', 'A10', 'A11', 'A12', 'A13'] as const;
 /** Kinds a subway screen shows (road accidents don't touch trains). */
 export const SUBWAY_ACC = ['A07', 'A08', 'A09', 'A10'];
 const LIVE_ACC = new Set(['A01', 'A02', 'A03', 'A05', 'A06', 'A07', 'A08', 'A09', 'A10']);
@@ -89,6 +88,8 @@ export type Congest = (typeof CONGEST)[number];
 const rank = (l: unknown) => CONGEST.indexOf(l as Congest);
 /** CSS tone per level: ok 여유 · mid 보통 · warn 약간 붐빔 · bad 붐빔. */
 export const congestTone = (l: string) => (['ok', 'mid', 'warn', 'bad'] as const)[Math.max(0, rank(l))];
+/** The level as shown (the stored Korean value stays what the API compares). */
+export const congestName = (l: string, t: Tr) => t(`home.congest.${congestTone(l)}`);
 
 export type Fcst = { t: number; lvl: string; min: number; max: number };
 export type CityPlaceRow = {
@@ -126,21 +127,21 @@ export const pickPlace = <T extends { stopN: number }>(places: T[]): T | null =>
   places.reduce<T | null>((best, p) => (!best || p.stopN < best.stopN ? p : best), null);
 
 /** The first hour the forecast differs from now: "22시부터 여유로워져요" / "22시부터 덜 붐벼요" / "21시에 더 붐벼요". */
-export function fcstSummary(now: string, fcst: Fcst[]): string | null {
+export function fcstSummary(now: string, fcst: Fcst[], t: Tr): string | null {
   const r = rank(now);
   if (r < 0) return null;
   const f = fcst.find(x => rank(x.lvl) !== r);
   if (!f) return null;
-  const h = `${new Date(f.t + 9 * 3600_000).getUTCHours()}시`;
-  if (rank(f.lvl) > r) return `${h}에 더 붐벼요`;
-  return f.lvl === '여유' ? `${h}부터 여유로워져요` : `${h}부터 덜 붐벼요`;
+  const h = new Date(f.t + 9 * 3600_000).getUTCHours();
+  if (rank(f.lvl) > r) return t('home.city.fcstBusier', { h });
+  return t(f.lvl === CONGEST[0] ? 'home.city.fcstQuiet' : 'home.city.fcstLess', { h });
 }
 
 /** The last 10 minutes' riders: one way clearly busier (1.5×) says so. */
-export function flowHint(on: number | null, off: number | null): string | null {
+export function flowHint(on: number | null, off: number | null, t: Tr): string | null {
   if (on === null || off === null || (on === 0 && off === 0)) return null;
-  if (on > off * 1.5) return '타는 사람이 많은 때예요';
-  if (off > on * 1.5) return '내리는 사람이 많은 때예요';
+  if (on > off * 1.5) return t('home.city.flowOn');
+  if (off > on * 1.5) return t('home.city.flowOff');
   return null;
 }
 
@@ -150,23 +151,24 @@ export const ridersHidden = (now: number) => { const h = new Date(now + 9 * 3600
 export const kstHm = (ms: number) => { const d = new Date(ms + 9 * 3600_000); return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
 const ymd = (ms: number) => new Date(ms + 9 * 3600_000).toISOString().slice(0, 10);
 /** "21:00 해제 예정", another day "11/27 해제 예정", no end "19:59부터". */
-export function clearText(i: { startedAt: number | null; clearAt: number | null }, now: number): string | null {
+export function clearText(i: { startedAt: number | null; clearAt: number | null }, now: number, t: Tr = tFor('ko')): string | null {
   if (i.clearAt !== null && i.clearAt > now) {
-    if (ymd(i.clearAt) === ymd(now)) return `${kstHm(i.clearAt)} 해제 예정`;
+    if (ymd(i.clearAt) === ymd(now)) return t('home.acc.clearAt', { at: kstHm(i.clearAt) });
     const d = new Date(i.clearAt + 9 * 3600_000);
-    return `${d.getUTCMonth() + 1}/${d.getUTCDate()} 해제 예정`;
+    return t('home.acc.clearAt', { at: `${d.getUTCMonth() + 1}/${d.getUTCDate()}` });
   }
-  return i.startedAt !== null ? `${kstHm(i.startedAt)}부터` : null;
+  return i.startedAt !== null ? t('home.acc.since', { at: kstHm(i.startedAt) }) : null;
 }
-export const startText = (startedAt: number | null) => (startedAt === null ? null : `${kstHm(startedAt)} 발생`);
+export const startText = (startedAt: number | null, t: Tr = tFor('ko')) => (startedAt === null ? null : t('home.acc.started', { at: kstHm(startedAt) }));
 
 /** The kind's name for one-line spots (the ticker, the home hint): acc_dtype is a code, not words. */
-export const accName = (type: string) => ACC_NAMES[type] ?? '돌발 상황';
+export const accName = (type: string, t: Tr = tFor('ko')) =>
+  t((ACC_TYPES as readonly string[]).includes(type) ? `home.acc.${type as (typeof ACC_TYPES)[number]}` : 'home.acc.other');
 /** People in 만·천: 68400 → "6만 8천", 69600 → "7만"; under 만 as digits ("2,200"). */
-export function peopleText(n: number): string {
+export function peopleText(n: number, t: Tr): string {
   if (n < 10_000) return n.toLocaleString('ko-KR');
   const k = Math.round(n / 1000), man = Math.floor(k / 10), chun = k % 10;
-  return chun ? `${man}만 ${chun}천` : `${man}만`;
+  return chun ? t('home.city.manChun', { man, chun }) : t('home.city.man', { man });
 }
 
 /** What /api/city answers. */

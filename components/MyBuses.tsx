@@ -19,6 +19,8 @@ import { useWeather } from '@/lib/use-weather.ts';
 import { weatherText } from '@/lib/weather.ts';
 import { sceneAt, skyWeather, type Scene } from '@/lib/sky-scene.ts';
 import { skySvg } from '@/lib/sky-svg.ts';
+import { useT } from '@/lib/i18n/client.tsx';
+import type { Key, Tr } from '@/lib/i18n/index.ts';
 
 const REFRESH_MS = 30_000; // same as the station sheet; only the selected stop is polled (daily API quota)
 import { busesJustLeft, type LeftBus } from '@/lib/just-left.ts';
@@ -57,10 +59,11 @@ const roadX = (n: number) => `${82 - (Math.min(n, ROAD_MAX + 0.4) / (ROAD_MAX + 
 
 type NearStop = Station & { dist: number };
 
-const mins = (sec: number) => (sec < 60 ? '곧 도착' : `${Math.round(sec / 60)}분`);
+const mins = (t: Tr, sec: number) => (sec < 60 ? t('bus.soon') : t('bus.min', { n: Math.round(sec / 60) }));
 const order = (a: Arrival) => a.predictTimeSec1 ?? Infinity;
 
 export default function MyBuses() {
+  const t = useT();
   const favorites = useFavorites();
   const [selKey, setSelKey] = useState<string | null>(null);
   // /buses?stop=gg:200000078 (a home favorite card): open that stop.
@@ -150,32 +153,32 @@ export default function MyBuses() {
     const al = alertFor(a);
     const seats = a.remainSeatCnt1 !== null && a.remainSeatCnt1 >= 0 && a.predictTimeSec1 !== null ? a.remainSeatCnt1 : null;
     return (
-      <div className="bus-card" key={`${a.routeId}-${a.staOrder}`} role="button" tabIndex={0} aria-label={`${a.routeName}번 버스 위치 보기`}
+      <div className="bus-card" key={`${a.routeId}-${a.staOrder}`} role="button" tabIndex={0} aria-label={t('bus.whereLabel', { route: a.routeName })}
         onClick={e => { if (!(e.target as Element).closest('button, a')) setBus(a); }}
         onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setBus(a); } }}>
         <div className="top">
-          <div><span className="no">{a.routeName}</span><span className="dir">{a.routeDestName} 방면</span></div>
-          {al ? <span className={`pill${al.active ? ' on' : ''}`}>{al.once_on ? '한 번 알림' : al.active ? '알림 켜짐' : '알림 꺼짐'}</span>
-            : me ? <button className="pill tap-pill" onClick={() => setForm({ arrival: a, kind: 'arrival' })}>＋ 알림</button>
-            : me === null ? <a className="pill tap-pill" href="/login?go=1">＋ 알림</a> : null}
+          <div><span className="no">{a.routeName}</span><span className="dir">{t('bus.dir', { dir: a.routeDestName })}</span></div>
+          {al ? <span className={`pill${al.active ? ' on' : ''}`}>{t(al.once_on ? 'bus.my.once' : al.active ? 'bus.my.on' : 'bus.my.off')}</span>
+            : me ? <button className="pill tap-pill" onClick={() => setForm({ arrival: a, kind: 'arrival' })}>{t('bus.my.addAlert')}</button>
+            : me === null ? <a className="pill tap-pill" href="/login?go=1">{t('bus.my.addAlert')}</a> : null}
         </div>
         <div className="bottom">
           <div>
             <div className={`big${a.predictTimeSec1 !== null && left(a.predictTimeSec1) < SOON_SEC ? '' : ' later'}`}>
-              {a.predictTimeSec1 === null ? '정보 없음' : mins(left(a.predictTimeSec1))}
+              {a.predictTimeSec1 === null ? t('bus.noInfo') : mins(t, left(a.predictTimeSec1))}
             </div>
             <div className="sub">
-              {[a.locationNo1 !== null ? `${a.locationNo1}정거장 전` : null, a.predictTimeSec2 !== null ? `다음 ${mins(left(a.predictTimeSec2))}` : null].filter(Boolean).join(' · ')}
-              {chipsFor(groups, String(a.routeId)).map(c => <span key={c.text} className={`rp-chip ${c.tone}`}>{c.text}</span>)}
+              {[a.locationNo1 !== null ? t('bus.stopsAway', { n: a.locationNo1 }) : null, a.predictTimeSec2 !== null ? t('bus.next', { time: mins(t, left(a.predictTimeSec2)) }) : null].filter(Boolean).join(' · ')}
+              {chipsFor(groups, String(a.routeId), t).map(c => <span key={c.text} className={`rp-chip ${c.tone}`}>{c.text}</span>)}
             </div>
           </div>
           <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-            <span className="where">위치 ›</span>
-            {seats !== null && <span className="pill">잔여 {seats}석</span>}
+            <span className="where">{t('bus.my.where')}</span>
+            {seats !== null && <span className="pill">{t('bus.my.seats', { n: seats })}</span>}
             {sel && isFav && <button className="pill tap-pill pin" aria-pressed={sel.pinned === a.routeId} onClick={() => togglePin(sel, a.routeId)}
-              aria-label={`${a.routeName}번 내 버스로 고정`}>★</button>}
-            {rideOnCard(a) ? <button className="pill tap-pill on" onClick={() => setRiding(a)} aria-label={`${a.routeName}번 탔어요, 하차 알림`}><Bus size={14} aria-hidden /> 탔어요</button>
-              : me && <button className="pill tap-pill" onClick={() => setForm({ arrival: a, kind: 'last' })} aria-label={`${a.routeName}번 막차 알림`}><Moon size={14} aria-hidden /> 막차</button>}
+              aria-label={t('bus.my.pin', { route: a.routeName })}>★</button>}
+            {rideOnCard(a) ? <button className="pill tap-pill on" onClick={() => setRiding(a)} aria-label={t('bus.my.rideLabel', { route: a.routeName })}><Bus size={14} aria-hidden /> {t('bus.onBoard')}</button>
+              : me && <button className="pill tap-pill" onClick={() => setForm({ arrival: a, kind: 'last' })} aria-label={t('bus.my.lastLabel', { route: a.routeName })}><Moon size={14} aria-hidden /> {t('bus.my.last')}</button>}
           </div>
         </div>
       </div>
@@ -188,44 +191,44 @@ export default function MyBuses() {
         {/* our own drawing (lib/sky-svg.ts): numbers only, no outside text */}
         {scene && <div className="hh-sky" dangerouslySetInnerHTML={{ __html: svg }} />}
         <div className="sub-nav">
-          <Link href="/">‹ 홈</Link>
-          <Link href="/subway">지하철로 전환</Link>
+          <Link href="/">{t('bus.my.backHome')}</Link>
+          <Link href="/subway">{t('bus.my.toSubway')}</Link>
         </div>
         {sel && alias !== null ? (
           <form className="alias-edit" onSubmit={e => { e.preventDefault(); renameFavorite(sel, alias); setAlias(null); }}>
-            <input autoFocus value={alias} onChange={e => setAlias(e.target.value)} maxLength={12} placeholder="예: 집 앞, 회사 앞"
-              aria-label={`${sel.name} 별명`} enterKeyHint="done" />
-            <button className="btn">저장</button>
-            <button type="button" className="btn ghost" onClick={() => setAlias(null)}>취소</button>
+            <input autoFocus value={alias} onChange={e => setAlias(e.target.value)} maxLength={12} placeholder={t('bus.my.aliasPh')}
+              aria-label={t('bus.my.aliasLabel', { name: sel.name })} enterKeyHint="done" />
+            <button className="btn">{t('bus.save')}</button>
+            <button type="button" className="btn ghost" onClick={() => setAlias(null)}>{t('bus.cancel')}</button>
           </form>
         ) : (
           <div className="sub-stn">
-            <h1 className="ellipsis">{sel ? `${sel.alias ? `${sel.alias} · ` : ''}${sel.name}` : '버스'}</h1>
-            {sel && <small>{[sel.mobile_no?.trim(), sel.toward && `${sel.toward} 방면`].filter(Boolean).join(' · ')}</small>}
+            <h1 className="ellipsis">{sel ? `${sel.alias ? `${sel.alias} · ` : ''}${sel.name}` : t('bus.my.title')}</h1>
+            {sel && <small>{[sel.mobile_no?.trim(), sel.toward && t('bus.dir', { dir: sel.toward })].filter(Boolean).join(' · ')}</small>}
           </div>
         )}
         {sel && (
           <div className="sub-meta">
-            <button onClick={() => (isFav && !nearMode ? setWalk(true) : notify('즐겨찾기한 정류장은 걸음 시간을 직접 정할 수 있어요.'))}>
-              <Footprints {...IC} /> {sel.walkMin ? `걸어서 ${nearSel ? '약 ' : ''}${sel.walkMin}분` : '걸음 시간 정하기'}
+            <button onClick={() => (isFav && !nearMode ? setWalk(true) : notify('bus.my.walkFavOnly'))}>
+              <Footprints {...IC} /> {sel.walkMin ? t(nearSel ? 'bus.my.walkAbout' : 'bus.my.walk', { n: sel.walkMin }) : t('bus.my.walkSet')}
             </button>
-            {weather && <span>{weatherText(weather)}<small>기상청</small></span>}
+            {weather && <span>{weatherText(weather, t)}<small>{t('bus.my.kma')}</small></span>}
             <CityChips city={city} bus onOpen={() => setCityOpen(true)} />
             {/* tap again = unsave; a removed favorite falls back to the start stop */}
             <button className={isFav ? 'on' : ''} aria-pressed={isFav}
-              onClick={() => { if (isFav && !nearMode) setSelKey(null); toggleFavorite(sel); buzz(); }}><Star {...IC} />{isFav ? '즐겨찾기됨' : '즐겨찾기'}</button>
-            {isFav && !nearMode && alias === null && <button onClick={() => setAlias(sel.alias ?? '')}><Pencil {...IC} /> 별명</button>}
+              onClick={() => { if (isFav && !nearMode) setSelKey(null); toggleFavorite(sel); buzz(); }}><Star {...IC} />{t(isFav ? 'bus.my.faved' : 'bus.my.fav')}</button>
+            {isFav && !nearMode && alias === null && <button onClick={() => setAlias(sel.alias ?? '')}><Pencil {...IC} /> {t('bus.my.alias')}</button>}
           </div>
         )}
-        {sel && <PlaceTicker groups={place.groups} posts={place.posts} acc={incidentTicks(city, Date.now())} onAcc={() => setCityOpen(true)} onOpen={openStory} onReport={() => openReport(null)} />}
-        <div className="sub-pick" role="group" aria-label="정류장 고르기">
+        {sel && <PlaceTicker groups={place.groups} posts={place.posts} acc={incidentTicks(city, Date.now(), t)} onAcc={() => setCityOpen(true)} onOpen={openStory} onReport={() => openReport(null)} />}
+        <div className="sub-pick" role="group" aria-label={t('bus.my.pickStop')}>
           <button aria-pressed={key === NEAR} onClick={() => choose(NEAR)}>
-            <MapPin {...IC} />가까운 정류장{near?.[0] && <small>{formatDist(near[0].dist)}</small>}
+            <MapPin {...IC} />{t('bus.my.nearStop')}{near?.[0] && <small>{formatDist(near[0].dist)}</small>}
           </button>
           {nearMode && near?.slice(1).map(s => {
             const k = `near:${s.region}:${s.id}`;
             const same = near.filter(o => o.name === s.name);
-            const side = (same.length > 1 && s.toward ? `${s.toward} 방면` : sideOf(s, same)) ?? s.mobile_no?.trim();
+            const side = (same.length > 1 && s.toward ? t('bus.dir', { dir: s.toward }) : sideOf(s, same, t)) ?? s.mobile_no?.trim();
             return (
               <button key={k} aria-pressed={key === k} onClick={() => choose(k)}>
                 {s.name}<small>{side ? `${side} · ` : ''}{formatDist(s.dist)}</small>
@@ -238,28 +241,28 @@ export default function MyBuses() {
               <button key={`${f.region}:${f.id}`} aria-pressed={on} onClick={() => choose(`${f.region}:${f.id}`)}>
                 <Star {...IC} />{favLabel(f)}
                 {!f.alias && favorites.some(o => o !== f && o.name === f.name) && <small>{f.mobile_no?.trim()}</small>}
-                {on && soon && <small>곧 도착</small>}
+                {on && soon && <small>{t('bus.soon')}</small>}
               </button>
             );
           })}
-          <Link href="/map?find=1"><Search {...IC} />정류장 찾기</Link>
+          <Link href="/map?find=1"><Search {...IC} />{t('bus.my.findStop')}</Link>
         </div>
         {sel && !!live.length && <BusRoad list={live} picked={pick?.arrival.routeId ?? null} name={favLabel(sel)} left={left} />}
       </header>
 
       <div className="sub-over">
-        {meErr && <LoadError what="내 알림을" onRetry={loadMine} />}
+        {meErr && <LoadError what={t('bus.my.errAlerts')} onRetry={loadMine} />}
         {me === null && localCount > 0 && (
           <div className="card nudge-band">
-            <p>로그인하면 저장해 둔 정류장 {localCount}곳을 계속 쓸 수 있어요.</p>
-            <a className="btn block google" href="/login?go=1&next=/buses">Google로 시작하기</a>
+            <p>{t('bus.my.keepLocal', { n: localCount })}</p>
+            <a className="btn block google" href="/login?go=1&next=/buses">{t('common.google')}</a>
           </div>
         )}
 
         {nearMode && !nearSel && (
-          geo.state === 'prompt' ? <button className="once-cta" onClick={geo.ask}><MapPin size={16} aria-hidden /> 위치 허용하고 가까운 정류장 보기</button>
+          geo.state === 'prompt' ? <button className="once-cta" onClick={geo.ask}><MapPin size={16} aria-hidden /> {t('bus.my.allowLoc')}</button>
           : geo.state === 'unknown' || (geo.state === 'granted' && near === null) ? <div className="skeleton card-skel" />
-          : <div className="card empty"><p>위치를 쓸 수 없어서 가까운 정류장을 못 찾았어요.</p><Link className="btn" href="/map">지도에서 정류장 찾기</Link></div>
+          : <div className="card empty"><p>{t('bus.my.noLoc')}</p><Link className="btn" href="/map">{t('bus.my.findOnMap')}</Link></div>
         )}
 
         {sel && (
@@ -269,55 +272,55 @@ export default function MyBuses() {
             {ride && <BusRideBanner ride={ride} onCancel={() => { cancelBusRide(); setRide(null); buzz(); }} />}
             {/* 방금 떠난 버스: got on, then opened the app as it pulled out */}
             {me && arrivals.left.filter(l => l.a.plateNo1 !== ride?.plate).map(({ a }) => (
-              <LateRideButton key={a.routeId} icon={Bus} title={`방금 떠난 ${a.routeName}번 탔어요`}
-                sub={`차량 ${a.plateNo1!.slice(-4)} · 내릴 때 알려 줘`} onClick={() => setRiding(a)} />
+              <LateRideButton key={a.routeId} icon={Bus} title={t('bus.my.lateTitle', { route: a.routeName })}
+                sub={t('bus.my.lateSub', { plate: a.plateNo1!.slice(-4) })} onClick={() => setRiding(a)} />
             ))}
             {pick && arrivals.at && (
-              <MyBusHero paid={limitPlan(me?.plan ?? 'free', plansOn()) === 'paid'} stop={sel} pick={pick} fetchedAt={arrivals.at} onOpen={() => setBus(pick.arrival)} onWalk={() => (isFav && !nearMode ? setWalk(true) : notify('즐겨찾기한 정류장은 걸음 시간을 직접 정할 수 있어요.'))}
+              <MyBusHero paid={limitPlan(me?.plan ?? 'free', plansOn()) === 'paid'} stop={sel} pick={pick} fetchedAt={arrivals.at} onOpen={() => setBus(pick.arrival)} onWalk={() => (isFav && !nearMode ? setWalk(true) : notify('bus.my.walkFavOnly'))}
                 onAlert={me ? () => setForm({ arrival: pick.arrival, kind: 'arrival' }) : undefined}
                 onRide={canRide(pick.arrival) ? () => setRiding(pick.arrival) : undefined}
-                reports={chipsFor(groups, String(pick.arrival.routeId))} onReport={() => openReport(String(pick.arrival.routeId))} />
+                reports={chipsFor(groups, String(pick.arrival.routeId), t)} onReport={() => openReport(String(pick.arrival.routeId))} />
             )}
-            {me ? <button className="once-cta" onClick={() => setOnce(true)} disabled={!arrivals.list?.length}><Bell size={16} aria-hidden /> 다음 버스 한 번만 알려줘</button>
-              : me === null ? <a className="once-cta" href="/login?go=1"><Bell size={16} aria-hidden /> 다음 버스 한 번만 알려줘</a> : null}
-            {arrivals.error && !arrivals.list && <p className="error">{arrivals.error}</p>}
-            {arrivals.error && arrivals.at && staleLabel(arrivals.at.getTime(), Date.now()) && <p className="muted">{staleLabel(arrivals.at.getTime(), Date.now())}</p>}
+            {me ? <button className="once-cta" onClick={() => setOnce(true)} disabled={!arrivals.list?.length}><Bell size={16} aria-hidden /> {t('bus.my.onceNext')}</button>
+              : me === null ? <a className="once-cta" href="/login?go=1"><Bell size={16} aria-hidden /> {t('bus.my.onceNext')}</a> : null}
+            {arrivals.error && !arrivals.list && <p className="error">{t(arrivals.error as Key)}</p>}
+            {arrivals.error && arrivals.at && staleLabel(arrivals.at.getTime(), Date.now(), t) && <p className="muted">{staleLabel(arrivals.at.getTime(), Date.now(), t)}</p>}
             {!arrivals.list && !arrivals.error && [0, 1].map(i => <div key={i} className="skeleton card-skel" />)}
             {arrivals.at && (
               <button className="refresh" onClick={() => { arrivals.refresh(); buzz(); }}>
-                {arrivals.at.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })} 기준 · ↻ 새로고침
+                {t('bus.my.asOf', { time: arrivals.at.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) })}
               </button>
             )}
-            {arrivals.list?.length === 0 && <div className="card"><p className="muted" style={{ margin: 0 }}>지금 이 정류장에 오는 버스 정보가 없어요.</p></div>}
+            {arrivals.list?.length === 0 && <div className="card"><p className="muted" style={{ margin: 0 }}>{t('bus.noBuses')}</p></div>}
             {!!arrivals.list?.length && (
               <div className="card bus-tabs" ref={tabsRef}>
-                <div className="sub-tabs" role="tablist" aria-label="버스 목록">
-                  <button role="tab" aria-selected={tab === 'soon'} onClick={() => setTab('soon')}><b>곧 오는</b><span>{Math.min(SOON_COUNT, live.length)}대</span></button>
-                  <button role="tab" aria-selected={tab === 'all'} onClick={() => setTab('all')}><b>전체 버스</b><span>{live.length + noInfo.length}대</span></button>
-                  <button role="tab" aria-selected={tab === 'story'} onClick={() => setTab('story')}><b>이야기</b><span>{groups.length + (place.posts?.length ?? 0) ? `소식 ${groups.length + (place.posts?.length ?? 0)}` : '제보 남기기'}</span></button>
+                <div className="sub-tabs" role="tablist" aria-label={t('bus.my.list')}>
+                  <button role="tab" aria-selected={tab === 'soon'} onClick={() => setTab('soon')}><b>{t('bus.my.tabSoon')}</b><span>{t('bus.my.count', { n: Math.min(SOON_COUNT, live.length) })}</span></button>
+                  <button role="tab" aria-selected={tab === 'all'} onClick={() => setTab('all')}><b>{t('bus.my.tabAll')}</b><span>{t('bus.my.count', { n: live.length + noInfo.length })}</span></button>
+                  <button role="tab" aria-selected={tab === 'story'} onClick={() => setTab('story')}><b>{t('bus.my.stories')}</b><span>{groups.length + (place.posts?.length ?? 0) ? t('bus.my.news', { n: groups.length + (place.posts?.length ?? 0) }) : t('bus.my.leaveReport')}</span></button>
                 </div>
               </div>
             )}
             {tab === 'soon' && soonList.map(card)}
             {tab === 'soon' && live.length + noInfo.length > soonList.length && (
-              <button className="bus-rest" onClick={() => setTab('all')}>나머지 {live.length + noInfo.length - soonList.length}대는 전체 버스에서 ›</button>
+              <button className="bus-rest" onClick={() => setTab('all')}>{t('bus.my.rest', { n: live.length + noInfo.length - soonList.length })}</button>
             )}
             {tab === 'all' && live.map(card)}
             {tab === 'all' && !!noInfo.length && (
               <button className="noinfo-toggle" aria-expanded={showNoInfo} onClick={() => setShowNoInfo(!showNoInfo)}>
-                운행 정보 없는 버스 {noInfo.length}개 {showNoInfo ? '⌃' : '⌄'}
+                {t('bus.my.noInfoBuses', { n: noInfo.length })} {showNoInfo ? '⌃' : '⌄'}
               </button>
             )}
             {tab === 'all' && showNoInfo && noInfo.map(card)}
             {tab === 'story' && (
               <>
                 <div className="rp-acts">
-                  <button className="btn" onClick={() => openReport(pick ? String(pick.arrival.routeId) : null)}><Megaphone size={16} aria-hidden /> 제보</button>
-                  <button className="btn ghost" onClick={() => (me === null ? requestLogin('login.why.post') : setWriting(true))}><PenLine size={16} aria-hidden /> 글쓰기</button>
+                  <button className="btn" onClick={() => openReport(pick ? String(pick.arrival.routeId) : null)}><Megaphone size={16} aria-hidden /> {t('bus.report')}</button>
+                  <button className="btn ghost" onClick={() => (me === null ? requestLogin('login.why.post') : setWriting(true))}><PenLine size={16} aria-hidden /> {t('bus.my.write')}</button>
                 </div>
-                <div className="section-title"><span>지금 이 정류장 · 1시간</span></div>
+                <div className="section-title"><span>{t('bus.my.nowHour')}</span></div>
                 {place.groups ? <ReportList groups={groups} onChange={() => place.reload(true)} /> : <div className="skeleton card-skel" />}
-                <div className="section-title"><span>이야기{place.posts?.length ? ` · ${place.posts.length}` : ''}</span><a href="/town">동네 탭 ›</a></div>
+                <div className="section-title"><span>{t('bus.my.stories')}{place.posts?.length ? ` · ${place.posts.length}` : ''}</span><a href="/town">{t('bus.my.townTab')}</a></div>
                 {place.posts ? <PostList posts={place.posts} showPlace={false} /> : <div className="skeleton card-skel" />}
               </>
             )}
@@ -333,7 +336,7 @@ export default function MyBuses() {
           onSaved={m => { setOnce(false); setFlash(m); buzz(); reloadAlerts(); }} />
       )}
       {bus && sel && (
-        <Sheet label={`${bus.routeName}번 버스 위치`} full onClose={() => setBus(null)}>
+        <Sheet label={t('bus.whereTitle', { route: bus.routeName })} full onClose={() => setBus(null)}>
           <BusView target={{ routeId: String(bus.routeId), routeName: bus.routeName, dest: bus.routeDestName, stationId: sel.id, staOrder: bus.staOrder, plate: bus.plateNo1, region: sel.region, stopName: favLabel(sel) }}
             onAlert={me ? () => { setBus(null); setForm({ arrival: bus, kind: 'arrival' }); } : undefined} />
         </Sheet>
@@ -341,21 +344,21 @@ export default function MyBuses() {
       {riding && sel && (
         <BusRideSheet bus={{ routeId: String(riding.routeId), routeName: riding.routeName, stationId: sel.id, staOrder: riding.staOrder, plate: riding.plateNo1 }}
           onClose={() => setRiding(null)}
-          onSaved={r => { setRide(r); setRiding(null); if (placeKey) rememberRide('bus', { place: placeKey, placeName: favLabel(sel), targetId: r.routeId, targetName: r.routeName }); setFlash(`${r.destName}에 가까워지면 알려 드릴게요`); buzz(); }} />
+          onSaved={r => { setRide(r); setRiding(null); if (placeKey) rememberRide('bus', { place: placeKey, placeName: favLabel(sel), targetId: r.routeId, targetName: r.routeName }); setFlash(t('bus.my.rideSaved', { dest: r.destName })); buzz(); }} />
       )}
       {report && sel && placeKey && (
         <ReportSheet place={placeKey} placeName={favLabel(sel)} mode="bus" targets={targets} target={report.target}
-          onClose={() => setReport(null)} onSaved={() => { setReport(null); setFlash('제보를 보냈어요. 1시간쯤 보여요'); place.reload(true); }} />
+          onClose={() => setReport(null)} onSaved={() => { setReport(null); setFlash(t('bus.my.reportSent')); place.reload(true); }} />
       )}
       {writing && sel && placeKey && (
         <WriteSheet places={[{ key: placeKey, name: favLabel(sel), mode: 'bus' }, ...(my ?? []).filter(x => x.key !== placeKey)]} place={placeKey}
-          onClose={() => setWriting(false)} onSaved={() => { setWriting(false); setFlash('글을 올렸어요'); place.reload(true); }} />
+          onClose={() => setWriting(false)} onSaved={() => { setWriting(false); setFlash(t('bus.my.posted')); place.reload(true); }} />
       )}
       {walk && sel && <WalkSheet label={favLabel(sel)} initial={sel.walkMin ?? null} onSave={m => setWalkMin(sel, m)} onClose={() => setWalk(false)} />}
       {form && sel && (
-        <Sheet label="알림 만들기" full onClose={() => setForm(null)}>
+        <Sheet label={t('bus.my.makeAlert')} full onClose={() => setForm(null)}>
           <AlertForm station={sel} arrival={form.arrival} kind={form.kind} onCancel={() => setForm(null)}
-            onSaved={() => { setForm(null); setFlash(`${form.arrival.routeName}번 알림을 만들었어요`); buzz(); reloadAlerts(); }} />
+            onSaved={() => { setForm(null); setFlash(t('bus.my.alertMade', { route: form.arrival.routeName })); buzz(); reloadAlerts(); }} />
         </Sheet>
       )}
     </div>
@@ -364,6 +367,7 @@ export default function MyBuses() {
 
 /** The road across the sky: my stop on the right, buses coming from the left by stops away; the hero's route lit. */
 function BusRoad({ list, picked, name, left }: { list: Arrival[]; picked: number | null; name: string; left: (sec: number) => number }) {
+  const t = useT();
   return (
     <div className="bus-road" aria-hidden="true">
       <i className="bar" />
@@ -373,7 +377,7 @@ function BusRoad({ list, picked, name, left }: { list: Arrival[]; picked: number
       <span className="nm me" style={{ left: roadX(0) }}>{name}</span>
       {roadBuses(list, ROAD_MAX, picked).map(({ a, n, more }) => (
         <span key={`${a.routeId}-${a.staOrder}`} className={`bus${a.routeId === picked ? '' : ' off'}`} style={{ left: roadX(Math.max(0, n - 0.25)) }}>
-          <b>{mins(left(a.predictTimeSec1!))}</b>
+          <b>{mins(t, left(a.predictTimeSec1!))}</b>
           <i>{a.routeName}{more ? ` +${more}` : ''}</i>
         </span>
       ))}
@@ -394,7 +398,7 @@ function useArrivals(stop: Station | null) {
       const r = await fetch(`/api/stations/${region}/${id}/arrivals`).catch(() => null);
       const d = await r?.json().catch(() => null);
       if (!alive) return null;
-      if (!r?.ok) { setState(s => ({ ...s, error: d?.message ?? '도착정보를 불러오지 못했어요.' })); return REFRESH_MS; }
+      if (!r?.ok) { setState(s => ({ ...s, error: d?.message ?? 'bus.err.arrivals' })); return REFRESH_MS; }
       const list = [...d.arrivals].sort((a: Arrival, b: Arrival) => order(a) - order(b)), now = dataTime(Date.now(), d.age); // when it was true
       setState(s => ({ list, error: null, at: new Date(now), left: s.list && s.at ? busesJustLeft(s.left, s.list, s.at.getTime(), list, now) : s.left }));
       return arrivalPollMs(list);

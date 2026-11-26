@@ -9,6 +9,7 @@ import { loadCommunityMe, markTownSeen } from '@/lib/community-client.ts';
 import { requestLogin } from '@/lib/fav-store.ts';
 import { buzz } from '@/lib/haptics.ts';
 import { postTag } from './PostList.tsx';
+import { useT } from '@/lib/i18n/client.tsx';
 import Sheet from './Sheet.tsx';
 import DeleteSheet from './DeleteSheet.tsx';
 import { Bus, MapPin, Megaphone, ThumbsUp, TrainFront } from 'lucide-react';
@@ -17,9 +18,10 @@ type Post = PostRow & { hidden: boolean; mine: boolean };
 type Comment = { id: number; body: string; createdAt: string; handle: string | null; hidden: boolean; author: string; mine: boolean };
 type Data = { post: Post; comments: Comment[]; helped: boolean; admin: boolean };
 type Target = { type: 'post' | 'comment'; id: number };
-const REASONS: [string, string][] = [['spam', '광고·도배'], ['abuse', '욕설·혐오'], ['privacy', '개인정보 노출 (얼굴·차량번호 포함)'], ['false', '거짓 정보'], ['etc', '기타']];
+const REASONS = ['spam', 'abuse', 'privacy', 'false', 'etc'] as const; // sent to the API as is; shown as town.reason.<k>
 
 export default function PostView({ id }: { id: string }) {
+  const tr = useT();
   const router = useRouter();
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +37,7 @@ export default function PostView({ id }: { id: string }) {
   async function load() {
     const r = await fetch(`/api/community/posts/${id}`).catch(() => null);
     const d = await r?.json().catch(() => null);
-    if (!r?.ok) return setError(d?.error ?? '글을 불러오지 못했어요.');
+    if (!r?.ok) return setError(d?.error ?? tr('town.loadPostFail'));
     setData(d);
     if (d.post.mine) markTownSeen(); // I've seen the replies to my post
   }
@@ -45,7 +47,7 @@ export default function PostView({ id }: { id: string }) {
     const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) }).catch(() => null);
     if (r?.status === 401) { requestLogin('login.why.join'); return null; }
     const d = await r?.json().catch(() => ({}));
-    if (!r?.ok) { setMsg(d?.error ?? '하지 못했어요. 잠시 후 다시 시도해 주세요.'); return null; }
+    if (!r?.ok) { setMsg(d?.error ?? tr('town.pv.fail')); return null; }
     return d ?? {};
   }
 
@@ -64,11 +66,11 @@ export default function PostView({ id }: { id: string }) {
     if (!flagging) return;
     const d = await call('/api/community/flag', 'POST', { ...flagging, reason });
     setFlagging(null);
-    if (d) setMsg('신고했어요. 3명이 신고하면 숨겨지고 운영자가 확인해요.');
+    if (d) setMsg(tr('town.pv.flagged'));
   }
   async function block(t: Target) {
     setMenu(null);
-    if (!confirm('이 사람의 글과 댓글을 모두 안 보이게 할까요? 내 정보에서 풀 수 있어요.')) return;
+    if (!confirm(tr('town.pv.blockConfirm'))) return;
     if (await call('/api/community/blocks', 'POST', t)) {
       await loadCommunityMe(true);
       if (t.type === 'post') router.push('/town'); else load();
@@ -84,34 +86,36 @@ export default function PostView({ id }: { id: string }) {
     if (ok) { if (t.type === 'post') router.push('/town'); else load(); }
   }
 
-  if (error) return <div className="page"><div className="cm-top"><Link href="/town">‹ 동네</Link></div><p className="muted">{error}</p></div>;
-  if (!data) return <div className="page"><div className="cm-top"><Link href="/town">‹ 동네</Link></div><div className="skeleton card-skel" /></div>;
-  const { post, comments } = data, now = Date.now(), tag = postTag(post);
+  const back = <div className="cm-top"><Link href="/town">‹ {tr('tab.town')}</Link></div>;
+  if (error) return <div className="page">{back}<p className="muted">{error}</p></div>;
+  if (!data) return <div className="page">{back}<div className="skeleton card-skel" /></div>;
+  const { post, comments } = data, now = Date.now(), tag = postTag(post, tr);
+  const placeName = post.place === BOARD.key ? tr('town.board.name') : post.placeName;
   const menuMine = menu && (menu.type === 'post' ? post.mine : comments.find(c => c.id === menu.id)?.mine);
 
   return (
     <div className="page">
       <div className="cm-top">
-        <Link href="/town">‹ 동네</Link>
-        <button className="link-btn" aria-label="더 보기" onClick={() => setMenu({ type: 'post', id: post.id })}>⋯</button>
+        <Link href="/town">‹ {tr('tab.town')}</Link>
+        <button className="link-btn" aria-label={tr('town.more')} onClick={() => setMenu({ type: 'post', id: post.id })}>⋯</button>
       </div>
       <div className="card">
         <div className="cm-pm">
-          <b>{post.place.startsWith('bus_stop:') ? <Bus size={14} aria-hidden /> : post.place.startsWith('dong:') ? <MapPin size={14} aria-hidden /> : post.place === BOARD.key ? <Megaphone size={14} aria-hidden /> : <TrainFront size={14} aria-hidden />} {post.place === BOARD.key ? <Link href="/town/board">{post.placeName}</Link> : post.placeName}</b> · <span className={`cm-cat ${post.category}`}>{kindEmoji(post.category)} {kindLabel(post.category)}</span>
-          {' · '}{post.handle ?? '익명'} · {agoText(Date.parse(post.createdAt), now)}{post.hidden ? ' · 숨김' : ''}{spotPast(post, now) ? ' · 지난 제보' : ''}
+          <b>{post.place.startsWith('bus_stop:') ? <Bus size={14} aria-hidden /> : post.place.startsWith('dong:') ? <MapPin size={14} aria-hidden /> : post.place === BOARD.key ? <Megaphone size={14} aria-hidden /> : <TrainFront size={14} aria-hidden />} {post.place === BOARD.key ? <Link href="/town/board">{placeName}</Link> : placeName}</b> · <span className={`cm-cat ${post.category}`}>{kindEmoji(post.category)} {kindLabel(post.category, tr)}</span>
+          {' · '}{post.handle ?? tr('town.anon')} · {agoText(Date.parse(post.createdAt), now, tr)}{post.hidden ? ` · ${tr('town.hidden')}` : ''}{spotPast(post, now) ? ` · ${tr('town.past')}` : ''}
         </div>
         {post.title && <h2 className="pv-title">{post.title}</h2>}
         {post.at && (
           <div className="pv-at">
-            <MapPin size={14} aria-hidden /> <span className="grow">{post.spot ?? '고른 위치'}</span>
-            <a href={`https://map.kakao.com/link/map/${encodeURIComponent(post.title ?? post.placeName)},${post.at.lat},${post.at.lng}`} target="_blank" rel="noopener noreferrer">카카오맵에서 보기</a>
+            <MapPin size={14} aria-hidden /> <span className="grow">{post.spot ?? tr('town.pv.spot')}</span>
+            <a href={`https://map.kakao.com/link/map/${encodeURIComponent(post.title ?? post.placeName)},${post.at.lat},${post.at.lng}`} target="_blank" rel="noopener noreferrer">{tr('town.pv.kakao')}</a>
           </div>
         )}
         {post.photos.length > 0 && (
           <div className="pv-photos">
             {post.photos.map((k, i) => (
-              <button key={k} onClick={() => setBig(k)} aria-label={`사진 ${i + 1} 크게 보기`}>
-                <img src={data.admin && post.hidden ? `/api/admin/community/photo?key=${k}` : photoUrl(k)} alt={`사진 ${i + 1}`} />
+              <button key={k} onClick={() => setBig(k)} aria-label={tr('town.pv.photoBig', { n: i + 1 })}>
+                <img src={data.admin && post.hidden ? `/api/admin/community/photo?key=${k}` : photoUrl(k)} alt={tr('town.photo', { n: i + 1 })} />
               </button>
             ))}
           </div>
@@ -119,40 +123,40 @@ export default function PostView({ id }: { id: string }) {
         {post.body && <div className="cm-pt cm-body">{post.body}</div>}
         {tag && <div className="cm-pf"><span className="pill">{tag}</span></div>}
         <div className="rp-acts" style={{ marginTop: 14 }}>
-          <button className="btn ghost" aria-pressed={data.helped} onClick={helpful}><ThumbsUp size={16} aria-hidden /> 도움됐어요 {post.helpful}</button>
-          {!post.mine && <button className="btn ghost" style={{ flex: 'none' }} onClick={() => setFlagging({ type: 'post', id: post.id })}>신고</button>}
+          <button className="btn ghost" aria-pressed={data.helped} onClick={helpful}><ThumbsUp size={16} aria-hidden /> {tr('town.helpful', { n: post.helpful })}</button>
+          {!post.mine && <button className="btn ghost" style={{ flex: 'none' }} onClick={() => setFlagging({ type: 'post', id: post.id })}>{tr('town.flag')}</button>}
         </div>
       </div>
       {msg && <p className="muted" role="status">{msg}</p>}
 
-      <div className="section-title"><span>댓글 {comments.length}</span></div>
+      <div className="section-title"><span>{tr('town.comments', { n: comments.length })}</span></div>
       <div className="card" style={{ padding: '4px 16px' }}>
-        {!comments.length && <p className="muted" style={{ margin: '12px 0' }}>아직 댓글이 없어요.</p>}
+        {!comments.length && <p className="muted" style={{ margin: '12px 0' }}>{tr('town.pv.noComments')}</p>}
         {comments.map(c => (
           <div className="cm-cmt" key={c.id}>
             <span className="cm-av" aria-hidden>{c.mine ? '🙂' : '💬'}</span>
             <div className="grow">
-              <div className="n">{c.handle ?? '익명'}{c.author === post.author ? ' · 글쓴이' : ''} <span>· {agoText(Date.parse(c.createdAt), now)}{c.hidden ? ' · 숨김' : ''}</span></div>
+              <div className="n">{c.handle ?? tr('town.anon')}{c.author === post.author ? ` · ${tr('town.pv.author')}` : ''} <span>· {agoText(Date.parse(c.createdAt), now, tr)}{c.hidden ? ` · ${tr('town.hidden')}` : ''}</span></div>
               <div className="x">{c.body}</div>
             </div>
-            <button className="link-btn rp-flag" aria-label="댓글 더 보기" onClick={() => setMenu({ type: 'comment', id: c.id })}>⋯</button>
+            <button className="link-btn rp-flag" aria-label={tr('town.pv.commentMore')} onClick={() => setMenu({ type: 'comment', id: c.id })}>⋯</button>
           </div>
         ))}
       </div>
       <div style={{ height: 80 }} />
 
       <form className="cm-composer" onSubmit={e => { e.preventDefault(); send(); }}>
-        <input className="in" value={text} onChange={e => setText(e.target.value)} maxLength={COMMENT_MAX} placeholder={`댓글 쓰기 (${COMMENT_MAX}자)`} aria-label="댓글" />
-        <button className="btn" disabled={busy || !text.trim()}>{busy ? '…' : '올리기'}</button>
+        <input className="in" value={text} onChange={e => setText(e.target.value)} maxLength={COMMENT_MAX} placeholder={tr('town.pv.commentPh', { n: COMMENT_MAX })} aria-label={tr('town.pv.comment')} />
+        <button className="btn" disabled={busy || !text.trim()}>{busy ? '…' : tr('town.post')}</button>
       </form>
 
       {menu && (
-        <Sheet label="더 보기" onClose={() => setMenu(null)}>
+        <Sheet label={tr('town.more')} onClose={() => setMenu(null)}>
           <div className="sheet-actions" style={{ flexDirection: 'column', position: 'static', margin: 0, padding: 0 }}>
-            {(menuMine || data.admin) && <button className="btn ghost block" onClick={() => { setDeleting(menu); setMenu(null); }}>{menu.type === 'post' ? '글 지우기' : '댓글 지우기'}</button>}
-            {!menuMine && <button className="btn ghost block" onClick={() => { setFlagging(menu); setMenu(null); }}>신고하기</button>}
-            {!menuMine && <button className="btn ghost block" onClick={() => block(menu)}>이 사람 차단하기</button>}
-            <button className="btn block" onClick={() => setMenu(null)}>닫기</button>
+            {(menuMine || data.admin) && <button className="btn ghost block" onClick={() => { setDeleting(menu); setMenu(null); }}>{tr(menu.type === 'post' ? 'town.pv.delPost' : 'town.pv.delComment')}</button>}
+            {!menuMine && <button className="btn ghost block" onClick={() => { setFlagging(menu); setMenu(null); }}>{tr('town.pv.flagIt')}</button>}
+            {!menuMine && <button className="btn ghost block" onClick={() => block(menu)}>{tr('town.pv.block')}</button>}
+            <button className="btn block" onClick={() => setMenu(null)}>{tr('common.close')}</button>
           </div>
         </Sheet>
       )}
@@ -161,16 +165,16 @@ export default function PostView({ id }: { id: string }) {
           onDelete={remove} onClose={() => setDeleting(null)} />
       )}
       {big && (
-        <button className="pv-big" onClick={() => setBig(null)} aria-label="사진 닫기">
+        <button className="pv-big" onClick={() => setBig(null)} aria-label={tr('town.pv.photoClose')}>
           <img src={data.admin && post.hidden ? `/api/admin/community/photo?key=${big}` : photoUrl(big)} alt="" />
         </button>
       )}
       {flagging && (
-        <Sheet label="신고" onClose={() => setFlagging(null)}>
-          <h2>왜 신고하나요?</h2>
-          <p className="muted" style={{ fontSize: 13 }}>3명이 신고하면 바로 숨겨지고, 운영자가 확인해요. <Link href="/community-rules">이용규칙</Link></p>
+        <Sheet label={tr('town.flag')} onClose={() => setFlagging(null)}>
+          <h2>{tr('town.pv.why')}</h2>
+          <p className="muted" style={{ fontSize: 13 }}>{tr('town.pv.flagNote')} <Link href="/community-rules">{tr('town.rules')}</Link></p>
           <div style={{ display: 'grid', gap: 8 }}>
-            {REASONS.map(([k, t]) => <button key={k} className="btn ghost block" onClick={() => flag(k)}>{t}</button>)}
+            {REASONS.map(k => <button key={k} className="btn ghost block" onClick={() => flag(k)}>{tr(`town.reason.${k}`)}</button>)}
           </div>
         </Sheet>
       )}

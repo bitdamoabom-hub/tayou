@@ -1,5 +1,6 @@
 // 날씨 보정: 기상청 초단기실황 (data.go.kr 15084084, 공공누리 제1유형 — show "날씨: 기상청").
 // Plan: docs/superpowers/plans/2026-11-18-weather-walk.md
+import { tFor, type Tr } from './i18n/index.ts';
 export type Weather = { pty: number; rn1: number; t1h: number }; // 강수형태 0 없음 1 비 2 비/눈 3 눈 5 빗방울 6 빗방울눈날림 7 눈날림, mm, °C
 
 /** WGS84 → KMA 5 km grid (Lambert conformal conic, the KMA's published constants). */
@@ -36,26 +37,26 @@ export function parseNcst(j: any): Weather | null {
 const RAIN = new Set([1, 5]), MIX = new Set([2, 6]), SNOW = new Set([3, 7]);
 
 /** Walking takes longer in rain or snow; the reason is always shown next to the verdict. */
-export function walkWithWeather(walkMin: number | null, w: Weather | null): { min: number | null; reason: string | null } {
+export function walkWithWeather(walkMin: number | null, w: Weather | null, t: Tr = tFor('ko')): { min: number | null; reason: string | null } {
   if (walkMin === null || !w) return { min: walkMin, reason: null };
   const slow = (k: number, add: number, reason: string) => ({ min: Math.max(Math.ceil(walkMin * k), walkMin + add), reason });
-  if (SNOW.has(w.pty)) return slow(1.4, 2, '❄️ 눈');
-  if ((RAIN.has(w.pty) || MIX.has(w.pty)) && w.rn1 >= 15) return slow(1.4, 2, '☔ 강한 비');
-  if (MIX.has(w.pty)) return slow(1.2, 1, '🌨 비·눈');
-  if (RAIN.has(w.pty)) return slow(1.2, 1, '☔ 비');
+  if (SNOW.has(w.pty)) return slow(1.4, 2, t('home.wx.snow'));
+  if ((RAIN.has(w.pty) || MIX.has(w.pty)) && w.rn1 >= 15) return slow(1.4, 2, t('home.wx.heavyRain'));
+  if (MIX.has(w.pty)) return slow(1.2, 1, t('home.wx.sleet'));
+  if (RAIN.has(w.pty)) return slow(1.2, 1, t('home.wx.rain'));
   return { min: walkMin, reason: null };
 }
 
 /** Header text: precipitation or an extreme, then the temperature. */
-export function weatherText(w: Weather): string {
-  const t = `${Math.round(w.t1h) || 0}°`;
-  const p = weatherWord(w);
-  return p ? `${p} · ${t}` : t;
+export function weatherText(w: Weather, t: Tr = tFor('ko')): string {
+  const deg = `${Math.round(w.t1h) || 0}°`;
+  const p = weatherWord(w, t);
+  return p ? `${p} · ${deg}` : deg;
 }
 
 /** Precipitation or an extreme ("☔ 비", "🥶 한파"); null on a dry, mild hour (실황 says nothing about clouds). */
-export const weatherWord = (w: Weather): string | null =>
-  walkWithWeather(1, w).reason ?? (w.t1h <= -10 ? '🥶 한파' : w.t1h >= 33 ? '🥵 폭염' : null);
+export const weatherWord = (w: Weather, t: Tr = tFor('ko')): string | null =>
+  walkWithWeather(1, w, t).reason ?? (w.t1h <= -10 ? t('home.wx.cold') : w.t1h >= 33 ? t('home.wx.heat') : null);
 
 /** Each allowed cell (lib/weather-cells.json) is fetched from 기상청 at most once per this many minutes (weather_cache, db/025). */
 export const WEATHER_REFRESH_MIN = 30;

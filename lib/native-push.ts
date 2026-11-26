@@ -1,7 +1,9 @@
 // Push in the Android app: FCM instead of web push (WebViews have no Push API). Sound comes from the channel, fixed at creation.
+import { tFor, type Tr } from './i18n/index.ts';
 
 // To change the sound, ship a new file AND a new channel id (tayou_alert_2): Android never changes an existing channel's sound.
-const CHANNEL = { id: 'tayou_alert', name: '버스·지하철 알림', importance: 5 as const, sound: 'tayou_chime.wav', vibration: true, visibility: 1 as const };
+// The name (shown in Android settings) follows the language; re-creating the channel only renames it.
+const channel = (t: Tr) => ({ id: 'tayou_alert', name: t('me.push.channel'), importance: 5 as const, sound: 'tayou_chime.wav', vibration: true, visibility: 1 as const });
 
 const plugin = () => import('@capacitor/push-notifications').then(m => m.PushNotifications);
 
@@ -16,17 +18,17 @@ export async function nativePushState(): Promise<'on' | 'off' | 'denied'> {
 }
 
 /** Onboarding (maybe before login): the channel and the OS permission only; the token is saved once logged in. */
-export async function askNativePushPermission(): Promise<void> {
+export async function askNativePushPermission(t: Tr = tFor('ko')): Promise<void> {
   const P = await plugin();
-  await P.createChannel(CHANNEL);
+  await P.createChannel(channel(t));
   const perm = await P.checkPermissions();
   if (perm.receive === 'prompt' || perm.receive === 'prompt-with-rationale') await P.requestPermissions();
 }
 
 /** Creates the channel, asks permission (Android 13+), registers with FCM and saves the token for the logged-in user. */
-export async function enableNativePush(): Promise<boolean> {
+export async function enableNativePush(t: Tr = tFor('ko')): Promise<boolean> {
   const P = await plugin();
-  await P.createChannel(CHANNEL);
+  await P.createChannel(channel(t));
   let perm = await P.checkPermissions();
   if (perm.receive === 'prompt' || perm.receive === 'prompt-with-rationale') perm = await P.requestPermissions();
   if (perm.receive !== 'granted') return false;

@@ -1,6 +1,7 @@
 // Home header sky: which scene (dawn, day, dusk, night) from today's sunrise and sunset in Seoul, and rain or snow from the
 // 기상청 실황. No API: sun times come from the NOAA approximation (good to a few minutes). Pure.
 import type { Weather } from './weather.ts';
+import type { Tr } from './i18n/index.ts';
 
 export type Scene = 'dawn' | 'day' | 'dusk' | 'night';
 export type SkyWeather = 'clear' | 'rain' | 'snow';
@@ -38,9 +39,7 @@ export function skyWeather(w: Weather | null): SkyWeather {
 }
 
 /** Two lines over the sky. lastSoon: a 막차 alert's train is tonight (the night card shows it too). */
-export function greeting(scene: Scene, lastSoon: boolean): [string, string] {
-  if (scene === 'dawn') return ['좋은 아침이에요', '오늘도 힘내세요'];
-  if (scene === 'day') return ['오늘도 좋은 하루', '보내세요'];
-  if (scene === 'dusk') return ['오늘도 수고했어요', '조심히 들어가세요'];
-  return lastSoon ? ['늦은 시간이에요', '막차 놓치지 마세요'] : ['오늘도 수고했어요', '편안한 밤 되세요'];
+export function greeting(scene: Scene, lastSoon: boolean, t: Tr): [string, string] {
+  const k = scene !== 'night' ? scene : lastSoon ? 'late' : 'night';
+  return [t(`home.hi.${k}1`), t(`home.hi.${k}2`)];
 }

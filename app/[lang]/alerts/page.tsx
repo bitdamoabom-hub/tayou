@@ -24,17 +24,20 @@ import { buzz } from '@/lib/haptics.ts';
 import { routineCard, todayTimeline } from '@/lib/alerts-summary.ts';
 import { categoryOf } from '@/lib/notifications.ts';
 import { LINES, stationTitle } from '@/lib/subway.ts';
+import { rich, useT } from '@/lib/i18n/client.tsx';
 
 function Section({ title, count, add, children }: { title: string; count?: number; add?: string; children: ReactNode }) {
+  const t = useT();
   return (
     <section className="al-sec">
-      <h2>{title}{count ? <span className="al-n">{count}</span> : null}{add && <Link className="al-add" href={add}>＋ 추가</Link>}</h2>
+      <h2>{title}{count ? <span className="al-n">{count}</span> : null}{add && <Link className="al-add" href={add}>{t('alerts.add')}</Link>}</h2>
       {children}
     </section>
   );
 }
 
 export default function AlertsPage() {
+  const t = useT();
   const m = useMyAlerts();
   const { me, sets } = m;
   const { items: got } = useNotifications(!!me);
@@ -44,9 +47,9 @@ export default function AlertsPage() {
   const legs = sets.max ? sets.legs : []; // lapsed: the sets stay saved but their alerts are off
   const bus = (m.alerts ?? []).filter(a => !a.routine), subway = (m.subAlerts ?? []).filter(a => !a.routine); // routine alerts show as their set
   const now = new Date();
-  const card = routineCard(legs, now);
+  const card = routineCard(legs, now, t);
   const today = todayTimeline({ bus: m.alerts ?? [], subway: m.subAlerts ?? [], legs, now,
-    got: (got ?? []).map(n => ({ sentAt: n.sentAt, title: n.title, body: n.body, cat: categoryOf(n) })) });
+    got: (got ?? []).map(n => ({ sentAt: n.sentAt, title: n.title, body: n.body, cat: categoryOf(n) })) }, t);
 
   return (
     <div className="page af al">
@@ -54,32 +57,32 @@ export default function AlertsPage() {
         <div className="af-eyebrow al-eyebrow">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" /><path d="M10 20.5a2 2 0 0 0 4 0" /></svg>
-          알림
+          {t('tab.alerts')}
         </div>
-        {me === null ? <h1 className="al-out-h">기다리지 말고,<br /><em>알림</em> 받고 나가요</h1> : <h1>기다리지 말고, 알림 받고 나가요</h1>}
+        {me === null ? <h1 className="al-out-h">{rich(t('alerts.heroOut'))}</h1> : <h1>{t('alerts.hero')}</h1>}
       </SkyHeader>
-      {m.failed ? <div className="al-sec"><LoadError what="내 알림을" onRetry={m.load} /></div>
+      {m.failed ? <div className="al-sec"><LoadError what={t('alerts.err.load')} onRetry={m.load} /></div>
         : me === undefined || (me && m.alerts === null) ? <div className="skeleton af-card-skel" /> : !me ? <LoginCard /> : (
         <>
           {m.msg && <p className="error">{m.msg}</p>}
           {m.msg && m.upgrade && <UpgradeLink />}
-          <Section title="오늘"><TodayCard items={today} /></Section>
-          <Section title="출퇴근 루틴">
+          <Section title={t('alerts.sec.today')}><TodayCard items={today} /></Section>
+          <Section title={t('alerts.routine.title')}>
             {card && <RoutineCard card={card} />}
             <RoutineSets legs={sets.legs} max={sets.max} onMake={() => setMaking(true)} onEdit={no => setEditing({ set: no })} onChange={() => { m.loadSets(); m.load(); }} onError={m.setMsg} />
           </Section>
-          <Section title="버스 알림" count={bus.length} add="/map?find=1">
+          <Section title={t('alerts.sec.bus')} count={bus.length} add="/map?find=1">
             {bus.length ? (
               <div className="al-card">
                 {bus.map(a => (
                   <AlertRow key={a.id} mode="bus" title={a.route_name} status={statusOf(a, me.pausedUntil)} active={a.active}
-                    lines={[`${a.station_name} · ${whenText(a)}`, scheduleText(a)]} switchLabel={`${a.route_name}번 알림 켜기`}
+                    lines={[`${a.station_name} · ${whenText(a, t)}`, scheduleText(a, t)]} switchLabel={t('alerts.switchBus', { name: a.route_name })}
                     onToggle={a.once_on ? undefined : () => m.toggle(a)} onEdit={a.once_on ? undefined : () => setEditing({ bus: a })} onDelete={() => m.remove(a)} />
                 ))}
               </div>
-            ) : <div className="al-card al-none"><span>정류장에서 버스를 골라 알림을 만들어 보세요.</span><Link className="btn" href="/map">정류장 찾기</Link></div>}
+            ) : <div className="al-card al-none"><span>{t('alerts.emptyBus')}</span><Link className="btn" href="/map">{t('alerts.findStop')}</Link></div>}
           </Section>
-          <Section title="지하철 알림" count={subway.length} add="/subway">
+          <Section title={t('alerts.sec.subway')} count={subway.length} add="/subway">
             {subway.length ? (
               <div className="al-card">
                 {subway.map(a => {
@@ -87,23 +90,23 @@ export default function AlertsPage() {
                   return (
                     <AlertRow key={`s${a.id}`} mode="subway" title={stationTitle(a.name)} status={subwayStatusOf(a, me.pausedUntil)} active={a.active}
                       badge={line ? { text: line.name.replace('호선', ''), color: line.color } : undefined}
-                      lines={[`${line?.name ?? ''} ${a.heading} 방면 · ${subwayWhenText(a)}`.trim(), subwayScheduleText(a)]}
-                      switchLabel={`${a.name} 지하철 알림 켜기`} onToggle={() => m.toggleSubway(a)} onEdit={() => setEditing({ subway: a })} onDelete={() => m.removeSubway(a)} />
+                      lines={[`${line?.name ?? ''} ${t('alerts.toward', { name: a.heading })} · ${subwayWhenText(a, t)}`.trim(), subwayScheduleText(a, t)]}
+                      switchLabel={t('alerts.switchSubway', { name: a.name })} onToggle={() => m.toggleSubway(a)} onEdit={() => setEditing({ subway: a })} onDelete={() => m.removeSubway(a)} />
                   );
                 })}
               </div>
-            ) : <div className="al-card al-none"><span>역을 골라 도착·막차·첫차 알림을 만들어 보세요.</span><Link className="btn" href="/subway">역 고르기</Link></div>}
+            ) : <div className="al-card al-none"><span>{t('alerts.emptySubway')}</span><Link className="btn" href="/subway">{t('alerts.pickStation')}</Link></div>}
           </Section>
           <div className="al-card al-foots">
             <PushRow onMessage={m.setMsg} />
             <VacationCard until={me.pausedUntil} onChange={m.pause} />
           </div>
-          <p className="af-foot">받은 알림은 확인하고 30분 뒤 사라져요</p>
+          <p className="af-foot">{t('alerts.foot')}</p>
         </>
       )}
       {making && <RoutineBuilder onClose={() => setMaking(false)} onSaved={() => { setMaking(false); m.loadSets(); m.load(); }} />}
       {editing && 'bus' in editing && (
-        <Sheet label="알림 수정" full onClose={() => setEditing(null)}>
+        <Sheet label={t('alerts.editTitle')} full onClose={() => setEditing(null)}>
           <AlertForm edit={editing.bus} onCancel={() => setEditing(null)} onSaved={saved} />
         </Sheet>
       )}
@@ -112,7 +115,7 @@ export default function AlertsPage() {
       {m.undo && (
         <div className="snackbar" role="status">
           <span className="grow">{m.undo.label}</span>
-          <button onClick={m.restore}>되돌리기</button>
+          <button onClick={m.restore}>{t('alerts.undo')}</button>
         </div>
       )}
     </div>

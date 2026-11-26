@@ -11,6 +11,8 @@ import { CIRCLE, ME_HTML } from '@/lib/map-view.ts';
 import { kindEmoji, kindLabel, type SpotPin, type StoryPin, type TownLayers, type TownPin } from '@/lib/community.ts';
 import type { LatLng } from '@/lib/geo.ts';
 import { accName, type AccPin } from '@/lib/city.ts';
+import type { Tr } from '@/lib/i18n/index.ts';
+import { useT } from '@/lib/i18n/client.tsx';
 
 // Kakao zoom per radius: close in on the streets around me (1km → level 3, a 50m scale bar; the user asked 11-23). The radius circle
 // can run past the screen; pins in it still load.
@@ -27,41 +29,41 @@ const ICON: Record<string, string> = {
 };
 const clean = (s: string) => s.replace(/[<&]/g, '');
 
-function stopEl(p: TownPin, on: boolean, onPick: () => void) {
+function stopEl(p: TownPin, on: boolean, onPick: () => void, t: Tr) {
   const b = document.createElement('button');
   b.className = `tw-stop${on ? ' on' : ''}`;
   b.innerHTML = `<span class="tw-ic ${p.mode}"></span>${p.mode === 'subway' || on ? `<span>${clean(p.name.replace(/\(.*\)$/, ''))}</span>` : ''}`
     + `${p.reports ? `<b class="r">${p.reports}</b>` : ''}${p.posts ? `<b class="p">${p.posts}</b>` : ''}`;
-  b.setAttribute('aria-label', `${p.name}${p.reports ? ` 제보 ${p.reports}` : ''}${p.posts ? ` 이야기 ${p.posts}` : ''}`);
+  b.setAttribute('aria-label', [p.name, p.reports ? t('town.mapReports', { n: p.reports }) : '', p.posts ? t('town.mapPosts', { n: p.posts }) : ''].filter(Boolean).join(' '));
   b.onclick = onPick;
   return b;
 }
 
-function storyEl(s: StoryPin, on: boolean, onPick: () => void) {
+function storyEl(s: StoryPin, on: boolean, onPick: () => void, t: Tr) {
   const b = document.createElement('button');
   b.className = `tw-drop ${s.category}${on ? ' on' : ''}`;
   b.innerHTML = '<svg class="tw-drop-bg" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 30.5S1.5 20 1.5 12.5a11.5 11.5 0 0 1 23 0C24.5 20 13 30.5 13 30.5z"/></svg>'
     + `<svg class="tw-drop-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[s.category] ?? ''}</svg>`;
-  b.setAttribute('aria-label', `${kindLabel(s.category)}: ${s.title}`);
+  b.setAttribute('aria-label', `${kindLabel(s.category, t)}: ${s.title}`);
   b.onclick = onPick;
   return b;
 }
 
-function spotEl(s: SpotPin, on: boolean, onPick: () => void) { // a map report: kind color and emoji, its title's first 8 characters
+function spotEl(s: SpotPin, on: boolean, onPick: () => void, t: Tr) { // a map report: kind color and emoji, its title's first 8 characters
   const b = document.createElement('button');
   b.className = `tw-pin spot ${s.category}${on ? ' on' : ''}`;
   b.innerHTML = `<span>${kindEmoji(s.category)}</span><span>${clean(s.title.slice(0, 8))}</span>`;
-  b.setAttribute('aria-label', `${kindLabel(s.category)} 제보: ${s.title}`);
+  b.setAttribute('aria-label', t('town.mapSpot', { kind: kindLabel(s.category, t), title: s.title }));
   b.onclick = onPick;
   return b;
 }
 
-function accEl(a: AccPin, on: boolean, onPick: () => void) { // lucide triangle-alert
+function accEl(a: AccPin, on: boolean, onPick: () => void, t: Tr) { // lucide triangle-alert
   const b = document.createElement('button');
   b.className = `tw-acc${a.kind === 'live' ? '' : ' dim'}${on ? ' on' : ''}`;
   b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
     + '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>';
-  b.setAttribute('aria-label', `서울시 ${accName(a.type)}`);
+  b.setAttribute('aria-label', `${t('town.seoul')} ${accName(a.type, t)}`);
   b.onclick = onPick;
   return b;
 }
@@ -72,6 +74,7 @@ export default function TownMap({ kakao, at, radius, pins, spots, stories, accs,
   kakao: any; at: LatLng; radius: number; pins: TownPin[]; spots: SpotPin[]; stories: StoryPin[]; accs: AccPin[]; layers: TownLayers;
   picked: string | null; onPick: (key: string | null) => void; lift: number; recenter: number;
 }) {
+  const t = useT();
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<any>(null);
   const me = useRef<any[]>([]), dots = useRef<any[]>([]);
@@ -112,12 +115,12 @@ export default function TownMap({ kakao, at, radius, pins, spots, stories, accs,
       new kakao.maps.CustomOverlay({ position: ll(pos), map: map.current, yAnchor, clickable: true, zIndex: z, content: el });
     const tap = (k: string) => () => onPick(k === picked ? null : k);
     dots.current = [
-      ...(layers.stop ? pins.map(p => add(p, p.key === picked ? 6 : 2, stopEl(p, p.key === picked, tap(p.key)))) : []),
-      ...(layers.story ? stories.map(s => { const k = `story:${s.id}`; return add(s, k === picked ? 7 : 4, storyEl(s, k === picked, tap(k)), 1); }) : []),
-      ...(layers.spot ? spots.map(s => { const k = `spot:${s.id}`; return add(s, k === picked ? 7 : 5, spotEl(s, k === picked, tap(k))); }) : []),
-      ...(layers.acc ? accs.map(a => { const k = `acc:${a.id}`; return add(a, k === picked ? 7 : 5, accEl(a, k === picked, tap(k))); }) : []),
+      ...(layers.stop ? pins.map(p => add(p, p.key === picked ? 6 : 2, stopEl(p, p.key === picked, tap(p.key), t))) : []),
+      ...(layers.story ? stories.map(s => { const k = `story:${s.id}`; return add(s, k === picked ? 7 : 4, storyEl(s, k === picked, tap(k), t), 1); }) : []),
+      ...(layers.spot ? spots.map(s => { const k = `spot:${s.id}`; return add(s, k === picked ? 7 : 5, spotEl(s, k === picked, tap(k), t)); }) : []),
+      ...(layers.acc ? accs.map(a => { const k = `acc:${a.id}`; return add(a, k === picked ? 7 : 5, accEl(a, k === picked, tap(k), t)); }) : []),
     ];
-  }, [kakao, pins, spots, stories, accs, layers, picked]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [kakao, pins, spots, stories, accs, layers, picked, t]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <div ref={box} className="tw-map-box" />;
 }

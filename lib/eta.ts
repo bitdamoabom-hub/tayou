@@ -1,5 +1,6 @@
 // "언제 나가야 하나?": the bus's time to my stop with an error range, and a departure verdict against the walk time.
 // Seconds throughout; only rangeText speaks minutes. Spec: docs/superpowers/specs/2026-11-15-home-my-bus-design.md §4–6.
+import { tFor, type Tr } from './i18n/index.ts';
 
 /** No predicted time, only stops left: assume this many seconds per stop. Slack for crossings and getting to the curb. */
 export const PER_STOP_SEC = 90, WALK_SLACK_SEC = 60;
@@ -19,10 +20,10 @@ export function etaBand(sec: number | null, loc: number | null, elapsedSec = 0):
   return { eta, early: Math.max(0, eta - Math.max(45, 0.2 * eta)), late: eta + Math.max(60, 0.3 * eta), estimated: sec === null };
 }
 
-export function rangeText(b: Band): string {
+export function rangeText(b: Band, t: Tr = tFor('ko')): string {
   const lo = Math.floor(b.early / 60);
   const hi = Math.max(lo + 1, Math.ceil(b.late / 60));
-  return `보통 ${lo}~${hi}분`;
+  return t('home.range', { lo, hi });
 }
 
 export type Verdict = { kind: 'relaxed' | 'go' | 'hurry' | 'if-late' | 'missed'; leaveIn: number };

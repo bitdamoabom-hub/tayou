@@ -1,4 +1,6 @@
 // Shared by the map (client) and the /api/stations routes.
+import { tFor, type Tr } from './i18n/index.ts';
+
 export type LatLng = { lat: number; lng: number };
 
 /** Stop radius around the user's location: chips on the map, remembered per device. */
@@ -49,11 +51,11 @@ export function planLoad(loaded: { at: LatLng; r: number } | null, at: LatLng, r
 }
 
 /** Which side of its same-name group a stop is on (e.g. the two stops facing each other across a road). null if alone. */
-export function sideOf(p: LatLng, group: LatLng[]): '북쪽' | '남쪽' | '동쪽' | '서쪽' | null {
+export function sideOf(p: LatLng, group: LatLng[], t: Tr = tFor('ko')): string | null {
   if (group.length < 2) return null;
   const lat = group.reduce((s, g) => s + g.lat, 0) / group.length;
   const lng = group.reduce((s, g) => s + g.lng, 0) / group.length;
   const dy = p.lat - lat, dx = (p.lng - lng) * Math.cos((lat * Math.PI) / 180);
-  if (Math.abs(dy) >= Math.abs(dx)) return dy >= 0 ? '북쪽' : '남쪽';
-  return dx >= 0 ? '동쪽' : '서쪽';
+  if (Math.abs(dy) >= Math.abs(dx)) return t(dy >= 0 ? 'bus.side.n' : 'bus.side.s');
+  return t(dx >= 0 ? 'bus.side.e' : 'bus.side.w');
 }

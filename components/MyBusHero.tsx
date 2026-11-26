@@ -15,23 +15,25 @@ import { useWeather } from '@/lib/use-weather.ts';
 import { arrivalPollMs, pollVisible } from '@/lib/poll.ts';
 import { getJson, once } from './BusView.tsx';
 import { Bell, Megaphone } from 'lucide-react';
+import { useT } from '@/lib/i18n/client.tsx';
+import type { Key, Tr } from '@/lib/i18n/index.ts';
 
 const DOTS_MAX = 7; // dots = the stops between the bus and mine; farther buses get "···" first
 const STRIP_MAX_STOPS = 15; // farther than this: no position polling (daily quota), dots only
-const CROWD = ['', '여유', '보통', '혼잡', '매우혼잡'];
+const CROWD: Key[] = ['home.crowd1', 'home.crowd2', 'home.crowd3', 'home.crowd4']; // crowd 1~4
 const POS_FRESH_MS = 30_000;
 // Last strip data per route, so reopening the screen draws the strip at once (positions only while fresh; the poll refreshes them).
 const stopsMemo = new Map<string, RouteStop[]>();
 const posMemo = new Map<string, { at: number; data: BusPos[] }>();
 const freshPos = (base: string) => { const p = posMemo.get(base); return p && Date.now() - p.at < POS_FRESH_MS ? p.data : null; };
 
-export const minText = (sec: number) => (sec < 60 ? '곧 도착' : `${Math.round(sec / 60)}분`);
-export const VERDICT: Record<Verdict['kind'], (v: Verdict) => string> = {
-  relaxed: v => `여유 있어요 · ${Math.floor(v.leaveIn / 60)}분 뒤 나가세요`,
-  go: () => '지금 나가세요',
-  hurry: () => '빠듯해요 · 서두르면 탈 수 있어요',
-  'if-late': () => '빠듯해요 · 늦게 오면 탈 수 있어요',
-  missed: () => '이번 건 어려워요',
+export const minText = (sec: number, t: Tr) => (sec < 60 ? t('home.soon') : t('home.min', { n: Math.round(sec / 60) }));
+export const VERDICT: Record<Verdict['kind'], (v: Verdict, t: Tr) => string> = {
+  relaxed: (v, t) => t('home.verdict.relaxed', { n: Math.floor(v.leaveIn / 60) }),
+  go: (_, t) => t('home.verdict.go'),
+  hurry: (_, t) => t('home.verdict.hurry'),
+  'if-late': (_, t) => t('home.verdict.ifLate'),
+  missed: (_, t) => t('home.verdict.missed'),
 };
 
 /** Live band + departure verdict for the arrival's first bus (and the next one when this one's missed), ticking every second.
@@ -56,6 +58,7 @@ type Props = { stop: Favorite; pick: MyBusPick; fetchedAt: Date; onOpen: () => v
   reports?: { text: string; tone: string }[]; onReport?: () => void };
 
 export default function MyBusHero({ stop, pick, fetchedAt, onOpen, onAlert, onRide, onWalk, paid, reports = [], onReport }: Props) {
+  const t = useT();
   const a = pick.arrival;
 
   // Strip data: stops once per route, positions every 30 s while visible (60 s while the bus is 5+ min away); any failure (429 quota, 502) → dots only.
@@ -87,7 +90,7 @@ export default function MyBusHero({ stop, pick, fetchedAt, onOpen, onAlert, onRi
 
   const baseWalk = stop.walkMin ?? pick.alert?.lead_min ?? null;
   const weather = useWeather(paid ? stop : null); // 걸음 보정 is paid (free after launch shows the weather on home only)
-  const { min: walkMin, reason: wx } = walkWithWeather(baseWalk, weather);
+  const { min: walkMin, reason: wx } = walkWithWeather(baseWalk, weather, t);
   const { band, v, band2, v2, key } = useDeparture(a, walkMin, fetchedAt);
 
   // One buzz + flash when it's a stop away, once per bus (the screen must be open: no background work on the web).
@@ -104,70 +107,71 @@ export default function MyBusHero({ stop, pick, fetchedAt, onOpen, onAlert, onRi
   // "다음 차가 나아요" (paid at launch): crowding from positions (the bus after mine in the list), seats from the arrival.
   const second = bus ? coming[coming.indexOf(bus) + 1] : undefined;
   const advice = paid && band ? crowdAdvice({ eta: band.eta, crowd: bus?.crowd ?? null, seats: a.remainSeatCnt1 },
-    band2 ? { eta: band2.eta, crowd: second?.crowd ?? null, seats: a.remainSeatCnt2 } : null, walkMin ? walkMin * 60 : null) : null;
+    band2 ? { eta: band2.eta, crowd: second?.crowd ?? null, seats: a.remainSeatCnt2 } : null, walkMin ? walkMin * 60 : null, t) : null;
 
-  const reason = pick.reason === 'alert' ? `${Number(pick.alert!.start_time.slice(0, 2))}시 알림` : pick.reason === 'pinned' ? '★ 고정' : '가장 빨리 와요';
+  const reason = pick.reason === 'alert' ? t('home.bus.alertAt', { h: Number(pick.alert!.start_time.slice(0, 2)) })
+    : t(pick.reason === 'pinned' ? 'home.bus.pinned' : 'home.bus.soonest');
   const chips = [
-    a.remainSeatCnt1 !== null && a.remainSeatCnt1 >= 0 ? `${a.remainSeatCnt1}석` : null,
-    bus?.crowd ? CROWD[bus.crowd] : null,
-    bus?.low ? '저상' : null,
-    band2 ? `놓치면 다음 ${minText(band2.eta)}` : null,
+    a.remainSeatCnt1 !== null && a.remainSeatCnt1 >= 0 ? t('home.seats', { n: a.remainSeatCnt1 }) : null,
+    bus?.crowd && CROWD[bus.crowd - 1] ? t(CROWD[bus.crowd - 1]) : null,
+    bus?.low ? t('home.bus.lowFloor') : null,
+    band2 ? t('home.bus.ifMissed', { t: minText(band2.eta, t) }) : null,
   ].filter(Boolean) as string[];
 
   return (
-    <section className={`hero${flash ? ' flash-once' : ''}`} aria-label={`내 버스 ${a.routeName}번 위치 크게 보기`} role="button" tabIndex={0}
+    <section className={`hero${flash ? ' flash-once' : ''}`} aria-label={t('home.bus.label', { route: a.routeName })} role="button" tabIndex={0}
       onClick={e => { if (!(e.target as Element).closest('button, a')) onOpen(); }}
       onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpen(); } }}>
       <div className="hero-top">
-        <div><span className="no">{a.routeName}</span><span className="dir">{a.routeDestName} 방면</span></div>
-        <div className="hero-eta">{band ? minText(band.eta) : '정보 없음'}</div>
+        <div><span className="no">{a.routeName}</span><span className="dir">{t('home.toward', { dest: a.routeDestName })}</span></div>
+        <div className="hero-eta">{band ? minText(band.eta, t) : t('home.noInfo')}</div>
       </div>
       <div className="hero-sub">
         <span className="pill">{reason}</span>
-        {band && <span>{rangeText(band)}{band.estimated ? ' · 추정' : ''}</span>}
+        {band && <span>{rangeText(band, t)}{band.estimated ? ` · ${t('home.bus.estimated')}` : ''}</span>}
       </div>
 
       {rows ? (
         <ol className="hero-strip">
           {rows.map((r, i) => r.kind === 'gap'
-            ? <li key={`gap${i}`} className="gap">… {r.count}개 정류장</li>
+            ? <li key={`gap${i}`} className="gap">… {t('home.bus.gap', { n: r.count })}</li>
             : (
               <li key={r.stop.seq} className={r.mine ? 'mine' : undefined}>
                 <span className="dot" aria-hidden />
                 <span className="nm">{r.mine ? <b>{favLabel(stop)}</b> : r.stop.name}</span>
-                {r.stop.seq === bus!.seq && <span className="pill on">🚌 {bus!.at ? '정차 중' : '지나는 중'}</span>}
-                {r.mine && a.locationNo1 !== null && <span className="left">{a.locationNo1}정거장 전</span>}
+                {r.stop.seq === bus!.seq && <span className="pill on">🚌 {t(bus!.at ? 'home.bus.stopped' : 'home.bus.passing')}</span>}
+                {r.mine && a.locationNo1 !== null && <span className="left">{t('home.stopsAway', { n: a.locationNo1 })}</span>}
               </li>
             ))}
         </ol>
       ) : loading ? (
-        <ol className="hero-strip" aria-label={`${a.locationNo1}정거장 전`}>
+        <ol className="hero-strip" aria-label={t('home.stopsAway', { n: a.locationNo1! })}>
           {stripShape(a.locationNo1!).map((k, i, all) => k === 'gap'
             ? <li key={i} className="gap" aria-hidden><span className="skeleton strip-skel" /></li>
             : (
               <li key={i} className={i === all.length - 1 ? 'mine' : undefined} aria-hidden={i < all.length - 1 || undefined}>
                 <span className="dot" aria-hidden /><span className="skeleton strip-skel" />
-                {i === all.length - 1 && <span className="left">{a.locationNo1}정거장 전</span>}
+                {i === all.length - 1 && <span className="left">{t('home.stopsAway', { n: a.locationNo1! })}</span>}
               </li>
             ))}
         </ol>
       ) : a.locationNo1 !== null && (
-        <div className="hero-dots" aria-label={`${a.locationNo1}정거장 전`}>
+        <div className="hero-dots" aria-label={t('home.stopsAway', { n: a.locationNo1! })}>
           <span aria-hidden>🚌</span>
           {a.locationNo1 > DOTS_MAX && <span className="more" aria-hidden>···</span>}
           {Array.from({ length: Math.max(0, Math.min(a.locationNo1, DOTS_MAX) - 1) }, (_, i) => <span key={i} className="dot" aria-hidden />)}
           <span className="dot mine" aria-hidden />
-          <span className="left">{a.locationNo1}정거장 전</span>
+          <span className="left">{t('home.stopsAway', { n: a.locationNo1 })}</span>
         </div>
       )}
 
       {walkMin && v ? (
-        <button className={`hero-verdict ${v.kind}`} onClick={onWalk} aria-label={`걸음 시간 ${walkMin}분, 바꾸기`}>
-          🚶 {wx ? <>{wx} · 걸어서 {baseWalk}→{walkMin}분</> : <>걸어서 {walkMin}분</>} · <b>{VERDICT[v.kind](v)}</b>
-          {v2 && <span className="next"> · 다음 버스 {minText(band2!.eta)} ({VERDICT[v2.kind](v2)})</span>}
+        <button className={`hero-verdict ${v.kind}`} onClick={onWalk} aria-label={t('home.bus.walkLabel', { n: walkMin })}>
+          🚶 {wx ? <>{wx} · {t('home.walkWx', { from: baseWalk ?? '', to: walkMin })}</> : t('home.walk', { n: walkMin })} · <b>{VERDICT[v.kind](v, t)}</b>
+          {v2 && <span className="next"> · {t('home.bus.nextBus', { t: minText(band2!.eta, t), v: VERDICT[v2.kind](v2, t) })}</span>}
         </button>
       ) : (
-        <button className="hero-verdict unset" onClick={onWalk}>🚶 걸음 시간을 정하면 언제 나갈지 알려 드려요</button>
+        <button className="hero-verdict unset" onClick={onWalk}>🚶 {t('home.walkUnset')}</button>
       )}
 
       {advice && <div className="hero-advice">{advice.kind === 'crowd' ? '👥' : '💺'} {advice.text}</div>}
@@ -178,9 +182,9 @@ export default function MyBusHero({ stop, pick, fetchedAt, onOpen, onAlert, onRi
         </div>
       )}
       <div className="hero-actions">
-        <button className="btn ghost" onClick={onOpen}>위치 크게 ›</button>
-        {onRide ? <button className="btn" onClick={onRide}>탔어요</button> : onAlert && <button className="btn ghost" onClick={onAlert}><Bell size={16} aria-hidden /> 알림</button>}
-        {onReport && <button className="btn ghost" onClick={onReport}><Megaphone size={16} aria-hidden /> 제보</button>}
+        <button className="btn ghost" onClick={onOpen}>{t('home.bus.big')}</button>
+        {onRide ? <button className="btn" onClick={onRide}>{t('home.bus.onBoard')}</button> : onAlert && <button className="btn ghost" onClick={onAlert}><Bell size={16} aria-hidden /> {t('home.bus.alert')}</button>}
+        {onReport && <button className="btn ghost" onClick={onReport}><Megaphone size={16} aria-hidden /> {t('home.bus.report')}</button>}
       </div>
     </section>
   );

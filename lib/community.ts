@@ -1,25 +1,33 @@
 // 길 위 제보 (1단계) and 길 위 이야기 (2단계): kinds, lifetimes, input checks, 닉네임, 내 장소, and the lines the screens show. Pure.
 // Spec: docs/superpowers/specs/2026-11-19-community-plan.md §2, §9. No pushes: reports are only read on screen.
+// Shown words come from lib/i18n/dict/town.ts (t: Tr, Korean by default for callers that don't pass one); API errors stay Korean (server text).
+import { tFor, type Key, type Tr } from './i18n/index.ts';
+
+const KO = tFor('ko');
 
 export type Mode = 'bus' | 'subway';
 type Tone = 'bad' | 'warn' | 'ok';
-type Kind = { mode: Mode; label: string; short: string; emoji: string; ttl: number; tone: Tone; car?: true };
+type Kind = { mode: Mode; short: string; emoji: string; ttl: number; tone: Tone; car?: true };
 
 /** Report buttons. ttl in minutes: crowding an hour, delays 90 minutes, closures 3 hours (+30 per 저도요). */
 export const KINDS: Record<string, Kind> = {
-  full: { mode: 'bus', label: '만차라 지나갔어요', short: '만차', emoji: '🚫', ttl: 60, tone: 'bad' },
-  crowded: { mode: 'bus', label: '붐벼요', short: '붐빔', emoji: '😣', ttl: 60, tone: 'warn' },
-  seats: { mode: 'bus', label: '자리 있어요', short: '자리', emoji: '💺', ttl: 60, tone: 'ok' },
-  late: { mode: 'bus', label: '배차가 늦어요', short: '늦음', emoji: '⏱', ttl: 90, tone: 'warn' },
-  detour: { mode: 'bus', label: '우회·공사 중', short: '우회', emoji: '🚧', ttl: 180, tone: 'warn' },
-  closed: { mode: 'bus', label: '정류장 이용 불가', short: '이용 불가', emoji: '⛔', ttl: 180, tone: 'bad' },
-  packed: { mode: 'subway', label: '붐벼요', short: '붐빔', emoji: '😣', ttl: 60, tone: 'warn', car: true },
-  roomy: { mode: 'subway', label: '여유 있어요', short: '여유', emoji: '🙂', ttl: 60, tone: 'ok', car: true },
-  delay: { mode: 'subway', label: '지연돼요', short: '지연', emoji: '⏱', ttl: 90, tone: 'warn' },
-  cold: { mode: 'subway', label: '너무 추워요', short: '추워요', emoji: '🥶', ttl: 60, tone: 'warn' },
-  hot: { mode: 'subway', label: '너무 더워요', short: '더워요', emoji: '🥵', ttl: 60, tone: 'warn' },
-  stopped: { mode: 'subway', label: '무정차·운행 중단', short: '무정차', emoji: '⛔', ttl: 180, tone: 'bad' },
+  // short: the Korean chip word, kept for screens not yet translated (HomePicker, RideAsk); translated text = reportLabel / reportShort.
+  full: { mode: 'bus', short: '만차', emoji: '🚫', ttl: 60, tone: 'bad' },
+  crowded: { mode: 'bus', short: '붐빔', emoji: '😣', ttl: 60, tone: 'warn' },
+  seats: { mode: 'bus', short: '자리', emoji: '💺', ttl: 60, tone: 'ok' },
+  late: { mode: 'bus', short: '늦음', emoji: '⏱', ttl: 90, tone: 'warn' },
+  detour: { mode: 'bus', short: '우회', emoji: '🚧', ttl: 180, tone: 'warn' },
+  closed: { mode: 'bus', short: '이용 불가', emoji: '⛔', ttl: 180, tone: 'bad' },
+  packed: { mode: 'subway', short: '붐빔', emoji: '😣', ttl: 60, tone: 'warn', car: true },
+  roomy: { mode: 'subway', short: '여유', emoji: '🙂', ttl: 60, tone: 'ok', car: true },
+  delay: { mode: 'subway', short: '지연', emoji: '⏱', ttl: 90, tone: 'warn' },
+  cold: { mode: 'subway', short: '추워요', emoji: '🥶', ttl: 60, tone: 'warn' },
+  hot: { mode: 'subway', short: '더워요', emoji: '🥵', ttl: 60, tone: 'warn' },
+  stopped: { mode: 'subway', short: '무정차', emoji: '⛔', ttl: 180, tone: 'bad' },
 };
+/** A report kind's button text ("만차라 지나갔어요") and chip word ("만차"); unknown kinds read 제보. */
+export const reportLabel = (kind: string, t: Tr = KO) => t(KINDS[kind] ? `town.kind.${kind}` as Key : 'town.report');
+export const reportShort = (kind: string, t: Tr = KO) => t(KINDS[kind] ? `town.kindShort.${kind}` as Key : 'town.report');
 export const kindsOf = (mode: Mode) => Object.entries(KINDS).filter(([, k]) => k.mode === mode);
 export const ttlMin = (kind: string) => KINDS[kind]?.ttl ?? 60;
 export const VOTE_MIN = 30;
@@ -101,26 +109,27 @@ export function groupReports(rows: ReportRow[]): ReportGroup[] {
   return [...by.values()];
 }
 
-export function agoText(t: number, now: number): string {
-  const m = Math.floor((now - t) / 60_000);
+export function agoText(at: number, now: number, t: Tr = KO): string {
+  const m = Math.floor((now - at) / 60_000);
   const d = Math.floor(m / 1440);
-  return m < 1 ? '방금' : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.floor(m / 60)}시간 전` : d === 1 ? '어제' : `${d}일 전`;
+  return m < 1 ? t('town.ago.now') : m < 60 ? t('town.ago.min', { n: m }) : m < 1440 ? t('town.ago.hour', { n: Math.floor(m / 60) })
+    : d === 1 ? t('town.ago.yesterday') : t('town.ago.day', { n: d });
 }
 
 export type TickerItem = { emoji: string; text: string; meta: string };
 const POST_TICK_MS = 24 * 3600_000;
 /** The live line under the stop's header: active reports and the last day's posts, newest first, at most 6. */
-export function tickerItems(groups: ReportGroup[], posts: PostRow[], now: number): TickerItem[] {
+export function tickerItems(groups: ReportGroup[], posts: PostRow[], now: number, t: Tr = KO): TickerItem[] {
   const reps = groups.map(g => {
     const k = KINDS[g.kind];
     return { t: Date.parse(g.at), item: {
       emoji: k?.emoji ?? '📣',
-      text: [g.targetName, k?.label ?? '제보'].filter(Boolean).join(' ') + (g.car ? ` · ${g.car}칸` : ''),
-      meta: [g.count > 1 ? `${g.count}명` : null, agoText(Date.parse(g.at), now)].filter(Boolean).join(' · '),
+      text: [g.targetName, reportLabel(g.kind, t)].filter(Boolean).join(' ') + (g.car ? ` · ${t('town.car', { car: g.car })}` : ''),
+      meta: [g.count > 1 ? t('town.people', { n: g.count }) : null, agoText(Date.parse(g.at), now, t)].filter(Boolean).join(' · '),
     } };
   });
   const ps = posts.filter(p => now - Date.parse(p.createdAt) < POST_TICK_MS)
-    .map(p => ({ t: Date.parse(p.createdAt), item: { emoji: kindEmoji(p.category), text: snippet(p.title ?? p.body, 40), meta: agoText(Date.parse(p.createdAt), now) } }));
+    .map(p => ({ t: Date.parse(p.createdAt), item: { emoji: kindEmoji(p.category), text: snippet(p.title ?? p.body, 40), meta: agoText(Date.parse(p.createdAt), now, t) } }));
   return [...reps, ...ps].sort((a, b) => b.t - a.t).slice(0, 6).map(x => x.item);
 }
 
@@ -128,35 +137,35 @@ export function tickerItems(groups: ReportGroup[], posts: PostRow[], now: number
 export const snippet = (s: string, n: number) => { const l = s.trim().split('\n')[0]; return l.length > n ? `${l.slice(0, n)}…` : l; };
 
 /** Chips on a bus card or a subway direction: "만차 3", "자리 1". */
-export function chipsFor(groups: ReportGroup[], targetId: string): { text: string; tone: Tone }[] {
+export function chipsFor(groups: ReportGroup[], targetId: string, t: Tr = KO): { text: string; tone: Tone }[] {
   return groups.filter(g => g.targetId === targetId && KINDS[g.kind])
-    .map(g => ({ text: `${KINDS[g.kind].short} ${g.count}`, tone: KINDS[g.kind].tone }));
+    .map(g => ({ text: `${reportShort(g.kind, t)} ${g.count}`, tone: KINDS[g.kind].tone }));
 }
 
 // ── 2단계: 길 위 이야기 ──────────────────────────────────────────────────────────────────────────
 
-/** 동네 이야기 kinds a new post can take, in the write sheet's order (user's design, 11-23). */
-export const CATEGORIES: Record<string, { label: string; emoji: string }> = {
-  food: { label: '맛집·카페', emoji: '🍙' },
-  life: { label: '생활정보', emoji: '🛍️' },
-  daily: { label: '일상·취미', emoji: '❤️' },
-  question: { label: '질문·답변', emoji: '❓' },
-  news: { label: '동네 소식', emoji: '📢' },
+/** 동네 이야기 kinds a new post can take, in the write sheet's order (user's design, 11-23). Names: kindLabel (town.cat.<kind>). */
+export const CATEGORIES: Record<string, { emoji: string }> = {
+  food: { emoji: '🍙' },
+  life: { emoji: '🛍️' },
+  daily: { emoji: '❤️' },
+  question: { emoji: '❓' },
+  news: { emoji: '📢' },
 };
 /** Kinds new posts can no longer take (before 11-23); older posts keep their name. */
-const OLD_CATEGORIES: Record<string, { label: string; emoji: string }> = { lost: { label: '분실물', emoji: '🔎' }, safety: { label: '안전', emoji: '⚠️' } };
+const OLD_CATEGORIES: Record<string, { emoji: string }> = { lost: { emoji: '🔎' }, safety: { emoji: '⚠️' } };
 /** 지도에서 바로 제보: an event location is required and the pin leaves the map after `hours` (spec 2026-11-20-map-report-design.md).
  *  official = also show the 안전신문고 link (타유 only tells neighbours; it isn't an official report). */
-export const SPOTS: Record<string, { label: string; emoji: string; hours: number; official?: true }> = {
-  parking: { label: '불법 주차', emoji: '🚗', hours: 24, official: true },
-  hazard: { label: '위험한 장애물', emoji: '🚧', hours: 72, official: true },
-  animal: { label: '유기동물', emoji: '🐕', hours: 24 * 7 },
-  found: { label: '습득물', emoji: '👜', hours: 24 * 14 },
-  stop_issue: { label: '정류장 문제', emoji: '🚏', hours: 72 },
-  boarding: { label: '승하차 불편', emoji: '🚗', hours: 72 },
+export const SPOTS: Record<string, { emoji: string; hours: number; official?: true }> = {
+  parking: { emoji: '🚗', hours: 24, official: true },
+  hazard: { emoji: '🚧', hours: 72, official: true },
+  animal: { emoji: '🐕', hours: 24 * 7 },
+  found: { emoji: '👜', hours: 24 * 14 },
+  stop_issue: { emoji: '🚏', hours: 72 },
+  boarding: { emoji: '🚗', hours: 72 },
 };
 /** Any post kind's name and emoji (map reports and the old categories). */
-export const kindLabel = (cat: string) => SPOTS[cat]?.label ?? CATEGORIES[cat]?.label ?? OLD_CATEGORIES[cat]?.label ?? '이야기';
+export const kindLabel = (cat: string, t: Tr = KO) => t(SPOTS[cat] || CATEGORIES[cat] || OLD_CATEGORIES[cat] ? `town.cat.${cat}` as Key : 'town.story');
 export const kindEmoji = (cat: string) => SPOTS[cat]?.emoji ?? CATEGORIES[cat]?.emoji ?? OLD_CATEGORIES[cat]?.emoji ?? '💬';
 /** When a map report's pin leaves the map; null = the old categories, which stay. */
 export const spotEnds = (cat: string, now: Date) => (SPOTS[cat] ? new Date(now.getTime() + SPOTS[cat].hours * 3600_000) : null);

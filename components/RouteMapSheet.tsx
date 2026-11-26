@@ -5,11 +5,13 @@
 import { useEffect, useRef } from 'react';
 import Sheet from './Sheet.tsx';
 import { clamp, fitK, zoomAt, type Box, type View } from '@/lib/pan-zoom.ts';
+import { useT } from '@/lib/i18n/client.tsx';
 
 const W = 2000, H = 2000; // public/subway-map.jpg
 const MAX_K = 1.5; // 3000 px wide: the smallest labels are readable
 
 export default function RouteMapSheet({ onClose }: { onClose: () => void }) {
+  const t = useT();
   const box = useRef<HTMLDivElement>(null);
   const img = useRef<HTMLImageElement>(null);
   const api = useRef<{ zoom: (f: number) => void } | null>(null);
@@ -68,16 +70,16 @@ export default function RouteMapSheet({ onClose }: { onClose: () => void }) {
   }, []);
 
   return (
-    <Sheet label="전체 노선도" onClose={onClose} full>
+    <Sheet label={t('bus.rmap.label')} onClose={onClose} full>
       <div ref={box} className="rmap" data-sheet-nodrag>
         {/* eslint-disable-next-line @next/next/no-img-element -- one fixed image moved by transform; next/image adds nothing here */}
-        <img ref={img} src="/subway-map.jpg" width={W} height={H} alt="수도권 지하철 노선도" draggable={false} />
+        <img ref={img} src="/subway-map.jpg" width={W} height={H} alt={t('bus.rmap.alt')} draggable={false} />
         <div className="rmap-zoom">
-          <button aria-label="확대" onClick={() => api.current?.zoom(1.5)}>＋</button>
-          <button aria-label="축소" onClick={() => api.current?.zoom(1 / 1.5)}>－</button>
+          <button aria-label={t('bus.rmap.in')} onClick={() => api.current?.zoom(1.5)}>＋</button>
+          <button aria-label={t('bus.rmap.out')} onClick={() => api.current?.zoom(1 / 1.5)}>－</button>
         </div>
       </div>
-      <p className="muted ls-note">두 손가락으로 확대하고, 두 번 탭하면 크게 봐요. 노선도: 서울교통공사 (공공누리 제3유형)</p>
+      <p className="muted ls-note">{t('bus.rmap.note')}</p>
     </Sheet>
   );
 }

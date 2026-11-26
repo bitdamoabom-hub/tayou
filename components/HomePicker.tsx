@@ -35,11 +35,13 @@ import { usePlace } from './PlaceTicker.tsx';
 import { useCity } from '@/lib/use-city.ts';
 import { accName, clearText } from '@/lib/city.ts';
 import { MyRoadNews } from './MyRoadNews.tsx';
-import { agoText, KINDS, myPlaces } from '@/lib/community.ts';
+import { agoText, KINDS, myPlaces, reportShort } from '@/lib/community.ts';
+import { minText } from './MyBusHero.tsx';
+import { hm } from './HomeNow.tsx';
+import { useT } from '@/lib/i18n/client.tsx';
 import { Bus, MapPin, Megaphone, TrainFront, TriangleAlert } from 'lucide-react';
 
 const REFRESH_MS = 30_000;
-const mins = (sec: number) => (sec < 60 ? '곧 도착' : `${Math.round(sec / 60)}분`);
 
 /** Polls a JSON url while the page is visible; null url = nothing to show. */
 function useLive<T>(url: string | null, pick: (d: any) => T | null, every: (d: any) => number = () => REFRESH_MS): T | null | undefined {
@@ -59,6 +61,8 @@ function useLive<T>(url: string | null, pick: (d: any) => T | null, every: (d: a
 }
 
 export default function HomePicker() {
+  const t = useT();
+  const mins = (sec: number) => minText(sec, t);
   const [me, setMe] = useState<Me | undefined>(undefined);
   const [editFavs, setEditFavs] = useState(false);
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
@@ -140,7 +144,7 @@ export default function HomePicker() {
 
   const busLive = useLive(busStop ? `/api/stations/${busStop.region}/${busStop.id}/arrivals` : null, d => ({ list: d.arrivals as Arrival[], at: new Date(dataTime(Date.now(), d.age)) }), d => arrivalPollMs(d.arrivals));
   const soonest = busLive?.list.filter(x => x.predictTimeSec1 !== null).sort((x, y) => x.predictTimeSec1! - y.predictTimeSec1!)[0];
-  const bus = busLive === undefined ? undefined : busLive === null ? null : soonest ? `${soonest.routeName} ${mins(soonest.predictTimeSec1!)}` : '지금 오는 버스 정보가 없어요';
+  const bus = busLive === undefined ? undefined : busLive === null ? null : soonest ? `${soonest.routeName} ${mins(soonest.predictTimeSec1!)}` : t('home.pick.noBus');
   // Trains at my station, soonest first: the header (and its next two), and (nearest station only) the preview line.
   const trainLive = useLive(station ? `/api/subway/arrivals?name=${encodeURIComponent(station.name)}` : null, d => {
     const now = Date.now();
@@ -153,7 +157,7 @@ export default function HomePicker() {
     return { best: all[0] ?? null, all };
   });
   const train = trainLive === undefined ? undefined : trainLive === null ? null
-    : trainLive.best ? `${trainLive.best.l.name} · ${trainLive.best.heading} 방면 ${mins(trainLive.best.sec)}` : '지금 오는 열차 정보가 없어요';
+    : trainLive.best ? `${trainLive.best.l.name} · ${t('home.toward', { dest: trainLive.best.heading })} ${mins(trainLive.best.sec)}` : t('home.pick.noTrain');
 
   // "지금": a 지연·무정차 notice on my station's lines → tonight's last train (from a 막차 alert) → my bus. Spec: 2026-11-15-home-now-design.md.
   const myStation = subSrc === 'favorite' ? rSub ?? subFavs![0] : null;
@@ -172,12 +176,12 @@ export default function HomePicker() {
       walkMin: subFavs?.find(f => f.name === lastAlert!.name)?.walkMin ?? null }} />
     : null;
 
-  const preview = (src: string, label: string | null | undefined, live: string | null | undefined, href: string, what: string) => {
-    if (src === 'ask') return <button className="pick-ask" onClick={geo.ask}><MapPin size={16} aria-hidden /> 위치 허용하고 가까운 {what} 보기</button>;
+  const preview = (src: string, label: string | null | undefined, live: string | null | undefined, href: string, what: 'Stop' | 'Station') => {
+    if (src === 'ask') return <button className="pick-ask" onClick={geo.ask}><MapPin size={16} aria-hidden /> {t(`home.pick.ask${what}`)}</button>;
     if (src === 'search') return null; // the header already says location is off and offers both searches
     if (src === 'wait' || label === undefined || (label && live === undefined)) return <div className="skeleton pick-skel" />;
-    if (!label) return <Link className="pick-line muted" href={href}>가까운 {what}을 찾지 못했어요</Link>;
-    return <Link className="pick-line" href={href}><span>{label}</span><b>{live ?? '도착정보를 불러오지 못했어요'}</b></Link>;
+    if (!label) return <Link className="pick-line muted" href={href}>{t(`home.pick.none${what}`)}</Link>;
+    return <Link className="pick-line" href={href}><span>{label}</span><b>{live ?? t('home.pick.loadFail')}</b></Link>;
   };
 
   // Header: the bus (alert → ★ pinned → soonest at a favorite; soonest nearby) or the train, per the switch.
@@ -187,10 +191,10 @@ export default function HomePicker() {
       kind: 'bus', sec: heroBus.predictTimeSec1, at: busLive!.at.getTime(), stops: heroBus.locationNo1,
       place: favLabel(busStop), badge: heroBus.routeName, color: '', href: xn?.kind === 'bus'
         ? `/bus?${new URLSearchParams({ route: xn.routeId, name: xn.routeName, s: xn.stationId, rg: xn.region })}` : busSrc === 'nearby' ? '/buses?stop=near' : `/buses?stop=${busStop.region}:${busStop.id}`, // nearby: same query as /buses, so its nearest
-      left: [heroBus.locationNo1 !== null ? `${heroBus.locationNo1}정거장 전` : `${heroBus.routeDestName} 방면`,
-        heroBus.remainSeatCnt1 !== null && heroBus.remainSeatCnt1 >= 0 ? `${heroBus.remainSeatCnt1}석` : null].filter(Boolean).join(' · '),
+      left: [heroBus.locationNo1 !== null ? t('home.stopsAway', { n: heroBus.locationNo1 }) : t('home.toward', { dest: heroBus.routeDestName }),
+        heroBus.remainSeatCnt1 !== null && heroBus.remainSeatCnt1 >= 0 ? t('home.seats', { n: heroBus.remainSeatCnt1 }) : null].filter(Boolean).join(' · '),
       next: busLive!.list.filter(x => x !== heroBus && x.predictTimeSec1 !== null).sort((x, y) => x.predictTimeSec1! - y.predictTimeSec1!).slice(0, 2)
-        .map(x => ({ key: `${x.routeId}`, badge: x.routeName, color: '', t: mins(x.predictTimeSec1!), s: x.locationNo1 !== null ? `${x.locationNo1}정거장 전` : '' })),
+        .map(x => ({ key: `${x.routeId}`, badge: x.routeName, color: '', t: mins(x.predictTimeSec1!), s: x.locationNo1 !== null ? t('home.stopsAway', { n: x.locationNo1 }) : '' })),
     };
   // changing to a train: only its line and way
   const trains = xn?.kind === 'subway' ? trainLive?.all.filter(x => x.l.id === xn.lineId && x.heading === xn.heading) : trainLive?.all;
@@ -198,9 +202,9 @@ export default function HomePicker() {
   const subItem: HeroItem | null | undefined = !station ? (station === undefined || subSrc === 'wait' ? undefined : null)
     : trainLive === undefined ? undefined : !tb ? null : {
       kind: 'subway', sec: tb.sec, at: tb.at, stops: tb.t.arriving ? 0 : tb.t.stops,
-      place: `${stationTitle(station.name)} ${tb.heading} 방면`, badge: tb.l.name, color: tb.l.color,
-      href: `/subway?station=${encodeURIComponent(station.name)}`, left: tb.t.now ? `${tb.t.now} · ${tb.t.dest}행` : `${tb.t.dest}행`,
-      next: trains!.slice(1, 3).map(x => ({ key: `${x.l.id}|${x.t.no}|${x.heading}`, badge: x.l.name, color: x.l.color, t: mins(x.sec), s: `${x.heading} 방면` })),
+      place: `${stationTitle(station.name)} ${t('home.toward', { dest: tb.heading })}`, badge: tb.l.name, color: tb.l.color,
+      href: `/subway?station=${encodeURIComponent(station.name)}`, left: tb.t.now ? `${tb.t.now} · ${t('home.bound', { dest: tb.t.dest })}` : t('home.bound', { dest: tb.t.dest }),
+      next: trains!.slice(1, 3).map(x => ({ key: `${x.l.id}|${x.t.no}|${x.heading}`, badge: x.l.name, color: x.l.color, t: mins(x.sec), s: t('home.toward', { dest: x.heading }) })),
     };
   const byRoutine = mode === 'auto' && (rBus || rSub) ? (rBus ? 'bus' : 'subway') : null;
   const hero = heroPick(byRoutine ?? mode, busItem, subItem);
@@ -213,43 +217,45 @@ export default function HomePicker() {
     ? `bus=${busStop.region}:${busStop.id}&route=${heroBus.routeId}&seq=${heroBus.staOrder}` : null);
   const way = city?.onTheWay[0], nearAcc = city?.near[0];
   const heroEmpty = busSrc === 'ask' || subSrc === 'ask'
-    ? <button className="hh-ask" onClick={geo.ask}><MapPin size={16} aria-hidden /> 위치를 허용하면 가까운 정류장·역 도착을 바로 보여 드려요</button>
+    ? <button className="hh-ask" onClick={geo.ask}><MapPin size={16} aria-hidden /> {t('home.pick.ask')}</button>
     : busSrc === 'search' && subSrc === 'search' ? (
       <div className="hh-off">
-        <span>위치가 꺼져 있어요</span>
-        <p>이름으로 찾아도 도착 정보를 바로 볼 수 있어요.</p>
+        <span>{t('home.pick.locOff')}</span>
+        <p>{t('home.pick.byName')}</p>
         <div className="hh-off-btns">
-          <Link className="btn" href="/map?find=1"><Bus size={16} aria-hidden /> 정류장 찾기</Link>
-          <Link className="btn ghost" href="/subway"><TrainFront size={16} aria-hidden /> 역 찾기</Link>
+          <Link className="btn" href="/map?find=1"><Bus size={16} aria-hidden /> {t('home.pick.findStop')}</Link>
+          <Link className="btn ghost" href="/subway"><TrainFront size={16} aria-hidden /> {t('home.pick.findStation')}</Link>
         </div>
       </div>
     )
     // null live = refreshes failed for over KEEP_STALE_MS (useLive keeps trying every 30 s)
     : (busStop && busLive === null) || (station && trainLive === null)
-      ? <span>도착정보를 불러오지 못했어요. 잠시 후 자동으로 다시 불러올게요.</span>
-      : <span>지금 오는 버스·열차 정보가 없어요</span>;
+      ? <span>{t('home.pick.retrying')}</span>
+      : <span>{t('home.pick.noneComing')}</span>;
 
-  const busSub = me ? `즐겨찾기 ${busFavs?.length ?? 0}곳 · 알림 ${alerts.length}개` : '내 주변 정류장';
-  const subSub = subSrc === 'favorite' ? `즐겨찾기 ${subFavs!.length}곳` : nearStation ? `가까운 역 · ${nearStation.name} ${formatDist(nearStation.dist ?? 0)}` : '내 주변 역';
+  const busSub = me ? t('home.pick.busSub', { f: busFavs?.length ?? 0, a: alerts.length }) : t('home.pick.nearStops');
+  const subSub = subSrc === 'favorite' ? t('home.pick.favs', { n: subFavs!.length })
+    : nearStation ? t('home.pick.nearStation', { name: nearStation.name, dist: formatDist(nearStation.dist ?? 0) }) : t('home.pick.nearStations');
 
   return (
     <div className="page">
       <HomeHero item={hero} mode={mode} onMode={chooseMode} showSwitch={!!busStop && !!station} empty={heroEmpty} weather={weather} lastSoon={lastMin !== null}
-        sub={byRoutine && routine ? (xfer ? `${routine.label} 루틴 · ${xfer.off.name}에서 갈아타기 · 걸어서 ${xfer.walk}분` : `${routine.label} 루틴 · ${routine.startTime}–${routine.endTime}`)
-          : lastMin !== null ? `오늘 막차 ${clockText(last!)} · ${lastMin >= 60 ? `${Math.floor(lastMin / 60)}시간 ${Math.round(lastMin % 60)}분` : `${Math.round(lastMin)}분`} 남음` : undefined}>
+        sub={byRoutine && routine ? (xfer ? t('home.pick.routineXfer', { label: routine.label, off: xfer.off.name, n: xfer.walk })
+          : t('home.pick.routine', { label: routine.label, start: routine.startTime, end: routine.endTime }))
+          : lastMin !== null ? t('home.pick.last', { clock: clockText(last!), left: hm(lastMin, t) }) : undefined}>
         {hero?.kind === 'bus' && pick && heroBus === pick.arrival && (
           <HeroVerdict paid={limitPlan(me?.plan ?? 'free', plansOn()) === 'paid'} weather={weather} a={pick.arrival} walkMin={(busStop as Favorite).walkMin ?? pick.alert?.lead_min ?? null} at={busLive!.at} />
         )}
         {hero?.kind === 'bus' && (way || nearAcc) && (
           <div className="cm-hint warn" role="status">
             <TriangleAlert size={15} aria-hidden />
-            <span>{way ? <><b>오는 길에 {accName(way.type)}</b> · 평소보다 늦을 수 있어요</>
-              : <><b>정류장 근처 {accName(nearAcc!.type)}</b>{clearText(nearAcc!, Date.now()) && ` · ${clearText(nearAcc!, Date.now())}`}</>}</span>
+            <span>{way ? <><b>{t('home.pick.accWay', { acc: accName(way.type, t) })}</b> · {t('home.pick.mayBeLate')}</>
+              : <><b>{t('home.pick.accNear', { acc: accName(nearAcc!.type, t) })}</b>{clearText(nearAcc!, Date.now(), t) && ` · ${clearText(nearAcc!, Date.now(), t)}`}</>}</span>
           </div>
         )}
         {heroReport && KINDS[heroReport.kind] && (
           <Link className={`cm-hint ${KINDS[heroReport.kind].tone}`} href={`${hero!.href}${hero!.href.includes('?') ? '&' : '?'}tab=story`}>
-            <Megaphone size={15} aria-hidden /><span><b>{KINDS[heroReport.kind].short} 제보 {heroReport.count}</b> · {heroReport.targetName} · {agoText(Date.parse(heroReport.at), Date.now())}</span>
+            <Megaphone size={15} aria-hidden /><span><b>{t('home.pick.reports', { kind: reportShort(heroReport.kind, t), n: heroReport.count })}</b> · {heroReport.targetName} · {agoText(Date.parse(heroReport.at), Date.now(), t)}</span>
           </Link>
         )}
       </HomeHero>
@@ -259,35 +265,35 @@ export default function HomePicker() {
       {nowCard}
       {suggest && suggestName && (
         <div className="card rt-suggest" role="status">
-          <p><b>{suggestName}</b> · 평일 {Number(suggest.startTime.slice(0, 2)) + 1}시쯤 자주 보시네요.<br />
-            <span className="muted">출퇴근 루틴으로 만들면 그 시간에 나갈 때를 알려 드려요.</span></p>
+          <p><b>{suggestName}</b> · {t('home.pick.suggest', { h: Number(suggest.startTime.slice(0, 2)) + 1 })}<br />
+            <span className="muted">{t('home.pick.suggestWhy')}</span></p>
           <div className="rt-actions">
-            <button className="btn ghost" onClick={() => sayNo(suggest.key)} style={{ flex: 1 }}>괜찮아요</button>
-            <a className="btn" href="/alerts" onClick={() => sayNo(suggest.key)} style={{ flex: 2 }}>출퇴근 루틴 만들기</a>
+            <button className="btn ghost" onClick={() => sayNo(suggest.key)} style={{ flex: 1 }}>{t('home.pick.no')}</button>
+            <a className="btn" href="/alerts" onClick={() => sayNo(suggest.key)} style={{ flex: 2 }}>{t('home.pick.makeRoutine')}</a>
           </div>
         </div>
       )}
       {editFavs && <FavEditSheet onClose={() => setEditFavs(false)} />}
 
-      <div className="section-title"><span>바로 가기</span></div>
+      <div className="section-title"><span>{t('home.pick.shortcuts')}</span></div>
       <div className="pick-tiles">
         <div className="pick-tile">
           <Link className="pick-main" href="/buses">
             <span className="pick-ico" aria-hidden><Bus size={22} strokeWidth={1.75} /></span>
-            <b>버스<span aria-hidden>›</span></b><span className="muted">{busSub}</span>
+            <b>{t('home.bus')}<span aria-hidden>›</span></b><span className="muted">{busSub}</span>
           </Link>
-          {busSrc !== 'favorite' && preview(busSrc, busStop === undefined ? undefined : busStop ? favLabel(busStop) : null, bus, '/buses', '정류장')}
+          {busSrc !== 'favorite' && preview(busSrc, busStop === undefined ? undefined : busStop ? favLabel(busStop) : null, bus, '/buses', 'Stop')}
         </div>
         <div className="pick-tile">
           <Link className="pick-main" href="/subway">
             <span className="pick-ico" aria-hidden><TrainFront size={22} strokeWidth={1.75} /></span>
-            <b>지하철<span aria-hidden>›</span></b><span className="muted">{subSub}</span>
+            <b>{t('home.subway')}<span aria-hidden>›</span></b><span className="muted">{subSub}</span>
           </Link>
-          {subSrc !== 'favorite' && preview(subSrc, station === undefined ? undefined : station ? subwayFavLabel(station) : null, train, '/subway', '역')}
+          {subSrc !== 'favorite' && preview(subSrc, station === undefined ? undefined : station ? subwayFavLabel(station) : null, train, '/subway', 'Station')}
         </div>
       </div>
 
-      {loadErr ? <><div className="section-title"><span>내 알림</span></div><LoadError what="내 알림을" onRetry={loadMine} /></>
+      {loadErr ? <><div className="section-title"><span>{t('home.pick.myAlerts')}</span></div><LoadError what={t('home.err.myAlerts')} onRetry={loadMine} /></>
         : me === null ? <HomeIntro /> : <MyAlerts me={me} alerts={alerts} subway={subAlerts} home />}
       </div>
     </div>

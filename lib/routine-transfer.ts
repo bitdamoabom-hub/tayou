@@ -4,6 +4,7 @@ import type { Arrival } from './alert-logic.ts';
 import { PER_STOP_SEC } from './eta.ts';
 import { distM } from './geo.ts';
 import { LINES, SUBWAY_PER_STOP_SEC, secondsLeft, stationTitle, type SubwayLine } from './subway.ts';
+import { tFor, type Tr } from './i18n/index.ts';
 
 export type TransferNext =
   | { kind: 'bus'; region: 'gg' | 'seoul'; stationId: string; stationName: string; routeId: string; routeName: string }
@@ -53,8 +54,8 @@ export function parseLegDest(v: any, first: { kind: 'bus'; staOrder: number } | 
 }
 
 /** "당산역 2호선 홍대입구 방면", "염창역 6716번": what I change to. */
-export const transferWhat = (n: TransferNext) =>
-  n.kind === 'bus' ? `${n.stationName} ${n.routeName}번` : `${stationTitle(n.name)} ${LINES[n.lineId]?.name ?? ''} ${n.heading} 방면`;
+export const transferWhat = (n: TransferNext, t: Tr = tFor('ko')) => // the Worker's 하차 알림 text stays Korean (no t)
+  n.kind === 'bus' ? `${n.stationName} ${t('alerts.busNo', { n: n.routeName })}` : `${stationTitle(n.name)} ${LINES[n.lineId]?.name ?? ''} ${t('alerts.toward', { name: n.heading })}`;
 
 /** Where the Worker reads the next ride's arrivals: the app's own cached APIs, shared with screens. */
 export const nextUrl = (app: string, n: TransferNext) =>

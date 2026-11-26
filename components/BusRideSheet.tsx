@@ -9,7 +9,8 @@ import { Bell, History, Route, Star } from 'lucide-react';
 import { once } from './BusView.tsx';
 import Sheet from './Sheet.tsx';
 import PushButton from './PushButton.tsx';
-import { BEFORE_TEXT } from './RideSheet.tsx';
+import { BEFORE_KEY } from './RideSheet.tsx';
+import { rich, useT } from '@/lib/i18n/client.tsx';
 import { markTransfer, myRoutines } from '@/lib/routine.ts';
 import { track } from '@/lib/track.ts';
 import { rideDests } from '@/lib/routine-transfer.ts';
@@ -33,6 +34,7 @@ function saveLast(routeId: string, stopId: string) {
 }
 
 export default function BusRideSheet({ bus, onClose, onSaved }: Props) {
+  const t = useT();
   const [stops, setStops] = useState<RouteStop[] | null | undefined>(undefined);
   const [dest, setDest] = useState<number | null>(null); // seq
   const [before, setBefore] = useState<0 | 1 | 2>(1);
@@ -62,7 +64,7 @@ export default function BusRideSheet({ bus, onClose, onSaved }: Props) {
   const routine = routineStops(ahead, mine, mineAt);
   const destIdx = ahead.findIndex(s => s.seq === dest);
   const favIds = new Set((favs ?? []).map(f => f.id));
-  const mark = (s: RouteStop) => (favIds.has(s.id) ? '★' : routine.includes(s.seq) ? '루틴' : s.id === lastId ? '최근' : null);
+  const mark = (s: RouteStop) => (favIds.has(s.id) ? 'fav' : routine.includes(s.seq) ? 'routine' : s.id === lastId ? 'recent' : null);
   const quick = ahead.filter((s, i) => mark(s) && ahead.findIndex(x => x.id === s.id) === i).slice(0, 3);
   const searching = !!q.trim();
   const shown = searching ? ahead.filter(s => stopMatches(s.name, q)) : all ? ahead : ahead.slice(0, SHOW);
@@ -82,7 +84,7 @@ export default function BusRideSheet({ bus, onClose, onSaved }: Props) {
   }
 
   async function save() {
-    if (dest === null || boardSeq === null) return setError('내릴 정류장을 골라 주세요.');
+    if (dest === null || boardSeq === null) return setError(t('bus.ride.pickDest'));
     setBusy(true); setError(null);
     const r = await fetch('/api/bus/rides', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -96,27 +98,27 @@ export default function BusRideSheet({ bus, onClose, onSaved }: Props) {
       if (d.transferOff) markTransfer(d.transferOff); // home shows the next ride (lib/routine.ts)
       return onSaved({ routeId: bus.routeId, routeName: bus.routeName, plate: d.plate, destName: d.destName, before });
     }
-    setError(d?.error ?? '저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    setError(d?.error ?? t('bus.ride.saveFail'));
   }
 
   return (
-    <Sheet label="버스 하차 알림 만들기" full onClose={onClose}>
-      <h2>어디서 내리세요?</h2>
-      <div className="muted">{bus.routeName}번{bus.plate ? ` · ${bus.plate.slice(-4)}` : ''} · {stops?.find(s => s.seq === boardSeq)?.name ?? ''}에서 탐</div>
+    <Sheet label={t('bus.ride.label')} full onClose={onClose}>
+      <h2>{t('bus.ride.where')}</h2>
+      <div className="muted">{t('bus.route', { route: bus.routeName })}{bus.plate ? ` · ${bus.plate.slice(-4)}` : ''} · {t('bus.ride.boardedAt', { name: stops?.find(s => s.seq === boardSeq)?.name ?? '' })}</div>
       {stops === undefined ? <div className="skeleton card-skel" style={{ marginTop: 14 }} />
-        : !ahead.length ? <p className="muted">이 버스가 가는 정류장을 찾지 못했어요.</p>
+        : !ahead.length ? <p className="muted">{t('bus.ride.noStops')}</p>
         : (<>
-          <input className="br-search" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={`정류장 이름으로 찾기 · 앞으로 ${ahead.length}곳`}
-            aria-label="내릴 정류장 찾기" enterKeyHint="search" />
+          <input className="br-search" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={t('bus.ride.searchPh', { n: ahead.length })}
+            aria-label={t('bus.ride.searchLabel')} enterKeyHint="search" />
           {!searching && quick.length > 0 && (
             <div className="br-quick">
               {quick.map(s => (
-                <button key={s.seq} className="br-chip" aria-pressed={dest === s.seq} onClick={() => pick(s.seq, true)}>{mark(s) === '★' ? <Star size={14} aria-hidden /> : mark(s) === '루틴' ? <Route size={14} aria-hidden /> : <History size={14} aria-hidden />} {s.name} <span className="br-n">{ahead.indexOf(s) + 1}정거장</span></button>
+                <button key={s.seq} className="br-chip" aria-pressed={dest === s.seq} onClick={() => pick(s.seq, true)}>{mark(s) === 'fav' ? <Star size={14} aria-hidden /> : mark(s) === 'routine' ? <Route size={14} aria-hidden /> : <History size={14} aria-hidden />} {s.name} <span className="br-n">{t('bus.ride.nStops', { n: ahead.indexOf(s) + 1 })}</span></button>
               ))}
             </div>
           )}
           <ol className={`br-line${searching ? ' found' : ''}`}>
-            {!searching && <li className="br-row board"><span className="br-dot" /><span className="br-name">{stops?.find(s => s.seq === boardSeq)?.name} · 탄 곳</span></li>}
+            {!searching && <li className="br-row board"><span className="br-dot" /><span className="br-name">{t('bus.ride.board', { name: stops?.find(s => s.seq === boardSeq)?.name ?? '' })}</span></li>}
             {shown.map(s => {
               const i = ahead.indexOf(s), m = mark(s);
               const cls = i === destIdx ? ' on' : destIdx > i ? ' past' : '';
@@ -124,33 +126,33 @@ export default function BusRideSheet({ bus, onClose, onSaved }: Props) {
                 <li key={s.seq} id={`br-${s.seq}`} className={`br-row${cls}`}>
                   <button aria-pressed={i === destIdx} onClick={() => pick(s.seq, searching)}>
                     <span className="br-dot" />
-                    <span className="br-name">{s.name}{m && <span className="br-mark">{m === '★' ? <Star size={13} aria-label="즐겨찾기" /> : m}</span>}
-                      {destIdx >= 0 && before > 0 && i === destIdx - before && <span className="br-mark bell"><Bell size={13} aria-label="여기서 알림" /></span>}</span>
-                    <span className="br-n">{i + 1}정거장</span>
+                    <span className="br-name">{s.name}{m && <span className="br-mark">{m === 'fav' ? <Star size={13} aria-label={t('bus.my.fav')} /> : t(m === 'routine' ? 'bus.ride.routine' : 'bus.ride.recent')}</span>}
+                      {destIdx >= 0 && before > 0 && i === destIdx - before && <span className="br-mark bell"><Bell size={13} aria-label={t('bus.ride.alertHere')} /></span>}</span>
+                    <span className="br-n">{t('bus.ride.nStops', { n: i + 1 })}</span>
                   </button>
                 </li>
               );
             })}
           </ol>
-          {searching && !shown.length && <p className="muted">이 버스는 &lsquo;{q.trim()}&rsquo;에 가지 않아요.</p>}
-          {!searching && !all && ahead.length > SHOW && <button className="link-btn br-more" onClick={() => setAll(true)}>남은 {ahead.length - SHOW}곳 더 보기</button>}
+          {searching && !shown.length && <p className="muted">{t('bus.ride.notGoing', { q: q.trim() })}</p>}
+          {!searching && !all && ahead.length > SHOW && <button className="link-btn br-more" onClick={() => setAll(true)}>{t('bus.ride.more', { n: ahead.length - SHOW })}</button>}
         </>)}
-      <p className="muted" style={{ fontSize: 13 }}>버스 위치는 1분마다 확인해요. 알림을 보내면 끝나고, 3시간이 지나거나 버스 위치를 10분 넘게 놓치면 저절로 꺼져요. 지하철 하차 알림은 꺼져요.</p>
+      <p className="muted" style={{ fontSize: 13 }}>{t('bus.ride.note')}</p>
       <div style={{ display: 'grid', gap: 8 }}><PushButton quiet /></div>
       <div className="sheet-actions br-foot">
-        <div className="seg" role="group" aria-label="언제 알려드릴까요?">
-          {([2, 1, 0] as const).map(b => <button key={b} aria-pressed={before === b} onClick={() => setBefore(b)}>{BEFORE_TEXT[b]}</button>)}
+        <div className="seg" role="group" aria-label={t('bus.ride.when')}>
+          {([2, 1, 0] as const).map(b => <button key={b} aria-pressed={before === b} onClick={() => setBefore(b)}>{t(BEFORE_KEY[b])}</button>)}
         </div>
         <p className="br-recap" role="status">
-          {destIdx < 0 ? '내릴 정류장을 골라 주세요.'
-            : before === 0 ? <><b>{ahead[destIdx].name}</b>에 닿을 때 알려요. 1분쯤 늦을 수 있어요.</>
-            : at ? <><Bell size={14} aria-hidden /> <b>{at}</b>에 오면 알려요 · {ahead[destIdx].name}까지 {before}정거장</>
-            : <>바로 다음 정류장이라 타자마자 알려요. &lsquo;도착할 때&rsquo;를 고르면 그 정류장에서 알려요.</>}
+          {destIdx < 0 ? t('bus.ride.pickDest')
+            : before === 0 ? rich(t('bus.ride.recapAt', { name: ahead[destIdx].name }))
+            : at ? <><Bell size={14} aria-hidden /> {rich(t('bus.ride.recapBefore', { at, dest: ahead[destIdx].name, n: before }))}</>
+            : t('bus.ride.recapNext')}
         </p>
         {error && <p className="error" style={{ margin: 0 }}>{error}</p>}
         <div className="br-btns">
-          <button className="btn ghost" onClick={onClose} style={{ flex: 1 }}>취소</button>
-          <button className="btn" onClick={save} disabled={busy || !ahead.length} style={{ flex: 2 }}>{busy ? '저장 중…' : '하차 알림 켜기'}</button>
+          <button className="btn ghost" onClick={onClose} style={{ flex: 1 }}>{t('bus.cancel')}</button>
+          <button className="btn" onClick={save} disabled={busy || !ahead.length} style={{ flex: 2 }}>{t(busy ? 'bus.ride.saving' : 'bus.ride.turnOn')}</button>
         </div>
       </div>
     </Sheet>
@@ -159,10 +161,11 @@ export default function BusRideSheet({ bus, onClose, onSaved }: Props) {
 
 /** "🚌 광화문에서 내리기 · 721번 · 1정거장 전 알림 [그만]" while a bus ride is on. */
 export function BusRideBanner({ ride, onCancel }: { ride: BusRide; onCancel: () => void }) {
+  const t = useT();
   return (
     <div className="card ride-banner" role="status">
-      <span className="grow">🚌 <b>{ride.destName}</b>에서 내리기 <span className="muted">· {ride.routeName}번 {ride.plate.slice(-4)} · {BEFORE_TEXT[ride.before]} 알림</span></span>
-      <button className="pill tap-pill" onClick={onCancel}>그만</button>
+      <span className="grow">🚌 {rich(t('bus.ride.bannerDest', { dest: ride.destName }))} <span className="muted">· {t('bus.ride.bannerMeta', { route: ride.routeName, plate: ride.plate.slice(-4), before: t(BEFORE_KEY[ride.before]) })}</span></span>
+      <button className="pill tap-pill" onClick={onCancel}>{t('bus.ride.stop')}</button>
     </div>
   );
 }

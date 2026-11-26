@@ -8,13 +8,16 @@ import { leaveBy } from '@/lib/home-now.ts';
 import { clockText } from '@/lib/subway-tt.ts';
 import { LINES, stationTitle } from '@/lib/subway.ts';
 import { minText, useDeparture, VERDICT } from './MyBusHero.tsx';
+import { useT } from '@/lib/i18n/client.tsx';
+import type { Tr } from '@/lib/i18n/index.ts';
 
 const TRACK_MAX = 7; // dots between the bus and my stop; farther buses show "…"
 
 export type NoticeNow = { title: string; lines: string[]; here: boolean; startsAt: number };
 export type LastNow = { name: string; lineId: string; heading: string; time: string; minutes: number; walkMin: number | null };
 
-const hm = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}시간 ${Math.round(min % 60)}분` : `${Math.round(min)}분`);
+export const hm = (min: number, t: Tr) =>
+  (min >= 60 ? t('home.hm', { h: Math.floor(min / 60), m: Math.round(min % 60) }) : t('home.min', { n: Math.round(min) }));
 
 function Kicker({ tone, label, place }: { tone: 'accent' | 'warn' | 'danger'; label: string; place: string }) {
   return (
@@ -27,41 +30,43 @@ function Kicker({ tone, label, place }: { tone: 'accent' | 'warn' | 'danger'; la
 }
 
 export function NowNotice({ station, notice }: { station: string; notice: NoticeNow }) {
+  const t = useT();
   const ago = Math.max(0, Math.round((Date.now() - notice.startsAt) / 60_000));
   const lines = notice.lines.map(l => LINES[l]?.name ?? l).join(' · ');
   return (
-    <Link className="now alarm" href="/subway" aria-label={`운행 알림: ${notice.title}, 지하철 화면 열기`}>
-      <Kicker tone="danger" label="운행 알림" place={stationTitle(station)} />
+    <Link className="now alarm" href="/subway" aria-label={t('home.now.noticeLabel', { title: notice.title })}>
+      <Kicker tone="danger" label={t('home.now.notice')} place={stationTitle(station)} />
       <div className="now-title">{notice.title}</div>
       <div className="now-verdict danger">
         <span className="now-dot" aria-hidden />
-        <span>{notice.here ? <b>이 역은 지금 서지 않아요</b> : <b>{lines}</b>}{ago < 600 && ` · ${ago < 1 ? '방금' : `${ago}분 전`}`}</span>
+        <span>{notice.here ? <b>{t('home.now.skip')}</b> : <b>{lines}</b>}{ago < 600 && ` · ${ago < 1 ? t('home.now.justNow') : t('home.now.ago', { n: ago })}`}</span>
       </div>
-      <div className="now-foot">역 화면에서 자세히 보기 ›</div>
+      <div className="now-foot">{t('home.now.details')}</div>
     </Link>
   );
 }
 
 export function NowLast({ last }: { last: LastNow }) {
+  const t = useT();
   const line = LINES[last.lineId];
   return (
-    <Link className="now night" href="/subway" aria-label={`막차 ${clockText(last.time)}, 지하철 화면 열기`}>
-      <Kicker tone="warn" label="오늘 막차" place={stationTitle(last.name)} />
+    <Link className="now night" href="/subway" aria-label={t('home.now.lastLabel', { t: clockText(last.time) })}>
+      <Kicker tone="warn" label={t('home.now.last')} place={stationTitle(last.name)} />
       <div className="now-main">
         <div className="now-what">
-          <b className="now-route">{line?.name ?? '지하철'}</b>
-          <span className="now-sub">{last.heading} 방면</span>
+          <b className="now-route">{line?.name ?? t('home.subway')}</b>
+          <span className="now-sub">{t('home.toward', { dest: last.heading })}</span>
         </div>
         <div className="now-eta">
           <div className="now-num"><b className="now-clock">{clockText(last.time)}</b></div>
-          <span className="now-sub">{hm(last.minutes)} 남음</span>
+          <span className="now-sub">{t('home.now.left', { t: hm(last.minutes, t) })}</span>
         </div>
       </div>
       <div className="now-verdict warn">
         <span className="now-dot" aria-hidden />
         {last.walkMin
-          ? <span>걸어서 {last.walkMin}분 · <b>{leaveBy(last.time, last.walkMin)}까지 나가세요</b></span>
-          : <span>역까지 걸음 시간을 정하면 나갈 시각을 알려 드려요</span>}
+          ? <span>{t('home.walk', { n: last.walkMin })} · <b>{t('home.now.leaveBy', { t: leaveBy(last.time, last.walkMin) })}</b></span>
+          : <span>{t('home.now.walkUnset')}</span>}
       </div>
     </Link>
   );

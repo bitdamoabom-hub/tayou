@@ -12,10 +12,12 @@ import { RADIUS_OPTIONS, byDistance, distM, formatDist, pickRadius, planLoad, si
 import { readMode, saveMode, type Mode } from '@/lib/mode.ts';
 import { stationTitle, type SubwayStation } from '@/lib/subway.ts';
 import { Bus, Map as MapIcon, TrainFront } from 'lucide-react';
+import { useT } from '@/lib/i18n/client.tsx';
+import type { Key } from '@/lib/i18n/index.ts';
 
 const RADIUS_KEY = 'tayou.radiusM';
-const LOAD_FAIL = '정류장을 불러오지 못했어요';
-const SUB_FAIL = '지하철역을 불러오지 못했어요';
+const LOAD_FAIL: Key = 'bus.map.loadFail'; // toasts hold dictionary keys
+const SUB_FAIL: Key = 'bus.map.subFail';
 const SUB_RADIUS_M = 3000; // keep in sync with WIDE in app/api/subway/stations/route.ts
 const LIST_N = 30;         // the list shown when no map can load
 
@@ -25,6 +27,7 @@ type Engine = 'kakao' | 'osm' | 'list';
 const readRadius = () => { try { return pickRadius(localStorage.getItem(RADIUS_KEY)); } catch { return pickRadius(null); } };
 
 export default function BusMap() {
+  const t = useT();
   const el = useRef<HTMLDivElement>(null);
   const view = useRef<MapView | null>(null);
   const run = useRef(0); // bumped when the screen goes: a map that finishes loading after that is dropped
@@ -41,7 +44,7 @@ export default function BusMap() {
   const [engine, setEngine] = useState<Engine | null>(null);
   const [radius, setRadius] = useState(1000);
   const [selected, setSelected] = useState<Station | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<Key | null>(null);
   const [q, setQ] = useState('');
   const [results, setResults] = useState<Found[] | null>(null); // null = not searched yet
   const [searching, setSearching] = useState(false);
@@ -75,12 +78,12 @@ export default function BusMap() {
     const d = await fetch(`/api/subway/stations?near=${n.lng},${n.lat}&wide=1`).then(r => (r.ok ? r.json() : null)).catch(() => null);
     if (modeRef.current !== 'subway') return;
     if (!d) return setToast(SUB_FAIL);
-    setToast(t => (t === SUB_FAIL ? null : t));
+    setToast(x => (x === SUB_FAIL ? null : x));
     const list = byDistance(o, (d.stations ?? []) as SubwayStation[]);
     view.current?.showStations(list, openStation);
     setSubList(list);
     setNearest(list[0] ?? null);
-    if (!list.length) return setToast('3km 안에 지하철역이 없어요');
+    if (!list.length) return setToast('bus.map.noSubway');
     // Frame me + the 3 closest stations (the closest alone can be 100 m away and hide the rest), with room for the search bar and card.
     view.current?.fit([o, ...list.slice(0, 3)]);
   }
@@ -109,7 +112,7 @@ export default function BusMap() {
       const { stations } = await res.json();
       held.current = plan.min ? [...held.current, ...stations] : stations;
       loaded.current = { at: o, r };
-      setToast(t => (t === LOAD_FAIL ? null : t)); // keep other notices (e.g. no location permission)
+      setToast(x => (x === LOAD_FAIL ? null : x)); // keep other notices (e.g. no location permission)
       draw();
     } catch (e) {
       if ((e as Error).name !== 'AbortError') setToast(LOAD_FAIL);
@@ -117,7 +120,7 @@ export default function BusMap() {
   }
 
   function locate() {
-    const fallback = () => { setToast('위치를 알 수 없어 수원역 주변을 보여드려요. 위치 권한을 켜고 ◎를 눌러 주세요'); drawCircle(); refresh(); };
+    const fallback = () => { setToast('bus.map.noLoc'); drawCircle(); refresh(); };
     if (!navigator.geolocation) return fallback();
     navigator.geolocation.getCurrentPosition(
       pos => {
@@ -142,16 +145,16 @@ export default function BusMap() {
       try {
         const kakao = await loadKakao(key);
         if (!live()) return;
-        v = kakaoView(kakao, el.current!, () => setMapReady(true)); used = 'kakao';
+        v = kakaoView(kakao, el.current!, () => setMapReady(true), t); used = 'kakao';
       } catch (e) { console.error('kakao map', e); }
     }
     if (!v && force !== 'list') {
       try {
         const { osmView } = await import('@/lib/osm-view.ts');
         if (!live()) return;
-        v = await osmView(el.current!); used = 'osm';
+        v = await osmView(el.current!, t); used = 'osm';
         if (!live()) return v.detach();
-        if (force !== 'osm') setToast('카카오 지도를 불러오지 못해 오픈스트리트맵으로 보여드려요');
+        if (force !== 'osm') setToast('bus.map.osm');
       } catch (e) { console.error('osm map', e); }
     }
     if (!live()) return;
@@ -185,8 +188,8 @@ export default function BusMap() {
 
   useEffect(() => { // notices fade on their own; a load failure stays until the next successful load
     if (!toast || toast === LOAD_FAIL) return;
-    const t = setTimeout(() => setToast(null), 6000);
-    return () => clearTimeout(t);
+    const id = setTimeout(() => setToast(null), 6000);
+    return () => clearTimeout(id);
   }, [toast]);
 
   useEffect(() => {
@@ -229,28 +232,28 @@ export default function BusMap() {
   return (
     <>
       <div ref={el} className="map" />
-      {!find && !mapReady && <div className="map-loading" role="status"><span className="spinner" />지도를 불러오는 중…</div>}
+      {!find && !mapReady && <div className="map-loading" role="status"><span className="spinner" />{t('bus.map.loading')}</div>}
       <div className="searchbar">
         <SearchSuggest inputRef={input} value={q} onChange={setQ} onClear={() => setQ('')} searching={searching}
-          placeholder={mode === 'subway' ? '역 이름 검색' : '정류장 이름 또는 번호 검색'} ariaLabel={mode === 'subway' ? '역 검색' : '정류장 검색'}
+          placeholder={t(mode === 'subway' ? 'bus.map.phSubway' : 'bus.map.phBus')} ariaLabel={t(mode === 'subway' ? 'bus.map.searchSubway' : 'bus.map.searchBus')}
           items={mode === 'subway'
             ? subResults && subResults.map(s => ({ key: s.name, title: s.name, icon: <TrainFront aria-hidden />,
-                meta: [s.lines.join(', '), s.realtime ? null : '시간표 기준'].filter(Boolean).join(' · ') }))
+                meta: [s.lines.join(', '), s.realtime ? null : t('bus.map.timetable')].filter(Boolean).join(' · ') }))
             : results && results.map(s => {
-                const side = sideOf(s, results.filter(o => o.name === s.name)); // same-name stops: which one is which
+                const side = sideOf(s, results.filter(o => o.name === s.name), t); // same-name stops: which one is which
                 return { key: `${s.region}-${s.id}`, title: s.name, icon: <Bus aria-hidden />,
-                  meta: [s.toward ? `${s.toward} 방면` : side && `${side} 정류장`, s.region === 'seoul' ? '서울' : '경기', s.mobile_no?.trim(), s.dist_m != null ? formatDist(s.dist_m) : null]
+                  meta: [s.toward ? t('bus.dir', { dir: s.toward }) : side && t('bus.map.sideStop', { side }), t(s.region === 'seoul' ? 'bus.seoul' : 'bus.gyeonggi'), s.mobile_no?.trim(), s.dist_m != null ? formatDist(s.dist_m) : null]
                     .filter(Boolean).join(' · ') };
               })}
           onPick={i => { if (mode === 'subway') { if (subResults?.[i]) openStation(subResults[i].name); } else if (results?.[i]) pick(results[i]); }} />
         {!searchedOrSearching && (
           <div className="radius-chips">
-            <span className="mode-chips" role="group" aria-label="지도에 보일 것">
-              <button aria-pressed={mode === 'bus'} onClick={() => setMode('bus')}><Bus size={16} aria-hidden /> 버스</button>
-              <button aria-pressed={mode === 'subway'} onClick={() => setMode('subway')}><TrainFront size={16} aria-hidden /> 지하철</button>
+            <span className="mode-chips" role="group" aria-label={t('bus.map.show')}>
+              <button aria-pressed={mode === 'bus'} onClick={() => setMode('bus')}><Bus size={16} aria-hidden /> {t('bus.map.bus')}</button>
+              <button aria-pressed={mode === 'subway'} onClick={() => setMode('subway')}><TrainFront size={16} aria-hidden /> {t('bus.map.subway')}</button>
             </span>
             {mode === 'bus' && !find && (
-              <span className="mode-chips" role="group" aria-label="내 위치에서 정류장 표시 반경">
+              <span className="mode-chips" role="group" aria-label={t('bus.map.radius')}>
                 {RADIUS_OPTIONS.map(r => (
                   <button key={r} aria-pressed={radius === r} onClick={() => changeRadius(r)}>{r / 1000}km</button>
                 ))}
@@ -260,17 +263,17 @@ export default function BusMap() {
         )}
         {find && !searchedOrSearching && (
           <div className="card map-find">
-            <p className="muted">{mode === 'subway' ? '역 이름으로 찾아요' : '정류장 이름이나 번호로 찾아요'}</p>
-            <button className="btn" onClick={showMap}><MapIcon size={16} aria-hidden /> 지도로 보기</button>
+            <p className="muted">{t(mode === 'subway' ? 'bus.map.findSubway' : 'bus.map.findBus')}</p>
+            <button className="btn" onClick={showMap}><MapIcon size={16} aria-hidden /> {t('bus.map.showMap')}</button>
           </div>
         )}
         {engine === 'list' && !find && !searchedOrSearching && (
           <div className="results map-list">
-            <p className="muted" style={{ padding: '12px 14px', margin: 0 }}>지도를 불러오지 못해 가까운 {mode === 'subway' ? '역' : '정류장'}을 목록으로 보여드려요</p>
+            <p className="muted" style={{ padding: '12px 14px', margin: 0 }}>{t(mode === 'subway' ? 'bus.map.listSubway' : 'bus.map.listBus')}</p>
             {mode === 'bus' && listStops?.map(s => (
               <button key={`${s.region}-${s.id}`} onClick={() => setSelected(s)}>
                 <div>{s.name}</div>
-                <div className="muted">{[s.toward && `${s.toward} 방면`, s.mobile_no?.trim(), formatDist(s.dist)].filter(Boolean).join(' · ')}</div>
+                <div className="muted">{[s.toward && t('bus.dir', { dir: s.toward }), s.mobile_no?.trim(), formatDist(s.dist)].filter(Boolean).join(' · ')}</div>
               </button>
             ))}
             {mode === 'subway' && subList?.map(s => (
@@ -282,14 +285,14 @@ export default function BusMap() {
           </div>
         )}
       </div>
-      {toast && <div className="toast" role="status">{toast}</div>}
-      {!find && <button className="fab" onClick={locate} aria-label="내 위치로">◎</button>}
+      {toast && <div className="toast" role="status">{t(toast)}</div>}
+      {!find && <button className="fab" onClick={locate} aria-label={t('bus.map.locate')}>◎</button>}
       {mode === 'subway' && nearest && engine !== 'list' && !find && (
         <button className="map-card" onClick={() => openStation(nearest.name)}>
           {/* without my location the distance is from the map's center, not from me: don't show it as mine */}
-          <span className="muted">{myPos.current ? '가장 가까운 역' : '지도 가운데에서 가까운 역'}</span>
+          <span className="muted">{t(myPos.current ? 'bus.map.nearest' : 'bus.map.nearestCenter')}</span>
           <b>{stationTitle(nearest.name)}{myPos.current ? ` · ${formatDist(nearest.dist ?? 0)}` : ''}</b>
-          <span className="go">도착 정보 보기 ›</span>
+          <span className="go">{t('bus.map.seeArrivals')}</span>
         </button>
       )}
       {selected && <StationSheet station={selected} onClose={closeSheet} />}

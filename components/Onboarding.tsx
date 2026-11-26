@@ -113,7 +113,7 @@ function Push({ onNext }: { onNext: () => void }) {
   const t = useT();
   // Only the OS permission here: the subscription is saved once the user logs in (PushButton picks up a granted permission).
   const ask = async () => {
-    if (isNativeApp()) await import('@/lib/native-push.ts').then(p => p.askNativePushPermission()).catch(() => null); // app: NativeBridge saves the token after login
+    if (isNativeApp()) await import('@/lib/native-push.ts').then(p => p.askNativePushPermission(t)).catch(() => null); // app: NativeBridge saves the token after login
     else if ('Notification' in window) await Notification.requestPermission().catch(() => null);
     onNext();
   };

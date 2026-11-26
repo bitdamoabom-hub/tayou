@@ -2,7 +2,8 @@
 // 📣 제보: one tap on what's happening, anonymous, gone in an hour or so. And the list of a place's reports (저도요, 신고).
 // Spec: docs/superpowers/specs/2026-11-19-community-plan.md §2
 import { useState } from 'react';
-import { agoText, KINDS, kindsOf, type Mode, type ReportGroup } from '@/lib/community.ts';
+import { agoText, KINDS, kindsOf, reportLabel, type Mode, type ReportGroup } from '@/lib/community.ts';
+import { useT } from '@/lib/i18n/client.tsx';
 import { requestLogin } from '@/lib/fav-store.ts';
 import { buzz } from '@/lib/haptics.ts';
 import Sheet from './Sheet.tsx';
@@ -12,6 +13,7 @@ export type Target = { id: string; name: string };
 type Props = { place: string; placeName: string; mode: Mode; targets: Target[]; target?: string | null; onClose: () => void; onSaved: () => void };
 
 export default function ReportSheet({ place, placeName, mode, targets, target, onClose, onSaved }: Props) {
+  const tr = useT();
   const [tid, setTid] = useState<string | null>(target ?? targets[0]?.id ?? null);
   const [kind, setKind] = useState('');
   const [car, setCar] = useState('');
@@ -21,7 +23,7 @@ export default function ReportSheet({ place, placeName, mode, targets, target, o
   const t = targets.find(x => x.id === tid) ?? null;
 
   async function send() {
-    if (!kind) return setError('어떤 상황인지 골라 주세요.');
+    if (!kind) return setError(tr('town.rs.pickKind'));
     setBusy(true); setError(null);
     const r = await fetch('/api/community/reports', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -30,41 +32,41 @@ export default function ReportSheet({ place, placeName, mode, targets, target, o
     setBusy(false);
     if (r?.status === 401) return requestLogin('login.why.report');
     if (r?.ok) { track('report_create', { kind }); buzz(); return onSaved(); }
-    setError((await r?.json().catch(() => null))?.error ?? '보내지 못했어요. 잠시 후 다시 시도해 주세요.');
+    setError((await r?.json().catch(() => null))?.error ?? tr('town.rs.sendFail'));
   }
 
   return (
-    <Sheet label="지금 상황 제보" full onClose={onClose}>
-      <h2>지금 상황 제보</h2>
-      <div className="muted">{placeName} · 익명으로 보내져요</div>
+    <Sheet label={tr('town.rs.title')} full onClose={onClose}>
+      <h2>{tr('town.rs.title')}</h2>
+      <div className="muted">{placeName} · {tr('town.rs.anon')}</div>
       <div className="field">
-        <label>{mode === 'bus' ? '어떤 버스요?' : '어느 방향이요?'}</label>
+        <label>{tr(mode === 'bus' ? 'town.rs.whichBus' : 'town.rs.whichDir')}</label>
         <div className="seg rp-targets">
           {targets.map(x => <button key={x.id} aria-pressed={tid === x.id} onClick={() => setTid(x.id)}>{x.name}</button>)}
-          {mode === 'bus' && <button aria-pressed={tid === null} onClick={() => setTid(null)}>정류장 전체</button>}
+          {mode === 'bus' && <button aria-pressed={tid === null} onClick={() => setTid(null)}>{tr('town.rs.wholeStop')}</button>}
         </div>
       </div>
       <div className="field">
-        <label>어땠나요?</label>
+        <label>{tr('town.rs.how')}</label>
         <div className="rp-kinds">
-          {kindsOf(mode).map(([k, v]) => <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)}><span aria-hidden="true">{v.emoji}</span>{v.label}</button>)}
+          {kindsOf(mode).map(([k, v]) => <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)}><span aria-hidden="true">{v.emoji}</span>{reportLabel(k, tr)}</button>)}
         </div>
       </div>
       {kind && KINDS[kind].car && (
         <div className="field">
-          <label htmlFor="rp-car">몇 번 칸이요? (선택)</label>
-          <input id="rp-car" className="rp-input" value={car} onChange={e => setCar(e.target.value)} placeholder="예: 4-2" maxLength={4} inputMode="numeric" />
+          <label htmlFor="rp-car">{tr('town.rs.car')}</label>
+          <input id="rp-car" className="rp-input" value={car} onChange={e => setCar(e.target.value)} placeholder={tr('town.rs.carPh')} maxLength={4} inputMode="numeric" />
         </div>
       )}
       <div className="field">
-        <label htmlFor="rp-note">한 줄 메모 (선택 · 60자)</label>
-        <input id="rp-note" className="rp-input" value={note} onChange={e => setNote(e.target.value)} maxLength={60} placeholder="예: 뒷문 쪽은 조금 여유 있어요" />
+        <label htmlFor="rp-note">{tr('town.rs.note')}</label>
+        <input id="rp-note" className="rp-input" value={note} onChange={e => setNote(e.target.value)} maxLength={60} placeholder={tr('town.rs.notePh')} />
       </div>
-      <p className="muted" style={{ fontSize: 12 }}>1시간쯤 뒤 저절로 사라져요. 전화번호·링크는 쓸 수 없어요.</p>
+      <p className="muted" style={{ fontSize: 12 }}>{tr('town.rs.foot')}</p>
       {error && <p className="error">{error}</p>}
       <div className="sheet-actions">
-        <button className="btn ghost" onClick={onClose} style={{ flex: 1 }}>취소</button>
-        <button className="btn" onClick={send} disabled={busy} style={{ flex: 2 }}>{busy ? '보내는 중…' : '익명으로 보내기'}</button>
+        <button className="btn ghost" onClick={onClose} style={{ flex: 1 }}>{tr('town.cancel')}</button>
+        <button className="btn" onClick={send} disabled={busy} style={{ flex: 2 }}>{tr(busy ? 'town.rs.sending' : 'town.rs.send')}</button>
       </div>
     </Sheet>
   );
@@ -72,33 +74,34 @@ export default function ReportSheet({ place, placeName, mode, targets, target, o
 
 /** A place's reports, one line per kind and target, with 저도요 and 신고. */
 export function ReportList({ groups, onChange }: { groups: ReportGroup[]; onChange: () => void }) {
+  const t = useT();
   const [msg, setMsg] = useState<string | null>(null);
   const now = Date.now();
   async function post(url: string, body?: object) {
     const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) }).catch(() => null);
     if (r?.status === 401) { requestLogin('login.why.confirm'); return false; }
     const d = await r?.json().catch(() => null);
-    if (!r?.ok) { setMsg(d?.error ?? '보내지 못했어요.'); return false; }
+    if (!r?.ok) { setMsg(d?.error ?? t('town.rl.sendFail')); return false; }
     return true;
   }
-  const vote = async (g: ReportGroup) => { if (await post(`/api/community/reports/${g.id}/vote`)) { buzz(); setMsg('저도요를 보냈어요'); onChange(); } };
+  const vote = async (g: ReportGroup) => { if (await post(`/api/community/reports/${g.id}/vote`)) { buzz(); setMsg(t('town.rl.voted')); onChange(); } };
   const flag = async (g: ReportGroup) => {
-    if (!confirm('이 제보를 신고할까요? 거짓이거나 광고·욕설이면 신고해 주세요.')) return;
-    if (await post('/api/community/flag', { type: 'report', id: g.id, reason: 'false' })) setMsg('신고했어요. 3명이 신고하면 숨겨져요.');
+    if (!confirm(t('town.rl.flagConfirm'))) return;
+    if (await post('/api/community/flag', { type: 'report', id: g.id, reason: 'false' })) setMsg(t('town.rl.flagged'));
   };
-  if (!groups.length) return <div className="card"><p className="muted" style={{ margin: 0 }}>지난 1시간 동안 올라온 제보가 없어요.</p></div>;
+  if (!groups.length) return <div className="card"><p className="muted" style={{ margin: 0 }}>{t('town.rl.empty')}</p></div>;
   return (
     <>
       <div className="card rp-list">
         {groups.map(g => (
           <div className="rp-row" key={g.id}>
-            {g.targetName ? <span className="rp-target">{g.targetName}</span> : <span className="rp-target all">정류장</span>}
+            {g.targetName ? <span className="rp-target">{g.targetName}</span> : <span className="rp-target all">{t('town.rl.stop')}</span>}
             <div className="grow">
-              <div className="t">{KINDS[g.kind]?.emoji} {KINDS[g.kind]?.label}{g.car ? ` · ${g.car}칸` : ''}</div>
-              <div className="m">{[g.note, `${g.count}명`, agoText(Date.parse(g.at), now)].filter(Boolean).join(' · ')}</div>
+              <div className="t">{KINDS[g.kind]?.emoji} {reportLabel(g.kind, t)}{g.car ? ` · ${t('town.car', { car: g.car })}` : ''}</div>
+              <div className="m">{[g.note, t('town.people', { n: g.count }), agoText(Date.parse(g.at), now, t)].filter(Boolean).join(' · ')}</div>
             </div>
-            <button className="pill tap-pill" onClick={() => vote(g)}>저도요</button>
-            <button className="link-btn rp-flag" onClick={() => flag(g)} aria-label="신고">⋯</button>
+            <button className="pill tap-pill" onClick={() => vote(g)}>{t('town.rl.metoo')}</button>
+            <button className="link-btn rp-flag" onClick={() => flag(g)} aria-label={t('town.flag')}>⋯</button>
           </div>
         ))}
       </div>

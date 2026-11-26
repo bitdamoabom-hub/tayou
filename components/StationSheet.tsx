@@ -12,14 +12,17 @@ import { staleLabel } from '@/lib/stale.ts';
 import { dataTime, secLeft } from '@/lib/eta.ts';
 import { useNow } from '@/lib/use-now.ts';
 import { Bell, Megaphone } from 'lucide-react';
+import { useT } from '@/lib/i18n/client.tsx';
+import type { Key, Tr } from '@/lib/i18n/index.ts';
 
 export type Station = { region: 'gg' | 'seoul'; id: string; name: string; mobile_no: string | null; lng: number; lat: number;
   heading?: number | null; toward?: string | null }; // which way buses leave (map lists only)
 
-const mins = (sec: number) => (sec < 60 ? '곧 도착' : `${Math.round(sec / 60)}분`);
+const mins = (t: Tr, sec: number) => (sec < 60 ? t('bus.soon') : t('bus.min', { n: Math.round(sec / 60) }));
 const order = (a: Arrival) => a.predictTimeSec1 ?? Infinity;
 
 export default function StationSheet({ station, onClose }: { station: Station; onClose: () => void }) {
+  const t = useT();
   const [arrivals, setArrivals] = useState<Arrival[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [at, setAt] = useState(0); // when the shown arrivals were true (fetched − server age): a failed refresh keeps them
@@ -38,7 +41,7 @@ export default function StationSheet({ station, onClose }: { station: Station; o
       const r = await fetch(`/api/stations/${station.region}/${station.id}/arrivals`).catch(() => null);
       const d = await r?.json().catch(() => null);
       if (!alive) return null;
-      if (!r?.ok) { setError(d?.message ?? '도착정보를 불러오지 못했어요.'); return 30_000; }
+      if (!r?.ok) { setError(d?.message ?? 'bus.err.arrivals'); return 30_000; }
       setArrivals(d.arrivals); setError(null); setAt(dataTime(Date.now(), d.age));
       return arrivalPollMs(d.arrivals);
     });
@@ -47,7 +50,7 @@ export default function StationSheet({ station, onClose }: { station: Station; o
   }, [station.region, station.id]);
 
   return (
-    <Sheet label={`${station.name} 정류장`} onClose={onClose} full={!!form || !!bus}>
+    <Sheet label={t('bus.sheet.label', { name: station.name })} onClose={onClose} full={!!form || !!bus}>
       {form ? (
         <AlertForm station={station} arrival={form} onCancel={() => setForm(null)} onSaved={() => { setForm(null); setBus(null); setSaved(true); }} />
       ) : bus ? (
@@ -59,44 +62,44 @@ export default function StationSheet({ station, onClose }: { station: Station; o
             <div className="grow">
               <h2>{station.name}</h2>
               <div className="muted">
-                {station.toward ? `${station.toward} 방면 · ` : ''}{station.region === 'seoul' ? '서울' : '경기'}{station.mobile_no ? ` · 정류장 번호 ${station.mobile_no.trim()}` : ''}
+                {station.toward ? `${t('bus.dir', { dir: station.toward })} · ` : ''}{t(station.region === 'seoul' ? 'bus.seoul' : 'bus.gyeonggi')}{station.mobile_no ? ` · ${t('bus.sheet.stopNo', { no: station.mobile_no.trim() })}` : ''}
               </div>
             </div>
-            <button className="star" aria-pressed={fav} onClick={() => { toggleFavorite(station); buzz(); }}>{fav ? '★ 저장됨' : '☆ 즐겨찾기'}</button>
+            <button className="star" aria-pressed={fav} onClick={() => { toggleFavorite(station); buzz(); }}>{t(fav ? 'bus.sheet.saved' : 'bus.sheet.fav')}</button>
           </div>
           {news > 0 && (
             // the stop screen opens favorites only, so others are asked to save the stop first
             <a className="cm-hint" href={fav ? `/buses?stop=${station.region}:${station.id}&tab=story` : undefined} style={{ marginTop: 12 }}>
-              <Megaphone size={15} aria-hidden /><span>{[place.groups?.length ? `제보 ${place.groups.length}` : null, place.posts?.length ? `이야기 ${place.posts.length}` : null].filter(Boolean).join(' · ')}</span>
-              <span className="me2">{fav ? '보기 ›' : '즐겨찾기하면 볼 수 있어요'}</span>
+              <Megaphone size={15} aria-hidden /><span>{[place.groups?.length ? t('bus.sheet.reports', { n: place.groups.length }) : null, place.posts?.length ? t('bus.sheet.stories', { n: place.posts.length }) : null].filter(Boolean).join(' · ')}</span>
+              <span className="me2">{t(fav ? 'bus.sheet.see' : 'bus.sheet.favToSee')}</span>
             </a>
           )}
-          {saved && <div className="banner" style={{ marginTop: 12 }}>알림을 만들었어요. <a href="/alerts"><b>알림</b></a> 탭에서 확인할 수 있어요.</div>}
+          {saved && <div className="banner" style={{ marginTop: 12 }}>{t('bus.sheet.madePre')}<a href="/alerts"><b>{t('bus.sheet.madeLink')}</b></a>{t('bus.sheet.madePost')}</div>}
           {loggedIn === false && (
-            <div className="banner" style={{ marginTop: 12 }}>알림을 만들려면 <a href="/login?go=1"><b>로그인</b></a>해 주세요.</div>
+            <div className="banner" style={{ marginTop: 12 }}>{t('bus.sheet.loginPre')}<a href="/login?go=1"><b>{t('bus.sheet.loginLink')}</b></a>{t('bus.sheet.loginPost')}</div>
           )}
-          {error && !arrivals && <p className="error">{error}</p>}
-          {error && arrivals && staleLabel(at, Date.now()) && <p className="muted">{staleLabel(at, Date.now())}</p>}
-          {!arrivals && !error && <div aria-label="불러오는 중">{[0, 1, 2].map(i => <div key={i} className="skeleton row-skel" />)}</div>}
-          {arrivals?.length === 0 && <p className="muted">지금 이 정류장에 오는 버스 정보가 없어요.</p>}
+          {error && !arrivals && <p className="error">{t(error as Key)}</p>}
+          {error && arrivals && staleLabel(at, Date.now(), t) && <p className="muted">{staleLabel(at, Date.now(), t)}</p>}
+          {!arrivals && !error && <div aria-label={t('bus.loading')}>{[0, 1, 2].map(i => <div key={i} className="skeleton row-skel" />)}</div>}
+          {arrivals?.length === 0 && <p className="muted">{t('bus.noBuses')}</p>}
           {arrivals && [...arrivals].sort((a, b) => order(a) - order(b)).map(a => (
             <div className="row" key={`${a.routeId}-${a.staOrder}`}>
-              <button className="row-main" onClick={() => setBus(a)} aria-label={`${a.routeName}번 버스 위치 보기`}>
+              <button className="row-main" onClick={() => setBus(a)} aria-label={t('bus.whereLabel', { route: a.routeName })}>
               <div className="route">{a.routeName}</div>
               <div className="grow" style={{ minWidth: 0 }}>
                 <div className="eta">
-                  {a.predictTimeSec1 === null ? <span className="muted">도착 정보 없음</span> : mins(left(a.predictTimeSec1))}
-                  {a.locationNo1 !== null && <span className="muted"> · {a.locationNo1}번째 전</span>}
+                  {a.predictTimeSec1 === null ? <span className="muted">{t('bus.sheet.noArrival')}</span> : mins(t, left(a.predictTimeSec1))}
+                  {a.locationNo1 !== null && <span className="muted"> · {t('bus.sheet.nth', { n: a.locationNo1 })}</span>}
                 </div>
                 <div className="muted ellipsis">
-                  {a.routeDestName} 방면
-                  {a.predictTimeSec2 !== null ? ` · 다음 ${mins(left(a.predictTimeSec2))}` : ''}
-                  {a.remainSeatCnt1 !== null && a.remainSeatCnt1 >= 0 && a.predictTimeSec1 !== null ? ` · 좌석 ${a.remainSeatCnt1}` : ''}
+                  {t('bus.dir', { dir: a.routeDestName })}
+                  {a.predictTimeSec2 !== null ? ` · ${t('bus.next', { time: mins(t, left(a.predictTimeSec2)) })}` : ''}
+                  {a.remainSeatCnt1 !== null && a.remainSeatCnt1 >= 0 && a.predictTimeSec1 !== null ? ` · ${t('bus.sheet.seats', { n: a.remainSeatCnt1 })}` : ''}
                 </div>
               </div>
               <span className="chev" aria-hidden>›</span>
               </button>
-              {loggedIn && <button className="btn ghost tap" onClick={() => setForm(a)} aria-label={`${a.routeName}번 알림 만들기`}><Bell size={14} aria-hidden /> 알림</button>}
+              {loggedIn && <button className="btn ghost tap" onClick={() => setForm(a)} aria-label={t('bus.sheet.alertLabel', { route: a.routeName })}><Bell size={14} aria-hidden /> {t('bus.sheet.alert')}</button>}
             </div>
           ))}
         </>

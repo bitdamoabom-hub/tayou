@@ -3,8 +3,10 @@
 // does what the web push's "놓쳤어요, 다음 차도 알려줘" action does (POST /api/alerts/<id>/again, paid plan only).
 import { useState } from 'react';
 import UpgradeLink from '@/components/UpgradeLink.tsx';
+import { useT } from '@/lib/i18n/client.tsx';
 
 export default function AgainButton({ alertId, plate }: { alertId: string; plate: string | null }) {
+  const t = useT();
   const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle');
   const [error, setError] = useState<{ text: string; upgrade: boolean } | null>(null);
 
@@ -14,13 +16,13 @@ export default function AgainButton({ alertId, plate }: { alertId: string; plate
     const d = await r?.json().catch(() => null);
     if (r?.ok) return setState('done');
     setState('idle');
-    setError({ text: d?.error ?? '다시 시도해 주세요.', upgrade: d?.upgrade === true });
+    setError({ text: d?.error ?? t('alerts.again.err'), upgrade: d?.upgrade === true });
   }
 
-  if (state === 'done') return <p className="muted">1시간 안에 오는 다음 버스를 지켜볼게요.</p>;
+  if (state === 'done') return <p className="muted">{t('alerts.again.done')}</p>;
   return (
     <div style={{ display: 'grid', gap: 8, margin: '12px 0' }}>
-      <button className="btn ghost block" onClick={again} disabled={state === 'busy'}>놓쳤어요, 다음 차도 알려줘</button>
+      <button className="btn ghost block" onClick={again} disabled={state === 'busy'}>{t('alerts.again.btn')}</button>
       {error && <p className="error">{error.text}</p>}
       {error?.upgrade && <UpgradeLink />}
     </div>

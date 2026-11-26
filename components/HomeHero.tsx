@@ -13,6 +13,8 @@ import { skySvg } from '@/lib/sky-svg.ts';
 import { staleLabel } from '@/lib/stale.ts';
 import { useNow } from '@/lib/use-now.ts';
 import { useDeparture, VERDICT } from './MyBusHero.tsx';
+import { useT } from '@/lib/i18n/client.tsx';
+import type { Key } from '@/lib/i18n/index.ts';
 
 /** sec is as of `at` (epoch ms); the header counts it down. color '' = a bus (brand badge). */
 export type HeroItem = {
@@ -21,19 +23,20 @@ export type HeroItem = {
   next: { key: string; badge: string; color: string; t: string; s: string }[]; // the next arrivals at the same place
 };
 
-const KINDS: { kind: 'bus' | 'subway'; label: string }[] = [{ kind: 'bus', label: '🚌 버스' }, { kind: 'subway', label: '🚇 지하철' }];
+const KINDS: { kind: 'bus' | 'subway'; label: Key }[] = [{ kind: 'bus', label: 'home.hero.bus' }, { kind: 'subway', label: 'home.hero.subway' }];
 
 /** "걸어서 N분 · 지금 나가세요" for a favorite stop's bus (same verdict as the bus screen). */
 export function HeroVerdict({ a, walkMin: baseWalk, at, paid, weather }: { a: Arrival; walkMin: number | null; at: Date; paid: boolean; weather: Weather | null }) {
-  const { min: walkMin, reason: wx } = walkWithWeather(baseWalk, paid ? weather : null);
+  const t = useT();
+  const { min: walkMin, reason: wx } = walkWithWeather(baseWalk, paid ? weather : null, t);
   const { v, band, band2 } = useDeparture(a, walkMin, at);
   // Home has no bus positions: seats only (the bus screen also weighs crowding).
   const advice = paid && band ? crowdAdvice({ eta: band.eta, crowd: null, seats: a.remainSeatCnt1 },
-    band2 ? { eta: band2.eta, crowd: null, seats: a.remainSeatCnt2 } : null, walkMin ? walkMin * 60 : null) : null;
+    band2 ? { eta: band2.eta, crowd: null, seats: a.remainSeatCnt2 } : null, walkMin ? walkMin * 60 : null, t) : null;
   return (
     <>
       <div className={`hh-verdict ${v?.kind ?? 'unset'}`}>
-        {walkMin && v ? <>{wx ? <>{wx} · 걸어서 {baseWalk}→{walkMin}분</> : <>걸어서 {walkMin}분</>} · <b>{VERDICT[v.kind](v)}</b></> : <>걸음 시간을 정하면 언제 나갈지 알려 드려요 ›</>}
+        {walkMin && v ? <>{wx ? <>{wx} · {t('home.walkWx', { from: baseWalk ?? '', to: walkMin })}</> : t('home.walk', { n: walkMin })} · <b>{VERDICT[v.kind](v, t)}</b></> : <>{t('home.walkUnset')} ›</>}
       </div>
       {advice && <div className="hh-advice">💺 {advice.text}</div>}
     </>
@@ -47,17 +50,18 @@ export default function HomeHero({ item, mode, onMode, showSwitch, empty, sub, l
   weather: Weather | null; // shown with "기상청" (공공누리 제1유형)
   children?: ReactNode;
 }) {
+  const t = useT();
   const now = useNow(10_000);
   // The scene is the phone's clock, set after mount: the server's render (prerendered, any hour) must not pick it.
   const [scene, setScene] = useState<Scene | null>(null);
   useEffect(() => setScene(sceneAt(new Date(now))), [now]);
   const wx = skyWeather(weather);
   const svg = useMemo(() => (scene ? skySvg(scene, wx) : ''), [scene, wx]);
-  const [hi1, hi2] = greeting(scene ?? 'night', lastSoon);
-  const word = weather && weatherWord(weather);
+  const [hi1, hi2] = greeting(scene ?? 'night', lastSoon, t);
+  const word = weather && weatherWord(weather, t);
   const sec = item && item.sec !== null ? Math.max(0, item.sec - (now - item.at) / 1000) : null;
   const fill = item ? barFill(item.stops) : 0;
-  const stale = item ? staleLabel(item.at, now) : null; // refreshes failing: "1분 전 정보" until the value is dropped
+  const stale = item ? staleLabel(item.at, now, t) : null; // refreshes failing: "1분 전 정보" until the value is dropped
   return (
     <>
       <header className={`hh${scene ? ` sky-${scene}` : ''}${wx === 'clear' ? '' : ' wet'}`}>
@@ -69,7 +73,7 @@ export default function HomeHero({ item, mode, onMode, showSwitch, empty, sub, l
             <div className="hh-wx">
               <b>{Math.round(weather.t1h) || 0}°</b>
               {word && <span>{word}</span>}
-              <small>날씨: 기상청</small>
+              <small>{t('home.hero.wxSrc')}</small>
             </div>
           )}
         </div>
@@ -78,13 +82,13 @@ export default function HomeHero({ item, mode, onMode, showSwitch, empty, sub, l
           {sub && <p>{sub}</p>}
         </div>
       </header>
-      <section className="hh-card" aria-label="지금 나가면">
+      <section className="hh-card" aria-label={t('home.hero.label')}>
         {showSwitch && (
-          <div className="hh-tabs" role="group" aria-label="위에 보여 줄 교통수단">
+          <div className="hh-tabs" role="group" aria-label={t('home.hero.switchLabel')}>
             {KINDS.map(k => (
-              <button key={k.kind} type="button" aria-pressed={(item?.kind ?? (mode === 'auto' ? null : mode)) === k.kind} onClick={() => onMode(k.kind)}>{k.label}</button>
+              <button key={k.kind} type="button" aria-pressed={(item?.kind ?? (mode === 'auto' ? null : mode)) === k.kind} onClick={() => onMode(k.kind)}>{t(k.label)}</button>
             ))}
-            {mode !== 'auto' && <button type="button" className="hh-auto" onClick={() => onMode('auto')} aria-label="자동으로 고르기">자동</button>}
+            {mode !== 'auto' && <button type="button" className="hh-auto" onClick={() => onMode('auto')} aria-label={t('home.hero.autoLabel')}>{t('home.hero.auto')}</button>}
           </div>
         )}
         {item === undefined ? <div className="skeleton hh-skel" />
@@ -93,11 +97,11 @@ export default function HomeHero({ item, mode, onMode, showSwitch, empty, sub, l
             <>
               <Link className="hh-main" href={item.href}>
                 <div className="hh-stop"><b>{item.place}</b>
-                  {stale ? <span className="hh-stale">{stale}</span> : <span>더보기 ›</span>}</div>
+                  {stale ? <span className="hh-stale">{stale}</span> : <span>{t('home.hero.more')}</span>}</div>
                 <div className="hh-row">
                   <span className={`hh-badge${item.color ? '' : ' bus'}`} style={item.color ? { background: item.color } : undefined}>{item.badge}</span>
                   <span className="hh-num">
-                    {sec === null ? <span>정보 없음</span> : sec < 60 ? <b className="soon">곧 도착</b> : <><b>{Math.round(sec / 60)}</b><span>분</span></>}
+                    {sec === null ? <span>{t('home.noInfo')}</span> : sec < 60 ? <b className="soon">{t('home.soon')}</b> : <><b>{Math.round(sec / 60)}</b><span>{t('home.minUnit')}</span></>}
                   </span>
                   <span className="hh-left">{item.left}</span>
                 </div>

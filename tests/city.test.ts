@@ -5,6 +5,9 @@ import {
   CITY_CODES, clearText, fcstSummary, flowHint, incidentKind, accName, peopleText, parseAccTime, parseAccXml, parseCitydata, pickPlace,
   ridersHidden, roadSlow, tmToWgs, congestTone,
 } from '../lib/city.ts';
+import { tFor } from '../lib/i18n/index.ts';
+
+const ko = tFor('ko');
 
 const kst = (s: string) => Date.parse(`${s}+09:00`);
 
@@ -82,18 +85,18 @@ test('pickPlace: the narrowest place', () => {
 
 test('fcstSummary', () => {
   const f = (h: number, lvl: string) => ({ t: kst(`2026-11-25T${String(h).padStart(2, '0')}:00:00`), lvl, min: 0, max: 0 });
-  assert.equal(fcstSummary('약간 붐빔', [f(21, '약간 붐빔'), f(22, '여유')]), '22시부터 여유로워져요');
-  assert.equal(fcstSummary('약간 붐빔', [f(21, '보통')]), '21시부터 덜 붐벼요');
-  assert.equal(fcstSummary('보통', [f(21, '붐빔')]), '21시에 더 붐벼요');
-  assert.equal(fcstSummary('보통', [f(21, '보통')]), null);
-  assert.equal(fcstSummary('??', [f(21, '보통')]), null);
+  assert.equal(fcstSummary('약간 붐빔', [f(21, '약간 붐빔'), f(22, '여유')], ko), '22시부터 여유로워져요');
+  assert.equal(fcstSummary('약간 붐빔', [f(21, '보통')], ko), '21시부터 덜 붐벼요');
+  assert.equal(fcstSummary('보통', [f(21, '붐빔')], ko), '21시에 더 붐벼요');
+  assert.equal(fcstSummary('보통', [f(21, '보통')], ko), null);
+  assert.equal(fcstSummary('??', [f(21, '보통')], ko), null);
 });
 
 test('flowHint and ridersHidden', () => {
-  assert.equal(flowHint(2250, 925), '타는 사람이 많은 때예요');
-  assert.equal(flowHint(900, 2000), '내리는 사람이 많은 때예요');
-  assert.equal(flowHint(1000, 1200), null);
-  assert.equal(flowHint(null, 5), null);
+  assert.equal(flowHint(2250, 925, ko), '타는 사람이 많은 때예요');
+  assert.equal(flowHint(900, 2000, ko), '내리는 사람이 많은 때예요');
+  assert.equal(flowHint(1000, 1200, ko), null);
+  assert.equal(flowHint(null, 5, ko), null);
   assert.equal(ridersHidden(kst('2026-11-26T02:00:00')), true);
   assert.equal(ridersHidden(kst('2026-11-26T05:00:00')), false);
 });
@@ -106,9 +109,11 @@ test('clearText, accName, peopleText, roadSlow, congestTone', () => {
   assert.equal(clearText({ startedAt: null, clearAt: null }, now), null);
   assert.equal(accName('A01'), '교통사고');
   assert.equal(accName('Z99'), '돌발 상황');
-  assert.equal(peopleText(68400), '6만 8천');
-  assert.equal(peopleText(69600), '7만');
-  assert.equal(peopleText(2200), '2,200');
+  assert.equal(peopleText(68400, ko), '6만 8천');
+  assert.equal(peopleText(69600, ko), '7만');
+  assert.equal(peopleText(2200, ko), '2,200');
+  assert.equal(peopleText(68400, tFor('en')), '68K');
+  assert.equal(peopleText(69600, tFor('en')), '70K');
   assert.equal(roadSlow('서행'), true);
   assert.equal(roadSlow('원활'), false);
   assert.equal(congestTone('붐빔'), 'bad');

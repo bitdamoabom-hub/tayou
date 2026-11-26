@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { backLeg, backText, goRides, oppositeUpdn, reverseBusRide, firstNear, ridePick, reverseAlso, reverseGoBus, reverseSubwayRide, type Turned } from '../lib/routine-reverse.ts';
 import type { RouteStop } from '../lib/bus-position.ts';
+import { tFor } from '../lib/i18n/index.ts';
 
 // A straight two-way route: out along lat 37.5 (seq 1~5, east), back 30 m north of it (seq 6~10, west).
 const out = [0, 1, 2, 3, 4].map(i => ({ seq: i + 1, id: `o${i + 1}`, name: `가는${i + 1}`, x: 127 + i * 0.01, y: 37.5 }));
@@ -70,7 +71,7 @@ const trainBack: Turned = { kind: 'subway', board: '가양', lineId: '1009', upd
 test('backLeg going straight: one ride, its end is where the way back ends', () => {
   const b = backLeg([busBack]);
   assert.deepEqual([b.first, b.change, b.dest], [busBack, null, { name: '오는10', seq: 10 }]);
-  assert.equal(backText(b), '오는7에서 500번 → 오는10까지');
+  assert.equal(backText(b, tFor('ko')), '오는7에서 500번 → 오는10까지');
 });
 
 test("backLeg changing: the way out's last ride first, changing where it gets off", () => {
@@ -78,7 +79,7 @@ test("backLeg changing: the way out's last ride first, changing where it gets of
   assert.equal(b.first, trainBack);
   assert.deepEqual(b.change, { off: { name: '당산', seq: null, lng: 0, lat: 0 }, next: busBack }); // a station: placed later
   assert.deepEqual(b.dest, { name: '오는10', seq: 10 });
-  assert.equal(backText(b), '가양에서 9호선 당산 방면 → 당산에서 갈아타기 → 500번 → 오는10까지');
+  assert.equal(backText(b, tFor('ko')), '가양에서 9호선 당산 방면 → 당산에서 갈아타기 → 500번 → 오는10까지');
   const bb = backLeg([trainBack, busBack]); // a bus first on the way back: its stop has a place
   assert.deepEqual(bb.change?.off, { name: '오는10', seq: 10, lng: back[4].x, lat: back[4].y });
   assert.deepEqual(bb.dest, { name: '당산', seq: null });

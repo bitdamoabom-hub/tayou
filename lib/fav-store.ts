@@ -24,7 +24,7 @@ type Opts<T> = {
 async function send(url: string, method: string, body?: unknown): Promise<{ ok: boolean; error?: string }> {
   const r = await fetch(url, { method, headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined }).catch(() => null);
   if (r?.ok) return { ok: true };
-  return { ok: false, error: (await r?.json().catch(() => null))?.error ?? '저장하지 못했어요. 잠시 후 다시 해 주세요.' };
+  return { ok: false, error: (await r?.json().catch(() => null))?.error ?? 'bus.fav.saveFail' };
 }
 
 export function createFavStore<T>(o: Opts<T>) {

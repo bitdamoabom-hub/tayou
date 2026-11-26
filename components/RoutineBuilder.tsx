@@ -4,7 +4,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useFavorites, favLabel, type Favorite } from '@/lib/favorites.ts';
 import { useSubwayFavorites, subwayFavLabel, type SubwayFav } from '@/lib/subway-favorites.ts';
-import { DAYS, dayText } from '@/lib/alerts-client.ts';
+import { DAY_KEYS, dayText } from '@/lib/alerts-client.ts';
+import { rich, useT } from '@/lib/i18n/client.tsx';
+import type { Tr } from '@/lib/i18n/index.ts';
 import type { Arrival } from '@/lib/alert-logic.ts';
 import { MAX_ALSO, MIN_STOPS } from '@/lib/alert-logic.ts';
 import { LINES, type SubwayLine } from '@/lib/subway.ts';
@@ -34,11 +36,14 @@ const START: Record<'go' | 'back', Draft> = {
   go: { days: 31, startTime: '07:30', endTime: '09:00', skipHolidays: true, place: null, what: null, walk: 5, xfer: NO_XFER, dest: null, also: [] },
   back: { days: 31, startTime: '18:00', endTime: '19:30', skipHolidays: true, place: null, what: null, walk: 5, xfer: NO_XFER, dest: null, also: [] },
 };
-const LABEL = { go: '출근', back: '퇴근' } as const;
-const LEAD = { go: '매일 아침, 타유가 출근길을 함께해요', back: '저녁엔 집에 가는 길을 챙겨요' } as const;
+const LABEL = { go: 'alerts.routine.go', back: 'alerts.routine.back' } as const;
+const WHEN = { go: 'alerts.routine.whenGo', back: 'alerts.routine.whenBack' } as const;
+const LEAD = { go: 'alerts.routine.leadGo', back: 'alerts.routine.leadBack' } as const;
 type Mode = 'subway' | 'bus' | 'all'; // 무엇을 타세요?: which favorites ② lists
 /** "오전 07:30" for a "07:30" time. */
-const ampm = (t: string) => { const h = Number(t.slice(0, 2)); return `${h < 12 ? '오전' : '오후'} ${String(h % 12 || 12).padStart(2, '0')}:${t.slice(3, 5)}`; };
+const ampm = (t: string, tr: Tr) => { const h = Number(t.slice(0, 2)); return tr(h < 12 ? 'alerts.time.am' : 'alerts.time.pm', { t: `${String(h % 12 || 12).padStart(2, '0')}:${t.slice(3, 5)}` }); };
+/** "4호선 총신대입구 방면". */
+const lineLabel = (lineName: string, heading: string, t: Tr) => `${lineName} ${t('alerts.toward', { name: heading })}`.trim();
 
 /** The transfer as the API takes it, null when not changing or not finished picking. */
 function transferBody(x: Xfer) {
@@ -58,20 +63,20 @@ const body = (d: Draft) => d.what?.kind === 'bus' && d.place?.kind === 'bus'
     : null;
 
 /** Editing: a saved leg back as a draft (place and route rebuilt from what its alert watches, so they show as picked). */
-const draftOf = (l: SetLeg): Draft => ({
+const draftOf = (l: SetLeg, t: Tr): Draft => ({
   days: l.days, startTime: l.startTime, endTime: l.endTime, skipHolidays: l.skipHolidays, walk: l.walkMin ?? 5,
   place: l.kind === 'bus' ? { kind: 'bus', f: { region: l.region!, id: l.stationId!, name: l.stationName! } as Favorite } : { kind: 'subway', f: { name: l.target } as SubwayFav },
   what: l.kind === 'bus' ? { kind: 'bus', a: { routeId: Number(l.routeId), routeName: l.routeName!, staOrder: l.staOrder! } as Arrival }
-    : { kind: 'subway', lineId: l.lineId!, updn: l.updn!, heading: l.heading!, label: `${LINES[l.lineId!]?.name ?? ''} ${l.heading} 방면`.trim() },
-  xfer: l.transfer ? xferOf(l.transfer) : NO_XFER, dest: l.dest ?? null, also: l.alsoRoutes ?? [],
+    : { kind: 'subway', lineId: l.lineId!, updn: l.updn!, heading: l.heading!, label: lineLabel(LINES[l.lineId!]?.name ?? '', l.heading!, t) },
+  xfer: l.transfer ? xferOf(l.transfer, t) : NO_XFER, dest: l.dest ?? null, also: l.alsoRoutes ?? [],
 });
 
-function xferOf(t: Transfer): Xfer {
+function xferOf(t: Transfer, tr: Tr): Xfer {
   const n = t.next;
   return { on: true, off: t.off, walk: t.walk, dest: t.dest ?? null,
     place: n.kind === 'bus' ? { kind: 'bus', f: { region: n.region, id: n.stationId, name: n.stationName } as Favorite } : { kind: 'subway', f: { name: n.name } as SubwayFav },
     what: n.kind === 'bus' ? { kind: 'bus', a: { routeId: Number(n.routeId), routeName: n.routeName } as Arrival }
-      : { kind: 'subway', lineId: n.lineId, updn: n.updn, heading: n.heading, label: `${LINES[n.lineId]?.name ?? ''} ${n.heading} 방면`.trim() } };
+      : { kind: 'subway', lineId: n.lineId, updn: n.updn, heading: n.heading, label: lineLabel(LINES[n.lineId]?.name ?? '', n.heading, tr) } };
 }
 
 const json = (url: string) => fetch(url).then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))));
@@ -124,32 +129,34 @@ function useDests(p: Place | null, w: What | null, on: boolean): OffItem[] | nul
 
 /** Line badges for a place to get off: its subway lines (short names), else how many bus routes stop there. */
 function OffBadges({ o, max = 4 }: { o: OffItem; max?: number }) {
+  const t = useT();
   if (!o.lines.length && (o.routes ?? 0) < 8) return null;
   return (
     <span className="rb-xbadges">
       {o.lines.slice(0, max).map(id => <i key={id} style={{ background: LINES[id]?.color }}>{(LINES[id]?.name ?? '').replace(/호선$/, '')}</i>)}
       {o.lines.length > max && <i className="more">+{o.lines.length - max}</i>}
-      {!o.lines.length && <i className="bus">버스 {o.routes}</i>}
+      {!o.lines.length && <i className="bus">{t('alerts.routine.busRoutes', { n: o.routes ?? 0 })}</i>}
     </span>
   );
 }
 
 /** ④ the whole list to pick from (where I get off, or where the next ride goes): search by name or line, then numbered rows. */
 function PlaceList({ items, kind, label, picked, onPick }: { items: OffItem[]; kind: 'bus' | 'subway'; label: string; picked: (o: OffItem) => boolean; onPick: (o: OffItem) => void }) {
+  const t = useT();
   const [q, setQ] = useState('');
   const shown = items.filter(o => offMatches(o, q.trim()));
   return (
     <>
       <input className="rb-xsearch" type="search" value={q} onChange={e => setQ(e.target.value)} enterKeyHint="search"
-        placeholder={`이름이나 노선으로 찾기 · ${items.length}곳`} aria-label={label} />
+        placeholder={t('alerts.routine.search', { n: items.length })} aria-label={label} />
       <div className="rb-xlist">
         {shown.map(o => (
           <button key={`${o.seq ?? ''}${o.name}`} className="rb-xrow" aria-pressed={picked(o)} onClick={() => onPick(o)}>
             <span className="rb-xno">{o.n}</span><span className="grow"><b>{o.name}</b></span><OffBadges o={o} max={2} />
-            <small>약 {offMinutes(kind, o.n)}분</small><i className="rb-radio" />
+            <small>{t('alerts.routine.aboutMin', { n: offMinutes(kind, o.n) })}</small><i className="rb-radio" />
           </button>
         ))}
-        {!shown.length && <p className="muted rb-xnone">&lsquo;{q.trim()}&rsquo;이(가) 들어간 곳이 없어요</p>}
+        {!shown.length && <p className="muted rb-xnone">{t('alerts.routine.noMatch', { q: q.trim() })}</p>}
       </div>
     </>
   );
@@ -180,6 +187,7 @@ const walkGuess = (dist: number, train: boolean) => Math.min(30, Math.max(train 
 
 /** What can be picked at a place: the routes at the stop, or each line's directions at the station (from the arrival APIs). */
 function useChoices(place: Place | null): What[] | null {
+  const t = useT();
   const [list, setList] = useState<What[] | null>(null);
   useEffect(() => {
     setList(null);
@@ -190,7 +198,7 @@ function useChoices(place: Place | null): What[] | null {
       if (!alive) return;
       setList(place.kind === 'bus'
         ? ((d.arrivals ?? []) as Arrival[]).map(a => ({ kind: 'bus' as const, a }))
-        : ((d.lines ?? []) as SubwayLine[]).flatMap(l => l.directions.map(x => ({ kind: 'subway' as const, lineId: l.id, updn: x.updn, heading: x.heading, label: `${l.name} ${x.heading} 방면` }))));
+        : ((d.lines ?? []) as SubwayLine[]).flatMap(l => l.directions.map(x => ({ kind: 'subway' as const, lineId: l.id, updn: x.updn, heading: x.heading, label: lineLabel(l.name, x.heading, t) }))));
     }, () => alive && setList([]));
     return () => { alive = false; };
   }, [place?.kind, place?.f.name, place?.kind === 'bus' ? place.f.id : '']); // eslint-disable-line react-hooks/exhaustive-deps -- once per place
@@ -200,14 +208,15 @@ function useChoices(place: Place | null): What[] | null {
 type Rev = { text: string; back: Pick<Draft, 'place' | 'what' | 'dest' | 'xfer' | 'also'> };
 const placeOf = (t: Turned): Place => (t.kind === 'bus' ? { kind: 'bus', f: { region: t.region, id: t.board.id, name: t.board.name } as Favorite }
   : { kind: 'subway', f: { name: t.board } as SubwayFav });
-const whatOf = (t: Turned): What => (t.kind === 'bus' ? { kind: 'bus', a: { routeId: Number(t.routeId), routeName: t.routeName, staOrder: t.board.seq } as Arrival }
-  : { kind: 'subway', lineId: t.lineId, updn: t.updn, heading: t.heading, label: turnedLabel(t) });
+const whatOf = (t: Turned, tr: Tr): What => (t.kind === 'bus' ? { kind: 'bus', a: { routeId: Number(t.routeId), routeName: t.routeName, staOrder: t.board.seq } as Arrival }
+  : { kind: 'subway', lineId: t.lineId, updn: t.updn, heading: t.heading, label: turnedLabel(t, tr) });
 /** A bus stop the save will accept: in our stop list (lib/routine-save.ts checks stations), within 1 km of where the route has it. */
 const knownStop = async (t: Turned) => t.kind === 'subway'
   || ((await json(`/api/stations?near=${t.board.x},${t.board.y}&r=1000`)).stations as { region: string; id: string }[]).some(s => s.region === t.region && s.id === t.board.id);
 
 /** 퇴근 ①: the way out turned around (lib/routine-reverse.ts) — null while loading, or when it has no end or can't be turned. */
 function useReverse(go: Draft, on: boolean): Rev | null {
+  const t = useT();
   const [rev, setRev] = useState<Rev | null>(null);
   const rides = on ? goRides(go) : null;
   const key = rides ? `${JSON.stringify(rides)}:${go.xfer.walk}:${JSON.stringify(go.also)}` : '';
@@ -229,7 +238,7 @@ function useReverse(go: Draft, on: boolean): Rev | null {
         if (!st) return;
         c.off = { ...c.off, lng: st.lng, lat: st.lat };
       }
-      const xfer: Xfer = c ? { on: true, off: c.off, place: placeOf(c.next), what: whatOf(c.next), walk: go.xfer.walk, dest: b.dest } : NO_XFER;
+      const xfer: Xfer = c ? { on: true, off: c.off, place: placeOf(c.next), what: whatOf(c.next, t), walk: go.xfer.walk, dest: b.dest } : NO_XFER;
       // A straight way out's extra buses come back too when they board where the own route's way back does (a changing
       // way out rides them second on the way back, where a leg takes one bus).
       const r0 = rides[0], f = b.first, stopId = go.place?.kind === 'bus' ? go.place.f.id : null;
@@ -239,7 +248,7 @@ function useReverse(go: Draft, on: boolean): Rev | null {
         const t = reverseAlso(((await json(`/api/routes/${a.routeId}/stops`)).data ?? []) as RouteStop[], { id: stopId, seq: a.staOrder }, offAt, f.board.id);
         return t && { routeId: a.routeId, routeName: a.routeName, staOrder: t.board.seq };
       }).map(p => p.catch(() => null)))).filter(a => a !== null) : [];
-      if (alive) setRev({ text: backText(b, also.length), back: { place: placeOf(b.first), what: whatOf(b.first), xfer, dest: c ? null : b.dest, also } });
+      if (alive) setRev({ text: backText(b, t, also.length), back: { place: placeOf(b.first), what: whatOf(b.first, t), xfer, dest: c ? null : b.dest, also } });
     })().catch(() => {}); // no card
     return () => { alive = false; };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps -- once per way out
@@ -248,11 +257,12 @@ function useReverse(go: Draft, on: boolean): Rev | null {
 
 /** edit: the legs of the set being changed; saving replaces the set (PUT), keeping its number. */
 export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetLeg[]; onClose: () => void; onSaved: () => void }) {
+  const t = useT();
   const [leg, setLeg] = useState<'go' | 'back'>('go');
   const [step, setStep] = useState<0 | 1 | 2 | 3>(0);
   const [sub, setSub] = useState<XferStep>('ask'); // ④'s page (lib/routine-transfer.ts)
   const [drafts, setDrafts] = useState(() => {
-    const of = (k: 'go' | 'back') => { const l = edit?.find(x => x.leg === k); return l ? draftOf(l) : START[k]; };
+    const of = (k: 'go' | 'back') => { const l = edit?.find(x => x.leg === k); return l ? draftOf(l, t) : START[k]; };
     return { go: of('go'), back: of('back') };
   });
   const [mode, setMode] = useState<Mode>('all');
@@ -309,7 +319,7 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
     if (r?.ok && !edit) track('routine_create', { back: withBack, transfer: !!(drafts.go.xfer.on || (withBack && drafts.back.xfer.on)) });
     if (r?.ok) { forgetMyRoutines(); buzz(); onSaved(); return; }
     const j = await r?.json().catch(() => null);
-    setError({ text: j?.error ?? '저장하지 못했어요.', upgrade: j?.upgrade === true });
+    setError({ text: j?.error ?? t('alerts.err.save'), upgrade: j?.upgrade === true });
   }
   const pickPlace = (p: Place) => set({ place: p, what: null, walk: p.f.walkMin ?? d.walk, xfer: NO_XFER, dest: null, also: [] });
   const isAlso = (w: What) => w.kind === 'bus' && d.also.some(x => x.routeId === w.a.routeId);
@@ -325,8 +335,8 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
   const same = (w: What) => (d.what?.kind === 'bus' && w.kind === 'bus' ? d.what.a.routeId === w.a.routeId
     : d.what?.kind === 'subway' && w.kind === 'subway' ? d.what.lineId === w.lineId && d.what.updn === w.updn : false);
   const where = (x: Draft) => x.place ? (x.place.kind === 'bus' ? favLabel(x.place.f) : subwayFavLabel(x.place.f)) : '';
-  const which = (x: Draft) => (x.what ? (x.what.kind === 'bus' ? busNames(x.what.a.routeName, x.also) : x.what.label) : '')
-    + (transferBody(x.xfer) ? ` → ${x.xfer.off!.name}에서 갈아타기` : '');
+  const which = (x: Draft) => (x.what ? (x.what.kind === 'bus' ? busNames(x.what.a.routeName, x.also, t) : x.what.label) : '')
+    + (transferBody(x.xfer) ? ` ${t('alerts.routine.changeAt', { off: x.xfer.off!.name })}` : '');
   const leaveLeg = () => { if (leg === 'go') { setLeg('back'); setStep(0); } else save(true); };
   const back = () => {
     setError(null); offTap.current++;
@@ -345,64 +355,64 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
   const ok = step === 0 ? !!d.days && d.startTime < d.endTime : step === 1 ? !!d.place : step === 2 ? !!d.what
     : canNext(sub, { on: x.on, off: !!x.off, place: !!x.place, what: !!x.what }) && (!leaving || !x.on || !!transferBody(x));
   const end = x.on // ④ 어디까지: the changed-to ride, or the first ride going straight
-    ? { what: x.what, label: x.what ? (x.what.kind === 'bus' ? `${x.what.a.routeName}번` : x.what.label) : '', at: x.place?.f.name ?? '', dest: x.dest, picked: isDest, pick: pickDest }
+    ? { what: x.what, label: x.what ? (x.what.kind === 'bus' ? t('alerts.busNo', { n: x.what.a.routeName }) : x.what.label) : '', at: x.place?.f.name ?? '', dest: x.dest, picked: isDest, pick: pickDest }
     : { what: d.what, label: which({ ...d, xfer: NO_XFER }), at: d.place?.f.name ?? '', dest: d.dest, picked: isEnd, pick: pickEnd };
-  const xWhat = x.what ? (x.what.kind === 'bus' ? `${x.what.a.routeName}번` : x.what.label) : '';
-  const xTitle = { ask: <><em>갈아타요</em>?</>, off: <><em>어디서</em> 내려요?</>, place: <><em>어디서</em> 갈아타요?</>,
-    what: x.place?.kind === 'subway' ? <><em>어느 방면</em>이요?</> : <><em>갈아탈 버스</em>요?</>, dest: <><em>어디까지</em> 가요?</>, walk: <>걸어서 <em>몇 분</em>이에요?</> }[sub];
-  const xLead = { ask: '정해 두면 탔어요를 눌렀을 때, 내리기 전에 갈아탈 차를 알려 드려요', off: '갈아탈 곳에서 가까운 곳을 골라 주세요',
-    place: `${x.off?.name ?? ''}에서 걸어갈 수 있는 곳이에요`, what: `${x.place?.f.name ?? ''}에서 타는 차예요`,
-    dest: x.on ? '정해 두면 그 차에서 탔어요를 누를 때 내릴 곳을 미리 골라 둬요' : '정해 두면 탔어요를 누를 때 내릴 곳을 미리 골라 두고, 퇴근길을 반대로 채워 드려요', walk: '내린 뒤 이만큼 걸어서 탈 수 있는 차를 알려 드려요' }[sub];
-  const title = step === 0 ? <><em>{LABEL[leg]}</em>은 언제예요?</> : step === 1 ? <><em>어디서</em> 타세요?</>
-    : step === 3 ? xTitle : d.place?.kind === 'bus' ? <><em>어떤 버스</em>요?</> : <><em>어느 방면</em>이요?</>;
-  const lead = step === 0 ? LEAD[leg] : step === 1 ? '즐겨찾기한 정류장·역에서 골라요' : step === 3 ? (x.on && xferNo(sub) ? `갈아타기 ${xferNo(sub)}/5 · ${xLead}` : xLead)
-    : d.place?.kind === 'bus' ? '이 정류장에 서는 노선' : '이 역의 노선과 방면';
+  const xWhat = x.what ? (x.what.kind === 'bus' ? t('alerts.busNo', { n: x.what.a.routeName }) : x.what.label) : '';
+  const xTitle = t(({ ask: 'alerts.routine.tAsk', off: 'alerts.routine.tOff', place: 'alerts.routine.tPlace',
+    what: x.place?.kind === 'subway' ? 'alerts.routine.tWhich' : 'alerts.routine.tXBus', dest: 'alerts.routine.tDest', walk: 'alerts.routine.tWalk' } as const)[sub]);
+  const xLead = { ask: t('alerts.routine.lAsk'), off: t('alerts.routine.lOff'),
+    place: t('alerts.routine.lPlace', { name: x.off?.name ?? '' }), what: t('alerts.routine.lWhat', { name: x.place?.f.name ?? '' }),
+    dest: t(x.on ? 'alerts.routine.lDestX' : 'alerts.routine.lDest'), walk: t('alerts.routine.lWalk') }[sub];
+  const title = rich(step === 0 ? t(WHEN[leg]) : step === 1 ? t('alerts.routine.tBoard')
+    : step === 3 ? xTitle : d.place?.kind === 'bus' ? t('alerts.routine.tBus') : t('alerts.routine.tWhich'));
+  const lead = step === 0 ? t(LEAD[leg]) : step === 1 ? t('alerts.routine.lBoard') : step === 3 ? (x.on && xferNo(sub) ? t('alerts.routine.xferStep', { i: xferNo(sub)!, lead: xLead }) : xLead)
+    : d.place?.kind === 'bus' ? t('alerts.routine.routesHere') : t('alerts.routine.linesHere');
 
   return (
-    <Sheet label={edit ? '출퇴근 루틴 수정' : '출퇴근 루틴 만들기'} full onClose={onClose}>
+    <Sheet label={t(edit ? 'alerts.routine.editLabel' : 'alerts.routine.makeLabel')} full onClose={onClose}>
       <div className="rb-hero">
         <div className="rb-brand"><MapPin size={16} aria-hidden /> Tayou</div>
         <h2>{title}</h2>
         <p>{lead}</p>
-        <div className="rb-steps" aria-label={`${LABEL[leg]} ${step + 1}/4단계`}>{[0, 1, 2, 3].map(i => <i key={i} className={i <= step ? 'on' : ''} />)}</div>
+        <div className="rb-steps" aria-label={t('alerts.routine.stepAria', { leg: t(LABEL[leg]), n: step + 1 })}>{[0, 1, 2, 3].map(i => <i key={i} className={i <= step ? 'on' : ''} />)}</div>
       </div>
       <div className="rb-body">
         {step === 0 && (
           <>
             {leg === 'back' && (
               <div className="rb-card rb-sum"><Sun size={20} aria-hidden />
-                <span><b>출근 · {dayText(go.days)} {go.startTime}–{go.endTime}</b>{where(go)} · {which(go)} · 걸어서 {go.walk}분</span></div>
+                <span><b>{t('alerts.routine.go')} · {dayText(go.days, t)} {go.startTime}–{go.endTime}</b>{where(go)} · {which(go)} · {t('alerts.when.walk', { n: go.walk })}</span></div>
             )}
             <div className="rb-card">
-              <div className="rb-ch"><Bell size={22} aria-hidden /><b>알림 요일을 선택하세요</b>
+              <div className="rb-ch"><Bell size={22} aria-hidden /><b>{t('alerts.routine.pickDays')}</b>
                 {leg === 'back'
-                  ? <button className="rb-r" onClick={() => set({ days: go.days, skipHolidays: go.skipHolidays })}>출근과 같게 <Copy size={13} aria-hidden /></button>
-                  : <button className="rb-r" onClick={() => set({ days: d.days === 127 ? 0 : 127 })}>전체 선택 <Check size={13} aria-hidden /></button>}
+                  ? <button className="rb-r" onClick={() => set({ days: go.days, skipHolidays: go.skipHolidays })}>{t('alerts.routine.sameAsGo')} <Copy size={13} aria-hidden /></button>
+                  : <button className="rb-r" onClick={() => set({ days: d.days === 127 ? 0 : 127 })}>{t('alerts.routine.all')} <Check size={13} aria-hidden /></button>}
               </div>
-              <div className="rb-days">{DAYS.map((x, i) => {
+              <div className="rb-days">{DAY_KEYS.map((x, i) => {
                 const on = (d.days & (1 << i)) !== 0;
-                return <button key={x} aria-pressed={on} onClick={() => set({ days: d.days ^ (1 << i) })}>{on && <Check size={13} aria-hidden />}{x}</button>;
+                return <button key={x} aria-pressed={on} onClick={() => set({ days: d.days ^ (1 << i) })}>{on && <Check size={13} aria-hidden />}{t(x)}</button>;
               })}</div>
-              <label className="rb-check"><input type="checkbox" checked={d.skipHolidays} onChange={e => set({ skipHolidays: e.target.checked })} /> 공휴일엔 쉬기</label>
+              <label className="rb-check"><input type="checkbox" checked={d.skipHolidays} onChange={e => set({ skipHolidays: e.target.checked })} /> {t('alerts.skipHolidays')}</label>
             </div>
             <div className="rb-card">
-              <div className="rb-ch"><Clock size={22} aria-hidden /><span><b>시간대를 설정하세요</b><small>이 시간 동안 나갈 때를 알려 드려요</small></span></div>
+              <div className="rb-ch"><Clock size={22} aria-hidden /><span><b>{t('alerts.routine.pickTime')}</b><small>{t('alerts.routine.timeNote')}</small></span></div>
               <div className="rb-times">
-                <label className="rb-t">{leg === 'go' ? <Sun size={20} aria-hidden /> : <Sunset size={20} aria-hidden />}<span>{ampm(d.startTime)}</span>
-                  <input type="time" value={d.startTime} onChange={e => e.target.value && set({ startTime: e.target.value })} aria-label="시작 시각" /></label>
+                <label className="rb-t">{leg === 'go' ? <Sun size={20} aria-hidden /> : <Sunset size={20} aria-hidden />}<span>{ampm(d.startTime, t)}</span>
+                  <input type="time" value={d.startTime} onChange={e => e.target.value && set({ startTime: e.target.value })} aria-label={t('alerts.startTime')} /></label>
                 <span>~</span>
-                <label className="rb-t end"><Sunset size={20} aria-hidden /><span>{ampm(d.endTime)}</span>
-                  <input type="time" value={d.endTime} onChange={e => e.target.value && set({ endTime: e.target.value })} aria-label="끝 시각" /></label>
+                <label className="rb-t end"><Sunset size={20} aria-hidden /><span>{ampm(d.endTime, t)}</span>
+                  <input type="time" value={d.endTime} onChange={e => e.target.value && set({ endTime: e.target.value })} aria-label={t('alerts.endTime')} /></label>
               </div>
-              {d.startTime >= d.endTime && <p className="error" style={{ margin: '8px 0 0' }}>끝 시각이 시작보다 늦어야 해요.</p>}
+              {d.startTime >= d.endTime && <p className="error" style={{ margin: '8px 0 0' }}>{t('alerts.routine.timeOrder')}</p>}
             </div>
             {leg === 'go' && (
               <div className="rb-card">
-                <div className="rb-ch"><Briefcase size={22} aria-hidden /><span><b>무엇을 타세요?</b><small>고른 것만 다음 화면에 보여요</small></span></div>
+                <div className="rb-ch"><Briefcase size={22} aria-hidden /><span><b>{t('alerts.routine.what')}</b><small>{t('alerts.routine.whatNote')}</small></span></div>
                 <div className="rb-modes">
-                  <button className="subway" aria-pressed={mode === 'subway'} onClick={() => setMode('subway')}><TrainFront size={24} aria-hidden />지하철</button>
-                  <button className="bus" aria-pressed={mode === 'bus'} onClick={() => setMode('bus')}><Bus size={24} aria-hidden />버스</button>
-                  <button className="fav" aria-pressed={mode === 'all'} onClick={() => setMode('all')}><Star size={24} aria-hidden />즐겨찾기<br />전체</button>
+                  <button className="subway" aria-pressed={mode === 'subway'} onClick={() => setMode('subway')}><TrainFront size={24} aria-hidden />{t('alerts.subway')}</button>
+                  <button className="bus" aria-pressed={mode === 'bus'} onClick={() => setMode('bus')}><Bus size={24} aria-hidden />{t('alerts.bus')}</button>
+                  <button className="fav" aria-pressed={mode === 'all'} onClick={() => setMode('all')}><Star size={24} aria-hidden />{rich(t('alerts.routine.allFavs'))}</button>
                 </div>
               </div>
             )}
@@ -410,13 +420,13 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
         )}
         {step === 1 && rev && (
           <div className="rb-card rb-rev">
-            <div className="rb-ch"><Repeat size={22} aria-hidden /><span><b>출근 반대로 채우기</b><small>{rev.text}</small></span></div>
-            <button className="btn" onClick={() => { set(rev.back); setStep(3); setSub(xferStart(rev.back.xfer.on, true)); }}>이대로 채우기</button>
+            <div className="rb-ch"><Repeat size={22} aria-hidden /><span><b>{t('alerts.routine.revTitle')}</b><small>{rev.text}</small></span></div>
+            <button className="btn" onClick={() => { set(rev.back); setStep(3); setSub(xferStart(rev.back.xfer.on, true)); }}>{t('alerts.routine.revGo')}</button>
           </div>
         )}
         {step === 1 && (
           <div className="rb-card">
-            <div className="rb-ch"><MapPin size={22} aria-hidden /><b>{mode === 'bus' ? '정류장' : mode === 'subway' ? '역' : '정류장·역'}</b></div>
+            <div className="rb-ch"><MapPin size={22} aria-hidden /><b>{t(mode === 'bus' ? 'alerts.stop' : mode === 'subway' ? 'alerts.stationWord' : 'alerts.stopStation')}</b></div>
             <div className="rb-opts">
               {d.place && !(d.place.kind === 'bus' ? busAll.some(f => f.id === (d.place!.f as Favorite).id) : subwayAll.some(f => f.name === d.place!.f.name)) && (
                 <button className="rb-opt" aria-pressed onClick={next}> {/* filled from the way out (출근 반대로), not a favorite */}
@@ -426,7 +436,7 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
               )}
               {bus.map(f => (
                 <button key={`b${f.region}:${f.id}`} className="rb-opt" aria-pressed={d.place?.kind === 'bus' && d.place.f.id === f.id} onClick={() => pickPlace({ kind: 'bus', f })}>
-                  <span className="rb-oic bus"><Bus size={20} aria-hidden /></span><span className="grow"><b>{favLabel(f)}</b><small>{[f.toward && `${f.toward} 방면`, f.mobile_no?.trim()].filter(Boolean).join(' · ') || f.name}</small></span><i className="rb-radio" />
+                  <span className="rb-oic bus"><Bus size={20} aria-hidden /></span><span className="grow"><b>{favLabel(f)}</b><small>{[f.toward && t('alerts.toward', { name: f.toward }), f.mobile_no?.trim()].filter(Boolean).join(' · ') || f.name}</small></span><i className="rb-radio" />
                 </button>
               ))}
               {subway.map(f => (
@@ -436,14 +446,14 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
               ))}
             </div>
             {!bus.length && !subway.length && <p className="muted" style={{ margin: '10px 2px 0' }}>
-              {busAll.length || subwayAll.length ? '이 종류로 즐겨찾기한 곳이 없어요. 앞에서 "즐겨찾기 전체"를 골라 보세요.' : '즐겨찾기가 없어요. 정류장·역 화면의 ☆ 즐겨찾기로 먼저 추가해 주세요.'}</p>}
+              {t(busAll.length || subwayAll.length ? 'alerts.routine.noFavKind' : 'alerts.routine.noFav')}</p>}
           </div>
         )}
         {step === 2 && (
           <>
             <div className="rb-card">
-              <div className="rb-ch"><Route size={22} aria-hidden /><span><b>{d.place?.kind === 'bus' ? '노선을 고르세요' : '방면을 고르세요'}</b><small>{where(d)}</small></span></div>
-              {choices === null ? <div className="skeleton card-skel" style={{ marginTop: 12 }} /> : !choices.length ? <p className="muted">지금 정보를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.</p> : (
+              <div className="rb-ch"><Route size={22} aria-hidden /><span><b>{t(d.place?.kind === 'bus' ? 'alerts.routine.pickRoute' : 'alerts.routine.pickDir')}</b><small>{where(d)}</small></span></div>
+              {choices === null ? <div className="skeleton card-skel" style={{ marginTop: 12 }} /> : !choices.length ? <p className="muted">{t('alerts.routine.loadFail')}</p> : (
                 <div className="rb-chips">
                   {choices.map(w => (
                     <button key={w.kind === 'bus' ? `${w.a.routeId}` : `${w.lineId}${w.updn}`} aria-pressed={same(w) || isAlso(w)} onClick={() => pickRide(w)}
@@ -453,53 +463,53 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
                   ))}
                 </div>
               )}
-              {d.place?.kind === 'bus' && !!choices?.length && <p className="muted" style={{ marginTop: 10, fontSize: 13 }}>같은 곳에서 타는 버스를 더 고를 수 있어요 ({MAX_ALSO + 1}개까지)</p>}
+              {d.place?.kind === 'bus' && !!choices?.length && <p className="muted" style={{ marginTop: 10, fontSize: 13 }}>{t('alerts.routine.moreBuses', { n: MAX_ALSO + 1 })}</p>}
             </div>
             <div className="rb-card">
-              <div className="rb-ch"><Footprints size={22} aria-hidden /><span><b>걸어서 몇 분이에요?</b><small>{d.place?.kind === 'bus' ? '버스' : '열차'}가 이만큼 남았을 때 나가라고 알려 드려요</small></span></div>
+              <div className="rb-ch"><Footprints size={22} aria-hidden /><span><b>{t('alerts.routine.walkQ')}</b><small>{t(d.place?.kind === 'bus' ? 'alerts.routine.walkNoteBus' : 'alerts.routine.walkNoteTrain')}</small></span></div>
               <div className="rb-walk">
-                <button onClick={() => set({ walk: Math.max(1, d.walk - 1) })} aria-label="1분 줄이기">−</button>
-                <b>{d.walk}분</b>
-                <button onClick={() => set({ walk: Math.min(30, d.walk + 1) })} aria-label="1분 늘리기">＋</button>
+                <button onClick={() => set({ walk: Math.max(1, d.walk - 1) })} aria-label={t('alerts.routine.minus')}>−</button>
+                <b>{t('alerts.min', { n: d.walk })}</b>
+                <button onClick={() => set({ walk: Math.min(30, d.walk + 1) })} aria-label={t('alerts.routine.plus')}>＋</button>
               </div>
             </div>
           </>
         )}
         {step === 3 && sub === 'ask' && (
           <div className="rb-card">
-            <div className="rb-ch"><Shuffle size={22} aria-hidden /><span><b>{which({ ...d, xfer: NO_XFER })} 타고 가다 갈아타요?</b><small>한 번 갈아타는 것까지 정할 수 있어요</small></span></div>
+            <div className="rb-ch"><Shuffle size={22} aria-hidden /><span><b>{t('alerts.routine.askQ', { what: which({ ...d, xfer: NO_XFER }) })}</b><small>{t('alerts.routine.askNote')}</small></span></div>
             <div className="rb-chips">
-              <button aria-pressed={!x.on} onClick={() => { setX({ on: false }); setSub('dest'); }}>아니요, 바로 가요</button>
-              <button aria-pressed={x.on} onClick={() => { setX({ on: true }); setSub('off'); }}>네, 갈아타요</button>
+              <button aria-pressed={!x.on} onClick={() => { setX({ on: false }); setSub('dest'); }}>{t('alerts.routine.no')}</button>
+              <button aria-pressed={x.on} onClick={() => { setX({ on: true }); setSub('off'); }}>{t('alerts.routine.yes')}</button>
             </div>
           </div>
         )}
         {step === 3 && sub === 'off' && (
           <div className="rb-card">
-            <div className="rb-ch"><MapPin size={22} aria-hidden /><span><b>{which({ ...d, xfer: NO_XFER })}</b><small>{x.off ? `${x.off.name}에서 내려요` : '타고 가다 내릴 곳'}</small></span></div>
-            {offs === null ? <div className="skeleton card-skel" style={{ marginTop: 12 }} /> : !offs.length ? <p className="muted">내릴 곳을 불러오지 못했어요. 잠시 뒤 다시 해 주세요.</p> : (
+            <div className="rb-ch"><MapPin size={22} aria-hidden /><span><b>{which({ ...d, xfer: NO_XFER })}</b><small>{x.off ? t('alerts.routine.offAt', { name: x.off.name }) : t('alerts.routine.offWhere')}</small></span></div>
+            {offs === null ? <div className="skeleton card-skel" style={{ marginTop: 12 }} /> : !offs.length ? <p className="muted">{t('alerts.routine.offFail')}</p> : (
               <>
                 {picks.length > 0 && (
                   <>
-                    <div className="rb-xsec">갈아타기 좋은 곳<small>{d.what?.kind === 'bus' ? '지하철역 앞 · 버스 많이 서는 곳' : '환승역'}</small></div>
+                    <div className="rb-xsec">{t('alerts.routine.goodXfer')}<small>{t(d.what?.kind === 'bus' ? 'alerts.routine.goodXferBus' : 'alerts.routine.xferStation')}</small></div>
                     <div className="rb-xpicks">
                       {picks.map(o => (
                         <button key={`${o.seq ?? ''}${o.name}`} className="rb-xpick" aria-pressed={isOff(o)} onClick={() => pickOff(o)}>
-                          <OffBadges o={o} max={3} /><b>{o.name}</b><small>{o.n}정거장 · 약 {offMinutes(d.what!.kind, o.n)}분</small>
+                          <OffBadges o={o} max={3} /><b>{o.name}</b><small>{t('alerts.routine.pickInfo', { n: o.n, m: offMinutes(d.what!.kind, o.n) })}</small>
                         </button>
                       ))}
                     </div>
                   </>
                 )}
-                <PlaceList key="off" items={offs} kind={d.what!.kind} label="내릴 곳 찾기" picked={isOff} onPick={pickOff} />
+                <PlaceList key="off" items={offs} kind={d.what!.kind} label={t('alerts.routine.offSearch')} picked={isOff} onPick={pickOff} />
               </>
             )}
           </div>
         )}
         {step === 3 && sub === 'place' && x.off && (
           <div className="rb-card">
-            <div className="rb-ch"><Route size={22} aria-hidden /><span><b>{x.off.name} 근처</b><small>걸어서 갈 수 있는 정류장·역</small></span></div>
-            {near === null && x.off.lat ? <div className="skeleton card-skel" style={{ marginTop: 12 }} /> : !near?.length && !x.place ? <p className="muted">가까운 정류장·역을 찾지 못했어요.</p> : (
+            <div className="rb-ch"><Route size={22} aria-hidden /><span><b>{t('alerts.routine.near', { name: x.off.name })}</b><small>{t('alerts.routine.nearNote')}</small></span></div>
+            {near === null && x.off.lat ? <div className="skeleton card-skel" style={{ marginTop: 12 }} /> : !near?.length && !x.place ? <p className="muted">{t('alerts.routine.nearNone')}</p> : (
               <div className="rb-opts">
                 {x.place && !near?.some(isNear) && (
                   <button className="rb-opt" aria-pressed onClick={() => setSub('what')}><span className="grow"><b>{x.place.f.name}</b></span><i className="rb-radio" /></button>
@@ -507,7 +517,7 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
                 {(near ?? []).map(n => (
                   <button key={`${n.kind}${n.kind === 'bus' ? n.f.id : n.f.name}`} className="rb-opt" onClick={() => pickNear(n)} aria-pressed={isNear(n)}>
                     <span className={`rb-oic ${n.kind}`}>{n.kind === 'bus' ? <Bus size={20} aria-hidden /> : <TrainFront size={20} aria-hidden />}</span>
-                    <span className="grow"><b>{n.f.name}</b><small>{n.kind === 'bus' ? [n.f.toward && `${n.f.toward} 방면`, n.f.mobile_no?.trim()].filter(Boolean).join(' · ') || '정류장' : n.f.lines?.join(' · ')} · {formatDist(n.dist)}</small></span><i className="rb-radio" />
+                    <span className="grow"><b>{n.f.name}</b><small>{n.kind === 'bus' ? [n.f.toward && t('alerts.toward', { name: n.f.toward }), n.f.mobile_no?.trim()].filter(Boolean).join(' · ') || t('alerts.stop') : n.f.lines?.join(' · ')} · {formatDist(n.dist)}</small></span><i className="rb-radio" />
                   </button>
                 ))}
               </div>
@@ -516,8 +526,8 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
         )}
         {step === 3 && sub === 'what' && x.place && (
           <div className="rb-card">
-            <div className="rb-ch"><Route size={22} aria-hidden /><span><b>{x.place.f.name}</b><small>{x.place.kind === 'bus' ? '이 정류장에 서는 노선' : '이 역의 노선과 방면'}</small></span></div>
-            {xChoices === null ? <div className="skeleton card-skel" style={{ marginTop: 12 }} /> : !xChoices.length && !x.what ? <p className="muted">지금 정보를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.</p> : (
+            <div className="rb-ch"><Route size={22} aria-hidden /><span><b>{x.place.f.name}</b><small>{t(x.place.kind === 'bus' ? 'alerts.routine.routesHere' : 'alerts.routine.linesHere')}</small></span></div>
+            {xChoices === null ? <div className="skeleton card-skel" style={{ marginTop: 12 }} /> : !xChoices.length && !x.what ? <p className="muted">{t('alerts.routine.loadFail')}</p> : (
               <div className="rb-chips">
                 {x.what && !xChoices.some(sameX) && <button aria-pressed onClick={() => setSub('dest')}>{xWhat}</button>}
                 {xChoices.filter(other).map(w => (
@@ -531,23 +541,24 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
         )}
         {step === 3 && sub === 'dest' && end.what && (
           <div className="rb-card">
-            <div className="rb-ch"><Flag size={22} aria-hidden /><span><b>{end.label}</b><small>{end.dest ? `${end.dest.name}에서 내려요` : `${end.at}에서 타고 가는 곳`}</small></span></div>
-            <button className="rb-xskip" onClick={() => end.pick(null)}>정하지 않을래요</button>
+            <div className="rb-ch"><Flag size={22} aria-hidden /><span><b>{end.label}</b><small>{end.dest ? t('alerts.routine.offAt', { name: end.dest.name }) : t('alerts.routine.destWhere', { name: end.at })}</small></span></div>
+            <button className="rb-xskip" onClick={() => end.pick(null)}>{t('alerts.routine.skip')}</button>
             {end.dest && dests !== null && !dests.some(end.picked) && ( // saved before, not in today's list: still shown as picked
               <div className="rb-xlist"><button className="rb-xrow" aria-pressed onClick={() => end.pick({ ...end.dest!, lng: 0, lat: 0, n: 0, lines: [], routes: null })}>
                 <span className="grow"><b>{end.dest.name}</b></span><i className="rb-radio" /></button></div>
             )}
-            {dests === null ? <div className="skeleton card-skel" style={{ marginTop: 12 }} /> : !dests.length ? <p className="muted">갈 곳을 불러오지 못했어요. 정하지 않고 넘어가도 돼요.</p>
-              : <PlaceList key="dest" items={dests} kind={end.what.kind} label="내릴 곳 찾기" picked={end.picked} onPick={end.pick} />}
+            {dests === null ? <div className="skeleton card-skel" style={{ marginTop: 12 }} /> : !dests.length ? <p className="muted">{t('alerts.routine.destFail')}</p>
+              : <PlaceList key="dest" items={dests} kind={end.what.kind} label={t('alerts.routine.offSearch')} picked={end.picked} onPick={end.pick} />}
           </div>
         )}
         {step === 3 && sub === 'walk' && (
           <div className="rb-card">
-            <p className="rb-xsum"><b>{x.off?.name}</b>에서 내려 → <b>{x.place?.f.name}</b>에서 <b>{xWhat}</b> → {x.dest ? <><b>{x.dest.name}</b>까지</> : '내릴 곳은 안 정했어요'}</p>
+            <p className="rb-xsum">{rich(t('alerts.routine.sum', { off: x.off?.name ?? '', place: x.place?.f.name ?? '', what: xWhat,
+              end: x.dest ? t('alerts.routine.sumTo', { name: x.dest.name }) : t('alerts.routine.sumNoDest') }))}</p>
             <div className="rb-walk">
-              <button onClick={() => setX({ walk: Math.max(1, x.walk - 1) })} aria-label="1분 줄이기">−</button>
-              <b>{x.walk}분</b>
-              <button onClick={() => setX({ walk: Math.min(30, x.walk + 1) })} aria-label="1분 늘리기">＋</button>
+              <button onClick={() => setX({ walk: Math.max(1, x.walk - 1) })} aria-label={t('alerts.routine.minus')}>−</button>
+              <b>{t('alerts.min', { n: x.walk })}</b>
+              <button onClick={() => setX({ walk: Math.min(30, x.walk + 1) })} aria-label={t('alerts.routine.plus')}>＋</button>
             </div>
           </div>
         )}
@@ -556,10 +567,10 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
       </div>
       <div className="sheet-actions rb-acts">
         {leg === 'back' && step === 0
-          ? <button className="btn ghost" disabled={busy} onClick={() => save(false)}>출근만 저장</button>
-          : <button className="btn ghost" onClick={back}>{step === 0 ? '취소' : '이전'}</button>}
+          ? <button className="btn ghost" disabled={busy} onClick={() => save(false)}>{t('alerts.routine.saveGoOnly')}</button>
+          : <button className="btn ghost" onClick={back}>{t(step === 0 ? 'alerts.cancel' : 'alerts.routine.prev')}</button>}
         <button className="btn rb-go" disabled={!ok || busy} onClick={next}>
-          {leg === 'back' && leaving ? <><Bell size={18} aria-hidden /> {busy ? '저장 중…' : '설정 완료'}</> : '다음'}
+          {leg === 'back' && leaving ? <><Bell size={18} aria-hidden /> {t(busy ? 'alerts.saving' : 'alerts.routine.done')}</> : t('alerts.routine.next')}
         </button>
       </div>
     </Sheet>

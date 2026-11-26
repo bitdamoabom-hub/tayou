@@ -8,13 +8,16 @@ import Sheet from './Sheet.tsx';
 import PushButton from './PushButton.tsx';
 import { track } from '@/lib/track.ts';
 import { nearestAhead, rideDests } from '@/lib/routine-transfer.ts';
+import { useT } from '@/lib/i18n/client.tsx';
 
 export type Ride = { lineId: string; updn: string; trainNo: string; destName: string; before: 0 | 1 | 2 };
-export const BEFORE_TEXT = { 2: '2정거장 전', 1: '1정거장 전', 0: '도착할 때' } as const;
+export const BEFORE_TEXT = { 2: '2정거장 전', 1: '1정거장 전', 0: '도착할 때' } as const; // still used by Subway.tsx (not translated yet)
+export const BEFORE_KEY = { 2: 'bus.before2', 1: 'bus.before1', 0: 'bus.before0' } as const;
 
 type Props = { name: string; line: SubwayLine; dir: SubwayDirection; train: SubwayTrain; from?: string; onClose: () => void; onSaved: (r: Ride) => void };
 
 export default function RideSheet({ name, line, dir, train, from, onClose, onSaved }: Props) {
+  const t = useT();
   const express = isExpressKind(train.kind);
   const [stops, setStops] = useState<string[] | null | undefined>(undefined);
   const [dest, setDest] = useState('');
@@ -35,7 +38,7 @@ export default function RideSheet({ name, line, dir, train, from, onClose, onSav
   useEffect(() => { const n = nearestAhead(stops ?? [], mine); if (n) setDest(d => d || n); }, [stops, mine]);
 
   async function save() {
-    if (!dest) return setError('내릴 역을 골라 주세요.');
+    if (!dest) return setError(t('bus.sride.pickDest'));
     setBusy(true); setError(null);
     const r = await fetch('/api/subway/rides', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -46,37 +49,37 @@ export default function RideSheet({ name, line, dir, train, from, onClose, onSav
     if (r?.ok) track('ride_start', { mode: 'subway', transfer: !!d?.transferOff });
     if (r?.ok && d?.transferOff) markTransfer(d.transferOff); // home shows the next ride (lib/routine.ts)
     if (r?.ok) return onSaved({ lineId: line.id, updn: dir.updn, trainNo: train.no, destName: dest, before });
-    setError(d?.error ?? '저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    setError(d?.error ?? t('bus.ride.saveFail'));
   }
 
   return (
-    <Sheet label="하차 알림 만들기" full onClose={onClose}>
-      <h2>하차 알림</h2>
-      <div className="muted">{line.name} {train.dest}행{express ? ` ${train.kind}` : ''} · 열차 {train.no}</div>
+    <Sheet label={t('bus.sride.label')} full onClose={onClose}>
+      <h2>{t('bus.sride.title')}</h2>
+      <div className="muted">{line.name} {t('bus.sride.bound', { dest: train.dest })}{express ? ` ${train.kind}` : ''} · {t('bus.sride.train', { no: train.no })}</div>
       <div className="field rt-form">
-        <label htmlFor="ride-dest">어디서 내리세요?</label>
+        <label htmlFor="ride-dest">{t('bus.ride.where')}</label>
         {stops === undefined ? <div className="skeleton pick-skel" />
-          : !stops?.length ? <p className="muted">이 열차가 가는 역을 찾지 못했어요.</p>
+          : !stops?.length ? <p className="muted">{t('bus.sride.noStops')}</p>
           : (
             <select id="ride-dest" value={dest} onChange={e => setDest(e.target.value)}>
-              <option value="" disabled>역 고르기</option>
+              <option value="" disabled>{t('bus.sride.pick')}</option>
               {stops.map(s => <option key={s} value={s}>{s}</option>)}
             </select>
           )}
       </div>
       <div className="field">
-        <label>언제 알려드릴까요?</label>
+        <label>{t('bus.ride.when')}</label>
         <div className="seg">
-          {([2, 1, 0] as const).map(b => <button key={b} aria-pressed={before === b} onClick={() => setBefore(b)}>{BEFORE_TEXT[b]}</button>)}
+          {([2, 1, 0] as const).map(b => <button key={b} aria-pressed={before === b} onClick={() => setBefore(b)}>{t(BEFORE_KEY[b])}</button>)}
         </div>
-        <p className="when-hint">{before === 0 ? '역에 들어설 때 보내요. 30초쯤 늦을 수 있어요.' : '그 역에 열차가 닿으면 보내요. 역 사이가 짧으면 한 역 일찍 보내요.'}</p>
+        <p className="when-hint">{t(before === 0 ? 'bus.sride.hint0' : 'bus.sride.hint')}</p>
       </div>
-      <p className="muted">알림을 보내면 끝나요. 3시간이 지나거나 열차 위치를 놓치면 저절로 꺼져요.</p>
+      <p className="muted">{t('bus.sride.note')}</p>
       <div style={{ display: 'grid', gap: 8 }}><PushButton quiet /></div>
       {error && <p className="error">{error}</p>}
       <div className="sheet-actions">
-        <button className="btn ghost" onClick={onClose} style={{ flex: 1 }}>취소</button>
-        <button className="btn" onClick={save} disabled={busy || !stops?.length} style={{ flex: 2 }}>{busy ? '저장 중…' : '하차 알림 켜기'}</button>
+        <button className="btn ghost" onClick={onClose} style={{ flex: 1 }}>{t('bus.cancel')}</button>
+        <button className="btn" onClick={save} disabled={busy || !stops?.length} style={{ flex: 2 }}>{t(busy ? 'bus.ride.saving' : 'bus.ride.turnOn')}</button>
       </div>
     </Sheet>
   );

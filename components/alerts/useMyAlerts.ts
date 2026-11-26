@@ -5,10 +5,12 @@ import { useEffect, useRef, useState } from 'react';
 import { loadAlerts, loadMe, loadSubwayAlerts, type AlertItem, type Me, type SubwayAlertItem } from '@/lib/alerts-client.ts';
 import { buzz } from '@/lib/haptics.ts';
 import type { SetLeg } from '@/lib/routine-set.ts';
+import { useT } from '@/lib/i18n/client.tsx';
 
 const UNDO_MS = 5000;
 
 export function useMyAlerts() {
+  const t = useT();
   const [me, setMe] = useState<Me | undefined>(undefined);
   const [alerts, setAlerts] = useState<AlertItem[] | null>(null);
   const [subAlerts, setSubAlerts] = useState<SubwayAlertItem[] | null>(null);
@@ -48,13 +50,13 @@ export function useMyAlerts() {
   // Turning an alert back on can hit the plan's limit: show the server's reason and the subscription link.
   async function toggleFailed(r: Response | null) {
     const d = await r?.json().catch(() => null);
-    setMsg(d?.error ?? '변경하지 못했어요.');
+    setMsg(d?.error ?? t('alerts.err.update'));
     setUpgrade(d?.upgrade === true);
   }
 
   async function pause(until: string | null) {
     const r = await fetch('/api/me', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pausedUntil: until }) }).catch(() => null);
-    if (r?.ok) setMe(m => (m ? { ...m, pausedUntil: until } : m)); else setMsg('변경하지 못했어요.');
+    if (r?.ok) setMe(m => (m ? { ...m, pausedUntil: until } : m)); else setMsg(t('alerts.err.update'));
   }
 
   function commit() {
@@ -65,7 +67,7 @@ export function useMyAlerts() {
     setUndo(null);
     fetch(p.url, { method: 'DELETE', keepalive: true })
       .then(r => { if (!r.ok) throw new Error(); })
-      .catch(() => { setMsg('삭제하지 못했어요.'); load(); });
+      .catch(() => { setMsg(t('alerts.err.delete')); load(); });
   }
 
   /** Hides the row now; the DELETE goes out after UNDO_MS (or on the next delete / leaving the page). */
@@ -77,8 +79,8 @@ export function useMyAlerts() {
     setUndo({ label, restore: () => set(l => [...l.slice(0, at), a, ...l.slice(at)]) });
     buzz();
   }
-  const remove = (a: AlertItem) => removeLater(a, alerts ?? [], f => setAlerts(l => f(l ?? [])), `/api/alerts/${a.id}`, `${a.route_name}번 알림을 삭제했어요`);
-  const removeSubway = (a: SubwayAlertItem) => removeLater(a, subAlerts ?? [], f => setSubAlerts(l => f(l ?? [])), `/api/subway/alerts/${a.id}`, `${a.name} 지하철 알림을 삭제했어요`);
+  const remove = (a: AlertItem) => removeLater(a, alerts ?? [], f => setAlerts(l => f(l ?? [])), `/api/alerts/${a.id}`, t('alerts.deletedBus', { name: a.route_name }));
+  const removeSubway = (a: SubwayAlertItem) => removeLater(a, subAlerts ?? [], f => setSubAlerts(l => f(l ?? [])), `/api/subway/alerts/${a.id}`, t('alerts.deletedSubway', { name: a.name }));
 
   function restore() {
     const p = pending.current;

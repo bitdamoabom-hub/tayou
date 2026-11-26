@@ -14,6 +14,8 @@ import RideAsk, { rememberRide } from './RideAsk.tsx';
 import BusRideSheet, { BusRideBanner, cancelBusRide, loadBusRide, type BusRide } from './BusRideSheet.tsx';
 import LateRideButton from './LateRideButton.tsx';
 import { Bell, Bus, Map as MapIcon, Megaphone } from 'lucide-react';
+import { useT } from '@/lib/i18n/client.tsx';
+import type { Key, Tr } from '@/lib/i18n/index.ts';
 
 /** Which bus to show: the route, my stop on it, and (optionally) the bus the user tapped. */
 export type BusTarget = { routeId: string; routeName: string; dest?: string | null; stationId: string; staOrder: number | null; plate?: string | null;
@@ -25,12 +27,12 @@ const ROW = 52; // px per stop in the strip; keep in sync with .bv-stop height
 const POLL_MS = 30_000;
 const SEATS_POLL_MS = 60_000; // GBIS seats (10,000/day): only while the chosen Gyeonggi bus is near
 const SEATS_NEAR = 2; // stops
-const CROWD = ['', '여유', '보통', '혼잡', '매우혼잡'];
+const CROWD: Key[] = ['bus.view.crowd1', 'bus.view.crowd1', 'bus.view.crowd2', 'bus.view.crowd3', 'bus.view.crowd4'];
 
 export async function getJson<T>(url: string): Promise<{ at: number; data: T }> {
   const r = await fetch(url).catch(() => null);
   const d = await r?.json().catch(() => null);
-  if (!r?.ok || !d) throw new Error(d?.message ?? '버스 위치를 불러오지 못했어요.');
+  if (!r?.ok || !d) throw new Error(d?.message ?? 'bus.view.loadFail'); // a dictionary key unless the server sent text: shown through t()
   return d;
 }
 // Route stops and shape barely change: once per route per page load (the server caches them for a day too).
@@ -41,12 +43,13 @@ export function once<T>(url: string): Promise<T> {
 }
 
 const tail = (plate: string) => plate.slice(-4);
-const badges = (b: BusPos) => [b.seats !== null ? `${b.seats}석` : null, b.crowd ? CROWD[b.crowd] : null, b.low ? '저상' : null].filter(Boolean).join(' · ');
+const badges = (t: Tr, b: BusPos) => [b.seats !== null ? t('bus.view.seats', { n: b.seats }) : null, b.crowd ? t(CROWD[b.crowd]) : null, b.low ? t('bus.view.low') : null].filter(Boolean).join(' · ');
 const hms = (t: number) => new Date(t).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
 
 type Props = { target: BusTarget; onBack?: () => void; onAlert?: () => void };
 
 export default function BusView({ target, onBack, onAlert }: Props) {
+  const t = useT();
   const base = `/api/routes/${target.routeId}`;
   const [stops, setStops] = useState<RouteStop[] | null>(null);
   const [buses, setBuses] = useState<BusPos[] | null>(null);
@@ -124,41 +127,41 @@ export default function BusView({ target, onBack, onAlert }: Props) {
   });
 
   const summary = !chosen ? null
-    : chosen.left === 0 ? '지금 내 정류장에 있어요'
-    : `${chosen.left}정거장 전${chosen.at ? '' : ' (이동 중)'}`;
+    : chosen.left === 0 ? t('bus.view.atMine')
+    : t(chosen.at ? 'bus.stopsAway' : 'bus.view.awayMoving', { n: chosen.left });
 
   return (
     <div className="bv">
       <div className="bv-head">
-        {onBack && <button className="bv-back tap" onClick={onBack} aria-label="정류장으로 돌아가기">‹</button>}
+        {onBack && <button className="bv-back tap" onClick={onBack} aria-label={t('bus.view.back')}>‹</button>}
         <div className="grow">
-          <h2>{target.routeName}번 <span className="muted">{target.dest ? `${target.dest} 방면` : ''}</span></h2>
-          {myName && <div className="muted ellipsis">{myName} 정류장 기준</div>}
+          <h2>{t('bus.route', { route: target.routeName })} <span className="muted">{target.dest ? t('bus.dir', { dir: target.dest }) : ''}</span></h2>
+          {myName && <div className="muted ellipsis">{t('bus.view.fromStop', { name: myName })}</div>}
         </div>
-        <button className="refresh" onClick={() => { setTick(t => t + 1); buzz(); }} aria-label="위치 새로고침">
-          {at ? `${hms(at)} 기준` : '불러오는 중'} · ↻
+        <button className="refresh" onClick={() => { setTick(t => t + 1); buzz(); }} aria-label={t('bus.view.refresh')}>
+          {at ? t('bus.view.asOf', { time: hms(at) }) : t('bus.loading')} · ↻
         </button>
       </div>
 
-      {summary && <div className="bv-summary"><b>{tail(chosen!.plate)}</b> {summary}{badges(chosen!) ? <span className="muted"> · {badges(chosen!)}</span> : null}</div>}
+      {summary && <div className="bv-summary"><b>{tail(chosen!.plate)}</b> {summary}{badges(t, chosen!) ? <span className="muted"> · {badges(t, chosen!)}</span> : null}</div>}
       {placeKey && (
         <div className="bv-reports">
-          {chipsFor(place.groups ?? [], target.routeId).map(c => <span key={c.text} className={`rp-chip ${c.tone}`} style={{ marginLeft: 0 }}><Megaphone size={13} aria-hidden /> {c.text}</span>)}
-          <button className="pill tap-pill" onClick={() => (ride === undefined ? requestLogin('login.why.report') : setReporting(true))}><Megaphone size={14} aria-hidden /> 제보</button>
+          {chipsFor(place.groups ?? [], target.routeId, t).map(c => <span key={c.text} className={`rp-chip ${c.tone}`} style={{ marginLeft: 0 }}><Megaphone size={13} aria-hidden /> {c.text}</span>)}
+          <button className="pill tap-pill" onClick={() => (ride === undefined ? requestLogin('login.why.report') : setReporting(true))}><Megaphone size={14} aria-hidden /> {t('bus.report')}</button>
         </div>
       )}
       {/* 화면 안에서 묻기: opened from an arrival push */}
       {target.ride && placeKey && ride !== undefined && (
-        <RideAsk askKey={`bus-${target.routeId}`} question="탔어요? 어땠나요?" place={placeKey} placeName={target.stopName || myName || ''} mode="bus"
+        <RideAsk askKey={`bus-${target.routeId}`} question={t('bus.view.askHow')} place={placeKey} placeName={target.stopName || myName || ''} mode="bus"
           targetId={target.routeId} targetName={target.routeName} onDone={() => place.reload(true)} />
       )}
       {ride && ride.routeId === target.routeId && <BusRideBanner ride={ride} onCancel={() => { cancelBusRide(); setRide(null); buzz(); }} />}
       {/* 탔어요: the chosen bus is at my stop or one away, and I'm not already riding it */}
       {ride !== undefined && chosen && chosen.left <= 1 && ride?.plate !== chosen.plate && (
-        <button className="btn block" onClick={() => setRiding(chosen.plate)}><Bus size={16} aria-hidden /> {tail(chosen.plate)} 탔어요 · 내릴 때 알려 줘</button>
+        <button className="btn block" onClick={() => setRiding(chosen.plate)}><Bus size={16} aria-hidden /> {t('bus.view.rideBtn', { plate: tail(chosen.plate) })}</button>
       )}
       {ride !== undefined && passed && ride?.plate !== passed.plate && (
-        <LateRideButton icon={Bus} title={`방금 지나간 ${tail(passed.plate)} 탔어요`} sub="내릴 때 알려 줘" onClick={() => setRiding(passed.plate)} />
+        <LateRideButton icon={Bus} title={t('bus.view.lateTitle', { plate: tail(passed.plate) })} sub={t('bus.view.tellOff')} onClick={() => setRiding(passed.plate)} />
       )}
       {reporting && placeKey && (
         <ReportSheet place={placeKey} placeName={target.stopName || myName || ''} mode="bus" targets={[{ id: target.routeId, name: target.routeName }]} target={target.routeId}
@@ -170,36 +173,36 @@ export default function BusView({ target, onBack, onAlert }: Props) {
             if (placeKey) rememberRide('bus', { place: placeKey, placeName: target.stopName || '', targetId: r.routeId, targetName: r.routeName }); }} />
       )}
       {(stopsError ?? error) && !unsupported && (
-        <p className="error">{stopsError ?? error} <button className="link-btn" onClick={() => setTick(t => t + 1)}>다시 시도</button></p>
+        <p className="error">{t((stopsError ?? error) as Key)} <button className="link-btn" onClick={() => setTick(n => n + 1)}>{t('common.retry')}</button></p>
       )}
-      {unsupported && <p className="muted">{stops!.length ? '이 노선에서 이 정류장을 찾지 못했어요. 노선이 바뀌었을 수 있어요.' : '이 노선은 버스 위치 정보를 지원하지 않아요.'}</p>}
-      {!unsupported && buses?.length === 0 && <p className="muted">지금 이 노선에 다니는 버스가 없어요. 첫차 전이거나 운행이 끝났어요.</p>}
-      {!unsupported && buses && buses.length > 0 && coming?.length === 0 && <p className="muted">내 정류장으로 오고 있는 버스가 없어요.</p>}
+      {unsupported && <p className="muted">{t(stops!.length ? 'bus.view.notOnRoute' : 'bus.view.noPositions')}</p>}
+      {!unsupported && buses?.length === 0 && <p className="muted">{t('bus.view.noneRunning')}</p>}
+      {!unsupported && buses && buses.length > 0 && coming?.length === 0 && <p className="muted">{t('bus.view.noneComing')}</p>}
 
       {!unsupported && <div className="seg bv-tabs" role="tablist">
-        <button role="tab" aria-selected={tab === 'line'} onClick={() => setTab('line')}>노선도</button>
-        <button role="tab" aria-selected={tab === 'map'} onClick={() => setTab('map')}><MapIcon size={16} aria-hidden /> 지도</button>
+        <button role="tab" aria-selected={tab === 'line'} onClick={() => setTab('line')}>{t('bus.view.line')}</button>
+        <button role="tab" aria-selected={tab === 'map'} onClick={() => setTab('map')}><MapIcon size={16} aria-hidden /> {t('tab.map')}</button>
       </div>}
 
-      {!stops && !stopsError && <div aria-label="불러오는 중">{[0, 1, 2, 3].map(i => <div key={i} className="skeleton row-skel" />)}</div>}
+      {!stops && !stopsError && <div aria-label={t('bus.loading')}>{[0, 1, 2, 3].map(i => <div key={i} className="skeleton row-skel" />)}</div>}
 
       {tab === 'line' && win.length > 0 && (
         <>
-          {farther > 0 && <p className="muted bv-more">↑ {farther}대 더 멀리 오고 있어요</p>}
+          {farther > 0 && <p className="muted bv-more">{t('bus.view.farther', { n: farther })}</p>}
           <div className="bv-line" ref={strip} style={{ height: win.length * ROW }}>
             {win.map(s => (
               <div key={s.seq} className={`bv-stop${s.seq === mySeq ? ' mine' : s.seq > mySeq! ? ' after' : ''}`}>
                 <i className="dot" aria-hidden />
                 {/* mine: the badge goes under the name so the name never gets cut for it */}
-                <span className="bv-nm"><span className="nm ellipsis">{s.name}</span>{s.seq === mySeq && <span className="me">내 정류장</span>}</span>
+                <span className="bv-nm"><span className="nm ellipsis">{s.name}</span>{s.seq === mySeq && <span className="me">{t('bus.view.mine')}</span>}</span>
               </div>
             ))}
             {coming?.filter(b => b.seq >= first).map(b => (
               <div key={b.plate} className={`bv-bus${b === chosen ? ' chosen' : ''}`}
                 style={{ transform: `translateY(${(b.seq - first) * ROW + (b.at ? 0 : (b.frac ?? 0.5) * ROW)}px)` }}
-                aria-label={`${b.plate} ${b.left}정거장 전`}>
+                aria-label={`${b.plate} ${t('bus.stopsAway', { n: b.left })}`}>
                 <i className="mk" aria-hidden>🚌</i>
-                <span className="lb">{tail(b.plate)}{badges(b) ? ` · ${badges(b)}` : ''}</span>
+                <span className="lb">{tail(b.plate)}{badges(t, b) ? ` · ${badges(t, b)}` : ''}</span>
               </div>
             ))}
           </div>
@@ -210,7 +213,7 @@ export default function BusView({ target, onBack, onAlert }: Props) {
 
       {onAlert && (
         <div className="sheet-actions">
-          <button className="btn block" onClick={onAlert}><Bell size={16} aria-hidden /> 이 버스 알림 만들기</button>
+          <button className="btn block" onClick={onAlert}><Bell size={16} aria-hidden /> {t('bus.view.makeAlert')}</button>
         </div>
       )}
     </div>
@@ -231,11 +234,12 @@ function BusRouteMap({ base, stops, win, mySeq, coming, chosen }:
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<any>(null);
   const marks = useRef(new Map<string, any>());
+  const t = useT();
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!KAKAO_KEY) return setError('지도를 쓸 수 없어요.');
+    if (!KAKAO_KEY) return setError(t('bus.view.noMap'));
     let alive = true;
     const drawn: any[] = []; // the kept map outlives this screen: take off what it drew
     Promise.all([loadKakao(KAKAO_KEY), once<number[]>(`${base}/line`).catch(() => [])]).then(([kakao, line]) => {
@@ -248,13 +252,13 @@ function BusRouteMap({ base, stops, win, mySeq, coming, chosen }:
       for (const s of win) {
         const mine = s.seq === mySeq;
         drawn.push(new kakao.maps.CustomOverlay({ map: m, position: ll(s.x, s.y), zIndex: mine ? 3 : 1, yAnchor: mine ? 1.3 : 0.5,
-          content: mine ? `<div class="bv-mk-mine">내 정류장</div>` : `<div class="bv-mk-stop"></div>` }));
+          content: mine ? `<div class="bv-mk-mine">${t('bus.view.mine')}</div>` : `<div class="bv-mk-stop"></div>` }));
       }
       const bounds = new kakao.maps.LatLngBounds();
       for (const s of win) bounds.extend(ll(s.x, s.y));
       m.setBounds(bounds, 40, 30, 40, 30);
       setReady(true);
-    }, () => alive && setError('지도를 불러오지 못했어요.'));
+    }, () => alive && setError(t('bus.view.mapFail')));
     const bus = marks.current;
     return () => { alive = false; drawn.forEach(o => o.setMap(null)); bus.forEach(o => o.setMap(null)); bus.clear(); };
     // the map is built once; buses move in the effect below

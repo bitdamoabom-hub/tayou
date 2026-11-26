@@ -47,7 +47,7 @@ export function usePush({ onMessage }: { onMessage?: (m: string) => void } = {})
 
   async function enable() {
     if (isNativeApp()) {
-      const ok = await import('@/lib/native-push.ts').then(p => p.enableNativePush()).catch(e => { console.error('native push', e); return false; });
+      const ok = await import('@/lib/native-push.ts').then(p => p.enableNativePush(t)).catch(e => { console.error('native push', e); return false; });
       if (ok) { track('push_enable', { app: 'android' }); setState('on'); say(t('push.enabled')); }
       else { setState(await import('@/lib/native-push.ts').then(p => p.nativePushState()).catch(() => 'off' as const)); say(t('push.enableFail')); }
       return;

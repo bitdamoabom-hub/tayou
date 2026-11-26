@@ -10,13 +10,16 @@ import PushButton from './PushButton.tsx';
 import UpgradeLink from '@/components/UpgradeLink.tsx';
 import { Bell } from 'lucide-react';
 import { track } from '@/lib/track.ts';
+import { useT } from '@/lib/i18n/client.tsx';
+import type { Tr } from '@/lib/i18n/index.ts';
 
-const mins = (sec: number | null) => (sec === null ? '정보 없음' : sec < 60 ? '곧 도착' : `${Math.round(sec / 60)}분`);
+const mins = (sec: number | null, t: Tr) => (sec === null ? t('alerts.once.noInfo') : sec < 60 ? t('alerts.once.soon') : t('alerts.min', { n: Math.round(sec / 60) }));
 
 type Props = { station: Station; arrivals: Arrival[]; onClose: () => void; onSaved: (message: string) => void };
 
 /** "다음 버스 한 번만 알려줘": pick a bus at this stop; the server makes a one-off alert for the next hour. */
 export default function OnceSheet({ station, arrivals, onClose, onSaved }: Props) {
+  const t = useT();
   const [pick, setPick] = useState<Arrival | null>(arrivals[0] ?? null);
   const [when, setWhen] = useState(DEFAULT_WHEN);
   const [busy, setBusy] = useState(false);
@@ -35,27 +38,28 @@ export default function OnceSheet({ station, arrivals, onClose, onSaved }: Props
     const d = await r?.json().catch(() => null);
     setBusy(false);
     if (r?.ok) track('alert_create', { mode: 'bus', kind: 'once' });
-    if (r?.ok) return onSaved(when.leadMin ? `${pick.routeName}번, 나갈 시간이 되면 알려드릴게요 (${d.endTime}까지)` : `${pick.routeName}번이 ${when.threshold}정거장 전에 오면 알려드릴게요 (${d.endTime}까지)`);
-    setError(d?.error ?? '만들지 못했어요. 잠시 후 다시 시도해 주세요.');
+    if (r?.ok) return onSaved(when.leadMin ? t('alerts.once.savedLeave', { name: pick.routeName, time: d.endTime })
+      : t('alerts.once.savedStops', { name: pick.routeName, n: when.threshold, time: d.endTime }));
+    setError(d?.error ?? t('alerts.err.createRetry'));
     setUpgrade(d?.upgrade === true);
   }
 
   return (
-    <Sheet label="다음 버스 한 번만 알려줘" full onClose={onClose}>
-      <h2>어떤 버스를 기다려요?</h2>
-      <div className="muted">{station.name} · 지금부터 1시간 동안 한 번만 알려드려요</div>
+    <Sheet label={t('alerts.once.label')} full onClose={onClose}>
+      <h2>{t('alerts.once.title')}</h2>
+      <div className="muted">{station.name} · {t('alerts.once.desc')}</div>
       <div style={{ display: 'grid', gap: 8, marginTop: 12 }}><PushButton quiet /></div>
 
       <WhenField value={when} onChange={setWhen} seats={!!pick && pick.remainSeatCnt1 !== null && pick.remainSeatCnt1 >= 0}
         pace={stopsPace(pick?.predictTimeSec1 ?? null, pick?.locationNo1 ?? null)} walkMin={walkMin} />
 
-      <div className="field" role="radiogroup" aria-label="버스">
-        {arrivals.length === 0 && <p className="muted">지금 이 정류장에 오는 버스 정보가 없어요.</p>}
+      <div className="field" role="radiogroup" aria-label={t('alerts.bus')}>
+        {arrivals.length === 0 && <p className="muted">{t('alerts.once.none')}</p>}
         {arrivals.map(a => (
           <button key={`${a.routeId}-${a.staOrder}`} role="radio" aria-checked={pick === a} className="once-row" onClick={() => setPick(a)}>
             <span className="route">{a.routeName}</span>
-            <span className="grow muted">{a.routeDestName} 방면</span>
-            <span className="eta">{mins(a.predictTimeSec1)}</span>
+            <span className="grow muted">{t('alerts.toward', { name: a.routeDestName })}</span>
+            <span className="eta">{mins(a.predictTimeSec1, t)}</span>
           </button>
         ))}
       </div>
@@ -63,8 +67,8 @@ export default function OnceSheet({ station, arrivals, onClose, onSaved }: Props
       {error && <p className="error">{error}</p>}
       {upgrade && <UpgradeLink />}
       <div className="sheet-actions">
-        <button className="btn ghost" onClick={onClose} style={{ flex: 1 }}>취소</button>
-        <button className="btn" onClick={save} disabled={busy || !pick} style={{ flex: 2 }}>{busy ? '만드는 중…' : <><Bell size={16} aria-hidden /> 알려줘</>}</button>
+        <button className="btn ghost" onClick={onClose} style={{ flex: 1 }}>{t('alerts.cancel')}</button>
+        <button className="btn" onClick={save} disabled={busy || !pick} style={{ flex: 2 }}>{busy ? t('alerts.creating') : <><Bell size={16} aria-hidden /> {t('alerts.once.go')}</>}</button>
       </div>
     </Sheet>
   );

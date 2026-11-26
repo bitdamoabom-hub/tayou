@@ -4,6 +4,7 @@ import { isHoliday } from './holidays.ts';
 import { FIRST_MIN, isSubwayDue } from './subway-alert-logic.ts';
 import { stationTitle } from './subway.ts';
 import { serviceDay } from './subway-tt.ts';
+import type { Tr } from './i18n/index.ts';
 
 export type Me = { nickname: string | null; email: string | null; pausedUntil: string | null; subwayNotice?: boolean; plan?: 'free' | 'paid'; planUntil?: string | null;
   handle?: string | null } | null; // 동네 닉네임: null = not chosen yet (HandleSheet asks once after login)
@@ -16,24 +17,26 @@ export type AlertItem = {
   also_routes?: { routeId: number; routeName: string; staOrder: number }[]; // a routine leg's extra buses at the same stop
 };
 
-export const DAYS = ['월', '화', '수', '목', '금', '토', '일']; // bit i = 1 << i
+export const DAYS = ['월', '화', '수', '목', '금', '토', '일']; // bit i = 1 << i; Korean labels for SubwayAlertSheet (subway batch)
+/** Weekday names as dictionary keys, same order as DAYS. */
+export const DAY_KEYS = ['alerts.day.mon', 'alerts.day.tue', 'alerts.day.wed', 'alerts.day.thu', 'alerts.day.fri', 'alerts.day.sat', 'alerts.day.sun'] as const;
 
-export const dayText = (bits: number) =>
-  bits === 31 ? '평일' : bits === 96 ? '주말' : bits === 127 ? '매일' : DAYS.filter((_, i) => bits & (1 << i)).join('·');
+export const dayText = (bits: number, t: Tr) =>
+  bits === 31 ? t('alerts.days.weekdays') : bits === 96 ? t('alerts.days.weekends') : bits === 127 ? t('alerts.days.daily')
+    : DAY_KEYS.filter((_, i) => bits & (1 << i)).map(k => t(k)).join('·');
 
 /** "평일 07:30–08:30", or "한 번만 · 오늘 08:42까지" for a one-off. */
-export const scheduleText = (a: AlertItem) => (a.once_on ? `한 번만 · 오늘 ${a.end_time}까지` : `${dayText(a.days)} ${a.start_time}–${a.end_time}`);
+export const scheduleText = (a: AlertItem, t: Tr) => (a.once_on ? t('alerts.sched.once', { time: a.end_time }) : `${dayText(a.days, t)} ${a.start_time}–${a.end_time}`);
 
 /** "3정거장 전", "걸어서 7분", "막차 20분 전", plus a seat condition. */
-export const whenText = (a: AlertItem) => (a.kind === 'last' ? `막차 ${LAST_MIN}분 전` : a.lead_min ? `걸어서 ${a.lead_min}분` : `${a.threshold}정거장 전`)
-  + (a.min_seats ? ` · 좌석 ${a.min_seats}석 이상` : '');
+export const whenText = (a: AlertItem, t: Tr) => (a.kind === 'last' ? t('alerts.when.last', { n: LAST_MIN }) : a.lead_min ? t('alerts.when.walk', { n: a.lead_min }) : t('alerts.when.stops', { n: a.threshold }))
+  + (a.min_seats ? ` · ${t('alerts.when.seats', { n: a.min_seats })}` : '');
 
 export const statusOf = (a: AlertItem, pausedUntil: string | null = null): AlertStatus => alertStatus({
   id: Number(a.id), routeId: Number(a.route_id), routeName: a.route_name, stationName: a.station_name, threshold: a.threshold,
   days: a.days, startTime: a.start_time, endTime: a.end_time, active: a.active, lastNotifiedOn: a.last_notified_on, onceOn: a.once_on, skipHolidays: a.skip_holidays,
 }, kstNow(new Date()), pausedUntil);
 
-export const STATUS_TEXT: Record<AlertStatus, string> = { watching: '감시 중', sent: '오늘 보냄', waiting: '대기', off: '꺼짐', ended: '종료', rest: '쉬는 날' };
 
 // A failed load throws, so the screen can say so and offer 다시 시도. Until 11-23 a failure looked like "logged out" or "no alerts".
 async function getJson(url: string) {
@@ -63,12 +66,12 @@ export async function loadSubwayAlerts(): Promise<SubwayAlertItem[]> {
 }
 
 /** "막차 20분 전", "3정거장 전", "걸어서 7분". */
-export const subwayWhenText = (a: SubwayAlertItem) => (a.kind === 'last' ? `막차 ${LAST_MIN}분 전`
-  : a.kind === 'first' ? (a.lead_min ? `첫차 · 걸어서 ${a.lead_min}분` : `첫차 ${FIRST_MIN}분 전`)
-  : `${a.express_only ? '급행 · ' : ''}${a.lead_min ? `걸어서 ${a.lead_min}분` : `${a.threshold}정거장 전`}`);
+export const subwayWhenText = (a: SubwayAlertItem, t: Tr) => (a.kind === 'last' ? t('alerts.when.lastTrain', { n: LAST_MIN })
+  : a.kind === 'first' ? (a.lead_min ? `${t('alerts.when.first')} · ${t('alerts.when.walk', { n: a.lead_min })}` : t('alerts.when.firstMin', { n: FIRST_MIN }))
+  : `${a.express_only ? `${t('alerts.when.express')} · ` : ''}${a.lead_min ? t('alerts.when.walk', { n: a.lead_min }) : t('alerts.when.stopsSubway', { n: a.threshold ?? 0 })}`);
 
 /** "매일", "평일 07:30–09:00". */
-export const subwayScheduleText = (a: SubwayAlertItem) => (a.kind !== 'arrival' ? dayText(a.days) : `${dayText(a.days)} ${a.start_time}–${a.end_time}`);
+export const subwayScheduleText = (a: SubwayAlertItem, t: Tr) => (a.kind !== 'arrival' ? dayText(a.days, t) : `${dayText(a.days, t)} ${a.start_time}–${a.end_time}`);
 
 /** Like statusOf, on the service day. A last-train alert has no window: it waits until it is sent. */
 export function subwayStatusOf(a: SubwayAlertItem, pausedUntil: string | null = null): AlertStatus {
@@ -83,4 +86,4 @@ export function subwayStatusOf(a: SubwayAlertItem, pausedUntil: string | null = 
 }
 
 /** "🚇 강남역 · 역삼 방면". */
-export const subwayTitle = (a: SubwayAlertItem) => `🚇 ${stationTitle(a.name)} · ${a.heading} 방면`;
+export const subwayTitle = (a: SubwayAlertItem, t: Tr) => `🚇 ${stationTitle(a.name)} · ${t('alerts.toward', { name: a.heading })}`;

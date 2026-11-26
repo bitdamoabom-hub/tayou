@@ -5,12 +5,14 @@
 // Spec: docs/superpowers/specs/2026-11-25-town-map-sheet-design.md (drag handling follows components/Sheet.tsx).
 import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
 import { townSheetStop } from '@/lib/sheet-snap.ts';
+import { useT } from '@/lib/i18n/client.tsx';
 
 export const PEEK = 140; // keep in sync with --tw-peek in globals.css
 
 export default function TownSheet({ up, fixed, onUp, head, children }: {
   up: boolean; fixed: boolean; onUp: (up: boolean) => void; head: ReactNode; children: ReactNode;
 }) {
+  const t = useT();
   const el = useRef<HTMLElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const dragged = useRef(false);
@@ -101,9 +103,9 @@ export default function TownSheet({ up, fixed, onUp, head, children }: {
   }
 
   return (
-    <section ref={el} className={`tw-sheet${up || fixed ? ' up' : ''}${fixed ? ' fixed' : ''}`} aria-label="동네 한 바퀴">
+    <section ref={el} className={`tw-sheet${up || fixed ? ' up' : ''}${fixed ? ' fixed' : ''}`} aria-label={t('town.sheetTitle')}>
       <div className="tw-sh-head" onClick={tapHead}>
-        {!fixed && <button className="tw-grip" aria-label={up ? '목록 내리기' : '목록 올리기'} aria-expanded={up}><span /></button>}
+        {!fixed && <button className="tw-grip" aria-label={t(up ? 'town.sheetDown' : 'town.sheetUp')} aria-expanded={up}><span /></button>}
         {head}
       </div>
       <div ref={body} className="tw-sh-body">{children}</div>

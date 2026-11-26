@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sunTimes, sceneAt, skyWeather, greeting } from '../lib/sky-scene.ts';
+import { tFor } from '../lib/i18n/index.ts';
+
+const ko = tFor('ko');
 
 const kst = (s: string) => new Date(`${s}+09:00`);
 const hm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.round(m % 60)).padStart(2, '0')}`;
@@ -37,10 +40,10 @@ test('skyWeather: snow for snow, rain for rain or sleet, clear otherwise (실황
 });
 
 test('greeting: per scene, and a last-train nudge at night when a last train is near', () => {
-  assert.deepEqual(greeting('dawn', false), ['좋은 아침이에요', '오늘도 힘내세요']);
-  assert.deepEqual(greeting('night', false), ['오늘도 수고했어요', '편안한 밤 되세요']);
-  assert.deepEqual(greeting('night', true), ['늦은 시간이에요', '막차 놓치지 마세요']);
-  assert.deepEqual(greeting('day', true), greeting('day', false)); // the nudge is for night only
+  assert.deepEqual(greeting('dawn', false, ko), ['좋은 아침이에요', '오늘도 힘내세요']);
+  assert.deepEqual(greeting('night', false, ko), ['오늘도 수고했어요', '편안한 밤 되세요']);
+  assert.deepEqual(greeting('night', true, ko), ['늦은 시간이에요', '막차 놓치지 마세요']);
+  assert.deepEqual(greeting('day', true, ko), greeting('day', false, ko)); // the nudge is for night only
 });
 
 test('skySvg: same scene draws the same city; tower light blinks only when lit; rain and snow fall only in that weather', async () => {

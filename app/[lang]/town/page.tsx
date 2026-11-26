@@ -21,6 +21,8 @@ import TownMap from '@/components/TownMap.tsx';
 import TownSheet, { PEEK } from '@/components/TownSheet.tsx';
 import StationSheet, { type Station } from '@/components/StationSheet.tsx';
 import { ReportList } from '@/components/ReportSheet.tsx';
+import type { Key } from '@/lib/i18n/index.ts';
+import { rich, useT } from '@/lib/i18n/client.tsx';
 import { Bus, ChevronRight, TriangleAlert, CircleHelp, Heart, House, Layers, LocateFixed, MapPin, Megaphone, PenLine, ShoppingBag, TrainFront,
   Utensils, X, type LucideIcon } from 'lucide-react';
 
@@ -28,15 +30,16 @@ type Feed = { groups: ReportGroup[]; posts: PostRow[]; more: boolean };
 type Dong = { key: string; name: string; area: string };
 const RADIUS_KEY = 'town-radius', LAYERS_KEY = 'town-layers';
 
-const CHIPS: [string, string, LucideIcon][] = [['all', '전체', House], ['food', '맛집·카페', Utensils], ['news', '동네 소식', Megaphone],
-  ['question', '질문·답변', CircleHelp], ['life', '생활정보', ShoppingBag], ['daily', '일상·취미', Heart], ['report', '교통 제보', TrainFront]];
-const LAYER_ROWS: [keyof TownLayers, string][] = [['story', '이야기'], ['spot', '제보'], ['stop', '정류장·역'], ['acc', '사고·통제']];
+const CHIPS: [string, Key, LucideIcon][] = [['all', 'town.chip.all', House], ['food', 'town.cat.food', Utensils], ['news', 'town.cat.news', Megaphone],
+  ['question', 'town.cat.question', CircleHelp], ['life', 'town.cat.life', ShoppingBag], ['daily', 'town.cat.daily', Heart], ['report', 'town.chip.report', TrainFront]];
+const LAYER_ROWS: [keyof TownLayers, Key][] = [['story', 'town.story'], ['spot', 'town.report'], ['stop', 'town.layer.stop'], ['acc', 'town.layer.acc']];
 
 const pinName = (p: TownPin) => (p.mode === 'subway' ? stationTitle(p.name) : p.name);
 const walkMin = (m: number) => Math.max(1, Math.round(m / 70));
 const chipIcon = (cat: string) => CHIPS.find(c => c[0] === cat)?.[2] ?? MapPin;
 
 export default function TownPage() {
+  const t = useT();
   const router = useRouter();
   const places = useMyPlaces();
   const { me } = useCommunityMe();
@@ -137,7 +140,7 @@ export default function TownPage() {
   const story = stories.find(s => `story:${s.id}` === picked) ?? null;
   const accs = cat === 'all' || cat === 'report' ? incidents : []; // road news: hidden under the other kinds' chips
   const acc = accs.find(a => `acc:${a.id}` === picked) ?? null;
-  const pickName = pick && (pins.find(p => p.key === pick) ? pinName(pins.find(p => p.key === pick)!) : places?.find(p => p.key === pick)?.name ?? '이곳');
+  const pickName = pick && (pins.find(p => p.key === pick) ? pinName(pins.find(p => p.key === pick)!) : places?.find(p => p.key === pick)?.name ?? t('town.here'));
   const writePlaces = useMemo(() => {
     const out = new Map<string, MyPlace>();
     const add = (p: MyPlace) => { if (!out.has(p.key)) out.set(p.key, p); };
@@ -149,7 +152,7 @@ export default function TownPage() {
   }, [pin, dong, pins, places]);
   const write = () => (me === null ? requestLogin('login.why.post') : setWriting(true));
   const showReports = cat === 'all' || cat === 'report';
-  const label = CATEGORIES[cat]?.label;
+  const label = CATEGORIES[cat] ? kindLabel(cat, t) : undefined;
   const live = near && !pick ? liveCount(feed?.groups.length ?? 0, spots.length, accs.filter(a => a.kind === 'live').length) : 0;
 
   function arrivals(p: TownPin) {
@@ -163,20 +166,20 @@ export default function TownPage() {
       <header className="tw-head">
         <span className="tw-head-ic"><MapPin size={20} aria-hidden /></span>
         <div className="grow">
-          <select className="tw-scope" value={near ? 'near' : 'mine'} onChange={e => pickScope(e.target.value)} aria-label="어디 이야기를 볼까요">
-            <option value="near" disabled={pos === false}>{pos === false ? '내 위치 주변 (위치 꺼짐)' : '내 위치 주변'}</option>
-            <option value="mine">내 장소 (즐겨찾기·알림)</option>
+          <select className="tw-scope" value={near ? 'near' : 'mine'} onChange={e => pickScope(e.target.value)} aria-label={t('town.scope.label')}>
+            <option value="near" disabled={pos === false}>{t(pos === false ? 'town.scope.nearOff' : 'town.scope.near')}</option>
+            <option value="mine">{t('town.scope.mine')}</option>
           </select>
-          <b className="tw-dong">{near ? dong?.area ?? '내 주변' : '내 장소'}</b>
+          <b className="tw-dong">{near ? dong?.area ?? t('town.head.near') : t('town.head.mine')}</b>
         </div>
         {near && (
-          <select className="tw-radius" value={radius} onChange={e => pickRadius(Number(e.target.value))} aria-label="반경">
+          <select className="tw-radius" value={radius} onChange={e => pickRadius(Number(e.target.value))} aria-label={t('town.radius')}>
             {TOWN_RADII.map(r => <option key={r} value={r}>{formatDist(r)}</option>)}
           </select>
         )}
       </header>
-      <div className="cm-cats tw-chips" role="group" aria-label="이야기 종류">
-        {CHIPS.map(([k, t, Icon]) => <button key={k} aria-pressed={cat === k} onClick={() => { setCat(k); setPicked(null); }}><Icon size={15} aria-hidden /> {t}</button>)}
+      <div className="cm-cats tw-chips" role="group" aria-label={t('town.chipsLabel')}>
+        {CHIPS.map(([k, label, Icon]) => <button key={k} aria-pressed={cat === k} onClick={() => { setCat(k); setPicked(null); }}><Icon size={15} aria-hidden /> {t(label)}</button>)}
       </div>
 
       <div className={`tw-stage${up || fixed ? ' up' : ''}${pin || spot || story || acc ? ' carded' : ''}`}>
@@ -189,16 +192,16 @@ export default function TownPage() {
 
         {hasMap && (
           <div className="tw-tools">
-            <button className="tw-tool" onClick={() => setLayerMenu(o => !o)} aria-expanded={layerMenu} aria-label="지도에 보일 것"><Layers size={20} aria-hidden /></button>
-            <button className="tw-tool" onClick={() => locate(true)} aria-label="내 위치로"><LocateFixed size={20} aria-hidden /></button>
+            <button className="tw-tool" onClick={() => setLayerMenu(o => !o)} aria-expanded={layerMenu} aria-label={t('town.layers')}><Layers size={20} aria-hidden /></button>
+            <button className="tw-tool" onClick={() => locate(true)} aria-label={t('town.locate')}><LocateFixed size={20} aria-hidden /></button>
           </div>
         )}
         {hasMap && layerMenu && (
-          <div className="tw-layers" role="group" aria-label="지도에 보일 것">
-            {LAYER_ROWS.map(([k, t]) => (
+          <div className="tw-layers" role="group" aria-label={t('town.layers')}>
+            {LAYER_ROWS.map(([k, label]) => (
               <div key={k} className="tw-layer">
-                <span className={`tw-key ${k}`} aria-hidden /> <span className="grow">{t}</span>
-                <button className="switch" role="switch" aria-checked={layers[k]} aria-label={t} onClick={() => toggleLayer(k)} />
+                <span className={`tw-key ${k}`} aria-hidden /> <span className="grow">{t(label)}</span>
+                <button className="switch" role="switch" aria-checked={layers[k]} aria-label={t(label)} onClick={() => toggleLayer(k)} />
               </div>
             ))}
           </div>
@@ -210,9 +213,9 @@ export default function TownPage() {
               : <span className={`tw-peek-ic ${story.category}`}><StoryIcon size={20} aria-hidden /></span>}
             <div className="grow">
               <b>{story.title}</b>
-              <div className="muted">{kindLabel(story.category)} · {formatDist(story.dist)} · {agoText(Date.parse(story.createdAt), Date.now())}</div>
+              <div className="muted">{kindLabel(story.category, t)} · {formatDist(story.dist)} · {agoText(Date.parse(story.createdAt), Date.now(), t)}</div>
             </div>
-            <span className="btn ghost">보기 <ChevronRight size={14} aria-hidden /></span>
+            <span className="btn ghost">{t('town.view')} <ChevronRight size={14} aria-hidden /></span>
           </Link>
         )}
         {spot && (
@@ -220,18 +223,18 @@ export default function TownPage() {
             {spot.photo ? <img className="tw-peek-ph" src={photoUrl(spot.photo)} alt="" /> : <span className="tw-emo">{kindEmoji(spot.category)}</span>}
             <div className="grow">
               <b>{spot.title}</b>
-              <div className="muted">{kindLabel(spot.category)} · {formatDist(spot.dist)} · {agoText(Date.parse(spot.createdAt), Date.now())}</div>
+              <div className="muted">{kindLabel(spot.category, t)} · {formatDist(spot.dist)} · {agoText(Date.parse(spot.createdAt), Date.now(), t)}</div>
             </div>
-            <span className="btn ghost">보기 <ChevronRight size={14} aria-hidden /></span>
+            <span className="btn ghost">{t('town.view')} <ChevronRight size={14} aria-hidden /></span>
           </Link>
         )}
         {acc && (
           <div className="tw-peek tw-peek-acc">
             <span className={`tw-peek-ic acc${acc.kind === 'live' ? '' : ' dim'}`}><TriangleAlert size={20} aria-hidden /></span>
             <div className="grow">
-              <div className="tw-acc-h"><b>{accName(acc.type)}</b><span>{acc.clearAt !== null && acc.clearAt > Date.now() && clearText(acc, Date.now())}</span></div>
+              <div className="tw-acc-h"><b>{accName(acc.type, t)}</b><span>{acc.clearAt !== null && acc.clearAt > Date.now() && clearText(acc, Date.now(), t)}</span></div>
               <p className="tw-acc-info">{acc.info}</p>
-              <div className="muted">{[startText(acc.startedAt), '서울시', (n => n ? `근처 정류장 ${n}곳` : null)(pins.filter(p => distM(p, acc) <= 300).length)].filter(Boolean).join(' · ')}</div>
+              <div className="muted">{[startText(acc.startedAt, t), t('town.seoul'), (n => n ? t('town.nearStops', { n }) : null)(pins.filter(p => distM(p, acc) <= 300).length)].filter(Boolean).join(' · ')}</div>
             </div>
           </div>
         )}
@@ -240,10 +243,10 @@ export default function TownPage() {
             {pin.mode === 'subway' ? <TrainFront size={18} aria-hidden /> : <Bus size={18} aria-hidden />}
             <div className="grow">
               <b>{pinName(pin)}</b>
-              <div className="muted">걸어서 {walkMin(pin.dist)}분 · 제보 {pin.reports} · 이야기 {pin.posts}</div>
+              <div className="muted">{t('town.pinMeta', { min: walkMin(pin.dist), reports: pin.reports, posts: pin.posts })}</div>
             </div>
-            <button className="btn ghost" onClick={() => { setPick(pin.key); setPicked(null); setUp(true); }}>이야기</button>
-            <button className="btn ghost" onClick={() => arrivals(pin)}>도착 <ChevronRight size={14} aria-hidden /></button>
+            <button className="btn ghost" onClick={() => { setPick(pin.key); setPicked(null); setUp(true); }}>{t('town.story')}</button>
+            <button className="btn ghost" onClick={() => arrivals(pin)}>{t('town.arrivals')} <ChevronRight size={14} aria-hidden /></button>
           </div>
         )}
 
@@ -251,41 +254,41 @@ export default function TownPage() {
           <div className="tw-sh-title">
             {pick ? (
               <>
-                <b className="grow">{pickName} 이야기</b>
-                <button className="link-btn" onClick={() => setPick(null)} aria-label="전체 보기"><X size={16} aria-hidden /> 전체</button>
+                <b className="grow">{t('town.pickTitle', { name: pickName || '' })}</b>
+                <button className="link-btn" onClick={() => setPick(null)} aria-label={t('town.showAll')}><X size={16} aria-hidden /> {t('town.chip.all')}</button>
               </>
-            ) : <><b>동네 한 바퀴</b>{live > 0 && <span className="tw-live">LIVE {live}</span>}</>}
+            ) : <><b>{t('town.sheetTitle')}</b>{live > 0 && <span className="tw-live">LIVE {live}</span>}</>}
           </div>
         }>
-          {pos === false && <p className="muted tw-off">위치를 켜면 내 주변 정류장·역과 동네 이야기를 지도로 볼 수 있어요.</p>}
+          {pos === false && <p className="muted tw-off">{t('town.off')}</p>}
           {scope === 'mine' && places !== undefined && !places.length && !pick && (
             <div className="card">
-              <p style={{ marginTop: 0, lineHeight: 1.6 }}>정류장이나 역을 <b>즐겨찾기</b>하거나 <b>알림</b>을 만들면, 그곳의 제보와 이야기가 여기 모여요.</p>
-              <Link className="btn block" href="/">홈에서 정류장 고르기</Link>
+              <p style={{ marginTop: 0, lineHeight: 1.6 }}>{rich(t('town.mineEmpty'))}</p>
+              <Link className="btn block" href="/">{t('town.mineEmptyGo')}</Link>
             </div>
           )}
-          {error && <p className="error">불러오지 못했어요. 잠시 후 다시 열어 주세요.</p>}
+          {error && <p className="error">{t('town.loadFail')}</p>}
 
           {ready && (feed === null ? <div className="skeleton card-skel" /> : (
             <>
               {showReports && (feed.groups.length > 0 || cat === 'report') && (
                 <>
-                  <div className="section-title"><span>{near && !pick ? '지금 내 주변 제보' : '지금 내 길 제보'} · 1시간</span></div>
+                  <div className="section-title"><span>{t(near && !pick ? 'town.reportsNear' : 'town.reportsMine')}</span></div>
                   <ReportList groups={feed.groups} onChange={() => load()} />
                 </>
               )}
               {cat !== 'report' && (
                 <>
-                  <div className="section-title"><span><Megaphone size={16} aria-hidden /> {label ? `${label} 이야기` : '실시간 동네 소식'}</span><span className="muted" style={{ fontWeight: 500 }}>새것부터</span></div>
-                  <PostList posts={feed.posts} empty={label ? `아직 ${label} 글이 없어요. 첫 글을 남겨 보세요.` : '아직 우리 동네 이야기가 없어요. 첫 글을 남겨 보세요.'}
-                    more={feed.more && <button className="cm-more" onClick={() => load(feed.posts[feed.posts.length - 1]?.id)}>더 보기</button>} />
+                  <div className="section-title"><span><Megaphone size={16} aria-hidden /> {label ? t('town.postsCat', { label }) : t('town.postsLive')}</span><span className="muted" style={{ fontWeight: 500 }}>{t('town.newest')}</span></div>
+                  <PostList posts={feed.posts} empty={label ? t('town.emptyCat', { label }) : t('town.emptyTown')}
+                    more={feed.more && <button className="cm-more" onClick={() => load(feed.posts[feed.posts.length - 1]?.id)}>{t('town.more')}</button>} />
                 </>
               )}
             </>
           ))}
         </TownSheet>
 
-        <button className="tw-fab" onClick={write}><PenLine size={18} aria-hidden /> 글쓰기</button>
+        <button className="tw-fab" onClick={write}><PenLine size={18} aria-hidden /> {t('town.write')}</button>
       </div>
 
       {writing && (
