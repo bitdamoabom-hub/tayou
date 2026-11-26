@@ -1,5 +1,6 @@
 // Seoul real-time subway arrivals (swopenapi.seoul.go.kr realtimeStationArrival): one station's rows → line → direction
 // → the next 2 trains. Spec: docs/superpowers/specs/2026-11-15-subway-arrivals-design.md §2, §5.
+import type { Key, Tr } from './i18n/index.ts';
 
 /** No seconds from the API, only stops left: assume this per stop (stations are further apart than bus stops). */
 export const SUBWAY_PER_STOP_SEC = 120;
@@ -126,6 +127,30 @@ export function secondsLeft(t: SubwayTrain, now: number): { sec: number | null; 
 /** The row's words are as of its receipt; its countdown keeps going. A "전역 …" row (the Korail stretch never sends 출발) would
  *  still say 전역 도착 next to 곧, so under a minute it says 곧 도착. */
 export const statusNow = (t: SubwayTrain, sec: number | null) => (sec !== null && sec < 60 && t.status.startsWith('전역') ? '곧 도착' : t.status);
+
+const STATUS_KEY: Record<string, Key> = {
+  '진입 중': 'subway.st.entering', 도착: 'subway.st.arrived', '전역 출발': 'subway.st.prevDep', '전역 진입': 'subway.st.prevIn',
+  '전역 도착': 'subway.st.prevArr', '곧 도착': 'subway.st.soon',
+};
+const AT_KEY: Record<string, Key> = { 출발: 'subway.st.dep', 도착: 'subway.st.arr', '가는 중': 'subway.st.going' };
+/** A status line in the screen's language. It stays Korean upstream on purpose: the arrival API's cache is shared by every
+ *  language, and legStatus writes the same shapes. name: a station name in the screen's language. Unknown wording (a raw
+ *  arvlMsg2) comes back as it is. */
+export function statusText(s: string, t: Tr, name: (n: string) => string): string {
+  if (STATUS_KEY[s]) return t(STATUS_KEY[s]);
+  const away = /^(\d+)정거장 전(?: · (.+))?$/.exec(s);
+  if (away) return [t('subway.st.away', { n: Number(away[1]) }), ...(away[2] ? [statusText(away[2], t, name)] : [])].join(' · ');
+  const now = /^지금 (.+)$/.exec(s);
+  if (now) return t('subway.st.now', { at: name(now[1]) });
+  const at = /^(.+) (출발|도착|가는 중)$/.exec(s);
+  return at ? t(AT_KEY[at[2]], { at: name(at[1]) }) : name(s); // a bare name: "3정거장 전 · 범계"
+}
+
+const KIND_KEY: Record<string, Key> = { 급행: 'subway.kind.express', 특급: 'subway.kind.special' };
+/** "급행"·"특급" (train kinds stay Korean as data: isExpressKind compares them) in the screen's language; ITX stays. */
+export const kindText = (kind: string, t: Tr) => (KIND_KEY[kind] ? t(KIND_KEY[kind]) : kind);
+const UPDN_KEY: Record<string, Key> = { 상행: 'subway.updn.up', 하행: 'subway.updn.down', 내선: 'subway.updn.inner', 외선: 'subway.updn.outer' };
+export const updnText = (updn: string, t: Tr) => (UPDN_KEY[updn] ? t(UPDN_KEY[updn]) : updn);
 
 /** "올림픽공원(한국체대)" → "올림픽공원역(한국체대)"; "서울역" stays. */
 export function stationTitle(name: string): string {

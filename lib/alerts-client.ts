@@ -19,8 +19,7 @@ export type AlertItem = {
   also_routes?: { routeId: number; routeName: string; staOrder: number }[]; // a routine leg's extra buses at the same stop
 };
 
-export const DAYS = ['월', '화', '수', '목', '금', '토', '일']; // bit i = 1 << i; Korean labels for SubwayAlertSheet (subway batch)
-/** Weekday names as dictionary keys, same order as DAYS. */
+/** Weekday names as dictionary keys: bit i = 1 << i. */
 export const DAY_KEYS = ['alerts.day.mon', 'alerts.day.tue', 'alerts.day.wed', 'alerts.day.thu', 'alerts.day.fri', 'alerts.day.sat', 'alerts.day.sun'] as const;
 
 export const dayText = (bits: number, t: Tr) =>

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { pollVisible } from '@/lib/poll.ts';
 import { legPoint, type Leg } from '@/lib/subway-motion.ts';
+import { useT } from '@/lib/i18n/client.tsx';
 
 const POLL_MS = 5_000; // the server keeps a line 5 s
 
@@ -12,6 +13,7 @@ export type LineView = { at: number; rows: string[]; express: number[] | null; s
 /** `tick` refetches now. `place` is a train's row now (fractions between stations), never moved back: a poll can land on another
  *  server whose state is older. */
 export function useLineView(lineId: string, station: string, updn: string, tick = 0) {
+  const tr = useT();
   const [view, setView] = useState<LineView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const shown = useRef(new Map<string, number>());
@@ -24,7 +26,7 @@ export function useLineView(lineId: string, station: string, updn: string, tick 
       const r = await fetch(`/api/subway/line?line=${lineId}&station=${encodeURIComponent(station)}&updn=${encodeURIComponent(updn)}`).catch(() => null);
       const d = r && (await r.json().catch(() => null));
       if (!alive) return null;
-      if (r?.ok && d) { setView(d); setError(null); } else setError(d?.message ?? '열차 위치를 불러오지 못했어요.');
+      if (r?.ok && d) { setView(d); setError(null); } else setError(d?.message ?? tr('subway.posFail'));
       return r?.status === 400 || r?.status === 404 ? null : POLL_MS; // no position feed for this line or station: stop
     });
     return () => { alive = false; stop(); };

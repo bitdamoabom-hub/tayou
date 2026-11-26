@@ -2,10 +2,13 @@
 // 국토교통부 빠른 환승 정보 (CSV, fileData 15151816): the car and door nearest the passage to another line.
 // Spec: docs/superpowers/specs/2026-11-15-subway-alerts-fast-exit-design.md §6.
 import { LINES } from './subway.ts';
+import type { Key } from './i18n/index.ts';
 import { matchKey } from './subway-stations.ts';
 
 export const FACILITIES = ['엘리베이터', '에스컬레이터', '계단'] as const;
 export type Facility = (typeof FACILITIES)[number];
+/** Facility names stay Korean as data (rows, platform marks); this is how the screen says them. */
+export const FACILITY_KEY: Record<Facility, Key> = { 엘리베이터: 'subway.fac.elevator', 에스컬레이터: 'subway.fac.escalator', 계단: 'subway.fac.stairs' };
 export type FastExit = { stn: string; line: string; toward: string; facility: Facility; car: number; door: number };
 
 export const fastExitUrl = (key: string, page: number) =>

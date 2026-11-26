@@ -5,13 +5,19 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import Sheet from './Sheet.tsx';
 import { useLineView, type LineTrain } from './useLineView.ts';
-import { secondsLeft, stationTitle, type SubwayDirection } from '@/lib/subway.ts';
+import { kindText, secondsLeft, statusText, type SubwayDirection } from '@/lib/subway.ts';
+import { useLang, useT } from '@/lib/i18n/client.tsx';
+import { stationLabel, stationName } from '@/lib/station-names.ts';
 
 const ROW = 56; // px per station row (keep in sync with .ls-row in globals.css)
 
 type Props = { lineId: string; color: string; station: string; directions: SubwayDirection[]; updn: string; onClose: () => void };
 
 export default function LineSheet({ lineId, color, station, directions, updn: first, onClose }: Props) {
+  const tr = useT();
+  const lang = useLang();
+  // rows are 56 px: translated names drop their "(…)" part (English ones run long); Korean stays as it was
+  const nm = (n: string) => (lang === 'ko' ? n : stationName(n, lang).replace(/\s*\(.*\)$/, ''));
   const [updn, setUpdn] = useState(first);
   const [tick, setTick] = useState(0);
   const [now, setNow] = useState(() => Date.now());
@@ -27,10 +33,10 @@ export default function LineSheet({ lineId, color, station, directions, updn: fi
   const place = (t: LineTrain) => placeAt(t, now);
 
   return (
-    <Sheet label={`${stationTitle(station)} 노선 보기`} onClose={onClose} full>
+    <Sheet label={tr('subway.ls.label', { name: stationLabel(station, lang) })} onClose={onClose} full>
       <div className="seg ls-tabs" role="tablist">
         {directions.map(d => (
-          <button key={d.updn} role="tab" aria-pressed={d.updn === updn} onClick={() => setUpdn(d.updn)}>{d.heading} 방면</button>
+          <button key={d.updn} role="tab" aria-pressed={d.updn === updn} onClick={() => setUpdn(d.updn)}>{tr('subway.toward', { name: nm(d.heading) })}</button>
         ))}
       </div>
       {error && !view && <p className="error">{error}</p>}
@@ -41,13 +47,13 @@ export default function LineSheet({ lineId, color, station, directions, updn: fi
             <div key={name + i} className={`ls-row${i === view.mine ? ' mine' : ''}`} style={{ top: i * ROW }}>
               <span className="ls-dot" />
               <span className="ls-name">
-                <b>{name}{view.express?.includes(i) && <span className="ls-ex" aria-label="급행 정차">급</span>}</b>
+                <b>{nm(name)}{view.express?.includes(i) && <span className="ls-ex" aria-label={tr('subway.ls.exStop')}>{tr('subway.ls.exMark')}</span>}</b>
                 {i === view.mine && arrivals.map(({ t, s }) => (
                   <span key={(t.no || t.rawSec) + t.dest} className="ls-arr">
-                    <em>{s.sec === null ? t.status : s.sec < 60 ? '곧' : `${s.estimated ? '약 ' : ''}${Math.round(s.sec / 60)}분`}</em> {t.dest}행{t.kind && t.kind !== '일반' && ` ${t.kind}`}
+                    <em>{s.sec === null ? statusText(t.status, tr, nm) : s.sec < 60 ? tr('subway.soon') : tr(s.estimated ? 'subway.minAbout' : 'subway.min', { n: Math.round(s.sec / 60) })}</em> {tr('subway.bound', { name: nm(t.dest) })}{t.kind && t.kind !== '일반' && ` ${kindText(t.kind, tr)}`}
                   </span>
                 ))}
-                {view.branches.filter(b => b.at === i).map(b => <span key={b.from} className="ls-branch">{b.from} 방면에서 합류</span>)}
+                {view.branches.filter(b => b.at === i).map(b => <span key={b.from} className="ls-branch">{tr('subway.ls.merge', { name: nm(b.from) })}</span>)}
               </span>
             </div>
           ))}
@@ -56,22 +62,22 @@ export default function LineSheet({ lineId, color, station, directions, updn: fi
             if (p < -0.5 || p > view.rows.length - 0.5) return null;
             return (
               <div key={t.no} className="ls-train" style={{ transform: `translateY(${p * ROW + ROW / 2}px)` }}
-                aria-label={`${t.dest}행 ${t.no} 열차`}>
-                <span className="ls-badge">{t.dest}{t.express && ' 급행'}{t.itx && ' ITX'}{t.last && ' 막차'}<small>{t.no}</small></span>
+                aria-label={tr('subway.ls.trainAria', { dest: nm(t.dest), no: t.no })}>
+                <span className="ls-badge">{nm(t.dest)}{t.express && ` ${tr('subway.kind.express')}`}{t.itx && ' ITX'}{t.last && ` ${tr('subway.last')}`}<small>{t.no}</small></span>
                 <i aria-hidden>🚇</i>
               </div>
             );
           })}
         </div>
       )}
-      {view && !view.trains.length && <p className="muted">지금 이 구간에 운행 중인 열차 정보가 없어요.</p>}
+      {view && !view.trains.length && <p className="muted">{tr('subway.ls.empty')}</p>}
       {view && (
         <button className="refresh" onClick={() => setTick(x => x + 1)}>
-          {new Date(view.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })} 기준 · ↻ 새로고침
+          {tr('subway.asOf', { time: new Date(view.at).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) })}
         </button>
       )}
-      {view?.express && <p className="muted ls-note"><span className="ls-ex" aria-hidden>급</span> 급행이 서는 역이에요.{view.special && ' 특급은 일부 역을 지나쳐요.'}</p>}
-      <p className="muted ls-note">역 사이 위치는 시간표 기준 추정이에요. 다음 역 정보가 오기 전에는 역 앞에서 기다려요.</p>
+      {view?.express && <p className="muted ls-note"><span className="ls-ex" aria-hidden>{tr('subway.ls.exMark')}</span> {tr('subway.ls.exNote')}{view.special && ` ${tr('subway.ls.specialNote')}`}</p>}
+      <p className="muted ls-note">{tr('subway.ls.posNote')}</p>
     </Sheet>
   );
 }

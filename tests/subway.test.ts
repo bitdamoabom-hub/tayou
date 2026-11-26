@@ -203,3 +203,23 @@ test('parseSubwayResponse: trains go by stops left, not by the per-destination o
   ]))!;
   assert.deepEqual(lines[0].directions[0].trains.map(t => t.no), ['0680', '0486']); // not the 33-stop 청량리 train second
 });
+
+test('statusText: every status shape the arrival API and legStatus write, in each language; Korean unchanged', async () => {
+  const { statusText, kindText, updnText } = await import('../lib/subway.ts');
+  const { tFor } = await import('../lib/i18n/index.ts');
+  const { stationName } = await import('../lib/station-names.ts');
+  const ko = (s: string) => statusText(s, tFor('ko'), n => n);
+  for (const s of ['진입 중', '도착', '전역 출발', '전역 진입', '전역 도착', '곧 도착', '3정거장 전', '3정거장 전 · 서초', '지금 서초', '평촌 출발',
+    '범계 가는 중', '3정거장 전 · 범계 도착', '[5]번째 전역 (서초)']) assert.equal(ko(s), s);
+  const en = (s: string) => statusText(s, tFor('en'), n => stationName(n, 'en'));
+  assert.equal(en('전역 출발'), 'Left the previous station');
+  assert.equal(en('1정거장 전'), '1 stop away');
+  assert.equal(en('3정거장 전 · 강남 도착'), '3 stops away · At Gangnam');
+  assert.equal(en('지금 강남'), 'Now at Gangnam');
+  assert.equal(statusText('강남 출발', tFor('ja'), n => stationName(n, 'ja')), `${stationName('강남', 'ja')}を出発`);
+  assert.equal(statusText('2정거장 전 · 강남', tFor('zh'), n => n), '还有2站 · 강남');
+  assert.equal(kindText('특급', tFor('en')), 'Limited Express');
+  assert.equal(kindText('ITX', tFor('en')), 'ITX');
+  assert.equal(updnText('내선', tFor('ja')), '内回り');
+  assert.equal(updnText('상행', tFor('ko')), '상행');
+});

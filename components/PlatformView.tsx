@@ -1,7 +1,9 @@
 'use client';
 import { useState, type CSSProperties } from 'react';
 import { kindIcon, labelLevels, platformMarks, trainShape, type Icon } from '@/lib/platform-view.ts';
-import type { FastSet } from '@/lib/fast-info.ts';
+import { FACILITY_KEY, type Facility, type FastSet } from '@/lib/fast-info.ts';
+import { useLang, useT } from '@/lib/i18n/client.tsx';
+import { lineName, stationName } from '@/lib/station-names.ts';
 
 // One direction's platform from the side: the train pulls in (car 1 at the front, heading right), the doors nearest the
 // picked destination open, and footsteps lead to its icon on the platform. Same facts as the rows below it, so the drawing
@@ -23,6 +25,8 @@ function Glyph({ icon, x, y, color }: { icon: Icon; x: number; y: number; color:
 }
 
 export default function PlatformView({ set, line, color, heading }: { set: FastSet; line: string; color: string; heading: string }) {
+  const t = useT();
+  const lang = useLang();
   const marks = platformMarks(set.exits, set.transfers);
   const kinds = [...new Set(marks.flatMap(m => m.kinds))];
   const [pick, setPick] = useState<string | null>(null);
@@ -98,12 +102,12 @@ export default function PlatformView({ set, line, color, heading }: { set: FastS
             </g>
           );
         })}
-        <text x={W - 6} y={11} textAnchor="end" fontSize={11} fill="var(--sub)">{heading} 방면 →</text>
+        <text x={W - 6} y={11} textAnchor="end" fontSize={11} fill="var(--sub)">{t('subway.toward', { name: stationName(heading, lang) })} →</text>
       </svg>
       {kinds.length > 1 && (
-        <div className="plat-goals" role="group" aria-label="어디로 가세요">
+        <div className="plat-goals" role="group" aria-label={t('subway.plat.goals')}>
           {kinds.map(k => (
-            <button key={k} className={`pill tap-pill${k === goal ? ' on' : ''}`} aria-pressed={k === goal} onClick={() => setPick(k)}>{k}</button>
+            <button key={k} className={`pill tap-pill${k === goal ? ' on' : ''}`} aria-pressed={k === goal} onClick={() => setPick(k)}>{k in FACILITY_KEY ? t(FACILITY_KEY[k as Facility]) : lineName(k, lang)}</button>
           ))}
         </div>
       )}

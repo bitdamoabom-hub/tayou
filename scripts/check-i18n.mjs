@@ -6,11 +6,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 // Not translated on purpose (plan "번역하지 않는 것") or not screen text: the dictionaries themselves, the operator screen, server-only
-// code, the subway screens (station names come from the API; subway wording is a later batch), Korean grammar helpers.
+// code, Korean grammar helpers. lib/subway*: Korean data the screen translates (statusText, kindText, FACILITY_KEY) and the
+// push/API wording of batch I.
 const ALLOW = [
   /^lib\/i18n\//, /^app\/\[lang\]\/admin\//, /^app\/api\//,
   /^lib\/(db|seoul|tago|gbis|subway-tago|subway-tt|subway-line-source|subway-segments|subway-graph|notifications-server|community-server)\.ts$/,
-  /^components\/(Subway|SubwayAlertSheet|LineSheet|ExpressStopsSheet|ExpressNext|PlatformView)\.tsx$/,
   /^lib\/(subway|subway-.*|fast-info|platform-view)\.ts$/,
 ];
 
