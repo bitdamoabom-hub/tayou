@@ -70,7 +70,7 @@ export default function TripSheet({ from, to, view, onPickPlace, onRide }: Props
   useEffect(() => () => { view?.showTrip(null); view?.showPlaces([], () => {}); }, [view]); // leaving 길찾기: take it all off
 
   return (
-    <section className="ts" aria-label={t('route.title')}>
+    <section className={view ? 'ts' : 'ts full'} aria-label={t('route.title')}>
       {view && places.length > 0 && ( // the list engine has no map to show them on
         <button className="ts-chip" onClick={() => view?.frame([to, ...places])}>
           <Landmark size={15} aria-hidden /> {t('route.near', { n: places.length })}
