@@ -715,6 +715,13 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 - 지하철 보호 한도 9만 → 50만 (`938f1de`, Worker 배포)
 - 커밋: 938f1de, 956eb53(길찾기), aa8588d(노선 보기·진접선)
 
+### 3-51. 지도 탭에 길찾기 + 도착지 근처 관광 명소 (2026-11-27, 운영 안 올림)
+자세히: `docs/changes-2026-11-27.md` 6 · 설계 `docs/superpowers/specs/2026-11-27-map-route-design.md`
+- 지도 탭 검색에 장소(맨 위 3개) → 고르면 같은 지도에 경로, 아래 시트 B(첫 차 빨리 오는 순, 실시간 30초) → 카드 D(타임라인 + 탔어요). `/route`는 `/map?go=1`로
+- 코드: `components/TripSheet.tsx`, `lib/use-trip.ts`, `lib/trip-options.ts`, `MapView.showTrip`·`showPlaces`·`frame`(카카오·OSM), `tripLines`. `RoutePlanner`·`RouteMap` 지움. 카카오 지도는 하나
+- 근처 볼거리: `GET /api/places/near`(DB `attractions`, 100 m~1 km, 8곳, CDN 하루), 확대했을 때만 마커, 칩으로 확대, 카드에서 여기로 길찾기
+- 커밋: 89135df..0fe0cbe
+
 ## 4. 공공데이터 API와 호출량
 
 ### 버스 API 한도 (data.go.kr 활용신청 화면 기준, 2026-11-24 사용자 확인)
@@ -1375,6 +1382,7 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 | `2026-11-27-transfer-routing.md` | 길찾기 2단계 갈아타기 | 만듦 (3-50) |
 | `2026-11-27-attraction-search.md` | 길찾기 관광지 검색 | 만듦 (3-50) |
 | `2026-11-27-route-map-road.md` | 길찾기 지도 버스 구간 실제 길로 | 만듦 (3-50) |
+| `2026-11-27-map-route.md` | 지도 탭 + 길찾기(B+D) + 근처 관광 명소 | 만듦 (3-51) |
 
 ### 12-3. 화면 시안 `docs/design/` (브라우저로 여는 HTML)
 
@@ -1512,6 +1520,7 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 - 다국어(영·중·일) 마무리·쿠팡 패스 끄기: `docs/changes-2026-11-26*.md`
 - 지하철 보호 한도 50만 (938f1de)
 - 길찾기·관광지 검색 (3-50: 956eb53), 노선 보기 전체·진접선 (aa8588d)
+- 지도 탭에 길찾기·근처 관광 명소 (3-51: 89135df..0fe0cbe)
 ---
 
 # 부록: 날짜별 작업 정리 원문
