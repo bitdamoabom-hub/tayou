@@ -6,6 +6,8 @@ import { useFavorites, favLabel, type Favorite } from '@/lib/favorites.ts';
 import { useSubwayFavorites, subwayFavLabel, type SubwayFav } from '@/lib/subway-favorites.ts';
 import { DAY_KEYS, dayText } from '@/lib/alerts-client.ts';
 import { rich, useLang, useT } from '@/lib/i18n/client.tsx';
+import { stopLabel, stopToward } from '@/lib/stop-names-client.ts';
+import { useStopNames } from '@/lib/use-stop-names.ts';
 import { lineMark } from '@/lib/station-names.ts';
 import type { Tr } from '@/lib/i18n/index.ts';
 import type { Arrival } from '@/lib/alert-logic.ts';
@@ -155,7 +157,7 @@ function PlaceList({ items, kind, label, picked, onPick }: { items: OffItem[]; k
       <div className="rb-xlist">
         {shown.map(o => (
           <button key={`${o.seq ?? ''}${o.name}`} className="rb-xrow" aria-pressed={picked(o)} onClick={() => onPick(o)}>
-            <span className="rb-xno">{o.n}</span><span className="grow"><b>{o.name}</b></span><OffBadges o={o} max={2} />
+            <span className="rb-xno">{o.n}</span><span className="grow"><b>{kind === 'bus' ? stopLabel(o.name) : o.name}</b></span><OffBadges o={o} max={2} />
             <small>{t('alerts.routine.aboutMin', { n: offMinutes(kind, o.n) })}</small><i className="rb-radio" />
           </button>
         ))}
@@ -261,6 +263,7 @@ function useReverse(go: Draft, on: boolean): Rev | null {
 /** edit: the legs of the set being changed; saving replaces the set (PUT), keeping its number. */
 export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetLeg[]; onClose: () => void; onSaved: () => void }) {
   const t = useT();
+  useStopNames();
   const [leg, setLeg] = useState<'go' | 'back'>('go');
   const [step, setStep] = useState<0 | 1 | 2 | 3>(0);
   const [sub, setSub] = useState<XferStep>('ask'); // ④'s page (lib/routine-transfer.ts)
@@ -440,7 +443,7 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
               )}
               {bus.map(f => (
                 <button key={`b${f.region}:${f.id}`} className="rb-opt" aria-pressed={d.place?.kind === 'bus' && d.place.f.id === f.id} onClick={() => pickPlace({ kind: 'bus', f })}>
-                  <span className="rb-oic bus"><Bus size={20} aria-hidden /></span><span className="grow"><b>{favLabel(f)}</b><small>{[f.toward && t('alerts.toward', { name: f.toward }), f.mobile_no?.trim()].filter(Boolean).join(' · ') || f.name}</small></span><i className="rb-radio" />
+                  <span className="rb-oic bus"><Bus size={20} aria-hidden /></span><span className="grow"><b>{favLabel(f)}</b><small>{[f.toward && t('alerts.toward', { name: stopToward(f)! }), f.mobile_no?.trim()].filter(Boolean).join(' · ') || stopLabel(f.name)}</small></span><i className="rb-radio" />
                 </button>
               ))}
               {subway.map(f => (
@@ -521,7 +524,7 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
                 {(near ?? []).map(n => (
                   <button key={`${n.kind}${n.kind === 'bus' ? n.f.id : n.f.name}`} className="rb-opt" onClick={() => pickNear(n)} aria-pressed={isNear(n)}>
                     <span className={`rb-oic ${n.kind}`}>{n.kind === 'bus' ? <Bus size={20} aria-hidden /> : <TrainFront size={20} aria-hidden />}</span>
-                    <span className="grow"><b>{n.f.name}</b><small>{n.kind === 'bus' ? [n.f.toward && t('alerts.toward', { name: n.f.toward }), n.f.mobile_no?.trim()].filter(Boolean).join(' · ') || t('alerts.stop') : n.f.lines?.join(' · ')} · {formatDist(n.dist)}</small></span><i className="rb-radio" />
+                    <span className="grow"><b>{n.kind === 'bus' ? stopLabel(n.f.name) : n.f.name}</b><small>{n.kind === 'bus' ? [n.f.toward && t('alerts.toward', { name: stopToward(n.f)! }), n.f.mobile_no?.trim()].filter(Boolean).join(' · ') || t('alerts.stop') : n.f.lines?.join(' · ')} · {formatDist(n.dist)}</small></span><i className="rb-radio" />
                   </button>
                 ))}
               </div>

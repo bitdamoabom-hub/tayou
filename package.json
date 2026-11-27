@@ -30,7 +30,8 @@
     "import-kric-transfers": "node --env-file=.env scripts/import-kric-transfers.ts",
     "check:overflow": "node scripts/check-overflow.cjs",
     "check:i18n": "node scripts/check-i18n.mjs",
-    "import-stop-names": "node --env-file=.env scripts/import-stop-names.ts"
+    "import-stop-names": "node --env-file=.env scripts/import-stop-names.ts",
+    "export-stop-names": "node --env-file=.env scripts/export-stop-names.ts"
   },
   "dependencies": {
     "@capacitor-community/admob": "8.3.2",

@@ -3,9 +3,11 @@ import { AlarmClock } from 'lucide-react';
 import { busNames, legName, legWhat, legWhere, type RoutineCardData } from '@/lib/alerts-summary.ts';
 import { LINES } from '@/lib/subway.ts';
 import { useT } from '@/lib/i18n/client.tsx';
+import { useStopNames } from '@/lib/use-stop-names.ts';
 
 export default function RoutineCard({ card }: { card: RoutineCardData }) {
   const t = useT();
+  useStopNames();
   const { leg } = card;
   return (
     <section className="af-routine" aria-label={t('alerts.card.label')}>

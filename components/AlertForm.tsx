@@ -7,6 +7,8 @@ import { stopsPace } from '@/lib/eta.ts';
 import { sameStop, useFavorites } from '@/lib/favorites.ts';
 import { DAY_KEYS, type AlertItem } from '@/lib/alerts-client.ts';
 import { useT } from '@/lib/i18n/client.tsx';
+import { stopLabel } from '@/lib/stop-names-client.ts';
+import { useStopNames } from '@/lib/use-stop-names.ts';
 import PushButton from './PushButton.tsx';
 import UpgradeLink from '@/components/UpgradeLink.tsx';
 import { track } from '@/lib/track.ts';
@@ -18,6 +20,7 @@ type Props = { onCancel: () => void; onSaved: () => void }
 
 export default function AlertForm({ station, arrival, kind: newKind = 'arrival', edit, onCancel, onSaved }: Props) {
   const t = useT();
+  useStopNames();
   const kind = edit ? edit.kind : newKind;
   const last = kind === 'last';
   const [when, setWhen] = useState<When>(edit ? { threshold: edit.threshold, leadMin: edit.lead_min, minSeats: edit.min_seats } : DEFAULT_WHEN);
@@ -54,7 +57,7 @@ export default function AlertForm({ station, arrival, kind: newKind = 'arrival',
     <PassGate onClose={onCancel} skip={!!edit}>
     <div>
       <h2>{t(last ? (edit ? 'alerts.form.titleLastEdit' : 'alerts.form.titleLast') : edit ? 'alerts.form.titleEdit' : 'alerts.form.title', { name: edit ? edit.route_name : arrival!.routeName })}</h2>
-      <div className="muted">{edit ? edit.station_name : `${station!.name} · ${t('alerts.toward', { name: arrival!.routeDestName })}`}</div>
+      <div className="muted">{edit ? stopLabel(edit.station_name) : `${stopLabel(station!.name)} · ${t('alerts.toward', { name: stopLabel(arrival!.routeDestName) })}`}</div>
 
       {last
         ? <p className="muted">{t('alerts.form.lastNote', { n: LAST_MIN })}</p>

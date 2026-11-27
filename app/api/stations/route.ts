@@ -1,10 +1,9 @@
 import { getSql, STOPS_CACHE } from '@/lib/db.ts';
 import { RADIUS_OPTIONS, parseLngLat, pickRadius } from '@/lib/geo.ts';
-import { nameLang, trCols } from '@/lib/stop-names.ts';
 
 const LIMIT = 2500; // 5km around 서울시청 is ~1,950 stops
 
-// GET /api/stations?near=lng,lat&r=1000[&min=500][&lang=en]  (lang: also name_t / toward_t, lib/stop-names.ts)
+// GET /api/stations?near=lng,lat&r=1000[&min=500]
 // Stops within r metres of the user's location; with min, only the ring min < d <= r (the map already has the inside).
 export async function GET(req: Request) {
   const params = new URL(req.url).searchParams;
@@ -17,7 +16,6 @@ export async function GET(req: Request) {
   const sql = getSql();
   const stations = await sql`
     select s.region, s.id::text, s.name, s.mobile_no, s.heading, s.toward, st_x(s.geom::geometry) as lng, st_y(s.geom::geometry) as lat
-           ${trCols(sql, nameLang(params.get('lang')))}
     from stations s
     where st_dwithin(s.geom, st_makepoint(${at.lng}, ${at.lat})::geography, ${r})
       and (${min} = 0 or not st_dwithin(s.geom, st_makepoint(${at.lng}, ${at.lat})::geography, ${min}))

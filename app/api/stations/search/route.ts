@@ -1,9 +1,8 @@
 import { getSql, STOPS_CACHE } from '@/lib/db.ts';
 import { parseLngLat } from '@/lib/geo.ts';
 import { stationKeysFor } from '@/lib/station-names.ts';
-import { nameLang, trCols } from '@/lib/stop-names.ts';
 
-// GET /api/stations/search?q=수원역[&near=lng,lat][&lang=en]  (lang: also name_t / toward_t, lib/stop-names.ts)
+// GET /api/stations/search?q=수원역[&near=lng,lat]
 // With near: nearest first, plus dist_m (same-name stops exist far apart, e.g. 찬우물 in 과천 and 연천).
 export async function GET(req: Request) {
   const params = new URL(req.url).searchParams;
@@ -23,8 +22,7 @@ export async function GET(req: Request) {
       or (${tr} <> '' and s.names is not null and (s.names->>'zh' like ${tr} or s.names->>'ja' like ${tr}
         or (${en.length >= 3} and regexp_replace(lower(s.names->>'en'), '[^a-z0-9]+', '', 'g') like ${`%${en}%`}))))
     and not s.hidden and s.name not like '%(미정차)%'`;
-  const cols = sql`s.region, s.id::text, s.name, s.mobile_no, s.heading, s.toward, st_x(s.geom::geometry) as lng, st_y(s.geom::geometry) as lat
-    ${trCols(sql, nameLang(params.get('lang')))}`;
+  const cols = sql`s.region, s.id::text, s.name, s.mobile_no, s.heading, s.toward, st_x(s.geom::geometry) as lng, st_y(s.geom::geometry) as lat`;
   const stations = near
     ? await sql`
         select ${cols}, round(st_distance(s.geom, st_makepoint(${near.lng}, ${near.lat})::geography))::int as dist_m

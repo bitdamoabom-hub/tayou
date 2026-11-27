@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react';
 import type { Station } from '@/components/StationSheet.tsx';
 import { createFavStore, notify, requestLogin, type LoadState } from './fav-store.ts';
 import { MAX_FAVORITES, localMoveDone } from './favorites-input.ts';
-import { stopTitle } from './stop-names.ts';
+import { stopTitle } from './stop-names-client.ts';
 
 export { MAX_FAVORITES };
 const LOCAL_KEY = 'tayou.favorites'; // the old device-only list

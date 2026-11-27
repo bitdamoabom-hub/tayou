@@ -5,11 +5,11 @@ import type { SubwayStation } from './subway.ts';
 import type { LatLng } from './geo.ts';
 import type { Lang, Tr } from './i18n/index.ts';
 import { stationLabel, stationShort } from './station-names.ts';
-import { stopTitle, stopToward } from './stop-names.ts';
+import { stopTitle, stopToward } from './stop-names-client.ts';
 import { tripLines, type MapTrip } from './route-line.ts';
 import type { NearPlace } from './attractions.ts';
 
-export type MapStop = LatLng & { name: string; heading?: number | null; toward?: string | null; name_t?: string | null; toward_t?: string | null };
+export type MapStop = LatLng & { name: string; heading?: number | null; toward?: string | null };
 
 export interface MapView {
   /** Bus stops (replaces the last set, hides subway pins). */

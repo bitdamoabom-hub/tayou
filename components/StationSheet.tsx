@@ -14,17 +14,18 @@ import { useNow } from '@/lib/use-now.ts';
 import { Bell, Megaphone } from 'lucide-react';
 import { useT } from '@/lib/i18n/client.tsx';
 import type { Key, Tr } from '@/lib/i18n/index.ts';
-import { stopKo, stopTitle, stopToward } from '@/lib/stop-names.ts';
+import { stopKo, stopLabel, stopTitle, stopToward } from '@/lib/stop-names-client.ts';
+import { useStopNames } from '@/lib/use-stop-names.ts';
 
 export type Station = { region: 'gg' | 'seoul'; id: string; name: string; mobile_no: string | null; lng: number; lat: number;
-  heading?: number | null; toward?: string | null; // which way buses leave (map lists only)
-  name_t?: string | null; toward_t?: string | null }; // in the screen's language, when the list was asked with &lang= (lib/stop-names.ts)
+  heading?: number | null; toward?: string | null }; // which way buses leave (map lists only)
 
 const mins = (t: Tr, sec: number) => (sec < 60 ? t('bus.soon') : t('bus.min', { n: Math.round(sec / 60) }));
 const order = (a: Arrival) => a.predictTimeSec1 ?? Infinity;
 
 export default function StationSheet({ station, onClose }: { station: Station; onClose: () => void }) {
   const t = useT();
+  useStopNames();
   const [arrivals, setArrivals] = useState<Arrival[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [at, setAt] = useState(0); // when the shown arrivals were true (fetched − server age): a failed refresh keeps them
@@ -94,7 +95,7 @@ export default function StationSheet({ station, onClose }: { station: Station; o
                   {a.locationNo1 !== null && <span className="muted"> · {t('bus.sheet.nth', { n: a.locationNo1 })}</span>}
                 </div>
                 <div className="muted ellipsis">
-                  {t('bus.dir', { dir: a.routeDestName })}
+                  {t('bus.dir', { dir: stopLabel(a.routeDestName) })}
                   {a.predictTimeSec2 !== null ? ` · ${t('bus.next', { time: mins(t, left(a.predictTimeSec2)) })}` : ''}
                   {a.remainSeatCnt1 !== null && a.remainSeatCnt1 >= 0 && a.predictTimeSec1 !== null ? ` · ${t('bus.sheet.seats', { n: a.remainSeatCnt1 })}` : ''}
                 </div>

@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { scheduleText, statusOf, whenText, subwayScheduleText, subwayStatusOf, subwayTitle, subwayWhenText, type AlertItem, type Me, type SubwayAlertItem } from '@/lib/alerts-client.ts';
 import StatusPill from './StatusPill.tsx';
 import { rich, useLang, useT } from '@/lib/i18n/client.tsx';
+import { stopLabel } from '@/lib/stop-names-client.ts';
+import { useStopNames } from '@/lib/use-stop-names.ts';
 import { Bus, Moon, Sunrise, TrainFront } from 'lucide-react';
 
 const SUB_ICON = { last: <Moon size={20} strokeWidth={1.75} />, first: <Sunrise size={20} strokeWidth={1.75} />, arrival: <TrainFront size={20} strokeWidth={1.75} /> };
@@ -12,6 +14,7 @@ const SUB_ICON = { last: <Moon size={20} strokeWidth={1.75} />, first: <Sunrise 
 /** home: an empty list offers both screens to make one (the bus screen says where its button is). */
 export default function MyAlerts({ me, alerts, subway = [], home = false }: { me: Me | undefined; alerts: AlertItem[]; subway?: SubwayAlertItem[]; home?: boolean }) {
   const t = useT();
+  useStopNames();
   const lang = useLang();
   const total = alerts.length + subway.length;
   return (
@@ -41,7 +44,7 @@ export default function MyAlerts({ me, alerts, subway = [], home = false }: { me
               <span className="pick-ico" aria-hidden>{a.kind === 'last' ? <Moon size={20} strokeWidth={1.75} /> : <Bus size={20} strokeWidth={1.75} />}</span>
               <div className="grow">
                 <div className="al-t ellipsis">{a.route_name} <span>· {whenText(a, t)}</span></div>
-                <div className="al-m ellipsis">{a.station_name} · {scheduleText(a, t)}</div>
+                <div className="al-m ellipsis">{stopLabel(a.station_name)} · {scheduleText(a, t)}</div>
               </div>
               <StatusPill status={statusOf(a, me.pausedUntil)} />
             </div>

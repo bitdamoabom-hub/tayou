@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanName, koKey, namesFor, nameLang, pickSeoulNames, stopKo, stopTitle, stopToward, type SeoulRow } from '../lib/stop-names.ts';
+import { cleanName, koKey, namesFor, nameLang, pickSeoulNames, type SeoulRow } from '../lib/stop-names.ts';
 
 const row = (ko: string, en: string, zh: string, ja: string, note = ''): SeoulRow => ({ gu: '종로구', id: '01-001', ko, en, zh, ja, note });
 
@@ -41,21 +41,27 @@ test('namesFor: 엑셀 first, machine fills the gaps, src says which', () => {
   assert.equal(namesFor('없는정류장', xlsx, machine), null);
 });
 
-test('stopTitle/stopKo/stopToward: translation big with Korean under it, else Korean alone', () => {
-  const en = { name: '신사역6번출구', name_t: 'Sinsa Station Exit 6', toward: '신사역', toward_t: 'Sinsa Station' };
-  assert.equal(stopTitle(en), 'Sinsa Station Exit 6');
-  assert.equal(stopKo(en), '신사역6번출구');
-  assert.equal(stopToward(en), 'Sinsa Station');
-  const ko = { name: '샛말', toward: '세곡동' };
-  assert.equal(stopTitle(ko), '샛말');
-  assert.equal(stopKo(ko), null);
-  assert.equal(stopToward({ ...ko, toward_t: null }), '세곡동');
-  assert.equal(stopToward({ name: '샛말' }), null);
-});
-
 test('nameLang: only languages with translations', () => {
   assert.equal(nameLang('en'), 'en');
   assert.equal(nameLang('ko'), null);
   assert.equal(nameLang("en' or 1=1"), null);
   assert.equal(nameLang(null), null);
+});
+
+test('stop-names-client: Korean until the file is in, then the translation; Korean again on a Korean screen', async () => {
+  const c = await import('../lib/stop-names-client.ts');
+  const real = globalThis.fetch;
+  globalThis.fetch = (async () => new Response(JSON.stringify({ [koKey('명동역 5번출구')]: 'Myeong-dong Station Exit 5' }))) as typeof fetch;
+  try {
+    const s = { name: '명동역5번출구', toward: '없는정류장' };
+    assert.equal(c.stopTitle(s), '명동역5번출구');
+    c.showStopNames('en');
+    await new Promise(r => setTimeout(r, 0));
+    assert.equal(c.stopTitle(s), 'Myeong-dong Station Exit 5');
+    assert.equal(c.stopKo(s), '명동역5번출구');
+    assert.equal(c.stopToward(s), '없는정류장');
+    c.showStopNames(null);
+    assert.equal(c.stopTitle(s), '명동역5번출구');
+    assert.equal(c.stopKo(s), null);
+  } finally { globalThis.fetch = real; }
 });

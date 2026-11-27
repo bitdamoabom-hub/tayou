@@ -3,24 +3,21 @@ import { getUserId } from '@/lib/session.ts';
 import { fitFavorites, parseFavOrder, parseBusFavPost } from '@/lib/favorites-input.ts';
 import { FAVORITES } from '@/lib/plan.ts';
 import { planOf } from '@/lib/subscription.ts';
-import { errText, langOf } from '@/lib/i18n/server.ts';
-import { nameLang, trCols } from '@/lib/stop-names.ts';
+import { errText } from '@/lib/i18n/server.ts';
 
 const login = () => Response.json({ error: 'login' }, { status: 401 });
 
 // GET: my favorite stops in the shape lib/favorites.ts uses (Station + alias/walkMin/pinned).
-export async function GET(req: Request) {
+export async function GET() {
   const uid = await getUserId();
   if (!uid) return login();
-  const sql = getSql();
-  const rows = await sql`
+  const rows = await getSql()`
     select s.region, s.id::text, s.name, s.mobile_no, s.toward, st_x(s.geom::geometry) as lng, st_y(s.geom::geometry) as lat,
-           f.alias, f.walk_min, f.pinned_route::text ${trCols(sql, nameLang(langOf(req)))}
+           f.alias, f.walk_min, f.pinned_route::text
     from bus_favorites f join stations s on s.region = f.region and s.id = f.station_id
     where f.user_id = ${uid} order by f.sort nulls last, f.created_at, f.station_id`;
   const favorites = rows.map(r => ({
     region: r.region, id: r.id, name: r.name, mobile_no: r.mobile_no, lng: r.lng, lat: r.lat, toward: r.toward,
-    ...(r.name_t ? { name_t: r.name_t } : {}), ...(r.toward_t ? { toward_t: r.toward_t } : {}),
     ...(r.alias ? { alias: r.alias } : {}), ...(r.walk_min ? { walkMin: r.walk_min } : {}), ...(r.pinned_route ? { pinned: Number(r.pinned_route) } : {}),
   }));
   return Response.json({ favorites });

@@ -15,7 +15,10 @@ const nextConfig: NextConfig = {
       { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
       { key: 'X-Content-Type-Options', value: 'nosniff' },
       { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-    ] }];
+    ] }, {
+      // Stop-name translations (scripts/export-stop-names.ts): the hash in the name changes with the content.
+      source: '/stop-names/:file', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+    }];
   },
   async rewrites() {
     return [{ source: '/__/:path*', destination: 'https://tayou-60798.firebaseapp.com/__/:path*' }];

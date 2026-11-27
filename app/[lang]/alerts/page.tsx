@@ -28,6 +28,8 @@ import { LINES } from '@/lib/subway.ts';
 import { lineMark, lineName, stationLabel, stationName } from '@/lib/station-names.ts';
 
 import { rich, useLang, useT } from '@/lib/i18n/client.tsx';
+import { stopLabel } from '@/lib/stop-names-client.ts';
+import { useStopNames } from '@/lib/use-stop-names.ts';
 
 function Section({ title, count, add, children }: { title: string; count?: number; add?: string; children: ReactNode }) {
   const t = useT();
@@ -41,6 +43,7 @@ function Section({ title, count, add, children }: { title: string; count?: numbe
 
 export default function AlertsPage() {
   const t = useT();
+  useStopNames();
   const lang = useLang();
   const m = useMyAlerts();
   const { me, sets } = m;
@@ -80,7 +83,7 @@ export default function AlertsPage() {
               <div className="al-card">
                 {bus.map(a => (
                   <AlertRow key={a.id} mode="bus" title={a.route_name} status={statusOf(a, me.pausedUntil)} active={a.active}
-                    lines={[`${a.station_name} · ${whenText(a, t)}`, scheduleText(a, t)]} switchLabel={t('alerts.switchBus', { name: a.route_name })}
+                    lines={[`${stopLabel(a.station_name)} · ${whenText(a, t)}`, scheduleText(a, t)]} switchLabel={t('alerts.switchBus', { name: a.route_name })}
                     onToggle={a.once_on ? undefined : () => m.toggle(a)} onEdit={a.once_on ? undefined : () => setEditing({ bus: a })} onDelete={() => m.remove(a)} />
                 ))}
               </div>

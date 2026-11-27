@@ -5,6 +5,7 @@ import { DAY_KEYS } from './alerts-client.ts';
 import { isHoliday } from './holidays.ts';
 import { activeLeg, nextLeg, type SetLeg } from './routine-set.ts';
 import { LINES } from './subway.ts';
+import { stopLabel } from './stop-names-client.ts';
 import { tFor, type Tr } from './i18n/index.ts';
 
 type On = { active: boolean; routine?: boolean };
@@ -29,7 +30,7 @@ export const legName = (l: Pick<SetLeg, 'leg'>, t: Tr) => t(l.leg === 'go' ? 'al
 /** 🌅 출근, 🌙 퇴근 (RoutineSets). */
 export const legEmoji = (l: SetLeg) => (l.leg === 'go' ? '🌅' : '🌙');
 /** "염창역.서울도시가스 6716" / "사당 4호선 총신대입구 방면": a leg in one line (RoutineSets). */
-export const legPlace = (l: SetLeg, t: Tr) => (l.kind === 'bus' ? `${l.stationName ?? ''} ${more(l.routeName ?? '', l.alsoRoutes?.length, t)}`
+export const legPlace = (l: SetLeg, t: Tr) => (l.kind === 'bus' ? `${stopLabel(l.stationName ?? '')} ${more(l.routeName ?? '', l.alsoRoutes?.length, t)}`
   : `${l.target} ${l.lineId ? LINES[l.lineId]?.name ?? '' : ''} ${l.heading ? t('alerts.toward', { name: l.heading }) : ''}`).trim();
 
 /** "143번", or "143번 외 2" when a routine leg watches more buses at the stop. */
@@ -40,7 +41,7 @@ export const legWhat = (l: SetLeg, t: Tr) =>
   l.kind === 'bus' ? t('alerts.leg.bus', { name: busNames(l.routeName ?? '', l.alsoRoutes, t) }) : t('alerts.leg.subway', { line: l.lineId ? LINES[l.lineId]?.name ?? '' : '' }).trim();
 /** "염창역.서울도시가스", "사당역 · 총신대입구 방면". */
 export const legWhere = (l: SetLeg, t: Tr) =>
-  l.kind === 'bus' ? l.stationName ?? '' : `${t('alerts.station', { name: l.target })}${l.heading ? ` · ${t('alerts.toward', { name: l.heading })}` : ''}`;
+  l.kind === 'bus' ? stopLabel(l.stationName ?? '') : `${t('alerts.station', { name: l.target })}${l.heading ? ` · ${t('alerts.toward', { name: l.heading })}` : ''}`;
 
 export type RoutineCardData = { state: 'now' | 'next'; leg: SetLeg; when: string; legs: SetLeg[] };
 

@@ -1,9 +1,7 @@
 // Bus stop names in other languages: 서울 공식 다국어 엑셀(2026-09, scripts/data/seoul-stop-names-2026-09.json) first, Claude's
 // translations (scripts/data/stop-names-machine/seoul-machine.json) for the rest. Stored once in stations.names (db/048) by
-// scripts/import-stop-names.ts; screens show the translation big and the Korean small (it's what the sign says).
+// scripts/import-stop-names.ts, sent to screens as static files (scripts/export-stop-names.ts → lib/stop-names-client.ts).
 // Plan: docs/superpowers/plans/2026-11-24-i18n.md Task 5b.
-import type { Sql } from 'postgres';
-import type { Lang } from './i18n/index.ts';
 
 export type NameLang = 'en' | 'zh' | 'ja';
 export const NAME_LANGS: readonly NameLang[] = ['en', 'zh', 'ja'];
@@ -64,21 +62,5 @@ export function namesFor(ko: string, xlsx: Map<string, Partial<Record<NameLang, 
   return Object.keys(src).length ? { ...out, src } : null;
 }
 
-/** A stop list's ?lang=, when it's a language with translations (Korean asks for none, so its answers stay small). */
+/** A screen language that has stop-name translations. */
 export const nameLang = (v: string | null | undefined): NameLang | null => (NAME_LANGS as readonly string[]).includes(v ?? '') ? (v as NameLang) : null;
-
-/** The &lang= a screen adds to stop lists: none in Korean, so Korean answers keep their CDN cache. */
-export const langQ = (lang: Lang): string => (lang === 'ko' ? '' : `&lang=${lang}`);
-
-/** Extra select columns for `stations s`: name_t and toward_t (the next stop, found by name) in that language; null = Korean only. */
-export const trCols = (sql: Sql, l: NameLang | null) =>
-  l ? sql`, s.names->>${l} as name_t, (select t.names->>${l} from stations t where t.name = s.toward and t.names is not null limit 1) as toward_t` : sql``;
-
-/** A stop as a list or the API gives it, translated when name_t/toward_t came back. */
-type Shown = { name: string; name_t?: string | null; toward?: string | null; toward_t?: string | null };
-/** The name to show big: the translation, else the Korean. */
-export const stopTitle = (s: Shown): string => s.name_t || s.name;
-/** The Korean name to show small under a translation (it's what the sign says); null when the title is already Korean. */
-export const stopKo = (s: Shown): string | null => (s.name_t ? s.name : null);
-/** Which way buses leave, in the same language as the title. */
-export const stopToward = (s: Shown): string | null => s.toward_t || s.toward || null;

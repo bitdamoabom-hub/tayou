@@ -19,8 +19,9 @@ import { useWeather } from '@/lib/use-weather.ts';
 import { weatherText } from '@/lib/weather.ts';
 import { sceneAt, skyWeather, type Scene } from '@/lib/sky-scene.ts';
 import { skySvg } from '@/lib/sky-svg.ts';
-import { useLang, useT } from '@/lib/i18n/client.tsx';
-import { langQ, stopKo, stopTitle, stopToward } from '@/lib/stop-names.ts';
+import { useT } from '@/lib/i18n/client.tsx';
+import { stopKo, stopLabel, stopTitle, stopToward } from '@/lib/stop-names-client.ts';
+import { useStopNames } from '@/lib/use-stop-names.ts';
 import type { Key, Tr } from '@/lib/i18n/index.ts';
 
 const REFRESH_MS = 30_000; // same as the station sheet; only the selected stop is polled (daily API quota)
@@ -66,7 +67,7 @@ const order = (a: Arrival) => a.predictTimeSec1 ?? Infinity;
 
 export default function MyBuses() {
   const t = useT();
-  const lang = useLang();
+  useStopNames();
   const favorites = useFavorites();
   const [selKey, setSelKey] = useState<string | null>(null);
   // /buses?stop=gg:200000078 (a home favorite card): open that stop.
@@ -97,9 +98,9 @@ export default function MyBuses() {
     const p = geo.pos;
     if (!p) return;
     const q = snapNear(p);
-    fetch(`/api/stations?near=${q.lng},${q.lat}&r=1000${langQ(lang)}`).then(r => r.json())
+    fetch(`/api/stations?near=${q.lng},${q.lat}&r=1000`).then(r => r.json())
       .then(d => setNear(byDistance(p, (d.stations ?? []) as Station[]).slice(0, NEAR_COUNT)), () => setNear([]));
-  }, [geo.pos, lang]);
+  }, [geo.pos]);
 
   // Alerts being watched right now: they decide which stop opens first (until the user picks one) and which bus is "내 버스".
   const watching = me ? alerts.filter(a => statusOf(a, me.pausedUntil) === 'watching') : [];
@@ -161,7 +162,7 @@ export default function MyBuses() {
         onClick={e => { if (!(e.target as Element).closest('button, a')) setBus(a); }}
         onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setBus(a); } }}>
         <div className="top">
-          <div><span className="no">{a.routeName}</span><span className="dir">{t('bus.dir', { dir: a.routeDestName })}</span></div>
+          <div><span className="no">{a.routeName}</span><span className="dir">{t('bus.dir', { dir: stopLabel(a.routeDestName) })}</span></div>
           {al ? <span className={`pill${al.active ? ' on' : ''}`}>{t(al.once_on ? 'bus.my.once' : al.active ? 'bus.my.on' : 'bus.my.off')}</span>
             : me ? <button className="pill tap-pill ak-bell" onClick={() => setKinds({ arrival: a })} aria-label={t('bus.my.alertLabel', { route: a.routeName })}><Bell size={13} aria-hidden /> {t('bus.my.alertBtn')}</button>
             : me === null ? <a className="pill tap-pill ak-bell" href="/login?go=1"><Bell size={13} aria-hidden /> {t('bus.my.alertBtn')}</a> : null}
@@ -342,7 +343,7 @@ export default function MyBuses() {
             { key: 'once', icon: Clock, title: t('alerts.kind.once'), sub: t('alerts.kind.onceSub'), left: me?.left?.once },
             { key: 'last', icon: Moon, title: t('alerts.kind.last'), sub: t('alerts.kind.lastSub'), left: me?.left?.busLast, choose: !kinds.arrival },
           ]}
-          choices={live.map(a => ({ key: `${a.routeId}-${a.staOrder}`, title: a.routeName, sub: t('alerts.toward', { name: a.routeDestName }),
+          choices={live.map(a => ({ key: `${a.routeId}-${a.staOrder}`, title: a.routeName, sub: t('alerts.toward', { name: stopLabel(a.routeDestName) }),
             aside: a.predictTimeSec1 === null ? undefined : mins(t, left(a.predictTimeSec1)) }))}
           chooseTitle={t('alerts.kind.pickBus')}
           onPick={(k, c) => {

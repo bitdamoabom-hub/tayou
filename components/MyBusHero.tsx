@@ -16,6 +16,8 @@ import { arrivalPollMs, pollVisible } from '@/lib/poll.ts';
 import { getJson, once } from './BusView.tsx';
 import { Bell, Megaphone } from 'lucide-react';
 import { useT } from '@/lib/i18n/client.tsx';
+import { stopLabel } from '@/lib/stop-names-client.ts';
+import { useStopNames } from '@/lib/use-stop-names.ts';
 import type { Key, Tr } from '@/lib/i18n/index.ts';
 
 const DOTS_MAX = 7; // dots = the stops between the bus and mine; farther buses get "···" first
@@ -59,6 +61,7 @@ type Props = { stop: Favorite; pick: MyBusPick; fetchedAt: Date; onOpen: () => v
 
 export default function MyBusHero({ stop, pick, fetchedAt, onOpen, onAlert, onRide, onWalk, paid, reports = [], onReport }: Props) {
   const t = useT();
+  useStopNames();
   const a = pick.arrival;
 
   // Strip data: stops once per route, positions every 30 s while visible (60 s while the bus is 5+ min away); any failure (429 quota, 502) → dots only.
@@ -123,7 +126,7 @@ export default function MyBusHero({ stop, pick, fetchedAt, onOpen, onAlert, onRi
       onClick={e => { if (!(e.target as Element).closest('button, a')) onOpen(); }}
       onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpen(); } }}>
       <div className="hero-top">
-        <div><span className="no">{a.routeName}</span><span className="dir">{t('home.toward', { dest: a.routeDestName })}</span></div>
+        <div><span className="no">{a.routeName}</span><span className="dir">{t('home.toward', { dest: stopLabel(a.routeDestName) })}</span></div>
         <div className="hero-eta">{band ? minText(band.eta, t) : t('home.noInfo')}</div>
       </div>
       <div className="hero-sub">

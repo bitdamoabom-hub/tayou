@@ -16,6 +16,8 @@ import BusRideSheet, { BusRideBanner, cancelBusRide, loadBusRide, type BusRide }
 import LateRideButton from './LateRideButton.tsx';
 import { Bell, Bus, Map as MapIcon, Megaphone } from 'lucide-react';
 import { useT } from '@/lib/i18n/client.tsx';
+import { stopLabel } from '@/lib/stop-names-client.ts';
+import { useStopNames } from '@/lib/use-stop-names.ts';
 import type { Key, Tr } from '@/lib/i18n/index.ts';
 
 /** Which bus to show: the route, my stop on it, and (optionally) the bus the user tapped. */
@@ -51,6 +53,7 @@ type Props = { target: BusTarget; onBack?: () => void; onAlert?: () => void };
 
 export default function BusView({ target, onBack, onAlert }: Props) {
   const t = useT();
+  useStopNames();
   const base = `/api/routes/${target.routeId}`;
   const [stops, setStops] = useState<RouteStop[] | null>(null);
   const [buses, setBuses] = useState<BusPos[] | null>(null);
@@ -137,7 +140,7 @@ export default function BusView({ target, onBack, onAlert }: Props) {
       <div className="bv-head">
         {onBack && <button className="bv-back tap" onClick={onBack} aria-label={t('bus.view.back')}>‹</button>}
         <div className="grow">
-          <h2>{t('bus.route', { route: target.routeName })} <span className="muted">{target.dest ? t('bus.dir', { dir: target.dest }) : ''}</span></h2>
+          <h2>{t('bus.route', { route: target.routeName })} <span className="muted">{target.dest ? t('bus.dir', { dir: stopLabel(target.dest) }) : ''}</span></h2>
           {myName && <div className="muted ellipsis">{t('bus.view.fromStop', { name: myName })}</div>}
         </div>
         <button className="refresh" onClick={() => { setTick(t => t + 1); buzz(); }} aria-label={t('bus.view.refresh')}>

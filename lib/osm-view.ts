@@ -4,7 +4,7 @@
 // Korea extract without military sites (osm.kr) on R2.
 import { CIRCLE, DEST_HTML, ME_HTML, PAD, PICK_HTML, PLACE_ZOOM, START, WALK_COLOR, busColor, dotHtml, placePin, stationPin, tripPad, tripPoints, type MapView, type MapStop } from './map-view.ts';
 import { tripLines } from './route-line.ts';
-import { stopTitle, stopToward } from './stop-names.ts';
+import { stopTitle, stopToward } from './stop-names-client.ts';
 import type { Lang, Tr } from './i18n/index.ts';
 import type { LatLng } from './geo.ts';
 

@@ -12,6 +12,8 @@ import UpgradeLink from '@/components/UpgradeLink.tsx';
 import { Bell } from 'lucide-react';
 import { track } from '@/lib/track.ts';
 import { useT } from '@/lib/i18n/client.tsx';
+import { stopLabel } from '@/lib/stop-names-client.ts';
+import { useStopNames } from '@/lib/use-stop-names.ts';
 import type { Tr } from '@/lib/i18n/index.ts';
 
 const mins = (sec: number | null, t: Tr) => (sec === null ? t('alerts.once.noInfo') : sec < 60 ? t('alerts.once.soon') : t('alerts.min', { n: Math.round(sec / 60) }));
@@ -21,6 +23,7 @@ type Props = { station: Station; arrivals: Arrival[]; initial?: Arrival | null; 
 /** "다음 버스 한 번만 알려줘": pick a bus at this stop (initial = the one tapped); the server makes a one-off alert for ONCE_MIN minutes. */
 export default function OnceSheet({ station, arrivals, initial, onClose, onSaved }: Props) {
   const t = useT();
+  useStopNames();
   const [pick, setPick] = useState<Arrival | null>(initial ?? arrivals[0] ?? null);
   const [when, setWhen] = useState(DEFAULT_WHEN);
   const [busy, setBusy] = useState(false);
@@ -60,7 +63,7 @@ export default function OnceSheet({ station, arrivals, initial, onClose, onSaved
         {arrivals.map(a => (
           <button key={`${a.routeId}-${a.staOrder}`} role="radio" aria-checked={pick === a} className="once-row" onClick={() => setPick(a)}>
             <span className="route">{a.routeName}</span>
-            <span className="grow muted">{t('alerts.toward', { name: a.routeDestName })}</span>
+            <span className="grow muted">{t('alerts.toward', { name: stopLabel(a.routeDestName) })}</span>
             <span className="eta">{mins(a.predictTimeSec1, t)}</span>
           </button>
         ))}

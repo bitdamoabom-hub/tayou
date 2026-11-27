@@ -18,7 +18,8 @@ import { RADIUS_OPTIONS, byDistance, distM, formatDist, pickRadius, planLoad, si
 import { readMode, saveMode, type Mode } from '@/lib/mode.ts';
 import { type SubwayStation } from '@/lib/subway.ts';
 import { lineName, stationLabel, stationName } from '@/lib/station-names.ts';
-import { langQ, stopKo, stopTitle, stopToward } from '@/lib/stop-names.ts';
+import { stopKo, stopTitle, stopToward } from '@/lib/stop-names-client.ts';
+import { useStopNames } from '@/lib/use-stop-names.ts';
 
 import { Bus, Map as MapIcon, MapPin, TrainFront, X } from 'lucide-react';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
@@ -83,6 +84,9 @@ export default function BusMap() {
     view.current?.setCircle(origin(), modeRef.current === 'subway' ? SUB_RADIUS_M : radiusRef.current);
   }
 
+  const names = useStopNames();
+  useEffect(() => { if (names && modeRef.current === 'bus') draw(); }, [names]); // pins' names once the translations are in
+
   function draw() {
     if (destRef.current) return; // a load that started before 길찾기 must not paint stops over the way (endTrip loads again)
     const o = origin(), r = radiusRef.current;
@@ -126,7 +130,7 @@ export default function BusMap() {
     inflight.current?.abort();
     const ac = (inflight.current = new AbortController());
     try {
-      const res = await fetch(`/api/stations?near=${o.lng},${o.lat}&r=${r}${plan.min ? `&min=${plan.min}` : ''}${langQ(lang)}`, { signal: ac.signal });
+      const res = await fetch(`/api/stations?near=${o.lng},${o.lat}&r=${r}${plan.min ? `&min=${plan.min}` : ''}`, { signal: ac.signal });
       if (!res.ok) throw new Error(String(res.status));
       const { stations } = await res.json();
       held.current = plan.min ? [...held.current, ...stations] : stations;
@@ -230,7 +234,7 @@ export default function BusMap() {
     const t = setTimeout(async () => {
       const c = myPos.current ?? view.current?.getCenter() ?? START;
       const n = snapNear(c);
-      const r = await fetch(`/api/stations/search?q=${encodeURIComponent(text)}&near=${n.lng},${n.lat}${langQ(lang)}`).then(r => r.json()).catch(() => null);
+      const r = await fetch(`/api/stations/search?q=${encodeURIComponent(text)}&near=${n.lng},${n.lat}`).then(r => r.json()).catch(() => null);
       setResults((r?.stations ?? []).map((s: Found) => ({ ...s, dist_m: distM(c, s) })));
       setSearching(false);
     }, 300);

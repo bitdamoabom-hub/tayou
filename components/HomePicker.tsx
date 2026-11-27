@@ -41,6 +41,8 @@ import { agoText, KINDS, myPlaces, reportShort } from '@/lib/community.ts';
 import { minText } from './MyBusHero.tsx';
 import { hm } from './HomeNow.tsx';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
+import { stopLabel } from '@/lib/stop-names-client.ts';
+import { useStopNames } from '@/lib/use-stop-names.ts';
 import { Bus, MapPin, Megaphone, Search, TrainFront, TriangleAlert } from 'lucide-react';
 
 const REFRESH_MS = 30_000;
@@ -64,6 +66,7 @@ function useLive<T>(url: string | null, pick: (d: any) => T | null, every: (d: a
 
 export default function HomePicker() {
   const t = useT();
+  useStopNames();
   const lang = useLang();
   const mins = (sec: number) => minText(sec, t);
   const [me, setMe] = useState<Me | undefined>(undefined);
@@ -194,7 +197,7 @@ export default function HomePicker() {
       kind: 'bus', sec: heroBus.predictTimeSec1, at: busLive!.at.getTime(), stops: heroBus.locationNo1,
       place: favLabel(busStop), badge: heroBus.routeName, color: '', href: xn?.kind === 'bus'
         ? `/bus?${new URLSearchParams({ route: xn.routeId, name: xn.routeName, s: xn.stationId, rg: xn.region })}` : busSrc === 'nearby' ? '/buses?stop=near' : `/buses?stop=${busStop.region}:${busStop.id}`, // nearby: same query as /buses, so its nearest
-      left: [heroBus.locationNo1 !== null ? t('home.stopsAway', { n: heroBus.locationNo1 }) : t('home.toward', { dest: heroBus.routeDestName }),
+      left: [heroBus.locationNo1 !== null ? t('home.stopsAway', { n: heroBus.locationNo1 }) : t('home.toward', { dest: stopLabel(heroBus.routeDestName) }),
         heroBus.remainSeatCnt1 !== null && heroBus.remainSeatCnt1 >= 0 ? t('home.seats', { n: heroBus.remainSeatCnt1 }) : null].filter(Boolean).join(' · '),
       next: busLive!.list.filter(x => x !== heroBus && x.predictTimeSec1 !== null).sort((x, y) => x.predictTimeSec1! - y.predictTimeSec1!).slice(0, 2)
         .map(x => ({ key: `${x.routeId}`, badge: x.routeName, color: '', t: mins(x.predictTimeSec1!), s: x.locationNo1 !== null ? t('home.stopsAway', { n: x.locationNo1 }) : '' })),
