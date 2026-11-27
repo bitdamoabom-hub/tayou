@@ -1,12 +1,12 @@
 'use client';
-import { MAX_STOPS, MIN_STOPS } from '@/lib/alert-logic.ts';
+import { DEFAULT_STOPS, MAX_STOPS, MIN_STOPS } from '@/lib/alert-logic.ts';
 import { etaBand, recommendStops } from '@/lib/eta.ts';
 import { Footprints, MapPin } from 'lucide-react';
 import { rich, useT } from '@/lib/i18n/client.tsx';
 
 // "언제 알려드릴까요?": N stops before (3~10), or "걸어서 N분" (time to walk to the stop); seat condition when the bus reports seats.
 export type When = { threshold: number; leadMin: number | null; minSeats: number | null };
-export const DEFAULT_WHEN: When = { threshold: 3, leadMin: null, minSeats: null };
+export const DEFAULT_WHEN: When = { threshold: DEFAULT_STOPS, leadMin: null, minSeats: null };
 
 const SEATS = [null, 1, 5, 10] as const;
 

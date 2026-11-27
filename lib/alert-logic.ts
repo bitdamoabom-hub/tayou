@@ -33,8 +33,9 @@ export const MAX_ALSO = 3;
 export const routesOf = (a: AlertRow): { routeId: number; routeName: string; staOrder: number | null }[] =>
   [{ routeId: a.routeId, routeName: a.routeName, staOrder: null }, ...(a.kind === 'last' ? [] : a.alsoRoutes ?? [])];
 
-/** "N정거장 전" range. Keep in sync with alerts_threshold_check (db/008-threshold.sql). */
-export const MIN_STOPS = 3, MAX_STOPS = 10;
+/** "N정거장 전" range: 1 since 11-27 (user). Keep in sync with alerts_threshold_check (db/047-threshold-1.sql). DEFAULT_STOPS: a new
+ *  alert's start and a routine's (routines ring by walking time; the stops are its fallback). */
+export const MIN_STOPS = 1, MAX_STOPS = 10, DEFAULT_STOPS = 3;
 
 export type KstNow = { date: string; dayBit: number; time: string };
 

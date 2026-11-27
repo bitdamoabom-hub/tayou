@@ -30,7 +30,7 @@ create table if not exists alerts (
   route_id bigint not null,
   route_name text not null,
   sta_order int not null,
-  threshold smallint not null check (threshold between 3 and 10),
+  threshold smallint not null check (threshold between 1 and 10),
   days smallint not null check (days between 1 and 127),   -- 월=1 화=2 수=4 목=8 금=16 토=32 일=64
   start_time time not null,
   end_time time not null,

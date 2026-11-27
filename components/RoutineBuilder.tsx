@@ -9,7 +9,7 @@ import { rich, useLang, useT } from '@/lib/i18n/client.tsx';
 import { lineMark } from '@/lib/station-names.ts';
 import type { Tr } from '@/lib/i18n/index.ts';
 import type { Arrival } from '@/lib/alert-logic.ts';
-import { MAX_ALSO, MIN_STOPS } from '@/lib/alert-logic.ts';
+import { DEFAULT_STOPS, MAX_ALSO } from '@/lib/alert-logic.ts';
 import { LINES, type SubwayLine } from '@/lib/subway.ts';
 import type { SetLeg } from '@/lib/routine-set.ts';
 import type { AlsoRoute } from '@/lib/alert-input.ts';
@@ -58,7 +58,7 @@ function transferBody(x: Xfer) {
 
 const body = (d: Draft) => d.what?.kind === 'bus' && d.place?.kind === 'bus'
   ? { kind: 'bus', transfer: transferBody(d.xfer), dest: d.xfer.on ? null : d.dest, alert: { region: d.place.f.region, stationId: d.place.f.id, stationName: d.place.f.name, routeId: d.what.a.routeId, routeName: d.what.a.routeName,
-      staOrder: d.what.a.staOrder, threshold: MIN_STOPS, days: d.days, startTime: d.startTime, endTime: d.endTime, leadMin: d.walk, skipHolidays: d.skipHolidays, alsoRoutes: d.also } }
+      staOrder: d.what.a.staOrder, threshold: DEFAULT_STOPS, days: d.days, startTime: d.startTime, endTime: d.endTime, leadMin: d.walk, skipHolidays: d.skipHolidays, alsoRoutes: d.also } }
   : d.what?.kind === 'subway' && d.place?.kind === 'subway'
     ? { kind: 'subway', transfer: transferBody(d.xfer), dest: d.xfer.on ? null : d.dest, alert: { name: d.place.f.name, lineId: d.what.lineId, updn: d.what.updn, heading: d.what.heading, days: d.days,
         startTime: d.startTime, endTime: d.endTime, leadMin: d.walk, skipHolidays: d.skipHolidays } }
