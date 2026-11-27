@@ -1,7 +1,7 @@
 // 길찾기 관광지 검색: 서울시 관광 명소 데이터 다루기 (lib/attractions.ts). Plan: docs/superpowers/plans/2026-11-27-attraction-search.md
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { geocodeQueries, likePattern, mergePlaces, pickName, placeCode, toRows, type Place, type RawAttraction } from '../lib/attractions.ts';
+import { geocodeQueries, likePattern, mergePlaces, nearAttractions, pickName, placeCode, toRows, type NearRow, type Place, type RawAttraction } from '../lib/attractions.ts';
 
 const raw = (lang: string, prefix: string, name: string, addr: string): RawAttraction => ({
   POST_URL: `https://x.visitseoul.net/attractions/63SkyPicnic/${prefix}P5pejiz?utm_source=seoulopendata`, LANG_CODE_ID: lang, POST_SJ: ` ${name} `,
@@ -62,4 +62,36 @@ test('mergePlaces: an attraction shown in Japanese still swallows Kakao\'s Korea
   const out = mergePlaces([att], [{ id: 'k1', name: '경복궁', addr: '', cat: '', lng: 126.9775, lat: 37.5796, dist: null }])!;
   assert.deepEqual(out.map(x => x.id), ['att:1']);
   assert.equal('ko' in out[0], false);
+});
+
+// 도착지 근처 볼거리 (/api/places/near)
+const at = { lng: 126.977, lat: 37.5796 };
+const north = (m: number) => at.lat + m / 111_320;
+const row = (code: string, lang: string, name: string, m: number): NearRow => ({ code, lang, name, use_time: null, closed: null, lng: at.lng, lat: north(m) });
+
+test('near: within 1 km, nearest first', () => {
+  const got = nearAttractions([row('c', 'ko', '먼 곳', 1500), row('b', 'ko', '팔백', 800), row('a', 'ko', '삼백', 300)], at, 'ko');
+  assert.deepEqual(got.map(p => p.name), ['삼백', '팔백']);
+  assert.ok(got.every(p => Number.isInteger(p.dist)));
+  assert.equal(got[0].dist, 300);
+});
+
+test('near: at most 8', () => {
+  const rows = Array.from({ length: 10 }, (_, i) => row(`c${i}`, 'ko', `곳${i}`, 200 + i * 50));
+  const got = nearAttractions(rows, at, 'ko');
+  assert.equal(got.length, 8);
+  assert.deepEqual(got.map(p => p.code), ['c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7']);
+});
+
+test('near: name in my language, Korean when missing', () => {
+  const got = nearAttractions([row('a', 'ko', '북촌', 300), row('a', 'en', 'Bukchon', 300), row('b', 'ko', '서촌', 400)], at, 'en');
+  assert.deepEqual(got.map(p => p.name), ['Bukchon', '서촌']);
+});
+
+test('near: skips the destination itself', () => {
+  assert.deepEqual(nearAttractions([row('a', 'ko', '경복궁', 30), row('b', 'ko', '북촌', 300)], at, 'ko').map(p => p.name), ['북촌']);
+});
+
+test('near: none nearby gives empty', () => {
+  assert.deepEqual(nearAttractions([row('a', 'ko', '멀리', 2000), row('b', 'ko', '더 멀리', 5000)], at, 'ko'), []);
 });

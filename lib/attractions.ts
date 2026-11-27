@@ -1,7 +1,7 @@
 // 길찾기 관광지 검색 (2026-11-27, user): 서울시 관광 명소 (열린데이터 TbVwAttractions, 비짓서울) in five languages, given
 // coordinates once by scripts/import-attractions.ts and searched by /api/places beside Kakao, which finds nothing for 景福宫.
 // Plan: docs/superpowers/plans/2026-11-27-attraction-search.md
-import { distM } from './geo.ts';
+import { distM, type LatLng } from './geo.ts';
 import type { Lang } from './i18n/index.ts';
 
 /** A destination in the 길찾기 search list: a Kakao place or an attraction (id 'att:'+code). */
@@ -56,4 +56,18 @@ export function mergePlaces(attr: (Place & { ko?: string })[], kakao: Place[] | 
   if (!kakao && !attr.length) return null;
   const dup = (k: Place) => attr.some(a => (norm(a.name) === norm(k.name) || (a.ko && norm(a.ko) === norm(k.name))) && distM(a, k) <= SAME_PLACE_M);
   return [...attr.map(({ ko: _, ...a }) => a), ...(kakao ?? []).filter(k => !dup(k))];
+}
+
+// 도착지 근처 볼거리 (2026-11-27, user): markers around the 길찾기 destination. Plan: docs/superpowers/plans/2026-11-27-map-route.md
+export type NearRow = { code: string; lang: string; name: string; use_time: string | null; closed: string | null; lng: number; lat: number };
+export type NearPlace = { code: string; name: string; useTime: string; closed: string; lng: number; lat: number; dist: number };
+const SELF_M = 100; // nearer than this is the destination itself (at is snapped to ~100 m, up to ~70 m off)
+
+/** Places within maxM of at, nearest first, at most n, each named in the app's language; the destination itself left out. */
+export function nearAttractions(rows: NearRow[], at: LatLng, lang: Lang, maxM = 1000, n = 8): NearPlace[] {
+  return [...Map.groupBy(rows, r => r.code).values()]
+    .map(list => { const r = pickName(list, lang); return { code: r.code, name: r.name, useTime: r.use_time ?? '', closed: r.closed ?? '', lng: r.lng, lat: r.lat, dist: Math.round(distM(at, r)) }; })
+    .filter(p => p.dist >= SELF_M && p.dist <= maxM)
+    .sort((a, b) => a.dist - b.dist)
+    .slice(0, n);
 }
