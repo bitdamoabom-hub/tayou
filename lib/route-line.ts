@@ -1,6 +1,7 @@
 // 길찾기 지도 (2026-11-27, user): a bus ride drawn on its road. The route's whole shape comes from /api/routes/[id]/line
 // (CDN a day, one upstream call per route per day); this cuts out the ridden stops' part of it.
-import type { Path } from './direct-route.ts';
+import { pathPoint, type Path } from './direct-route.ts';
+import type { LatLng } from './geo.ts';
 
 const M = 111_320; // metres per degree of latitude
 
@@ -47,4 +48,28 @@ export function clipToLine(line: number[], stops: Path, nearM = 120): Path | nul
     start = approach(stops[0], e);
   }
   return null;
+}
+
+/** A ride on the map; no colour = a bus (the map's bus colour). routes: its routes, the first one's shape drawn. */
+export type MapRide = { path: Path; color?: string; routes?: { routeId: string }[] };
+/** A way to draw: roads[i] is rides[i]'s route shape from /line, null when there is none. */
+export type MapTrip = { from: LatLng; to: LatLng; rides: MapRide[]; roads: (number[] | null)[] };
+export type TripLine = { path: Path; color: string | null; walk: boolean }; // color null: the bus colour, picked by the map
+
+/** The first route's shape only: every route between the same two stops runs about the same road. Subway or failure → null. */
+export const fetchRoad = (r: MapRide): Promise<number[] | null> => (r.color || !r.routes?.[0] ? Promise.resolve(null)
+  : fetch(`/api/routes/${r.routes[0].routeId}/line`).then(res => (res.ok ? res.json() : null)).then(d => d?.data ?? null, () => null));
+
+/** Walking dashed between me, each ride and the destination; a bus on its road when the shape cuts, else straight through its stops. */
+export function tripLines({ from, to, rides, roads }: MapTrip): TripLine[] {
+  const out: TripLine[] = [];
+  let at = pathPoint(from);
+  rides.forEach((r, i) => {
+    const road = roads[i];
+    out.push({ path: [at, r.path[0]], color: null, walk: true });
+    out.push({ path: (road && clipToLine(road, r.path)) || r.path, color: r.color ?? null, walk: false });
+    at = r.path[r.path.length - 1];
+  });
+  out.push({ path: [at, pathPoint(to)], color: null, walk: true });
+  return out;
 }

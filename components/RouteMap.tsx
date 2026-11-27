@@ -8,14 +8,11 @@ import { useEffect, useRef, useState } from 'react';
 import { KAKAO_KEY, keptMap, loadKakao } from '@/lib/kakao.ts';
 import { ME_HTML, PICK_HTML } from '@/lib/map-view.ts';
 import { pathPoint, type Path } from '@/lib/direct-route.ts';
-import { clipToLine } from '@/lib/route-line.ts';
+import { fetchRoad, tripLines, type MapRide } from '@/lib/route-line.ts';
 import type { LatLng } from '@/lib/geo.ts';
 import { useT } from '@/lib/i18n/client.tsx';
 
-export type MapRide = { path: Path; color?: string; routes?: { routeId: string }[] }; // no colour: a bus
-// The first route's shape only: every route between the same two stops runs about the same road.
-const roadOf = (r: MapRide): Promise<number[] | null> => (r.color || !r.routes?.[0] ? Promise.resolve(null)
-  : fetch(`/api/routes/${r.routes[0].routeId}/line`).then(res => (res.ok ? res.json() : null)).then(d => d?.data ?? null, () => null));
+export type { MapRide };
 const WALK = '#6b7280';
 
 export default function RouteMap({ from, to, rides }: { from: LatLng; to: LatLng; rides: MapRide[] }) {
@@ -28,7 +25,7 @@ export default function RouteMap({ from, to, rides }: { from: LatLng; to: LatLng
     if (!KAKAO_KEY) return setError(t('bus.view.noMap'));
     let alive = true;
     const drawn: any[] = []; // the kept map outlives this card: take off what it drew
-    Promise.all([loadKakao(KAKAO_KEY), Promise.all(rides.map(roadOf))]).then(([kakao, roads]) => {
+    Promise.all([loadKakao(KAKAO_KEY), Promise.all(rides.map(fetchRoad))]).then(([kakao, roads]) => {
       if (!alive || !el.current) return;
       const ll = ([lng, lat]: [number, number]) => new kakao.maps.LatLng(lat, lng);
       const map = keptMap(kakao, 'trip', el.current, from, 5).map;
@@ -38,14 +35,7 @@ export default function RouteMap({ from, to, rides }: { from: LatLng; to: LatLng
       const pin = (p: [number, number], content: string, zIndex: number, yAnchor = 0.5) =>
         drawn.push(new kakao.maps.CustomOverlay({ map, position: ll(p), content, zIndex, yAnchor }));
       const start = pathPoint(from), end = pathPoint(to);
-      let at = start;
-      for (const [i, r] of rides.entries()) {
-        const road = roads[i];
-        line([at, r.path[0]], WALK, true);
-        line((road && clipToLine(road, r.path)) || r.path, r.color ?? bus, false);
-        at = r.path[r.path.length - 1];
-      }
-      line([at, end], WALK, true);
+      for (const l of tripLines({ from, to, rides, roads })) line(l.path, l.walk ? WALK : l.color ?? bus, l.walk);
       for (const r of rides) for (const p of [r.path[0], r.path[r.path.length - 1]]) pin(p, `<div class="rp-dot" style="border-color:${r.color ?? bus}"></div>`, 2);
       pin(start, ME_HTML, 3);
       pin(end, PICK_HTML, 4, 1);
