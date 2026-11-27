@@ -127,6 +127,21 @@ export const stationIds = (g: Graph, name: string): string[] => [...(index(g).by
 export const headingOf = (g: Graph, id: string, updn: string): string => g.stations[g.next[`${id}|${updn}`]?.[0] ?? id]?.name ?? '';
 
 /** subwayId → line name in the position feed (realtimePosition/0/999/<name>). 19 lines answer (2026-11-17); "중앙선" gives INFO-200. */
+/** 진접선 (4호선 불암산–진접, opened 2022): the Seoul arrival and position feeds send nothing there, so its stations and runs are
+ *  fixed here and merged by import-subway-graph / import-subway-segments. Ids follow 불암산 1004000409 (역번호 405·406·408; 407 풍양
+ *  not open). Runs: TAGO weekday timetable 2026-11-27 (불암산→별내별가람 taken the same as the way back). Added 2026-11-27 (user). */
+const JJ = { 불암산: '1004000409', 별내별가람: '1004000408', 오남: '1004000406', 진접: '1004000405' };
+export const JINJEOP: Graph = {
+  stations: Object.fromEntries((['별내별가람', '오남', '진접'] as const).map(n => [JJ[n], { name: n, api: n, line: '1004' }])),
+  next: {
+    [`${JJ.불암산}|상행`]: [JJ.별내별가람], [`${JJ.별내별가람}|상행`]: [JJ.오남], [`${JJ.오남}|상행`]: [JJ.진접],
+    [`${JJ.진접}|하행`]: [JJ.오남], [`${JJ.오남}|하행`]: [JJ.별내별가람], [`${JJ.별내별가람}|하행`]: [JJ.불암산],
+  },
+  express: [], posUpdn: {},
+};
+export const JINJEOP_RUN: Record<string, number> = Object.fromEntries(([['불암산', '별내별가람', 300], ['별내별가람', '오남', 390], ['오남', '진접', 150]] as const)
+  .flatMap(([a, b, sec]) => [[`${JJ[a]}>${JJ[b]}`, sec], [`${JJ[b]}>${JJ[a]}`, sec]]));
+
 export const POSITION_LINES: Record<string, string> = {
   '1001': '1호선', '1002': '2호선', '1003': '3호선', '1004': '4호선', '1005': '5호선', '1006': '6호선', '1007': '7호선', '1008': '8호선', '1009': '9호선',
   '1063': '경의중앙선', '1065': '공항철도', '1067': '경춘선', '1075': '수인분당선', '1077': '신분당선', '1092': '우이신설선', '1093': '서해선',

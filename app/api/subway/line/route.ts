@@ -6,7 +6,7 @@ import { expressJson, g, lineError, times, trainsOf } from '@/lib/subway-line-so
 
 const UPDN = ['상행', '하행', '내선', '외선'];
 
-// GET /api/subway/line?line=1004&station=인덕원&updn=상행 — one direction of a line around a station, and each train's leg
+// GET /api/subway/line?line=1004&station=인덕원&updn=상행 — one direction of the whole line (my station marked), and each train's leg
 // (lib/subway-motion.ts) so the sheet can move it every second. Worst case: 5 s memory + the sheet's 5 s poll (+ the feed's own lag).
 export async function GET(req: Request) {
   const p = new URL(req.url).searchParams;

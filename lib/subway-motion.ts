@@ -15,27 +15,30 @@ export const ENTER_SEC = 10;
 const MAX_WALK = 200;
 
 /** Stations walked from id going against updn (prev) or with it (next), taking the longer way at a fork. */
-function walk(g: Graph, id: string, updn: string, dir: 'prev' | 'next', n: number, branches: { at: string; from: string }[]): string[] {
+function walk(g: Graph, id: string, updn: string, dir: 'prev' | 'next', n: number, branches: { at: string; from: string }[], taken: string[] = []): string[] {
   const step = (x: string) => (dir === 'prev' ? prevOf(g, x, updn) : g.next[`${x}|${updn}`] ?? []);
   const length = (x: string) => { let k = 0; const seen = new Set<string>(); for (let c: string | undefined = x; c && !seen.has(c) && k < MAX_WALK; k++) { seen.add(c); c = step(c)[0]; } return k; };
   const out: string[] = [];
+  const seen = new Set([id, ...taken]); // a loop (2호선, 6호선 응암) ends where it comes back
   let cur = id;
   for (let i = 0; i < n; i++) {
-    const opts = step(cur).filter(x => x !== id);
+    const opts = step(cur).filter(x => !seen.has(x));
     if (!opts.length) break;
     const pick = opts.length === 1 ? opts[0] : [...opts].sort((a, b) => length(b) - length(a))[0];
     if (dir === 'prev') for (const o of opts) if (o !== pick) branches.push({ at: cur, from: o });
     out.push(pick);
+    seen.add(pick);
     cur = pick;
   }
   return out;
 }
 
-/** Station ids top → bottom: `up` stations trains come from, my station, `down` after it. branches: forks above (junction, other way). */
-export function lineView(g: Graph, stationId: string, updn: string, up = 8, down = 2): { ids: string[]; branches: { at: string; from: string }[] } {
+/** Station ids top → bottom: `up` stations trains come from, my station, `down` after it (default: the whole line, 2026-11-27 user).
+ *  branches: forks above (junction, other way). */
+export function lineView(g: Graph, stationId: string, updn: string, up = MAX_WALK, down = MAX_WALK): { ids: string[]; branches: { at: string; from: string }[] } {
   const branches: { at: string; from: string }[] = [];
-  const above = walk(g, stationId, updn, 'prev', up, branches).reverse();
-  return { ids: [...above, stationId, ...walk(g, stationId, updn, 'next', down, [])], branches };
+  const above = walk(g, stationId, updn, 'prev', up, branches);
+  return { ids: [...[...above].reverse(), stationId, ...walk(g, stationId, updn, 'next', down, [], above)], branches };
 }
 
 const stops = (g: Graph, tr: LiveTrain) => (x: string) => !tr.express || g.express.includes(x);

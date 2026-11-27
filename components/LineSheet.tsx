@@ -1,8 +1,8 @@
 'use client';
-// "노선 보기": one direction of a line drawn top (where trains come from) → bottom, trains moving between stations every second.
+// "노선 보기": one direction of the whole line drawn top (where trains come from) → bottom, trains moving between stations every second.
 // Data: /api/subway/line (position feed, server memory 5 s). Movement between stations is estimated from the timetable
 // (lib/subway-motion.ts). Plan: docs/superpowers/plans/2026-11-17-subway-moving-trains.md
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import Sheet from './Sheet.tsx';
 import { useLineView, type LineTrain } from './useLineView.ts';
 import { kindText, secondsLeft, statusText, type SubwayDirection } from '@/lib/subway.ts';
@@ -22,6 +22,13 @@ export default function LineSheet({ lineId, color, station, directions, updn: fi
   const [tick, setTick] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const { view, error, place: placeAt } = useLineView(lineId, station, updn, tick);
+  // the whole line is drawn (2026-11-27 user): bring my station to the middle when a direction loads, not on every poll
+  const mineRow = useRef<HTMLDivElement>(null);
+  const scrolled = useRef(false);
+  useEffect(() => {
+    if (!view) { scrolled.current = false; return; }
+    if (!scrolled.current) { mineRow.current?.scrollIntoView({ block: 'center' }); scrolled.current = true; }
+  }, [view]);
 
   useEffect(() => {
     const t = setInterval(() => { if (document.visibilityState === 'visible') setNow(Date.now()); }, 1000);
@@ -44,7 +51,7 @@ export default function LineSheet({ lineId, color, station, directions, updn: fi
       {view && (
         <div className="ls" style={{ '--c': color, height: view.rows.length * ROW } as CSSProperties}>
           {view.rows.map((name, i) => (
-            <div key={name + i} className={`ls-row${i === view.mine ? ' mine' : ''}`} style={{ top: i * ROW }}>
+            <div key={name + i} ref={i === view.mine ? mineRow : undefined} className={`ls-row${i === view.mine ? ' mine' : ''}`} style={{ top: i * ROW }}>
               <span className="ls-dot" />
               <span className="ls-name">
                 <b>{nm(name)}{view.express?.includes(i) && <span className="ls-ex" aria-label={tr('subway.ls.exStop')}>{tr('subway.ls.exMark')}</span>}</b>

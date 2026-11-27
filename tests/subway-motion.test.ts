@@ -14,7 +14,7 @@ const T0 = 1_700_000_000_000;
 const train = (st: string, sttus: LiveTrain['sttus'], extra: Partial<LiveTrain> = {}): LiveTrain =>
   ({ line: '1004', no: '4634', updn: '상행', st, sttus, t: T0, term: id('불암산', '1004'), dest: '불암산', express: false, last: false, miss: 0, ...extra });
 
-const view = lineView(g, id('인덕원', '1004'), '상행');
+const view = lineView(g, id('인덕원', '1004'), '상행', 8, 2);
 const at = (name: string) => view.ids.indexOf(id(name, '1004'));
 const run = (a: string, b: string) => times.run[`${id(a, '1004')}>${id(b, '1004')}`];
 
@@ -73,9 +73,27 @@ test('station outside the view → null', () => {
 });
 
 test('5호선 천호 상행: the longer branch above 강동, the other one noted', () => {
-  const v = lineView(g, id('천호(풍납토성)', '1005'), '상행');
+  const v = lineView(g, id('천호(풍납토성)', '1005'), '상행', 8, 2);
   assert.deepEqual(names(v.ids).slice(5, 9), ['굽은다리(강동구민회관앞)', '길동', '강동', '천호(풍납토성)']);
   assert.deepEqual(v.branches.map(b => [g.stations[b.at].name, g.stations[b.from].name]), [['강동', '둔촌동']]);
+});
+
+test('whole line by default: 4호선 인덕원 상행 shows all 51 stations once, 진접선 included', () => {
+  const v = lineView(g, id('인덕원', '1004'), '상행');
+  assert.equal(v.ids.length, 51);
+  assert.equal(new Set(v.ids).size, 51);
+  assert.equal(names(v.ids)[0], '오이도'); // top: where 상행 trains come from
+  assert.deepEqual(names(v.ids).slice(-4), ['불암산', '별내별가람', '오남', '진접']);
+  assert.equal(run('오남', '진접'), 150); // TAGO timetable (the Seoul feeds have no 진접선)
+});
+
+test('whole line on loops: 2호선 circle and 6호선 응암 loop list each station once', () => {
+  for (const [name, line] of [['시청', '1002'], ['강남', '1002'], ['응암', '1006'], ['역촌', '1006'], ['합정', '1006']] as const)
+    for (const updn of line === '1002' ? ['내선', '외선'] : ['상행', '하행']) {
+      const v = lineView(g, id(name, line), updn);
+      assert.equal(new Set(v.ids).size, v.ids.length, `${name} ${updn}: ${names(v.ids).join(',')}`);
+      if (name !== '역촌') assert.ok(v.ids.length > 20, `${name} ${updn}: ${v.ids.length}`); // 역촌 sits on the one-way loop: the loop only
+    }
 });
 
 test('cardTrack: stations before mine, nearest first; past me dropped; one train kept beyond the track', () => {

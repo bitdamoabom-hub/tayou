@@ -4,7 +4,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { getSql } from '../lib/db.ts';
 import { API_NAME_SEP } from '../lib/subway-stations.ts';
-import { buildGraph, mergeGraphs, positionUrl, POSITION_LINES, type ArrivalRow, type Graph, type PositionRow } from '../lib/subway-graph.ts';
+import { buildGraph, JINJEOP, mergeGraphs, positionUrl, POSITION_LINES, type ArrivalRow, type Graph, type PositionRow } from '../lib/subway-graph.ts';
 
 const ARR = process.env.SEOUL_SUBWAY_ARRIVAL_KEY!, POS = process.env.SEOUL_SUBWAY_POSITION_KEY!;
 const OUT = new URL('../lib/subway-graph.json', import.meta.url);
@@ -38,6 +38,7 @@ for (let i = 0; i < rounds; i++) {
   console.log(`round ${i + 1}/${rounds}: arrival rows ${rows.length}, trains ${positions.length}`);
 }
 
+graph = mergeGraphs(graph, JINJEOP); // not in the feeds
 // Sorted keys so re-runs give small diffs.
 const sortObj = <T>(o: Record<string, T>) => Object.fromEntries(Object.entries(o).sort(([x], [y]) => x.localeCompare(y)));
 writeFileSync(OUT, JSON.stringify({ stations: sortObj(graph.stations), next: sortObj(graph.next), express: graph.express, posUpdn: sortObj(graph.posUpdn) }) + '\n');
