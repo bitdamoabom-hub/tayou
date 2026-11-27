@@ -82,6 +82,7 @@ export default function BusMap() {
   }
 
   function draw() {
+    if (destRef.current) return; // a load that started before 길찾기 must not paint stops over the way (endTrip loads again)
     const o = origin(), r = radiusRef.current;
     const shown = held.current.filter(st => distM(o, st) <= r);
     if (view.current) view.current.showStops(shown, setSelected);
@@ -92,7 +93,7 @@ export default function BusMap() {
     const o = origin();
     const n = snapNear(o);
     const d = await fetch(`/api/subway/stations?near=${n.lng},${n.lat}&wide=1`).then(r => (r.ok ? r.json() : null)).catch(() => null);
-    if (modeRef.current !== 'subway') return;
+    if (modeRef.current !== 'subway' || destRef.current) return;
     if (!d) return setToast(SUB_FAIL);
     setToast(x => (x === SUB_FAIL ? null : x));
     const list = byDistance(o, (d.stations ?? []) as SubwayStation[]);
