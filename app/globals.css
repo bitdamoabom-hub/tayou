@@ -1628,3 +1628,10 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .rp-live { display: flex; align-items: center; gap: 6px; margin-top: 10px; color: var(--accent); font-size: 14px; font-weight: 700; text-decoration: none; }
 .rp-live svg:last-child { margin-left: auto; }
 .rp-dot { width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; background: #fff; border: 4px solid; }
+/* 길찾기 지도: 서울 관광 명소 near the destination (lib/map-view.ts placePin) */
+.att-pin { display: flex; flex-direction: column; align-items: center; gap: 2px; border: 0; background: transparent; padding: 0; font: inherit; cursor: pointer; }
+.att-ico { width: 32px; height: 32px; box-sizing: border-box; border-radius: 50%; background: #f4e3c8; color: #7a4b12; border: 3px solid #fff;
+  display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgb(20 22 26 / .2); }
+.att-pin.on .att-ico { width: 38px; height: 38px; border-color: var(--accent); }
+.att-name { font-size: 11px; font-weight: 700; background: var(--card); color: var(--text); padding: 1px 6px; border-radius: 8px;
+  box-shadow: 0 1px 4px rgb(20 22 26 / .15); white-space: nowrap; max-width: 110px; overflow: hidden; text-overflow: ellipsis; }

@@ -2,7 +2,8 @@
 // so MapLibre (~1MB) is downloaded only then. Same MapView as Kakao (lib/map-view.ts).
 // shortcut: OpenFreeMap is a free public tile host with no SLA and planet-wide OSM data; for regular use, self-host a
 // Korea extract without military sites (osm.kr) on R2.
-import { CIRCLE, ME_HTML, PAD, PICK_HTML, START, stationPin, type MapView, type MapStop } from './map-view.ts';
+import { CIRCLE, ME_HTML, PAD, PICK_HTML, START, WALK_COLOR, busColor, dotHtml, placePin, stationPin, tripPad, tripPoints, type MapView, type MapStop } from './map-view.ts';
+import { tripLines } from './route-line.ts';
 import type { Lang, Tr } from './i18n/index.ts';
 import type { LatLng } from './geo.ts';
 
@@ -55,12 +56,20 @@ export async function osmView(parent: HTMLElement, t: Tr, lang: Lang): Promise<M
     layout: { 'text-field': ['get', 'label'], 'text-font': font, 'text-size': 11, 'text-offset': [0, 1.2], 'text-anchor': 'top' },
     paint: { 'text-color': '#e6e8eb', 'text-halo-color': '#0b0c0f', 'text-halo-width': 1.2 } });
 
+  map.addSource('trip', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addLayer({ id: 'trip-walk', type: 'line', source: 'trip', filter: ['==', ['get', 'walk'], true], layout: { 'line-cap': 'round' },
+    paint: { 'line-color': WALK_COLOR, 'line-width': 4, 'line-dasharray': [1.5, 1.5] } });
+  map.addLayer({ id: 'trip-ride', type: 'line', source: 'trip', filter: ['==', ['get', 'walk'], false], layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: { 'line-color': ['get', 'color'], 'line-width': 6 } });
+
   const geo = (f: object[]) => ({ type: 'FeatureCollection' as const, features: f as any[] });
   const set = (id: string, f: object[]) => (map.getSource(id) as any).setData(geo(f));
   let stops: MapStop[] = [], onStop: (s: any) => void = () => {};
   let pins: InstanceType<typeof ml.Marker>[] = [], me: InstanceType<typeof ml.Marker> | null = null, pick: InstanceType<typeof ml.Marker> | null = null;
   const html = (h: string) => { const d = document.createElement('div'); d.innerHTML = h; return d.firstElementChild as HTMLElement; };
   const clearPins = () => { pins.forEach(p => p.remove()); pins = []; };
+  let tripPins: InstanceType<typeof ml.Marker>[] = [], placePins: InstanceType<typeof ml.Marker>[] = [];
+  const drop = (xs: InstanceType<typeof ml.Marker>[]) => { xs.forEach(m => m.remove()); return [] as InstanceType<typeof ml.Marker>[]; };
 
   map.on('click', 'stop', e => { const i = e.features?.[0]?.properties?.i; if (i !== undefined) onStop(stops[i]); });
   map.on('click', 'stop-groups', e => map.easeTo({ center: (e.features![0].geometry as any).coordinates, zoom: map.getZoom() + 2 }));
@@ -92,6 +101,25 @@ export async function osmView(parent: HTMLElement, t: Tr, lang: Lang): Promise<M
       map.fitBounds(b, { padding: PAD, maxZoom: ZOOM, duration: 0 });
     },
     getCenter() { const c = map.getCenter(); return { lat: c.lat, lng: c.lng }; },
+    showTrip(tr) {
+      tripPins = drop(tripPins);
+      set('trip', []);
+      if (!tr) return;
+      set('stops', []); set('area', []); clearPins();
+      const bus = busColor(parent);
+      set('trip', tripLines(tr).map(l => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: l.path },
+        properties: { walk: l.walk, color: l.walk ? WALK_COLOR : l.color ?? bus } })));
+      for (const r of tr.rides) for (const p of [r.path[0], r.path[r.path.length - 1]])
+        tripPins.push(new ml.Marker({ element: html(dotHtml(r.color ?? bus)) }).setLngLat(p).addTo(map));
+      tripPins.push(new ml.Marker({ element: html(PICK_HTML), anchor: 'bottom' }).setLngLat([tr.to.lng, tr.to.lat]).addTo(map));
+      const b = new ml.LngLatBounds();
+      tripPoints(tr).forEach(p => b.extend([p.lng, p.lat]));
+      map.fitBounds(b, { padding: tripPad(parent), maxZoom: ZOOM, duration: 0 });
+    },
+    showPlaces(list, onPick, picked) {
+      placePins = drop(placePins);
+      placePins = list.map(p => new ml.Marker({ element: placePin(p, p.code === picked, onPick) }).setLngLat([p.lng, p.lat]).addTo(map));
+    },
     detach() { map.remove(); box.remove(); },
   };
 }
