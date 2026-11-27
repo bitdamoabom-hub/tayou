@@ -14,11 +14,11 @@ export function getSql(url = process.env.DATABASE_URL): Sql {
 const connect = (url: string) => postgres(url, { prepare: false, idle_timeout: 20, max: 3, max_pipeline: 1 });
 
 // Bus API daily limits: lib/quota.ts LIMITS.
-// Seoul subway keys have no daily limit (활용사례 approved 2026-11-16): these only stop a runaway loop.
-export const SUBWAY_SCREEN_LIMIT = 90_000;
+// Seoul subway keys have no daily limit (활용사례 approved 2026-11-16): these only stop a runaway loop. 500,000 (user, 2026-11-27).
+export const SUBWAY_SCREEN_LIMIT = 500_000;
 export const SUBWAY_TT_LIMIT = 90_000; // timetable calls (counter seoul_subway_tt); cached 7 days per station and direction
-export const SUBWAY_WORKER_LIMIT = 95_000; // arrival alerts share seoul_subway_arrival with the screens, which stop first
-export const SUBWAY_POSITION_LIMIT = 90_000; // line sheet position feed (counter seoul_subway_position), until live/ takes over at launch
+export const SUBWAY_WORKER_LIMIT = 505_000; // arrival alerts share seoul_subway_arrival with the screens, which stop first
+export const SUBWAY_POSITION_LIMIT = 500_000; // line sheet position feed (counter seoul_subway_position), until live/ takes over at launch
 /** TAGO subway timetables (counter tago_subway_tt, 2 calls per station and day type, cached 7 days): only a runaway guard. */
 export const TAGO_SUBWAY_TT_LIMIT = 20_000;
 /** 기상청 초단기실황: 100,000 calls/day on our key; stop at 90% like the other guards. */
