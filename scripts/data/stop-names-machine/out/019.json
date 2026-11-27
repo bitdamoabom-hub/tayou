@@ -1,0 +1,502 @@
+{
+ "백석동우체국": {
+  "en": "Baekseok-dong Post Office",
+  "zh": "白石洞邮局",
+  "ja": "ペクソクドン郵便局"
+ },
+ "백석역.고양종합터미널": {
+  "en": "Baekseok Station, Goyang Bus Terminal",
+  "zh": "白石站·高阳综合客运站",
+  "ja": "ペクソク駅、コヤン総合ターミナル"
+ },
+ "백석역(중)": {
+  "en": "Baekseok Station (Median)",
+  "zh": "白石站(中央车道)",
+  "ja": "ペクソク駅(中央車線)"
+ },
+ "백석초등학교": {
+  "en": "Baekseok Elementary School",
+  "zh": "白石小学",
+  "ja": "ペクソク小学校"
+ },
+ "백송고등학교.백송마을": {
+  "en": "Baeksong High School, Baeksong Village",
+  "zh": "白松高中·白松村",
+  "ja": "ペクソン高等学校、ペクソン村"
+ },
+ "백송마을1.2단지": {
+  "en": "Baeksong Village Complex 1, 2",
+  "zh": "白松村1·2区",
+  "ja": "ペクソン村1・2団地"
+ },
+ "백송마을8.9단지": {
+  "en": "Baeksong Village Complex 8, 9",
+  "zh": "白松村8·9区",
+  "ja": "ペクソン村8・9団地"
+ },
+ "백신중학교.이마트": {
+  "en": "Baeksin Middle School, Emart",
+  "zh": "白新初中·易买得",
+  "ja": "ペクシン中学校、イーマート"
+ },
+ "백연공원": {
+  "en": "Baegyeon Park",
+  "zh": "白渊公园",
+  "ja": "ペギョン公園"
+ },
+ "백운한비치.금광포란재아파트": {
+  "en": "Baegun Hanbichi, Geumgwang Poranjae Apt.",
+  "zh": "白云Hanbichi·金光抱卵斋公寓",
+  "ja": "ペグンハンビチ、クムグァンポランジェアパート"
+ },
+ "백합아파트": {
+  "en": "Baekhap Apt.",
+  "zh": "百合公寓",
+  "ja": "ペッカプアパート"
+ },
+ "뱅뱅사거리(미정차)": {
+  "en": "Bangbang Sageori (No Stop)",
+  "zh": "邦邦十字路口(不停车)",
+  "ja": "バンバン十字路(停車なし)"
+ },
+ "버드나무가게": {
+  "en": "Beodeunamu Store",
+  "zh": "柳树商店",
+  "ja": "ポドゥナム商店"
+ },
+ "번3동주민센터": {
+  "en": "Beon 3-dong Community Service Center",
+  "zh": "樊3洞居民中心",
+  "ja": "ポン3ドン住民センター"
+ },
+ "번동5거리.북부노동지청": {
+  "en": "Beon-dong Ogeori, Seoul Northern Labor Office",
+  "zh": "樊洞五岔路口·北部劳动支厅",
+  "ja": "ポンドン五叉路、北部労働支庁"
+ },
+ "번동삼거리": {
+  "en": "Beon-dong Samgeori",
+  "zh": "樊洞三岔路口",
+  "ja": "ポンドン三叉路"
+ },
+ "번동슈퍼": {
+  "en": "Beon-dong Super",
+  "zh": "樊洞超市",
+  "ja": "ポンドンスーパー"
+ },
+ "번동초교.솔그린APT.하나은행": {
+  "en": "Beondong Elementary School, Solgreen Apt., Hana Bank",
+  "zh": "樊洞小学·Solgreen公寓·韩亚银行",
+  "ja": "ポンドン小学校、ソルグリーンアパート、ハナ銀行"
+ },
+ "벌말삼거리.상록아파트": {
+  "en": "Beolmal Samgeori, Sangnok Apt.",
+  "zh": "坪村三岔路口·常绿公寓",
+  "ja": "ポルマル三叉路、サンノクアパート"
+ },
+ "벌말육교": {
+  "en": "Beolmal Overpass",
+  "zh": "坪村天桥",
+  "ja": "ポルマル歩道橋"
+ },
+ "벌말입구": {
+  "en": "Beolmal Entrance",
+  "zh": "坪村入口",
+  "ja": "ポルマル入口"
+ },
+ "범박파밀리에포레스트": {
+  "en": "Beombak Familie Forest",
+  "zh": "范朴Familie Forest",
+  "ja": "ポムバクパミリエフォレスト"
+ },
+ "범박파밀리에포레스트후문": {
+  "en": "Beombak Familie Forest Back Gate",
+  "zh": "范朴Familie Forest后门",
+  "ja": "ポムバクパミリエフォレスト裏門"
+ },
+ "범박휴먼시아1단지정문": {
+  "en": "Beombak Humansia Complex 1 Main Gate",
+  "zh": "范朴Humansia 1区正门",
+  "ja": "ポムバクヒューマンシア1団地正門"
+ },
+ "범안사거리": {
+  "en": "Beoman Sageori",
+  "zh": "凡安十字路口",
+  "ja": "ポマン十字路"
+ },
+ "범양APT입구": {
+  "en": "Beomyang Apt. Entrance",
+  "zh": "泛洋公寓入口",
+  "ja": "ポミャンアパート入口"
+ },
+ "범한택시": {
+  "en": "Beomhan Taxi",
+  "zh": "泛韩出租车",
+  "ja": "ポムハンタクシー"
+ },
+ "법련사": {
+  "en": "Beomnyeonsa Temple",
+  "zh": "法莲寺",
+  "ja": "ポムニョン寺"
+ },
+ "법원.검찰청": {
+  "en": "Court, Prosecutors' Office",
+  "zh": "法院·检察厅",
+  "ja": "裁判所、検察庁"
+ },
+ "법원.검찰청.복사골문화센터.반달마을": {
+  "en": "Court, Prosecutors' Office, Boksagol Cultural Center, Bandal Village",
+  "zh": "法院·检察厅·桃花谷文化中心·半月村",
+  "ja": "裁判所、検察庁、ポクサゴル文化センター、パンダル村"
+ },
+ "법원.공소청": {
+  "en": "Court, Public Prosecution Office",
+  "zh": "法院·公诉厅",
+  "ja": "裁判所、公訴庁"
+ },
+ "법원사거리(미정차)": {
+  "en": "Court Sageori (No Stop)",
+  "zh": "法院十字路口(不停车)",
+  "ja": "裁判所十字路(停車なし)"
+ },
+ "법종사": {
+  "en": "Beopjongsa Temple",
+  "zh": "法宗寺",
+  "ja": "ポプチョン寺"
+ },
+ "법학학술정보관": {
+  "en": "Law Library",
+  "zh": "法学学术信息馆",
+  "ja": "法学学術情報館"
+ },
+ "베뢰아국제대학원대학교.수정교회": {
+  "en": "Berea International Graduate University, Sujeong Church",
+  "zh": "庇哩亚国际研究生大学·水晶教会",
+  "ja": "ベレア国際大学院大学、スジョン教会"
+ },
+ "베이튼호텔": {
+  "en": "Beyton Hotel",
+  "zh": "Beyton酒店",
+  "ja": "ベイトンホテル"
+ },
+ "벤처타운(남문)": {
+  "en": "Venture Town (South Gate)",
+  "zh": "创业城(南门)",
+  "ja": "ベンチャータウン(南門)"
+ },
+ "벤처타운(북문)": {
+  "en": "Venture Town (North Gate)",
+  "zh": "创业城(北门)",
+  "ja": "ベンチャータウン(北門)"
+ },
+ "벤처타운(서문)": {
+  "en": "Venture Town (West Gate)",
+  "zh": "创业城(西门)",
+  "ja": "ベンチャータウン(西門)"
+ },
+ "벧엘블래스빌": {
+  "en": "Bethel Blessville",
+  "zh": "伯特利Blessville",
+  "ja": "ベテルブレスビル"
+ },
+ "벽산.대주아파트": {
+  "en": "Byucksan, Daeju Apt.",
+  "zh": "碧山·大株公寓",
+  "ja": "ピョクサン、テジュアパート"
+ },
+ "벽산1단지입구": {
+  "en": "Byucksan Complex 1 Entrance",
+  "zh": "碧山1区入口",
+  "ja": "ピョクサン1団地入口"
+ },
+ "벽산3단지": {
+  "en": "Byucksan Complex 3",
+  "zh": "碧山3区",
+  "ja": "ピョクサン3団地"
+ },
+ "벽산3단지앞": {
+  "en": "Byucksan Complex 3",
+  "zh": "碧山3区前",
+  "ja": "ピョクサン3団地前"
+ },
+ "벽산6단지입구": {
+  "en": "Byucksan Complex 6 Entrance",
+  "zh": "碧山6区入口",
+  "ja": "ピョクサン6団地入口"
+ },
+ "벽산노인정": {
+  "en": "Byucksan Senior Center",
+  "zh": "碧山老人亭",
+  "ja": "ピョクサン老人亭"
+ },
+ "벽산디지털밸리2차": {
+  "en": "Byucksan Digital Valley Phase 2",
+  "zh": "碧山Digital Valley 2期",
+  "ja": "ピョクサンデジタルバレー2次"
+ },
+ "벽산디지털밸리6차": {
+  "en": "Byucksan Digital Valley Phase 6",
+  "zh": "碧山Digital Valley 6期",
+  "ja": "ピョクサンデジタルバレー6次"
+ },
+ "벽산상가": {
+  "en": "Byucksan Shopping Center",
+  "zh": "碧山商业街",
+  "ja": "ピョクサン商店街"
+ },
+ "벽산아파트107동": {
+  "en": "Byucksan Apt. Bldg. 107",
+  "zh": "碧山公寓107栋",
+  "ja": "ピョクサンアパート107棟"
+ },
+ "벽산아파트109동": {
+  "en": "Byucksan Apt. Bldg. 109",
+  "zh": "碧山公寓109栋",
+  "ja": "ピョクサンアパート109棟"
+ },
+ "벽산아파트111동앞": {
+  "en": "Byucksan Apt. Bldg. 111",
+  "zh": "碧山公寓111栋前",
+  "ja": "ピョクサンアパート111棟前"
+ },
+ "벽산아파트202동앞": {
+  "en": "Byucksan Apt. Bldg. 202",
+  "zh": "碧山公寓202栋前",
+  "ja": "ピョクサンアパート202棟前"
+ },
+ "벽산아파트206동앞": {
+  "en": "Byucksan Apt. Bldg. 206",
+  "zh": "碧山公寓206栋前",
+  "ja": "ピョクサンアパート206棟前"
+ },
+ "벽산아파트501동": {
+  "en": "Byucksan Apt. Bldg. 501",
+  "zh": "碧山公寓501栋",
+  "ja": "ピョクサンアパート501棟"
+ },
+ "벽산아파트501동.적십자센터": {
+  "en": "Byucksan Apt. Bldg. 501, Red Cross Center",
+  "zh": "碧山公寓501栋·红十字中心",
+  "ja": "ピョクサンアパート501棟、赤十字センター"
+ },
+ "벽산아파트501동앞": {
+  "en": "Byucksan Apt. Bldg. 501",
+  "zh": "碧山公寓501栋前",
+  "ja": "ピョクサンアパート501棟前"
+ },
+ "벽산아파트505동": {
+  "en": "Byucksan Apt. Bldg. 505",
+  "zh": "碧山公寓505栋",
+  "ja": "ピョクサンアパート505棟"
+ },
+ "벽산아파트505동앞": {
+  "en": "Byucksan Apt. Bldg. 505",
+  "zh": "碧山公寓505栋前",
+  "ja": "ピョクサンアパート505棟前"
+ },
+ "벽산아파트정문": {
+  "en": "Byucksan Apt. Main Gate",
+  "zh": "碧山公寓正门",
+  "ja": "ピョクサンアパート正門"
+ },
+ "벽산아파트후문": {
+  "en": "Byucksan Apt. Back Gate",
+  "zh": "碧山公寓后门",
+  "ja": "ピョクサンアパート裏門"
+ },
+ "벽산아파트후문.만물슈퍼": {
+  "en": "Byucksan Apt. Back Gate, Manmul Super",
+  "zh": "碧山公寓后门·万物超市",
+  "ja": "ピョクサンアパート裏門、マンムルスーパー"
+ },
+ "벽산하이피아상가": {
+  "en": "Byucksan Hipia Shopping Center",
+  "zh": "碧山Hipia商业街",
+  "ja": "ピョクサンハイピア商店街"
+ },
+ "벽산하이피아상가앞": {
+  "en": "Byucksan Hipia Shopping Center",
+  "zh": "碧山Hipia商业街前",
+  "ja": "ピョクサンハイピア商店街前"
+ },
+ "벽제역": {
+  "en": "Byeokje Station",
+  "zh": "碧蹄站",
+  "ja": "ピョクチェ駅"
+ },
+ "별가람고등학교.대원칸타빌": {
+  "en": "Byeolgaram High School, Daewon Cantavil",
+  "zh": "星江高中·大元Cantavil",
+  "ja": "ピョルガラム高等学校、テウォンカンタビル"
+ },
+ "별가람마을1-3.별내한라비발디": {
+  "en": "Byeolgaram Village 1-3, Byeollae Halla Vivaldi",
+  "zh": "星江村1-3·别内汉拿Vivaldi",
+  "ja": "ピョルガラム村1-3、ピョルレハルラビバルディ"
+ },
+ "별가람중학교.별내리슈빌": {
+  "en": "Byeolgaram Middle School, Byeollae Richevill",
+  "zh": "星江初中·别内Richevill",
+  "ja": "ピョルガラム中学校、ピョルレリシュビル"
+ },
+ "별내KCC스위첸후문": {
+  "en": "Byeollae KCC Switzen Back Gate",
+  "zh": "别内KCC Switzen后门",
+  "ja": "ピョルレKCCスウィチェン裏門"
+ },
+ "별내고등학교.별빛도서관": {
+  "en": "Byeollae High School, Byeolbit Library",
+  "zh": "别内高中·星光图书馆",
+  "ja": "ピョルレ高等学校、ピョルビッ図書館"
+ },
+ "별내동주민센터앞.쌍용예가정문": {
+  "en": "Byeollae-dong Community Service Center, Ssangyong Yega Main Gate",
+  "zh": "别内洞居民中心前·双龙艺家正门",
+  "ja": "ピョルレドン住民センター前、サンヨンイェガ正門"
+ },
+ "별내동주민센터입구.우미린아파트": {
+  "en": "Byeollae-dong Community Service Center Entrance, Woomi Lynn Apt.",
+  "zh": "别内洞居民中心入口·宇美Lynn公寓",
+  "ja": "ピョルレドン住民センター入口、ウミリンアパート"
+ },
+ "별내리슈빌아파트": {
+  "en": "Byeollae Richevill Apt.",
+  "zh": "别内Richevill公寓",
+  "ja": "ピョルレリシュビルアパート"
+ },
+ "별내면사무소": {
+  "en": "Byeollae-myeon Office",
+  "zh": "别内面事务所",
+  "ja": "ピョルレ面事務所"
+ },
+ "별내면사무소.에코랜드입구": {
+  "en": "Byeollae-myeon Office, Ecoland Entrance",
+  "zh": "别内面事务所·Ecoland入口",
+  "ja": "ピョルレ面事務所、エコランド入口"
+ },
+ "별내별가람역3번출구.별가람마을.단독3블록": {
+  "en": "Byeollae Byeolgaram Station Exit 3, Byeolgaram Village, Detached Housing Block 3",
+  "zh": "别内星江站3号出口·星江村·独栋3街区",
+  "ja": "ピョルレピョルガラム駅3番出口、ピョルガラム村、戸建3ブロック"
+ },
+ "별내별가람역4번출구.별가람마을.단독3블록": {
+  "en": "Byeollae Byeolgaram Station Exit 4, Byeolgaram Village, Detached Housing Block 3",
+  "zh": "别内星江站4号出口·星江村·独栋3街区",
+  "ja": "ピョルレピョルガラム駅4番出口、ピョルガラム村、戸建3ブロック"
+ },
+ "별내빙상장입구": {
+  "en": "Byeollae Ice Rink Entrance",
+  "zh": "别内滑冰场入口",
+  "ja": "ピョルレスケート場入口"
+ },
+ "별내빙상장입구.위스테이별내.별가람마을1-2": {
+  "en": "Byeollae Ice Rink Entrance, WeStay Byeollae, Byeolgaram Village 1-2",
+  "zh": "别内滑冰场入口·WeStay别内·星江村1-2",
+  "ja": "ピョルレスケート場入口、ウィステイピョルレ、ピョルガラム村1-2"
+ },
+ "별내상업지구": {
+  "en": "Byeollae Commercial District",
+  "zh": "别内商业区",
+  "ja": "ピョルレ商業地区"
+ },
+ "별내스위첸아파트.루이어닻별": {
+  "en": "Byeollae Switzen Apt., Rui Eodatbyeol",
+  "zh": "别内Switzen公寓·Rui Eodatbyeol",
+  "ja": "ピョルレスウィチェンアパート、ルイオダッピョル"
+ },
+ "별내역2번.3번.5번출구.광역환승센터": {
+  "en": "Byeollae Station Exit 2, 3, 5, Metropolitan Transfer Center",
+  "zh": "别内站2·3·5号出口·广域换乘中心",
+  "ja": "ピョルレ駅2・3・5番出口、広域乗換センター"
+ },
+ "별내역4번출구.이마트": {
+  "en": "Byeollae Station Exit 4, Emart",
+  "zh": "别内站4号出口·易买得",
+  "ja": "ピョルレ駅4番出口、イーマート"
+ },
+ "별내역6번.7번출구.주을래마을": {
+  "en": "Byeollae Station Exit 6, 7, Jueullae Village",
+  "zh": "别内站6·7号出口·Jueullae村",
+  "ja": "ピョルレ駅6・7番出口、チュウルレ村"
+ },
+ "별내역아이파크스위트": {
+  "en": "Byeollae Station I-Park Suite",
+  "zh": "别内站I-Park Suite",
+  "ja": "ピョルレ駅アイパークスイート"
+ },
+ "별내커뮤니티센터": {
+  "en": "Byeollae Community Center",
+  "zh": "别内社区中心",
+  "ja": "ピョルレコミュニティセンター"
+ },
+ "별내하우스토리.중말사거리": {
+  "en": "Byeollae Haustory, Jungmal Sageori",
+  "zh": "别内Haustory·中村十字路口",
+  "ja": "ピョルレハウストーリー、チュンマル十字路"
+ },
+ "별내하우스토리후문": {
+  "en": "Byeollae Haustory Back Gate",
+  "zh": "别内Haustory后门",
+  "ja": "ピョルレハウストーリー裏門"
+ },
+ "별내행정복지센터.자이더스타이그제큐티브": {
+  "en": "Byeollae Administrative Welfare Center, Xi The Star Executive",
+  "zh": "别内行政福利中心·Xi The Star Executive",
+  "ja": "ピョルレ行政福祉センター、ザイ・ザ・スター・エグゼクティブ"
+ },
+ "별빛마루도서관.소사경찰서": {
+  "en": "Byeolbitmaru Library, Sosa Police Station",
+  "zh": "星光Maru图书馆·素砂警察署",
+  "ja": "ピョルビッマル図書館、ソサ警察署"
+ },
+ "별빛마을3-6단지.별내자이더스타": {
+  "en": "Byeolbit Village Complex 3-6, Byeollae Xi The Star",
+  "zh": "星光村3-6区·别内Xi The Star",
+  "ja": "ピョルビッ村3-6団地、ピョルレザイ・ザ・スター"
+ },
+ "별빛마을3단지.신안인스빌정문": {
+  "en": "Byeolbit Village Complex 3, Shinan Inspil Main Gate",
+  "zh": "星光村3区·新安Inspil正门",
+  "ja": "ピョルビッ村3団地、シナンインスビル正門"
+ },
+ "별빛마을8단지.롯데마트": {
+  "en": "Byeolbit Village Complex 8, Lotte Mart",
+  "zh": "星光村8区·乐天玛特",
+  "ja": "ピョルビッ村8団地、ロッテマート"
+ },
+ "별사랑마을2-10단지": {
+  "en": "Byeolsarang Village Complex 2-10",
+  "zh": "星爱村2-10区",
+  "ja": "ピョルサラン村2-10団地"
+ },
+ "별사랑마을2-7단지": {
+  "en": "Byeolsarang Village Complex 2-7",
+  "zh": "星爱村2-7区",
+  "ja": "ピョルサラン村2-7団地"
+ },
+ "볏골어린이공원": {
+  "en": "Byeotgol Children's Park",
+  "zh": "禾谷儿童公园",
+  "ja": "ピョッコル児童公園"
+ },
+ "병무청": {
+  "en": "Military Manpower Administration",
+  "zh": "兵务厅",
+  "ja": "兵務庁"
+ },
+ "병방초등학교(계양산전통시장)": {
+  "en": "Byeongbang Elementary School (Gyeyangsan Traditional Market)",
+  "zh": "柄方小学(桂阳山传统市场)",
+  "ja": "ピョンバン小学校(ケヤンサン伝統市場)"
+ },
+ "보광동삼거리": {
+  "en": "Bogwang-dong Samgeori",
+  "zh": "普光洞三岔路口",
+  "ja": "ポグァンドン三叉路"
+ },
+ "보광초등학교": {
+  "en": "Bogwang Elementary School",
+  "zh": "普光小学",
+  "ja": "ポグァン小学校"
+ }
+}

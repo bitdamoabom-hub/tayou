@@ -1,0 +1,502 @@
+{
+ "부천역북부": {
+  "en": "Bucheon Station North",
+  "zh": "富川站北部",
+  "ja": "プチョン駅北部"
+ },
+ "부천역북부.농협": {
+  "en": "Bucheon Station North, NongHyup",
+  "zh": "富川站北部·农协",
+  "ja": "プチョン駅北部、農協"
+ },
+ "부천역북부(기점)": {
+  "en": "Bucheon Station North (Starting Point)",
+  "zh": "富川站北部(起点)",
+  "ja": "プチョン駅北部(起点)"
+ },
+ "부천옥길전기차충전소(기점)": {
+  "en": "Bucheon Okgil EV Charging Station (Starting Point)",
+  "zh": "富川玉吉电动车充电站(起点)",
+  "ja": "プチョンオッキル電気自動車充電所(起点)"
+ },
+ "부천옥길전기차충전소(종점)": {
+  "en": "Bucheon Okgil EV Charging Station (Terminal)",
+  "zh": "富川玉吉电动车充电站(终点站)",
+  "ja": "プチョンオッキル電気自動車充電所(終点)"
+ },
+ "부천우편집중국.부천실업고": {
+  "en": "Bucheon Mail Center, Bucheon Vocational High School",
+  "zh": "富川邮件集中局·富川实业高中",
+  "ja": "プチョン郵便集中局、プチョン実業高校"
+ },
+ "부천제일시장": {
+  "en": "Bucheon Jeil Market",
+  "zh": "富川第一市场",
+  "ja": "プチョンチェイル市場"
+ },
+ "부천종합운동장역5번출구.부천FC": {
+  "en": "Bucheon Stadium Station Exit 5, Bucheon FC",
+  "zh": "富川综合运动场站5号出口·富川FC",
+  "ja": "プチョン総合運動場駅5番出口、プチョンFC"
+ },
+ "부천종합운동장역6번출구.부천FC": {
+  "en": "Bucheon Stadium Station Exit 6, Bucheon FC",
+  "zh": "富川综合运动场站6号出口·富川FC",
+  "ja": "プチョン総合運動場駅6番出口、プチョンFC"
+ },
+ "부천체육관": {
+  "en": "Bucheon Gymnasium",
+  "zh": "富川体育馆",
+  "ja": "プチョン体育館"
+ },
+ "부천터미널소풍": {
+  "en": "Bucheon Terminal Sopoong",
+  "zh": "富川客运站Sopoong",
+  "ja": "プチョンターミナル・ソプン"
+ },
+ "부천테크노파크1단지100동앞": {
+  "en": "Bucheon Technopark Complex 1 Bldg. 100",
+  "zh": "富川科技园1区100栋前",
+  "ja": "プチョンテクノパーク1団地100棟前"
+ },
+ "부촌아파트": {
+  "en": "Buchon Apt.",
+  "zh": "富村公寓",
+  "ja": "プチョンアパート"
+ },
+ "부평동중": {
+  "en": "Bupyeong Dong Middle School",
+  "zh": "富平东中",
+  "ja": "プピョン東中学校"
+ },
+ "북가좌파출소": {
+  "en": "Bukgajwa Police Box",
+  "zh": "北加佐派出所",
+  "ja": "プッカジャ派出所"
+ },
+ "북교사거리": {
+  "en": "Bukgyo Sageori",
+  "zh": "北桥十字路口",
+  "ja": "プッキョ十字路"
+ },
+ "북부도서관": {
+  "en": "Northern Library",
+  "zh": "北部图书馆",
+  "ja": "北部図書館"
+ },
+ "북서울자이폴라리스입구": {
+  "en": "Buk Seoul Xi Polaris Entrance",
+  "zh": "北首尔Xi Polaris入口",
+  "ja": "北ソウルザイポラリス入口"
+ },
+ "북아현동주민센터": {
+  "en": "Bugahyeon-dong Community Service Center",
+  "zh": "北阿岘洞居民中心",
+  "ja": "プガヒョンドン住民センター"
+ },
+ "북아현로입구": {
+  "en": "Bugahyeon-ro Entrance",
+  "zh": "北阿岘路入口",
+  "ja": "プガヒョンロ入口"
+ },
+ "북아현삼거리": {
+  "en": "Bugahyeon Samgeori",
+  "zh": "北阿岘三岔路口",
+  "ja": "プガヒョン三叉路"
+ },
+ "북악슈퍼": {
+  "en": "Bugak Super",
+  "zh": "北岳超市",
+  "ja": "プガクスーパー"
+ },
+ "북일산전화국.일산2동행정복지센터": {
+  "en": "Buk Ilsan Telephone Office, Ilsan 2-dong Administrative Welfare Center",
+  "zh": "北一山电话局·一山2洞行政福利中心",
+  "ja": "北イルサン電話局、イルサン2ドン行政福祉センター"
+ },
+ "북정경로당": {
+  "en": "Bukjeong Senior Center",
+  "zh": "北亭敬老堂",
+  "ja": "プクチョン敬老堂"
+ },
+ "북정마을삼거리": {
+  "en": "Bukjeong Village Samgeori",
+  "zh": "北亭村三岔路口",
+  "ja": "プクチョン村三叉路"
+ },
+ "북정마을삼거리.모정앞": {
+  "en": "Bukjeong Village Samgeori, Mojeong",
+  "zh": "北亭村三岔路口·茅亭前",
+  "ja": "プクチョン村三叉路、モジョン前"
+ },
+ "북창동.소공동주민센터건너": {
+  "en": "Bukchang-dong, Across from Sogong-dong Community Service Center",
+  "zh": "北仓洞·小公洞居民中心对面",
+  "ja": "プクチャンドン、ソゴンドン住民センター向かい"
+ },
+ "북촌한옥마을입구.정세권활동터": {
+  "en": "Bukchon Hanok Village Entrance, Jeong Se-gwon Activity Site",
+  "zh": "北村韩屋村入口·郑世权活动址",
+  "ja": "プクチョン韓屋村入口、チョンセグォン活動地"
+ },
+ "북한산동원훈련장": {
+  "en": "Bukhansan Mobilization Training Center",
+  "zh": "北汉山动员训练场",
+  "ja": "プッカンサン動員訓練場"
+ },
+ "북한산스카이빌딩": {
+  "en": "Bukhansan Sky Building",
+  "zh": "北汉山Sky大厦",
+  "ja": "プッカンサンスカイビル"
+ },
+ "북한산아이파크": {
+  "en": "Bukhansan I-Park",
+  "zh": "北汉山I-Park",
+  "ja": "プッカンサンアイパーク"
+ },
+ "북한산유보라.효자동행정복지센터": {
+  "en": "Bukhansan Eubora, Hyoja-dong Administrative Welfare Center",
+  "zh": "北汉山Eubora·孝子洞行政福利中心",
+  "ja": "プッカンサンユボラ、ヒョジャドン行政福祉センター"
+ },
+ "북한산유보라아파트": {
+  "en": "Bukhansan Eubora Apt.",
+  "zh": "北汉山Eubora公寓",
+  "ja": "プッカンサンユボラアパート"
+ },
+ "불광동팀수양관": {
+  "en": "Bulgwang-dong Team Retreat Center",
+  "zh": "佛光洞Team修养馆",
+  "ja": "プルグァンドン・チーム修養館"
+ },
+ "불광보건소": {
+  "en": "Bulgwang Public Health Center",
+  "zh": "佛光保健所",
+  "ja": "プルグァン保健所"
+ },
+ "불광역9번출구": {
+  "en": "Bulgwang Station Exit 9",
+  "zh": "佛光站9号出口",
+  "ja": "プルグァン駅9番出口"
+ },
+ "불광전철역": {
+  "en": "Bulgwang Subway Station",
+  "zh": "佛光地铁站",
+  "ja": "プルグァン電鉄駅"
+ },
+ "불교TV.서초어린이집": {
+  "en": "Buddhist TV, Seocho Daycare Center",
+  "zh": "佛教TV·瑞草幼儿园",
+  "ja": "仏教TV、ソチョ保育園"
+ },
+ "불암동": {
+  "en": "Buram-dong",
+  "zh": "佛岩洞",
+  "ja": "プラムドン"
+ },
+ "불암산장": {
+  "en": "Buramsanjang",
+  "zh": "佛岩山庄",
+  "ja": "プラム山荘"
+ },
+ "붕어방": {
+  "en": "Bungeobang",
+  "zh": "鲫鱼房",
+  "ja": "プンオバン"
+ },
+ "브라운스톤": {
+  "en": "Brownstone",
+  "zh": "Brownstone",
+  "ja": "ブラウンストーン"
+ },
+ "브라운스톤빌앞": {
+  "en": "Brownstone Ville",
+  "zh": "Brownstone Ville前",
+  "ja": "ブラウンストーンビル前"
+ },
+ "브라운스톤중계": {
+  "en": "Brownstone Junggye",
+  "zh": "Brownstone中溪",
+  "ja": "ブラウンストーン・チュンゲ"
+ },
+ "브리즈힐.센트리뷰": {
+  "en": "Breeze Hill, Centreview",
+  "zh": "Breeze Hill·Centreview",
+  "ja": "ブリーズヒル、セントリビュー"
+ },
+ "블루스퀘어.리움미술관": {
+  "en": "Blue Square, Leeum Museum of Art",
+  "zh": "Blue Square·Leeum美术馆",
+  "ja": "ブルースクエア、リウム美術館"
+ },
+ "블리스빌": {
+  "en": "Blissvill",
+  "zh": "Blissvill",
+  "ja": "ブリスビル"
+ },
+ "비냥": {
+  "en": "Binyang",
+  "zh": "飞阳",
+  "ja": "ピニャン"
+ },
+ "비산체육공원": {
+  "en": "Bisan Sports Park",
+  "zh": "飞山体育公园",
+  "ja": "ピサン体育公園"
+ },
+ "비석거리": {
+  "en": "Biseok-geori",
+  "zh": "碑石街",
+  "ja": "ピソッコリ"
+ },
+ "비천당": {
+  "en": "Bicheondang",
+  "zh": "丕阐堂",
+  "ja": "ピチョンダン"
+ },
+ "빅마켓": {
+  "en": "Big Market",
+  "zh": "Big Market",
+  "ja": "ビッグマーケット"
+ },
+ "빅마켓.청광아파트": {
+  "en": "Big Market, Cheonggwang Apt.",
+  "zh": "Big Market·青光公寓",
+  "ja": "ビッグマーケット、チョングァンアパート"
+ },
+ "빈정동": {
+  "en": "Binjeong-dong",
+  "zh": "濒亭洞",
+  "ja": "ピンジョンドン"
+ },
+ "빌라삼거리": {
+  "en": "Villa Samgeori",
+  "zh": "别墅三岔路口",
+  "ja": "ヴィラ三叉路"
+ },
+ "빌라삼거리.영도교회.약수터": {
+  "en": "Villa Samgeori, Yeongdo Church, Mineral Spring",
+  "zh": "别墅三岔路口·永道教会·药水泉",
+  "ja": "ヴィラ三叉路、ヨンド教会、薬水場"
+ },
+ "빙수골공영주차장": {
+  "en": "Bingsugol Public Parking Lot",
+  "zh": "冰水谷公营停车场",
+  "ja": "ピンスゴル公営駐車場"
+ },
+ "빙수골마을공원": {
+  "en": "Bingsugol Village Park",
+  "zh": "冰水谷村公园",
+  "ja": "ピンスゴル村公園"
+ },
+ "빛과소금교회앞": {
+  "en": "Light and Salt Church",
+  "zh": "光与盐教会前",
+  "ja": "光と塩教会前"
+ },
+ "빛교회.이수중앙시장": {
+  "en": "Bit Church, Isu Central Market",
+  "zh": "光教会·梨水中央市场",
+  "ja": "ピッ教会、イス中央市場"
+ },
+ "빨래골": {
+  "en": "Ppallaegol",
+  "zh": "洗衣谷",
+  "ja": "パルレゴル"
+ },
+ "빨래골입구": {
+  "en": "Ppallaegol Entrance",
+  "zh": "洗衣谷入口",
+  "ja": "パルレゴル入口"
+ },
+ "빨래터.고희동미술관": {
+  "en": "Ppallaeteo, Ko Hui-dong Art Museum",
+  "zh": "洗衣场·高羲东美术馆",
+  "ja": "パルレト、コヒドン美術館"
+ },
+ "빨래터세탁소": {
+  "en": "Ppallaeteo Laundry",
+  "zh": "洗衣场洗衣店",
+  "ja": "パルレトクリーニング店"
+ },
+ "사거리": {
+  "en": "Sageori",
+  "zh": "十字路口",
+  "ja": "十字路"
+ },
+ "사거리슈퍼": {
+  "en": "Sageori Super",
+  "zh": "十字路口超市",
+  "ja": "十字路スーパー"
+ },
+ "사거리슈퍼앞": {
+  "en": "Sageori Super",
+  "zh": "十字路口超市前",
+  "ja": "十字路スーパー前"
+ },
+ "사기막골": {
+  "en": "Sagimakgol",
+  "zh": "沙器幕谷",
+  "ja": "サギマッコル"
+ },
+ "사노동.안말": {
+  "en": "Sano-dong, Anmal",
+  "zh": "四老洞·内村",
+  "ja": "サノドン、アンマル"
+ },
+ "사능차고지": {
+  "en": "Saneung Garage",
+  "zh": "思陵车库",
+  "ja": "サヌン車庫"
+ },
+ "사단앞": {
+  "en": "Division HQ",
+  "zh": "师部前",
+  "ja": "師団前"
+ },
+ "사당1동주민센터입구": {
+  "en": "Sadang 1-dong Community Service Center Entrance",
+  "zh": "舍堂1洞居民中心入口",
+  "ja": "サダン1ドン住民センター入口"
+ },
+ "사당5동주민센터": {
+  "en": "Sadang 5-dong Community Service Center",
+  "zh": "舍堂5洞居民中心",
+  "ja": "サダン5ドン住民センター"
+ },
+ "사당문화복지관": {
+  "en": "Sadang Cultural Welfare Center",
+  "zh": "舍堂文化福利馆",
+  "ja": "サダン文化福祉館"
+ },
+ "사당솔밭도서관": {
+  "en": "Sadang Solbat Library",
+  "zh": "舍堂松林图书馆",
+  "ja": "サダンソルバッ図書館"
+ },
+ "사당시장": {
+  "en": "Sadang Market",
+  "zh": "舍堂市场",
+  "ja": "サダン市場"
+ },
+ "사당역12번출구": {
+  "en": "Sadang Station Exit 12",
+  "zh": "舍堂站12号出口",
+  "ja": "サダン駅12番出口"
+ },
+ "사당역13번출구": {
+  "en": "Sadang Station Exit 13",
+  "zh": "舍堂站13号出口",
+  "ja": "サダン駅13番出口"
+ },
+ "사당역1번출구": {
+  "en": "Sadang Station Exit 1",
+  "zh": "舍堂站1号出口",
+  "ja": "サダン駅1番出口"
+ },
+ "사당역사거리(미정차)": {
+  "en": "Sadang Station Sageori (No Stop)",
+  "zh": "舍堂站十字路口(不停车)",
+  "ja": "サダン駅十字路(停車なし)"
+ },
+ "사당인정아파트": {
+  "en": "Sadang Injeong Apt.",
+  "zh": "舍堂仁井公寓",
+  "ja": "サダンインジョンアパート"
+ },
+ "사당종합체육관": {
+  "en": "Sadang Sports Complex",
+  "zh": "舍堂综合体育馆",
+  "ja": "サダン総合体育館"
+ },
+ "사들": {
+  "en": "Sadeul",
+  "zh": "沙坪",
+  "ja": "サドゥル"
+ },
+ "사랑의병원": {
+  "en": "Sarang Hospital",
+  "zh": "爱的医院",
+  "ja": "サラン病院"
+ },
+ "사랑플러스병원건강증진센터": {
+  "en": "Sarang Plus Hospital Health Promotion Center",
+  "zh": "爱Plus医院健康增进中心",
+  "ja": "サランプラス病院健康増進センター"
+ },
+ "사래기": {
+  "en": "Saraegi",
+  "zh": "沙来基",
+  "ja": "サレギ"
+ },
+ "사래기교차로": {
+  "en": "Saraegi Intersection",
+  "zh": "沙来基交叉路口",
+  "ja": "サレギ交差点"
+ },
+ "사러가쇼핑": {
+  "en": "Sarega Shopping",
+  "zh": "Sarega购物",
+  "ja": "サロガショッピング"
+ },
+ "사릉역.진건파출소": {
+  "en": "Sareung Station, Jingeon Police Box",
+  "zh": "思陵站·真乾派出所",
+  "ja": "サルン駅、チンゴン派出所"
+ },
+ "사우디대사관.북촌힐스": {
+  "en": "Saudi Embassy, Bukchon Hills",
+  "zh": "沙特大使馆·北村Hills",
+  "ja": "サウジ大使館、プクチョンヒルズ"
+ },
+ "사우디대사관앞.북촌힐스": {
+  "en": "Saudi Embassy, Bukchon Hills",
+  "zh": "沙特大使馆前·北村Hills",
+  "ja": "サウジ大使館前、プクチョンヒルズ"
+ },
+ "사자암": {
+  "en": "Sajaam Hermitage",
+  "zh": "狮子庵",
+  "ja": "サジャアム"
+ },
+ "사직공원.경복궁역입구": {
+  "en": "Sajik Park, Gyeongbokgung Station Entrance",
+  "zh": "社稷公园·景福宫站入口",
+  "ja": "サジク公園、キョンボックン駅入口"
+ },
+ "사천고가앞": {
+  "en": "Sacheon Overpass",
+  "zh": "沙川高架前",
+  "ja": "サチョン高架前"
+ },
+ "사회복지관앞": {
+  "en": "Social Welfare Center",
+  "zh": "社会福利馆前",
+  "ja": "社会福祉館前"
+ },
+ "산경아파트": {
+  "en": "Sangyeong Apt.",
+  "zh": "山景公寓",
+  "ja": "サンギョンアパート"
+ },
+ "산골고개": {
+  "en": "Sangol Pass",
+  "zh": "山谷岭",
+  "ja": "サンゴル峠"
+ },
+ "산기슭공원": {
+  "en": "Sangiseul Park",
+  "zh": "山麓公园",
+  "ja": "サンギスル公園"
+ },
+ "산기슭공원B": {
+  "en": "Sangiseul Park B",
+  "zh": "山麓公园B",
+  "ja": "サンギスル公園B"
+ },
+ "산들대림아파트.롯데마트": {
+  "en": "Sandeul Daelim Apt., Lotte Mart",
+  "zh": "山野大林公寓·乐天玛特",
+  "ja": "サンドゥルテリムアパート、ロッテマート"
+ }
+}

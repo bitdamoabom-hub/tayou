@@ -1,0 +1,502 @@
+{
+ "관음삼성.보람더하임아파트": {
+  "en": "Gwaneum Samsung, Boram The Heim Apt.",
+  "zh": "观音三星·宝蓝The Heim公寓",
+  "ja": "クァヌム・サムスン、ポラム・ザ・ハイムアパート"
+ },
+ "광나루역(미정차)": {
+  "en": "Gwangnaru Station (No Stop)",
+  "zh": "广渡口站(不停车)",
+  "ja": "クァンナル駅(停車なし)"
+ },
+ "광나루현대아파트": {
+  "en": "Gwangnaru Hyundai Apt.",
+  "zh": "广渡口现代公寓",
+  "ja": "クァンナル・ヒュンダイアパート"
+ },
+ "광남고.삼성아파트": {
+  "en": "Gwangnam High School, Samsung Apt.",
+  "zh": "广南高中·三星公寓",
+  "ja": "クァンナム高校、サムスンアパート"
+ },
+ "광남사거리.광명교육청": {
+  "en": "Gwangnam Sageori, Gwangmyeong Office of Education",
+  "zh": "广南十字路口·光明教育厅",
+  "ja": "クァンナム十字路、クァンミョン教育庁"
+ },
+ "광남새마을금고": {
+  "en": "Gwangnam MG Saemaeul Geumgo",
+  "zh": "广南新村金库",
+  "ja": "クァンナム・セマウル金庫"
+ },
+ "광남중학교.광명교육청": {
+  "en": "Gwangnam Middle School, Gwangmyeong Office of Education",
+  "zh": "广南初中·光明教育厅",
+  "ja": "クァンナム中学校、クァンミョン教育庁"
+ },
+ "광덕아파트": {
+  "en": "Gwangdeok Apt.",
+  "zh": "广德公寓",
+  "ja": "クァンドクアパート"
+ },
+ "광명21세기병원": {
+  "en": "Gwangmyeong 21st Century Hospital",
+  "zh": "光明21世纪医院",
+  "ja": "クァンミョン21世紀病院"
+ },
+ "광명6동행정복지센터.명문고": {
+  "en": "Gwangmyeong 6-dong Administrative Welfare Center, Myeongmun High School",
+  "zh": "光明6洞行政福利中心·名门高中",
+  "ja": "クァンミョン6ドン行政福祉センター、ミョンムン高校"
+ },
+ "광명경찰서": {
+  "en": "Gwangmyeong Police Station",
+  "zh": "光明警察署",
+  "ja": "クァンミョン警察署"
+ },
+ "광명공영차고지기점": {
+  "en": "Gwangmyeong Public Garage Starting Point",
+  "zh": "光明公营车库始发站",
+  "ja": "クァンミョン公営車庫起点"
+ },
+ "광명공영차고지종점": {
+  "en": "Gwangmyeong Public Garage Terminal",
+  "zh": "光明公营车库终点站",
+  "ja": "クァンミョン公営車庫終点"
+ },
+ "광명국민체육센터": {
+  "en": "Gwangmyeong Public Sports Center",
+  "zh": "光明国民体育中心",
+  "ja": "クァンミョン国民体育センター"
+ },
+ "광명남초등학교": {
+  "en": "Gwangmyeongnam Elementary School",
+  "zh": "光明南小学",
+  "ja": "クァンミョンナム小学校"
+ },
+ "광명농협": {
+  "en": "Gwangmyeong NongHyup",
+  "zh": "光明农协",
+  "ja": "クァンミョン農協"
+ },
+ "광명돔경륜장": {
+  "en": "Gwangmyeong Dome Velodrome",
+  "zh": "光明巨蛋自行车竞技场",
+  "ja": "クァンミョン・ドーム競輪場"
+ },
+ "광명돔경륜장.광남문": {
+  "en": "Gwangmyeong Dome Velodrome, Gwangnam Gate",
+  "zh": "光明巨蛋自行车竞技场·广南门",
+  "ja": "クァンミョン・ドーム競輪場、クァンナム門"
+ },
+ "광명돔경륜장.목감문": {
+  "en": "Gwangmyeong Dome Velodrome, Mokgam Gate",
+  "zh": "光明巨蛋自行车竞技场·牧甘门",
+  "ja": "クァンミョン・ドーム競輪場、モッカム門"
+ },
+ "광명동굴제3공영주차장": {
+  "en": "Gwangmyeong Cave Public Parking Lot 3",
+  "zh": "光明洞窟第3公营停车场",
+  "ja": "クァンミョン洞窟第3公営駐車場"
+ },
+ "광명북중고등학교": {
+  "en": "Gwangmyeongbuk Middle & High School",
+  "zh": "光明北初高中",
+  "ja": "クァンミョンブク中・高等学校"
+ },
+ "광명사거리역.한진아파트": {
+  "en": "Gwangmyeong Sageori Station, Hanjin Apt.",
+  "zh": "光明十字路口站·韩进公寓",
+  "ja": "クァンミョンサゴリ駅、ハンジンアパート"
+ },
+ "광명사거리역1번출구": {
+  "en": "Gwangmyeong Sageori Station Exit 1",
+  "zh": "光明十字路口站1号出口",
+  "ja": "クァンミョンサゴリ駅1番出口"
+ },
+ "광명사거리역7번출구": {
+  "en": "Gwangmyeong Sageori Station Exit 7",
+  "zh": "光明十字路口站7号出口",
+  "ja": "クァンミョンサゴリ駅7番出口"
+ },
+ "광명사거리역8번출구": {
+  "en": "Gwangmyeong Sageori Station Exit 8",
+  "zh": "光明十字路口站8号出口",
+  "ja": "クァンミョンサゴリ駅8番出口"
+ },
+ "광명사회체육센터": {
+  "en": "Gwangmyeong Community Sports Center",
+  "zh": "光明社会体育中心",
+  "ja": "クァンミョン社会体育センター"
+ },
+ "광명성애병원": {
+  "en": "Gwangmyeong Sungae Hospital",
+  "zh": "光明圣爱医院",
+  "ja": "クァンミョン・ソンエ病院"
+ },
+ "광명센트럴아이파크": {
+  "en": "Gwangmyeong Central I-Park",
+  "zh": "光明Central I-Park",
+  "ja": "クァンミョン・セントラル・アイパーク"
+ },
+ "광명시민체육관": {
+  "en": "Gwangmyeong Civic Gymnasium",
+  "zh": "光明市民体育馆",
+  "ja": "クァンミョン市民体育館"
+ },
+ "광명시민회관": {
+  "en": "Gwangmyeong Civic Hall",
+  "zh": "光明市民会馆",
+  "ja": "クァンミョン市民会館"
+ },
+ "광명시범공단": {
+  "en": "Gwangmyeong Model Industrial Complex",
+  "zh": "光明示范工业园区",
+  "ja": "クァンミョン模範工業団地"
+ },
+ "광명시여성비전센터": {
+  "en": "Gwangmyeong Women's Vision Center",
+  "zh": "光明市女性愿景中心",
+  "ja": "クァンミョン市女性ビジョンセンター"
+ },
+ "광명시장": {
+  "en": "Gwangmyeong Market",
+  "zh": "光明市场",
+  "ja": "クァンミョン市場"
+ },
+ "광명시청.광명시민회관": {
+  "en": "Gwangmyeong City Hall, Gwangmyeong Civic Hall",
+  "zh": "光明市厅·光明市民会馆",
+  "ja": "クァンミョン市庁、クァンミョン市民会館"
+ },
+ "광명시청.한국폴리텍대학": {
+  "en": "Gwangmyeong City Hall, Korea Polytechnics",
+  "zh": "光明市厅·韩国理工大学",
+  "ja": "クァンミョン市庁、韓国ポリテク大学"
+ },
+ "광명시평생학습원.이편한세상센트레빌": {
+  "en": "Gwangmyeong Lifelong Learning Center, e-Pyunhansesang Centreville",
+  "zh": "光明市终身学习院·e-Pyunhansesang Centreville",
+  "ja": "クァンミョン市生涯学習院、イーピョンハンセサン・センターレビル"
+ },
+ "광명역A주차장": {
+  "en": "Gwangmyeong Station Parking Lot A",
+  "zh": "光明站A停车场",
+  "ja": "クァンミョン駅A駐車場"
+ },
+ "광명역B주차장": {
+  "en": "Gwangmyeong Station Parking Lot B",
+  "zh": "光明站B停车场",
+  "ja": "クァンミョン駅B駐車場"
+ },
+ "광명역데시앙.일직동행정복지센터": {
+  "en": "Gwangmyeong Station Desian, Iljik-dong Administrative Welfare Center",
+  "zh": "光明站Desian·日直洞行政福利中心",
+  "ja": "クァンミョン駅デシアン、イルチクトン行政福祉センター"
+ },
+ "광명역세권1단지정문": {
+  "en": "Gwangmyeong Station Area Complex 1 Main Gate",
+  "zh": "光明站商圈1区正门",
+  "ja": "クァンミョン駅勢圏1団地正門"
+ },
+ "광명역세권1단지후문": {
+  "en": "Gwangmyeong Station Area Complex 1 Back Gate",
+  "zh": "光明站商圈1区后门",
+  "ja": "クァンミョン駅勢圏1団地裏門"
+ },
+ "광명역세권5단지": {
+  "en": "Gwangmyeong Station Area Complex 5",
+  "zh": "光明站商圈5区",
+  "ja": "クァンミョン駅勢圏5団地"
+ },
+ "광명역세권휴먼시아2단지": {
+  "en": "Gwangmyeong Station Area Humansia Complex 2",
+  "zh": "光明站商圈Humansia 2区",
+  "ja": "クァンミョン駅勢圏ヒューマンシア2団地"
+ },
+ "광명역세권휴먼시아4.5단지": {
+  "en": "Gwangmyeong Station Area Humansia Complex 4 & 5",
+  "zh": "光明站商圈Humansia 4·5区",
+  "ja": "クァンミョン駅勢圏ヒューマンシア4・5団地"
+ },
+ "광명역써밋플레이스아브뉴프랑광명": {
+  "en": "Gwangmyeong Station Summit Place, Avenue France Gwangmyeong",
+  "zh": "光明站Summit Place·Avenue France光明",
+  "ja": "クァンミョン駅サミットプレイス、アブニュフラン・クァンミョン"
+ },
+ "광명역써밋플레이스정문": {
+  "en": "Gwangmyeong Station Summit Place Main Gate",
+  "zh": "光明站Summit Place正门",
+  "ja": "クァンミョン駅サミットプレイス正門"
+ },
+ "광명역자이타워": {
+  "en": "Gwangmyeong Station Xi Tower",
+  "zh": "光明站Xi大厦",
+  "ja": "クァンミョン駅ジャイタワー"
+ },
+ "광명우체국": {
+  "en": "Gwangmyeong Post Office",
+  "zh": "光明邮局",
+  "ja": "クァンミョン郵便局"
+ },
+ "광명이편한세상센트레빌아파트": {
+  "en": "Gwangmyeong e-Pyunhansesang Centreville Apt.",
+  "zh": "光明e-Pyunhansesang Centreville公寓",
+  "ja": "クァンミョン・イーピョンハンセサン・センターレビルアパート"
+ },
+ "광명자이더샵포레나1단지": {
+  "en": "Gwangmyeong Xi The Sharp Forena Complex 1",
+  "zh": "光明Xi The Sharp Forena 1区",
+  "ja": "クァンミョン・ジャイ・ザ・シャープ・フォレナ1団地"
+ },
+ "광명자이더샵포레나2단지": {
+  "en": "Gwangmyeong Xi The Sharp Forena Complex 2",
+  "zh": "光明Xi The Sharp Forena 2区",
+  "ja": "クァンミョン・ジャイ・ザ・シャープ・フォレナ2団地"
+ },
+ "광명종합터미널": {
+  "en": "Gwangmyeong Bus Terminal",
+  "zh": "光明综合客运站",
+  "ja": "クァンミョン総合ターミナル"
+ },
+ "광명초등학교": {
+  "en": "Gwangmyeong Elementary School",
+  "zh": "光明小学",
+  "ja": "クァンミョン小学校"
+ },
+ "광명테크노파크": {
+  "en": "Gwangmyeong Techno Park",
+  "zh": "光明科技园",
+  "ja": "クァンミョン・テクノパーク"
+ },
+ "광명호반써밋그랜드에비뉴1단지": {
+  "en": "Gwangmyeong Hoban Summit Grand Avenue Complex 1",
+  "zh": "光明湖畔Summit Grand Avenue 1区",
+  "ja": "クァンミョン・ホバンサミット・グランドアベニュー1団地"
+ },
+ "광명호반써밋그랜드에비뉴2단지": {
+  "en": "Gwangmyeong Hoban Summit Grand Avenue Complex 2",
+  "zh": "光明湖畔Summit Grand Avenue 2区",
+  "ja": "クァンミョン・ホバンサミット・グランドアベニュー2団地"
+ },
+ "광문고.컨벤션고": {
+  "en": "Gwangmun High School, Convention High School",
+  "zh": "广文高中·会展高中",
+  "ja": "クァンムン高等学校、コンベンション高等学校"
+ },
+ "광산사우나": {
+  "en": "Gwangsan Sauna",
+  "zh": "光山桑拿",
+  "ja": "クァンサン・サウナ"
+ },
+ "광성슈퍼": {
+  "en": "Gwangseong Supermarket",
+  "zh": "光星超市",
+  "ja": "クァンソン・スーパー"
+ },
+ "광성중고등학교입구": {
+  "en": "Kwangsung Middle & High School Entrance",
+  "zh": "光星初高中入口",
+  "ja": "クァンソン中・高等学校入口"
+ },
+ "광성초.철산도서관.철산3동행정복지센터": {
+  "en": "Gwangseong Elementary School, Cheolsan Library, Cheolsan 3-dong Administrative Welfare Center",
+  "zh": "光星小学·铁山图书馆·铁山3洞行政福利中心",
+  "ja": "クァンソン小学校、チョルサン図書館、チョルサン3ドン行政福祉センター"
+ },
+ "광성초교": {
+  "en": "Gwangseong Elementary School",
+  "zh": "光星小学",
+  "ja": "クァンソン小学校"
+ },
+ "광신고등학교.주공1단지": {
+  "en": "Kwangshin High School, Jugong Complex 1",
+  "zh": "光新高中·住公1区",
+  "ja": "クァンシン高等学校、住公1団地"
+ },
+ "광암교회앞": {
+  "en": "Gwangam Church",
+  "zh": "广岩教会前",
+  "ja": "クァンアム教会前"
+ },
+ "광암동": {
+  "en": "Gwangam-dong",
+  "zh": "广岩洞",
+  "ja": "クァンアムドン"
+ },
+ "광암정수장앞": {
+  "en": "Gwangam Water Purification Plant",
+  "zh": "广岩净水厂前",
+  "ja": "クァンアム浄水場前"
+ },
+ "광염교회": {
+  "en": "Gwangyeom Church",
+  "zh": "光焰教会",
+  "ja": "クァンヨム教会"
+ },
+ "광장자이아파트": {
+  "en": "Gwangjang Xi Apt.",
+  "zh": "广壮Xi公寓",
+  "ja": "クァンジャン・ジャイアパート"
+ },
+ "광장중학교앞": {
+  "en": "Gwangjang Middle School",
+  "zh": "广壮初中前",
+  "ja": "クァンジャン中学校前"
+ },
+ "광진경찰서앞": {
+  "en": "Gwangjin Police Station",
+  "zh": "广津警察署前",
+  "ja": "クァンジン警察署前"
+ },
+ "광진구의회": {
+  "en": "Gwangjin-gu Council",
+  "zh": "广津区议会",
+  "ja": "クァンジン区議会"
+ },
+ "광창마을": {
+  "en": "Gwangchang Village",
+  "zh": "光昌村",
+  "ja": "クァンチャン村"
+ },
+ "광화문": {
+  "en": "Gwanghwamun",
+  "zh": "光化门",
+  "ja": "クァンファムン"
+ },
+ "광화문새마을금고": {
+  "en": "Gwanghwamun MG Saemaeul Geumgo",
+  "zh": "光化门新村金库",
+  "ja": "クァンファムン・セマウル金庫"
+ },
+ "광화문코리아나호텔": {
+  "en": "Gwanghwamun Koreana Hotel",
+  "zh": "光化门高丽亚那酒店",
+  "ja": "クァンファムン・コリアナホテル"
+ },
+ "광희동더스프라지르서울동대문": {
+  "en": "Gwanghui-dong, The Splaisir Seoul Dongdaemun",
+  "zh": "光熙洞·The Splaisir首尔东大门",
+  "ja": "クァンヒドン、ザ・スプラジール・ソウル・トンデムン"
+ },
+ "광희중학교.응봉역": {
+  "en": "Gwanghui Middle School, Eungbong Station",
+  "zh": "光熙初中·鹰峰站",
+  "ja": "クァンヒ中学校、ウンボン駅"
+ },
+ "괴안동행정복지센터": {
+  "en": "Goean-dong Administrative Welfare Center",
+  "zh": "槐安洞行政福利中心",
+  "ja": "クェアンドン行政福祉センター"
+ },
+ "괴안지구": {
+  "en": "Goean District",
+  "zh": "槐安地区",
+  "ja": "クェアン地区"
+ },
+ "교남동새마을금고": {
+  "en": "Gyonam-dong MG Saemaeul Geumgo",
+  "zh": "桥南洞新村金库",
+  "ja": "キョナムドン・セマウル金庫"
+ },
+ "교남동주민센터": {
+  "en": "Gyonam-dong Community Service Center",
+  "zh": "桥南洞居民中心",
+  "ja": "キョナムドン住民センター"
+ },
+ "교대역6번출구": {
+  "en": "Gyodae Station Exit 6",
+  "zh": "教大站6号出口",
+  "ja": "キョデ駅6番出口"
+ },
+ "교문사거리(중)": {
+  "en": "Gyomun Sageori (Median)",
+  "zh": "校门十字路口(中央车道)",
+  "ja": "キョムン十字路(中央車線)"
+ },
+ "교보생명": {
+  "en": "Kyobo Life Insurance",
+  "zh": "教保生命",
+  "ja": "キョボ生命"
+ },
+ "교보타워앞": {
+  "en": "Kyobo Tower",
+  "zh": "教保大厦前",
+  "ja": "キョボタワー前"
+ },
+ "교수아파트": {
+  "en": "Professors' Apt.",
+  "zh": "教授公寓",
+  "ja": "教授アパート"
+ },
+ "교육개발원입구(미정차)": {
+  "en": "Korean Educational Development Institute Entrance (No Stop)",
+  "zh": "教育开发院入口(不停车)",
+  "ja": "教育開発院入口(停車なし)"
+ },
+ "교육촌경로당": {
+  "en": "Gyoyukchon Senior Center",
+  "zh": "教育村敬老堂",
+  "ja": "キョユクチョン敬老堂"
+ },
+ "교총회관": {
+  "en": "Korean Federation of Teachers' Associations Hall",
+  "zh": "教总会馆",
+  "ja": "教総会館"
+ },
+ "교학사": {
+  "en": "Kyohaksa",
+  "zh": "教学社",
+  "ja": "キョハクサ"
+ },
+ "구.사조참치": {
+  "en": "(Former) Sajo Tuna",
+  "zh": "(旧)思潮金枪鱼",
+  "ja": "(旧)サジョ・ツナ"
+ },
+ "구.정릉3동주민센터": {
+  "en": "(Former) Jeongneung 3-dong Community Service Center",
+  "zh": "(旧)贞陵3洞居民中心",
+  "ja": "(旧)チョンヌン3ドン住民センター"
+ },
+ "구검문소": {
+  "en": "(Former) Checkpoint",
+  "zh": "(旧)检问所",
+  "ja": "(旧)検問所"
+ },
+ "구기빌라": {
+  "en": "Gugi Villa",
+  "zh": "旧基别墅",
+  "ja": "クギヴィラ"
+ },
+ "구동사무소": {
+  "en": "(Former) Dong Office",
+  "zh": "(旧)洞事务所",
+  "ja": "(旧)洞事務所"
+ },
+ "구로1동주민센터.연예인APT": {
+  "en": "Guro 1-dong Community Service Center, Entertainers Apt.",
+  "zh": "九老1洞居民中心·艺人公寓",
+  "ja": "クロ1ドン住民センター、芸能人アパート"
+ },
+ "구로3동주민센터.삼성래미안아파트": {
+  "en": "Guro 3-dong Community Service Center, Samsung Raemian Apt.",
+  "zh": "九老3洞居民中心·三星来美安公寓",
+  "ja": "クロ3ドン住民センター、サムスン・レミアンアパート"
+ },
+ "구로3동현대아파트": {
+  "en": "Guro 3-dong Hyundai Apt.",
+  "zh": "九老3洞现代公寓",
+  "ja": "クロ3ドン・ヒュンダイアパート"
+ },
+ "구로3파출소": {
+  "en": "Guro 3 Police Box",
+  "zh": "九老3派出所",
+  "ja": "クロ3派出所"
+ },
+ "구로고.구로도서관": {
+  "en": "Guro High School, Guro Library",
+  "zh": "九老高中·九老图书馆",
+  "ja": "クロ高校、クロ図書館"
+ }
+}

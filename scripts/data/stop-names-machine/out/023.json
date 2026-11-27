@@ -1,0 +1,502 @@
+{
+ "삼영탕앞": {
+  "en": "Samyeong Bathhouse",
+  "zh": "三荣澡堂前",
+  "ja": "サミョン湯前"
+ },
+ "삼우빌딩": {
+  "en": "Samwoo Building",
+  "zh": "三友大厦",
+  "ja": "サムウビル"
+ },
+ "삼우에프앤지": {
+  "en": "Samwoo F&G",
+  "zh": "三友F&G",
+  "ja": "サムウF&G"
+ },
+ "삼우하이츠빌라": {
+  "en": "Samwoo Heights Villa",
+  "zh": "三友Heights别墅",
+  "ja": "サムウハイツヴィラ"
+ },
+ "삼원목욕탕": {
+  "en": "Samwon Bathhouse",
+  "zh": "三元浴池",
+  "ja": "サムォン銭湯"
+ },
+ "삼육대후문.논골.포레나별내": {
+  "en": "Sahmyook University Back Gate, Nongol, Forena Byeollae",
+  "zh": "三育大学后门·畓谷·Forena别内",
+  "ja": "サムユク大学裏門、ノンゴル、フォレナピョルレ"
+ },
+ "삼익.광명아파트": {
+  "en": "Samik, Gwangmyeong Apt.",
+  "zh": "三益·光明公寓",
+  "ja": "サミク、クァンミョンアパート"
+ },
+ "삼익가든아파트": {
+  "en": "Samik Garden Apt.",
+  "zh": "三益Garden公寓",
+  "ja": "サミクガーデンアパート"
+ },
+ "삼익아파트.마포아이파크포레": {
+  "en": "Samik Apt., Mapo I-Park Fore",
+  "zh": "三益公寓·麻浦I-Park Fore",
+  "ja": "サミクアパート、マポアイパークフォレ"
+ },
+ "삼일공원": {
+  "en": "Samil Park",
+  "zh": "三一公园",
+  "ja": "サミル公園"
+ },
+ "삼일약국.롯데마트": {
+  "en": "Samil Pharmacy, Lotte Mart",
+  "zh": "三一药店·乐天玛特",
+  "ja": "サミル薬局、ロッテマート"
+ },
+ "삼일초등학교앞": {
+  "en": "Samil Elementary School",
+  "zh": "三一小学前",
+  "ja": "サミル小学校前"
+ },
+ "삼전동주민센터": {
+  "en": "Samjeon-dong Community Service Center",
+  "zh": "三田洞居民中心",
+  "ja": "サムジョンドン住民センター"
+ },
+ "삼정그린코아더베스트.DMC디에트르한강": {
+  "en": "Samjeong Greencore The Best, DMC The Aitre Hangang",
+  "zh": "三井Greencore The Best·DMC The Aitre汉江",
+  "ja": "サムジョングリーンコア・ザ・ベスト、DMCディエトルハンガン"
+ },
+ "삼정타운": {
+  "en": "Samjeong Town",
+  "zh": "三井Town",
+  "ja": "サムジョンタウン"
+ },
+ "삼창골든빌리지": {
+  "en": "Samchang Golden Village",
+  "zh": "三昌Golden Village",
+  "ja": "サムチャンゴールデンビレッジ"
+ },
+ "삼창아파트": {
+  "en": "Samchang Apt.",
+  "zh": "三昌公寓",
+  "ja": "サムチャンアパート"
+ },
+ "삼천리아파트": {
+  "en": "Samchully Apt.",
+  "zh": "三千里公寓",
+  "ja": "サムチョルリアパート"
+ },
+ "삼청공원": {
+  "en": "Samcheong Park",
+  "zh": "三清公园",
+  "ja": "サムチョン公園"
+ },
+ "삼청공원삼거리.옥호정터": {
+  "en": "Samcheong Park Samgeori, Okhojeong Site",
+  "zh": "三清公园三岔路口·玉壶亭址",
+  "ja": "サムチョン公園三叉路、オコジョン跡"
+ },
+ "삼청동주민센터": {
+  "en": "Samcheong-dong Community Service Center",
+  "zh": "三清洞居民中心",
+  "ja": "サムチョンドン住民センター"
+ },
+ "삼청파출소": {
+  "en": "Samcheong Police Box",
+  "zh": "三清派出所",
+  "ja": "サムチョン派出所"
+ },
+ "삼평교": {
+  "en": "Sampyeonggyo Bridge",
+  "zh": "三坪桥",
+  "ja": "サムピョン橋"
+ },
+ "삼풍아파트": {
+  "en": "Sampoong Apt.",
+  "zh": "三丰公寓",
+  "ja": "サムプンアパート"
+ },
+ "삼하리": {
+  "en": "Samha-ri",
+  "zh": "三下里",
+  "ja": "サムハリ"
+ },
+ "삼현팰리체": {
+  "en": "Samhyeon Pallice",
+  "zh": "三贤Pallice",
+  "ja": "サムヒョンパリチェ"
+ },
+ "삼호.오네뜨아파트": {
+  "en": "Samho, Onette Apt.",
+  "zh": "三湖·Onette公寓",
+  "ja": "サモ、オネットアパート"
+ },
+ "삼호교회": {
+  "en": "Samho Church",
+  "zh": "三湖教会",
+  "ja": "サモ教会"
+ },
+ "삼호아파트.천연동주민센터": {
+  "en": "Samho Apt., Cheonyeon-dong Community Service Center",
+  "zh": "三湖公寓·天然洞居民中心",
+  "ja": "サモアパート、チョニョンドン住民センター"
+ },
+ "삼환.동아에코빌아파트": {
+  "en": "Samhwan, Dong-A Ecovill Apt.",
+  "zh": "三焕·东亚Ecovill公寓",
+  "ja": "サムファン、トンアエコビルアパート"
+ },
+ "삼환로즈빌아파트": {
+  "en": "Samhwan Roseville Apt.",
+  "zh": "三焕Roseville公寓",
+  "ja": "サムファンローズビルアパート"
+ },
+ "삼환아파트후문": {
+  "en": "Samhwan Apt. Back Gate",
+  "zh": "三焕公寓后门",
+  "ja": "サムファンアパート裏門"
+ },
+ "삼환진덕아파트": {
+  "en": "Samhwan Jindeok Apt.",
+  "zh": "三焕真德公寓",
+  "ja": "サムファンチンドクアパート"
+ },
+ "삼흥연립": {
+  "en": "Samheung Townhouse",
+  "zh": "三兴联排住宅",
+  "ja": "サムフン連立住宅"
+ },
+ "삼희아파트1동": {
+  "en": "Samhee Apt. Bldg. 1",
+  "zh": "三喜公寓1栋",
+  "ja": "サムヒアパート1棟"
+ },
+ "삽준네마을": {
+  "en": "Sapjunne Village",
+  "zh": "Sapjunne村",
+  "ja": "サプチュンネ村"
+ },
+ "상1동행정복지센터": {
+  "en": "Sang 1-dong Administrative Welfare Center",
+  "zh": "上1洞行政福利中心",
+  "ja": "サン1ドン行政福祉センター"
+ },
+ "상감천마을": {
+  "en": "Sanggamcheon Village",
+  "zh": "上甘川村",
+  "ja": "サンガムチョン村"
+ },
+ "상계1차현대아파트": {
+  "en": "Sanggye Hyundai Apt. Phase 1",
+  "zh": "上溪1期现代公寓",
+  "ja": "サンゲ1次ヒョンデアパート"
+ },
+ "상계8동주민센터": {
+  "en": "Sanggye 8-dong Community Service Center",
+  "zh": "上溪8洞居民中心",
+  "ja": "サンゲ8ドン住民センター"
+ },
+ "상계금호어울림아파트입구": {
+  "en": "Sanggye Kumho Eoullim Apt. Entrance",
+  "zh": "上溪锦湖Eoullim公寓入口",
+  "ja": "サンゲクモオウルリムアパート入口"
+ },
+ "상계동(미정차)": {
+  "en": "Sanggye-dong (No Stop)",
+  "zh": "上溪洞(不停车)",
+  "ja": "サンゲドン(停車なし)"
+ },
+ "상계역1번출구": {
+  "en": "Sanggye Station Exit 1",
+  "zh": "上溪站1号出口",
+  "ja": "サンゲ駅1番出口"
+ },
+ "상계주공13단지": {
+  "en": "Sanggye Jugong Complex 13",
+  "zh": "上溪住公13区",
+  "ja": "サンゲチュゴン13団地"
+ },
+ "상계주공15단지.16단지": {
+  "en": "Sanggye Jugong Complex 15, Complex 16",
+  "zh": "上溪住公15区·16区",
+  "ja": "サンゲチュゴン15団地、16団地"
+ },
+ "상계청소년문화의집.상계주공14단지": {
+  "en": "Sanggye Youth Culture House, Sanggye Jugong Complex 14",
+  "zh": "上溪青少年文化之家·上溪住公14区",
+  "ja": "サンゲ青少年文化の家、サンゲチュゴン14団地"
+ },
+ "상계한신1차아파트상가": {
+  "en": "Sanggye Hanshin Apt. Phase 1 Shopping Center",
+  "zh": "上溪韩信1期公寓商业街",
+  "ja": "サンゲハンシン1次アパート商店街"
+ },
+ "상계현대3차아파트": {
+  "en": "Sanggye Hyundai Apt. Phase 3",
+  "zh": "上溪现代3期公寓",
+  "ja": "サンゲヒョンデ3次アパート"
+ },
+ "상곡초등학교.상계주공9단지": {
+  "en": "Sanggok Elementary School, Sanggye Jugong Complex 9",
+  "zh": "上谷小学·上溪住公9区",
+  "ja": "サンゴク小学校、サンゲチュゴン9団地"
+ },
+ "상대원1동행정복지센터": {
+  "en": "Sangdaewon 1-dong Administrative Welfare Center",
+  "zh": "上大院1洞行政福利中心",
+  "ja": "サンデウォン1ドン行政福祉センター"
+ },
+ "상대원고개": {
+  "en": "Sangdaewon Pass",
+  "zh": "上大院岭",
+  "ja": "サンデウォン峠"
+ },
+ "상대원시장": {
+  "en": "Sangdaewon Market",
+  "zh": "上大院市场",
+  "ja": "サンデウォン市場"
+ },
+ "상대원차고지": {
+  "en": "Sangdaewon Garage",
+  "zh": "上大院车库",
+  "ja": "サンデウォン車庫"
+ },
+ "상도2동주민센터": {
+  "en": "Sangdo 2-dong Community Service Center",
+  "zh": "上道2洞居民中心",
+  "ja": "サンド2ドン住民センター"
+ },
+ "상도3동주민센터": {
+  "en": "Sangdo 3-dong Community Service Center",
+  "zh": "上道3洞居民中心",
+  "ja": "サンド3ドン住民センター"
+ },
+ "상도4동성문교회.상도어울마당": {
+  "en": "Sangdo 4-dong Seongmun Church, Sangdo Eoul Madang",
+  "zh": "上道4洞圣门教会·上道和谐广场",
+  "ja": "サンド4ドン・ソンムン教会、サンドオウルマダン"
+ },
+ "상도감리교회.보건소": {
+  "en": "Sangdo Methodist Church, Public Health Center",
+  "zh": "上道监理教会·保健所",
+  "ja": "サンド監理教会、保健所"
+ },
+ "상도노빌리티": {
+  "en": "Sangdo Nobility",
+  "zh": "上道Nobility",
+  "ja": "サンドノビリティ"
+ },
+ "상도브라운스톤": {
+  "en": "Sangdo Brownstone",
+  "zh": "上道Brownstone",
+  "ja": "サンドブラウンストーン"
+ },
+ "상도역2번출구": {
+  "en": "Sangdo Station Exit 2",
+  "zh": "上道站2号出口",
+  "ja": "サンド駅2番出口"
+ },
+ "상도역5번출구": {
+  "en": "Sangdo Station Exit 5",
+  "zh": "上道站5号出口",
+  "ja": "サンド駅5番出口"
+ },
+ "상도은빛어르신복지관": {
+  "en": "Sangdo Eunbit Senior Welfare Center",
+  "zh": "上道银光老人福利馆",
+  "ja": "サンドウンビッ高齢者福祉館"
+ },
+ "상도은빛어르신복지관.터널경로당": {
+  "en": "Sangdo Eunbit Senior Welfare Center, Tunnel Senior Center",
+  "zh": "上道银光老人福利馆·隧道敬老堂",
+  "ja": "サンドウンビッ高齢者福祉館、トンネル敬老堂"
+ },
+ "상도중학교": {
+  "en": "Sangdo Middle School",
+  "zh": "上道初中",
+  "ja": "サンド中学校"
+ },
+ "상도초등학교": {
+  "en": "Sangdo Elementary School",
+  "zh": "上道小学",
+  "ja": "サンド小学校"
+ },
+ "상도클라베뉴107동": {
+  "en": "Sangdo Clavenue Bldg. 107",
+  "zh": "上道Clavenue 107栋",
+  "ja": "サンドクラベニュー107棟"
+ },
+ "상도터널.상도동": {
+  "en": "Sangdo Tunnel, Sangdo-dong",
+  "zh": "上道隧道·上道洞",
+  "ja": "サンドトンネル、サンドドン"
+ },
+ "상동고.상동도서관": {
+  "en": "Sangdong High School, Sangdong Library",
+  "zh": "上洞高中·上洞图书馆",
+  "ja": "サンドン高校、サンドン図書館"
+ },
+ "상동도서관.상동고": {
+  "en": "Sangdong Library, Sangdong High School",
+  "zh": "上洞图书馆·上洞高中",
+  "ja": "サンドン図書館、サンドン高校"
+ },
+ "상동시장.중동시장": {
+  "en": "Sangdong Market, Jungdong Market",
+  "zh": "上洞市场·中洞市场",
+  "ja": "サンドン市場、チュンドン市場"
+ },
+ "상동시장.중동역.부천여고": {
+  "en": "Sangdong Market, Jung-dong Station, Bucheon Girls' High School",
+  "zh": "上洞市场·中洞站·富川女高",
+  "ja": "サンドン市場、チュンドン駅、プチョン女子高校"
+ },
+ "상동역1번출구.부천터미널소풍": {
+  "en": "Sang-dong Station Exit 1, Bucheon Terminal Sopoong",
+  "zh": "上洞站1号出口·富川客运站Sopoong",
+  "ja": "サンドン駅1番出口、プチョンターミナル・ソプン"
+ },
+ "상동역2번출구": {
+  "en": "Sang-dong Station Exit 2",
+  "zh": "上洞站2号出口",
+  "ja": "サンドン駅2番出口"
+ },
+ "상동역3번출구": {
+  "en": "Sang-dong Station Exit 3",
+  "zh": "上洞站3号出口",
+  "ja": "サンドン駅3番出口"
+ },
+ "상동역4번출구.상동지하차도": {
+  "en": "Sang-dong Station Exit 4, Sang-dong Underpass",
+  "zh": "上洞站4号出口·上洞地下车道",
+  "ja": "サンドン駅4番出口、サンドン地下車道"
+ },
+ "상동역6번출구.세이브존": {
+  "en": "Sang-dong Station Exit 6, Save Zone",
+  "zh": "上洞站6号出口·Save Zone",
+  "ja": "サンドン駅6番出口、セーブゾーン"
+ },
+ "상동역7번출구.세이브존": {
+  "en": "Sang-dong Station Exit 7, Save Zone",
+  "zh": "上洞站7号出口·Save Zone",
+  "ja": "サンドン駅7番出口、セーブゾーン"
+ },
+ "상동역8번출구.세이브존": {
+  "en": "Sang-dong Station Exit 8, Save Zone",
+  "zh": "上洞站8号出口·Save Zone",
+  "ja": "サンドン駅8番出口、セーブゾーン"
+ },
+ "상동행정복지센터.삼광교회": {
+  "en": "Sang-dong Administrative Welfare Center, Samgwang Church",
+  "zh": "上洞行政福利中心·三光教会",
+  "ja": "サンドン行政福祉センター、サムグァン教会"
+ },
+ "상동회차지(기점)": {
+  "en": "Sang-dong Turnaround (Starting Point)",
+  "zh": "上洞回车场(起点)",
+  "ja": "サンドン折返場(起点)"
+ },
+ "상동회차지(종점)": {
+  "en": "Sang-dong Turnaround (Terminal)",
+  "zh": "上洞回车场(终点站)",
+  "ja": "サンドン折返場(終点)"
+ },
+ "상록운수": {
+  "en": "Sangnok Transportation",
+  "zh": "常绿运输",
+  "ja": "サンノク運輸"
+ },
+ "상명대입구": {
+  "en": "Sangmyung University Entrance",
+  "zh": "祥明大学入口",
+  "ja": "サンミョン大学入口"
+ },
+ "상명대후문": {
+  "en": "Sangmyung University Back Gate",
+  "zh": "祥明大学后门",
+  "ja": "サンミョン大学裏門"
+ },
+ "상문고등학교": {
+  "en": "Sangmoon High School",
+  "zh": "尚文高中",
+  "ja": "サンムン高等学校"
+ },
+ "상문고등학교.수표교교회": {
+  "en": "Sangmoon High School, Supyogyo Church",
+  "zh": "尚文高中·水标桥教会",
+  "ja": "サンムン高等学校、スピョギョ教会"
+ },
+ "상미조경": {
+  "en": "Sangmi Landscaping",
+  "zh": "尚美造景",
+  "ja": "サンミ造園"
+ },
+ "상봉노인정앞": {
+  "en": "Sangbong Senior Center",
+  "zh": "上凤老人亭前",
+  "ja": "サンボン老人亭前"
+ },
+ "상수동": {
+  "en": "Sangsu-dong",
+  "zh": "上水洞",
+  "ja": "サンスドン"
+ },
+ "상수두산아파트": {
+  "en": "Sangsu Doosan Apt.",
+  "zh": "上水斗山公寓",
+  "ja": "サンストゥサンアパート"
+ },
+ "상신초교.두산.한신아파트": {
+  "en": "Sangsin Elementary School, Doosan, Hanshin Apt.",
+  "zh": "上新小学·斗山·韩信公寓",
+  "ja": "サンシン小学校、トゥサン、ハンシンアパート"
+ },
+ "상신초교후문.산새마을종점": {
+  "en": "Sangsin Elementary School Back Gate, Sansae Village Terminal",
+  "zh": "上新小学后门·山鸟村终点站",
+  "ja": "サンシン小学校裏門、サンセ村終点"
+ },
+ "상아아파트": {
+  "en": "Sanga Apt.",
+  "zh": "象牙公寓",
+  "ja": "サンアアパート"
+ },
+ "상암동입구": {
+  "en": "Sangam-dong Entrance",
+  "zh": "上岩洞入口",
+  "ja": "サンアムドン入口"
+ },
+ "상암월드컵파크5단지": {
+  "en": "Sangam World Cup Park Complex 5",
+  "zh": "上岩世界杯Park 5区",
+  "ja": "サンアムワールドカップパーク5団地"
+ },
+ "상암월드컵파크6.7단지": {
+  "en": "Sangam World Cup Park Complex 6, 7",
+  "zh": "上岩世界杯Park 6·7区",
+  "ja": "サンアムワールドカップパーク6・7団地"
+ },
+ "상암중학교": {
+  "en": "Sangam Middle School",
+  "zh": "上岩初中",
+  "ja": "サンアム中学校"
+ },
+ "상야동": {
+  "en": "Sangya-dong",
+  "zh": "上野洞",
+  "ja": "サンヤドン"
+ },
+ "상업지역": {
+  "en": "Commercial Area",
+  "zh": "商业区",
+  "ja": "商業地域"
+ },
+ "상원중학교": {
+  "en": "Sangwon Middle School",
+  "zh": "上元初中",
+  "ja": "サンウォン中学校"
+ }
+}

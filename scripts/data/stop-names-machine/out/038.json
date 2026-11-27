@@ -1,0 +1,502 @@
+{
+ "이비스엠버서더호텔": {
+  "en": "Ibis Ambassador Hotel",
+  "zh": "宜必思大使酒店",
+  "ja": "イビス・アンバサダーホテル"
+ },
+ "이사화물통관센터": {
+  "en": "Household Goods Customs Clearance Center",
+  "zh": "搬家货物通关中心",
+  "ja": "引越貨物通関センター"
+ },
+ "이수교(방배본동)": {
+  "en": "Isugyo Bridge (Bangbaebon-dong)",
+  "zh": "梨水桥(方背本洞)",
+  "ja": "イス橋(パンベボンドン)"
+ },
+ "이수시너스.이수역7번출구": {
+  "en": "Isu Cinus, Isu Station Exit 7",
+  "zh": "梨水Cinus·梨水站7号出口",
+  "ja": "イス・シナス、イス駅7番出口"
+ },
+ "이수아파트.한신휴아파트입구": {
+  "en": "Isu Apt., Hanshin Hue Apt. Entrance",
+  "zh": "梨水公寓·韩信Hue公寓入口",
+  "ja": "イスアパート、ハンシン・ヒューアパート入口"
+ },
+ "이수역2번출구": {
+  "en": "Isu Station Exit 2",
+  "zh": "梨水站2号出口",
+  "ja": "イス駅2番出口"
+ },
+ "이수역4번출구": {
+  "en": "Isu Station Exit 4",
+  "zh": "梨水站4号出口",
+  "ja": "イス駅4番出口"
+ },
+ "이수중앙시장": {
+  "en": "Isu Jungang Market",
+  "zh": "梨水中央市场",
+  "ja": "イス中央市場"
+ },
+ "이수힐스테이트.이수푸르지오": {
+  "en": "Isu Hillstate, Isu Prugio",
+  "zh": "梨水Hillstate·梨水Prugio",
+  "ja": "イス・ヒルステート、イス・プルジオ"
+ },
+ "이앤씨드림타워7차": {
+  "en": "E&C Dream Tower 7",
+  "zh": "E&C Dream Tower 7期",
+  "ja": "イーアンドシー・ドリームタワー7次"
+ },
+ "이지마트": {
+  "en": "Easy Mart",
+  "zh": "Easy超市",
+  "ja": "イージーマート"
+ },
+ "이진아기념도서관": {
+  "en": "Lee Jin-a Memorial Library",
+  "zh": "李真雅纪念图书馆",
+  "ja": "イ・ジナ記念図書館"
+ },
+ "이집트대사관.한남더힐아파트": {
+  "en": "Embassy of Egypt, Hannam The Hill Apt.",
+  "zh": "埃及大使馆·汉南The Hill公寓",
+  "ja": "エジプト大使館、ハンナム・ザヒルアパート"
+ },
+ "이촌동두산위브트레지움": {
+  "en": "Ichon-dong Doosan We've Trezium",
+  "zh": "二村洞斗山We've Trezium",
+  "ja": "イチョンドン・トゥサン・ウィーブ・トレジウム"
+ },
+ "이촌현대아파트.금강병원": {
+  "en": "Ichon Hyundai Apt., Geumgang Hospital",
+  "zh": "二村现代公寓·金刚医院",
+  "ja": "イチョン・ヒュンダイアパート、クムガン病院"
+ },
+ "이케아.롯데몰광명점": {
+  "en": "IKEA, Lotte Mall Gwangmyeong",
+  "zh": "宜家·乐天购物中心光明店",
+  "ja": "イケア、ロッテモール・クァンミョン店"
+ },
+ "이태원역앞": {
+  "en": "Itaewon Station",
+  "zh": "梨泰院站前",
+  "ja": "イテウォン駅前"
+ },
+ "이패야구장.센트럴": {
+  "en": "Ipae Baseball Field, Central",
+  "zh": "二牌棒球场·Central",
+  "ja": "イペ野球場、セントラル"
+ },
+ "이펜하우스3.4단지": {
+  "en": "Epen House Complex 3 & 4",
+  "zh": "E-Pen House 3·4区",
+  "ja": "イペンハウス3・4団地"
+ },
+ "이화사거리": {
+  "en": "Ihwa Sageori",
+  "zh": "梨花十字路口",
+  "ja": "イファ十字路"
+ },
+ "이화약국": {
+  "en": "Ihwa Pharmacy",
+  "zh": "梨花药店",
+  "ja": "イファ薬局"
+ },
+ "이화연립.경동제일교회앞": {
+  "en": "Ihwa Row Houses, Gyeongdong Jeil Church",
+  "zh": "梨花联立住宅·京东第一教会前",
+  "ja": "イファ連立住宅、キョンドン第一教会前"
+ },
+ "인구보건복지협회.제일빌딩": {
+  "en": "Planned Population Federation of Korea, Jeil Building",
+  "zh": "人口保健福利协会·第一大厦",
+  "ja": "人口保健福祉協会、チェイルビル"
+ },
+ "인구보건복지협회.호텔아벤트리": {
+  "en": "Planned Population Federation of Korea, Hotel Aventree",
+  "zh": "人口保健福利协会·Aventree酒店",
+  "ja": "人口保健福祉協会、ホテル・アベントリー"
+ },
+ "인덕대학교": {
+  "en": "Induk University",
+  "zh": "仁德大学",
+  "ja": "インドク大学"
+ },
+ "인덕대후문": {
+  "en": "Induk University Back Gate",
+  "zh": "仁德大学后门",
+  "ja": "インドク大学裏門"
+ },
+ "인덕원역4호선.인덕원성당": {
+  "en": "Indeogwon Station Line 4, Indeogwon Catholic Church",
+  "zh": "仁德院站4号线·仁德院天主教堂",
+  "ja": "インドグォン駅4号線、インドグォン・カトリック教会"
+ },
+ "인덕원역7번출구": {
+  "en": "Indeogwon Station Exit 7",
+  "zh": "仁德院站7号出口",
+  "ja": "インドグォン駅7番出口"
+ },
+ "인덕원역8번출구": {
+  "en": "Indeogwon Station Exit 8",
+  "zh": "仁德院站8号出口",
+  "ja": "インドグォン駅8番出口"
+ },
+ "인사동.북촌": {
+  "en": "Insa-dong, Bukchon",
+  "zh": "仁寺洞·北村",
+  "ja": "インサドン、プクチョン"
+ },
+ "인사동.탑골공원": {
+  "en": "Insa-dong, Tapgol Park",
+  "zh": "仁寺洞·塔洞公园",
+  "ja": "インサドン、タプコル公園"
+ },
+ "인사동들머리.3.1독립선언터": {
+  "en": "Insa-dong Entrance, March 1st Independence Declaration Site",
+  "zh": "仁寺洞入口·3·1独立宣言地",
+  "ja": "インサドン入口、3・1独立宣言の地"
+ },
+ "인사미술공간.세탁소": {
+  "en": "Insa Art Space, Laundry",
+  "zh": "仁寺美术空间·洗衣店",
+  "ja": "インサ美術空間、クリーニング店"
+ },
+ "인수당약국": {
+  "en": "Insudang Pharmacy",
+  "zh": "仁寿堂药店",
+  "ja": "インスダン薬局"
+ },
+ "인수초중학교": {
+  "en": "Insu Elementary & Middle School",
+  "zh": "仁寿小学·初中",
+  "ja": "インス小・中学校"
+ },
+ "인왕빌딩": {
+  "en": "Inwang Building",
+  "zh": "仁王大厦",
+  "ja": "イナンビル"
+ },
+ "인왕산현대아파트101동": {
+  "en": "Inwangsan Hyundai Apt. Bldg. 101",
+  "zh": "仁王山现代公寓101栋",
+  "ja": "イナンサン・ヒュンダイアパート101棟"
+ },
+ "인왕산현대아파트117동": {
+  "en": "Inwangsan Hyundai Apt. Bldg. 117",
+  "zh": "仁王山现代公寓117栋",
+  "ja": "イナンサン・ヒュンダイアパート117棟"
+ },
+ "인왕산현대아파트입구": {
+  "en": "Inwangsan Hyundai Apt. Entrance",
+  "zh": "仁王山现代公寓入口",
+  "ja": "イナンサン・ヒュンダイアパート入口"
+ },
+ "인왕시장": {
+  "en": "Inwang Market",
+  "zh": "仁王市场",
+  "ja": "イナン市場"
+ },
+ "인왕초등학교": {
+  "en": "Inwang Elementary School",
+  "zh": "仁王小学",
+  "ja": "イナン小学校"
+ },
+ "인창119안전센터.광역면접교섭센터": {
+  "en": "Inchang 119 Safety Center, Regional Visitation Center",
+  "zh": "仁仓119安全中心·广域探视交流中心",
+  "ja": "インチャン119安全センター、広域面会交流センター"
+ },
+ "인창중고": {
+  "en": "Inchang Middle & High School",
+  "zh": "仁仓中学",
+  "ja": "インチャン中学・高等学校"
+ },
+ "인창해모로아파트후문": {
+  "en": "Inchang Haemoro Apt. Back Gate",
+  "zh": "仁仓Haemoro公寓后门",
+  "ja": "インチャン・ヘモロアパート裏門"
+ },
+ "인창해모로아파트후문.농협하나로마트": {
+  "en": "Inchang Haemoro Apt. Back Gate, Nonghyup Hanaro Mart",
+  "zh": "仁仓Haemoro公寓后门·农协Hanaro超市",
+  "ja": "インチャン・ヘモロアパート裏門、農協ハナロマート"
+ },
+ "인천미래생활고등학교": {
+  "en": "Incheon Mirae Saenghwal High School",
+  "zh": "仁川未来生活高中",
+  "ja": "インチョン未来生活高等学校"
+ },
+ "인천서창동우체국": {
+  "en": "Incheon Seochang-dong Post Office",
+  "zh": "仁川西昌洞邮局",
+  "ja": "インチョン・ソチャンドン郵便局"
+ },
+ "인헌시장입구": {
+  "en": "Inheon Market Entrance",
+  "zh": "仁宪市场入口",
+  "ja": "イノン市場入口"
+ },
+ "인헌아파트": {
+  "en": "Inheon Apt.",
+  "zh": "仁宪公寓",
+  "ja": "イノンアパート"
+ },
+ "인헌연세약국": {
+  "en": "Inheon Yonsei Pharmacy",
+  "zh": "仁宪延世药店",
+  "ja": "イノン・ヨンセ薬局"
+ },
+ "인헌초등학교": {
+  "en": "Inheon Elementary School",
+  "zh": "仁宪小学",
+  "ja": "イノン小学校"
+ },
+ "일동제약": {
+  "en": "Ildong Pharmaceutical",
+  "zh": "日东制药",
+  "ja": "イルドン製薬"
+ },
+ "일산3동행정복지센터": {
+  "en": "Ilsan 3-dong Administrative Welfare Center",
+  "zh": "一山3洞行政福利中心",
+  "ja": "イルサン3ドン行政福祉センター"
+ },
+ "일산가구공단": {
+  "en": "Ilsan Furniture Industrial Complex",
+  "zh": "一山家具工业园区",
+  "ja": "イルサン家具工業団地"
+ },
+ "일산국제컨벤션고교": {
+  "en": "Ilsan International Convention High School",
+  "zh": "一山国际会展高中",
+  "ja": "イルサン国際コンベンション高等学校"
+ },
+ "일산동구청(중)": {
+  "en": "Ilsandong-gu Office (Median)",
+  "zh": "一山东区厅(中央车道)",
+  "ja": "イルサントン区庁(中央車線)"
+ },
+ "일산동문1차아파트": {
+  "en": "Ilsan Dongmun 1st Apt.",
+  "zh": "一山东门1期公寓",
+  "ja": "イルサン・トンムン1次アパート"
+ },
+ "일산동부경찰서(중)": {
+  "en": "Ilsan Dongbu Police Station (Median)",
+  "zh": "一山东部警察署(中央车道)",
+  "ja": "イルサン東部警察署(中央車線)"
+ },
+ "일산동중학교": {
+  "en": "Ilsandong Middle School",
+  "zh": "一山东初中",
+  "ja": "イルサントン中学校"
+ },
+ "일산두산위브더제니스": {
+  "en": "Ilsan Doosan We've The Zenith",
+  "zh": "一山斗山We've The Zenith",
+  "ja": "イルサン・トゥサン・ウィーブ・ザ・ゼニス"
+ },
+ "일산디엠시티스카이뷰.현대백화점": {
+  "en": "Ilsan DM City Sky View, Hyundai Department Store",
+  "zh": "一山DM City Sky View·现代百货",
+  "ja": "イルサン・ディエムシティ・スカイビュー、ヒュンダイ百貨店"
+ },
+ "일산병원": {
+  "en": "Ilsan Hospital",
+  "zh": "一山医院",
+  "ja": "イルサン病院"
+ },
+ "일산복음병원.호수병원": {
+  "en": "Ilsan Bokeum Hospital, Hosu Hospital",
+  "zh": "一山福音医院·湖水医院",
+  "ja": "イルサン福音病院、ホス病院"
+ },
+ "일산서부경찰서": {
+  "en": "Ilsan Seobu Police Station",
+  "zh": "一山西部警察署",
+  "ja": "イルサン西部警察署"
+ },
+ "일산시장": {
+  "en": "Ilsan Market",
+  "zh": "一山市场",
+  "ja": "イルサン市場"
+ },
+ "일산역": {
+  "en": "Ilsan Station",
+  "zh": "一山站",
+  "ja": "イルサン駅"
+ },
+ "일산중심병원": {
+  "en": "Ilsan Jungsim Hospital",
+  "zh": "一山中心医院",
+  "ja": "イルサン中心病院"
+ },
+ "일산중심병원입구": {
+  "en": "Ilsan Jungsim Hospital Entrance",
+  "zh": "一山中心医院入口",
+  "ja": "イルサン中心病院入口"
+ },
+ "일산터미널": {
+  "en": "Ilsan Terminal",
+  "zh": "一山客运站",
+  "ja": "イルサン・ターミナル"
+ },
+ "일산화훼단지": {
+  "en": "Ilsan Flower Complex",
+  "zh": "一山花卉园区",
+  "ja": "イルサン花卉団地"
+ },
+ "일성여자중고등학교": {
+  "en": "Ilsung Girls' Middle & High School",
+  "zh": "日星女子中学",
+  "ja": "イルソン女子中学・高等学校"
+ },
+ "일신건영아파트": {
+  "en": "Ilsin Kunyoung Apt.",
+  "zh": "日新建永公寓",
+  "ja": "イルシン・コニョンアパート"
+ },
+ "일신동행정복지센터": {
+  "en": "Ilsin-dong Administrative Welfare Center",
+  "zh": "日新洞行政福利中心",
+  "ja": "イルシンドン行政福祉センター"
+ },
+ "일신삼익아파트": {
+  "en": "Ilsin Samik Apt.",
+  "zh": "日新三益公寓",
+  "ja": "イルシン・サムイクアパート"
+ },
+ "일신시장": {
+  "en": "Ilsin Market",
+  "zh": "日新市场",
+  "ja": "イルシン市場"
+ },
+ "일신휴먼빌.우정아파트": {
+  "en": "Ilsin Humanvill, Woojung Apt.",
+  "zh": "日新Humanvill·友情公寓",
+  "ja": "イルシン・ヒューマンビル、ウジョンアパート"
+ },
+ "일영역": {
+  "en": "Iryeong Station",
+  "zh": "日迎站",
+  "ja": "イリョン駅"
+ },
+ "일원역": {
+  "en": "Irwon Station",
+  "zh": "逸院站",
+  "ja": "イルォン駅"
+ },
+ "일원지구대": {
+  "en": "Irwon Police Box",
+  "zh": "逸院派出所",
+  "ja": "イルォン地区隊"
+ },
+ "일진빌라": {
+  "en": "Iljin Villa",
+  "zh": "日进别墅",
+  "ja": "イルジンヴィラ"
+ },
+ "임광그대가.서창자이아파트": {
+  "en": "Imkwang Geudaega, Seochang Xi Apt.",
+  "zh": "林光Geudaega·西昌Xi公寓",
+  "ja": "イムグァン・クデガ、ソチャン・ジャイアパート"
+ },
+ "임광아파트": {
+  "en": "Imkwang Apt.",
+  "zh": "林光公寓",
+  "ja": "イムグァンアパート"
+ },
+ "임광아파트정문": {
+  "en": "Imkwang Apt. Main Gate",
+  "zh": "林光公寓正门",
+  "ja": "イムグァンアパート正門"
+ },
+ "임광아파트후문": {
+  "en": "Imkwang Apt. Back Gate",
+  "zh": "林光公寓后门",
+  "ja": "イムグァンアパート裏門"
+ },
+ "임송": {
+  "en": "Imsong",
+  "zh": "林松",
+  "ja": "イムソン"
+ },
+ "임오빌딩": {
+  "en": "Imo Building",
+  "zh": "壬午大厦",
+  "ja": "イモビル"
+ },
+ "임창빌라": {
+  "en": "Imchang Villa",
+  "zh": "林昌别墅",
+  "ja": "イムチャンヴィラ"
+ },
+ "임촌마을": {
+  "en": "Imchon Village",
+  "zh": "林村",
+  "ja": "イムチョン村"
+ },
+ "임학역": {
+  "en": "Imhak Station",
+  "zh": "林鹤站",
+  "ja": "イマク駅"
+ },
+ "임학지하차도앞사거리": {
+  "en": "Imhak Underpass Sageori",
+  "zh": "林鹤地下车道前十字路口",
+  "ja": "イマク地下車道前十字路"
+ },
+ "자동차경매장.가림초등학교": {
+  "en": "Car Auction Center, Garim Elementary School",
+  "zh": "汽车拍卖场·佳林小学",
+  "ja": "自動車競売場、カリム小学校"
+ },
+ "자동차매매단지": {
+  "en": "Used Car Market Complex",
+  "zh": "汽车交易园区",
+  "ja": "自動車売買団地"
+ },
+ "자산약국.월곡전철역입구.6호선": {
+  "en": "Jasan Pharmacy, Wolgok Subway Station Entrance, Line 6",
+  "zh": "慈山药店·月谷地铁站入口·6号线",
+  "ja": "チャサン薬局、ウォルゴク電鉄駅入口、6号線"
+ },
+ "자양1파출소앞": {
+  "en": "Jayang 1 Police Box",
+  "zh": "紫阳1派出所前",
+  "ja": "チャヤン1派出所前"
+ },
+ "자양2동주민센터": {
+  "en": "Jayang 2-dong Community Service Center",
+  "zh": "紫阳2洞居民中心",
+  "ja": "チャヤン2ドン住民センター"
+ },
+ "자양동": {
+  "en": "Jayang-dong",
+  "zh": "紫阳洞",
+  "ja": "チャヤンドン"
+ },
+ "자양종합복지관앞": {
+  "en": "Jayang Community Welfare Center",
+  "zh": "紫阳综合福利馆前",
+  "ja": "チャヤン総合福祉館前"
+ },
+ "자양중학교앞": {
+  "en": "Jayang Middle School",
+  "zh": "紫阳初中前",
+  "ja": "チャヤン中学校前"
+ },
+ "자양한강도서관": {
+  "en": "Jayang Hangang Library",
+  "zh": "紫阳汉江图书馆",
+  "ja": "チャヤン・ハンガン図書館"
+ },
+ "자연앤e편한세상3차": {
+  "en": "Jayeon & e-Pyeonhansesang 3rd",
+  "zh": "自然&e便韩世上3期",
+  "ja": "チャヨン&eピョンハンセサン3次"
+ }
+}

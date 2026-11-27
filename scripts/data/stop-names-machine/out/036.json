@@ -1,0 +1,502 @@
+{
+ "우진산전.디엠스퀘어": {
+  "en": "Woojin Industrial Systems, DM Square",
+  "zh": "宇进产电·DM Square",
+  "ja": "ウジン産電、DMスクエア"
+ },
+ "우체국": {
+  "en": "Post Office",
+  "zh": "邮局",
+  "ja": "郵便局"
+ },
+ "우체국사거리": {
+  "en": "Post Office Sageori",
+  "zh": "邮局十字路口",
+  "ja": "郵便局十字路"
+ },
+ "우편집중국": {
+  "en": "Mail Center",
+  "zh": "邮件集中局",
+  "ja": "郵便集中局"
+ },
+ "운정야당지구대": {
+  "en": "Unjeong Yadang Police Box",
+  "zh": "云井野塘派出所",
+  "ja": "ウンジョン・ヤダン地区隊"
+ },
+ "운현궁": {
+  "en": "Unhyeongung Palace",
+  "zh": "云岘宫",
+  "ja": "ウニョングン"
+ },
+ "웅진플레이도시.상동호수공원": {
+  "en": "Woongjin Playdoci, Sangdong Lake Park",
+  "zh": "熊津Playdoci·上洞湖水公园",
+  "ja": "ウンジン・プレイドシ、サンドン湖水公園"
+ },
+ "워커힐아파트": {
+  "en": "Walkerhill Apt.",
+  "zh": "华克山庄公寓",
+  "ja": "ウォーカーヒルアパート"
+ },
+ "워커힐아파트입구": {
+  "en": "Walkerhill Apt. Entrance",
+  "zh": "华克山庄公寓入口",
+  "ja": "ウォーカーヒルアパート入口"
+ },
+ "워커힐팰리스": {
+  "en": "Walkerhill Palace",
+  "zh": "华克山庄Palace",
+  "ja": "ウォーカーヒル・パレス"
+ },
+ "워커힐호텔비스타워커힐": {
+  "en": "Walkerhill Hotel, Vista Walkerhill",
+  "zh": "华克山庄酒店Vista Walkerhill",
+  "ja": "ウォーカーヒルホテル、ビスタ・ウォーカーヒル"
+ },
+ "원가학.학온동행정복지센터": {
+  "en": "Wongahak, Hagon-dong Administrative Welfare Center",
+  "zh": "元驾鹤·鹤温洞行政福利中心",
+  "ja": "ウォンガハク、ハゴンドン行政福祉センター"
+ },
+ "원가학경로당앞": {
+  "en": "Wongahak Senior Center",
+  "zh": "元驾鹤敬老堂前",
+  "ja": "ウォンガハク敬老堂前"
+ },
+ "원광명": {
+  "en": "Wongwangmyeong",
+  "zh": "元光明",
+  "ja": "ウォングァンミョン"
+ },
+ "원남로터리": {
+  "en": "Wonnam Rotary",
+  "zh": "苑南环岛",
+  "ja": "ウォンナム・ロータリー"
+ },
+ "원노온사": {
+  "en": "Wonnoonsa",
+  "zh": "元老温寺",
+  "ja": "ウォンノオンサ"
+ },
+ "원당근린공원앞": {
+  "en": "Wondang Neighborhood Park",
+  "zh": "元堂近邻公园前",
+  "ja": "ウォンダン近隣公園前"
+ },
+ "원당대림아파트": {
+  "en": "Wondang Daelim Apt.",
+  "zh": "元堂大林公寓",
+  "ja": "ウォンダン・テリムアパート"
+ },
+ "원당래미안아파트": {
+  "en": "Wondang Raemian Apt.",
+  "zh": "元堂来美安公寓",
+  "ja": "ウォンダン・レミアンアパート"
+ },
+ "원당약국.원당시장정문": {
+  "en": "Wondang Pharmacy, Wondang Market Main Gate",
+  "zh": "元堂药店·元堂市场正门",
+  "ja": "ウォンダン薬局、ウォンダン市場正門"
+ },
+ "원당역": {
+  "en": "Wondang Station",
+  "zh": "元堂站",
+  "ja": "ウォンダン駅"
+ },
+ "원당연세병원": {
+  "en": "Wondang Yonsei Hospital",
+  "zh": "元堂延世医院",
+  "ja": "ウォンダン・ヨンセ病院"
+ },
+ "원당중학교": {
+  "en": "Wondang Middle School",
+  "zh": "元堂初中",
+  "ja": "ウォンダン中学校"
+ },
+ "원당초등학교입구": {
+  "en": "Wondang Elementary School Entrance",
+  "zh": "元堂小学入口",
+  "ja": "ウォンダン小学校入口"
+ },
+ "원릉역": {
+  "en": "Wolleung Station",
+  "zh": "元陵站",
+  "ja": "ウォルルン駅"
+ },
+ "원미2동행정복지센터.원미부흥시장": {
+  "en": "Wonmi 2-dong Administrative Welfare Center, Wonmi Buheung Market",
+  "zh": "远美2洞行政福利中心·远美复兴市场",
+  "ja": "ウォンミ2ドン行政福祉センター、ウォンミ・プフン市場"
+ },
+ "원미경찰서": {
+  "en": "Wonmi Police Station",
+  "zh": "远美警察署",
+  "ja": "ウォンミ警察署"
+ },
+ "원미고등학교": {
+  "en": "Wonmi High School",
+  "zh": "远美高中",
+  "ja": "ウォンミ高等学校"
+ },
+ "원미구청": {
+  "en": "Wonmi-gu Office",
+  "zh": "远美区厅",
+  "ja": "ウォンミ区庁"
+ },
+ "원미구청(마을)": {
+  "en": "Wonmi-gu Office (Village Bus)",
+  "zh": "远美区厅(社区巴士)",
+  "ja": "ウォンミ区庁(マウルバス)"
+ },
+ "원미동우체국(마을)": {
+  "en": "Wonmi-dong Post Office (Village Bus)",
+  "zh": "远美洞邮局(社区巴士)",
+  "ja": "ウォンミドン郵便局(マウルバス)"
+ },
+ "원불교": {
+  "en": "Won Buddhism Temple",
+  "zh": "圆佛教",
+  "ja": "円仏教"
+ },
+ "원서고개": {
+  "en": "Wonseo Pass",
+  "zh": "苑西岭",
+  "ja": "ウォンソ峠"
+ },
+ "원자력병원.공릉동삼익2차아파트": {
+  "en": "Korea Cancer Center Hospital, Gongneung-dong Samik 2nd Apt.",
+  "zh": "原子力医院·孔陵洞三益2期公寓",
+  "ja": "原子力病院、コンヌンドン・サムイク2次アパート"
+ },
+ "원종2동행정복지센터.오정사회복지관": {
+  "en": "Wonjong 2-dong Administrative Welfare Center, Ojeong Social Welfare Center",
+  "zh": "远宗2洞行政福利中心·梧亭社会福利馆",
+  "ja": "ウォンジョン2ドン行政福祉センター、オジョン社会福祉館"
+ },
+ "원종IC(중)": {
+  "en": "Wonjong IC (Median)",
+  "zh": "远宗IC(中央车道)",
+  "ja": "ウォンジョンIC(中央車線)"
+ },
+ "원종역2번출구.오정청년공간": {
+  "en": "Wonjong Station Exit 2, Ojeong Youth Space",
+  "zh": "远宗站2号出口·梧亭青年空间",
+  "ja": "ウォンジョン駅2番出口、オジョン青年空間"
+ },
+ "원종역3번출구": {
+  "en": "Wonjong Station Exit 3",
+  "zh": "远宗站3号出口",
+  "ja": "ウォンジョン駅3番出口"
+ },
+ "원종종합시장.성곡사거리": {
+  "en": "Wonjong General Market, Seonggok Sageori",
+  "zh": "远宗综合市场·城谷十字路口",
+  "ja": "ウォンジョン総合市場、ソンゴク十字路"
+ },
+ "원종하이트": {
+  "en": "Wonjong Heights",
+  "zh": "远宗Heights",
+  "ja": "ウォンジョン・ハイツ"
+ },
+ "원진프라자앞": {
+  "en": "Wonjin Plaza",
+  "zh": "元真广场前",
+  "ja": "ウォンジンプラザ前"
+ },
+ "원천공원(미정차)": {
+  "en": "Woncheon Park (No Stop)",
+  "zh": "元川公园(不停车)",
+  "ja": "ウォンチョン公園(停車なし)"
+ },
+ "원태우지사의거지.석수체육공원.자동차학원": {
+  "en": "Site of Patriot Won Tae-u's Uprising, Seoksu Sports Park, Driving School",
+  "zh": "元泰祐志士义举地·石水体育公园·驾驶学校",
+  "ja": "ウォン・テウ志士義挙地、ソクス体育公園、自動車学院"
+ },
+ "원평노블레스5차(미정차)": {
+  "en": "Wonpyeong Noblesse 5th (No Stop)",
+  "zh": "院坪Noblesse 5期(不停车)",
+  "ja": "ウォンピョン・ノブレス5次(停車なし)"
+ },
+ "원형화단": {
+  "en": "Circular Flower Bed",
+  "zh": "圆形花坛",
+  "ja": "円形花壇"
+ },
+ "원호주택.도로공사": {
+  "en": "Wonho Housing, Korea Expressway Corporation",
+  "zh": "援护住宅·道路公社",
+  "ja": "援護住宅、道路公社"
+ },
+ "원효사.백범김구기념관": {
+  "en": "Wonhyosa Temple, Kim Koo Museum",
+  "zh": "元晓寺·白凡金九纪念馆",
+  "ja": "ウォニョ寺、白凡金九記念館"
+ },
+ "원효우체국": {
+  "en": "Wonhyo Post Office",
+  "zh": "元晓邮局",
+  "ja": "ウォニョ郵便局"
+ },
+ "원효초등학교": {
+  "en": "Wonhyo Elementary School",
+  "zh": "元晓小学",
+  "ja": "ウォニョ小学校"
+ },
+ "원흥도래울마을": {
+  "en": "Wonheung Doraeul Village",
+  "zh": "元兴道来蔚村",
+  "ja": "ウォンフン・トレウル村"
+ },
+ "원흥동": {
+  "en": "Wonheung-dong",
+  "zh": "元兴洞",
+  "ja": "ウォンフンドン"
+ },
+ "원흥역1번출구.방송통신대": {
+  "en": "Wonheung Station Exit 1, Korea National Open University",
+  "zh": "元兴站1号出口·广播通信大学",
+  "ja": "ウォンフン駅1番出口、放送通信大学"
+ },
+ "원흥역2번출구": {
+  "en": "Wonheung Station Exit 2",
+  "zh": "元兴站2号出口",
+  "ja": "ウォンフン駅2番出口"
+ },
+ "원흥역3번출구": {
+  "en": "Wonheung Station Exit 3",
+  "zh": "元兴站3号出口",
+  "ja": "ウォンフン駅3番出口"
+ },
+ "원흥역6번출구": {
+  "en": "Wonheung Station Exit 6",
+  "zh": "元兴站6号出口",
+  "ja": "ウォンフン駅6番出口"
+ },
+ "원흥역7번출구": {
+  "en": "Wonheung Station Exit 7",
+  "zh": "元兴站7号出口",
+  "ja": "ウォンフン駅7番出口"
+ },
+ "원흥역8번출구.방송통신대앞": {
+  "en": "Wonheung Station Exit 8, Korea National Open University",
+  "zh": "元兴站8号出口·广播通信大学前",
+  "ja": "ウォンフン駅8番出口、放送通信大学前"
+ },
+ "원흥주유소": {
+  "en": "Wonheung Gas Station",
+  "zh": "元兴加油站",
+  "ja": "ウォンフン・ガソリンスタンド"
+ },
+ "월계1동주민센터": {
+  "en": "Wolgye 1-dong Community Service Center",
+  "zh": "月溪1洞居民中心",
+  "ja": "ウォルゲ1ドン住民センター"
+ },
+ "월계472교": {
+  "en": "Wolgye 472 Bridge",
+  "zh": "月溪472桥",
+  "ja": "ウォルゲ472橋"
+ },
+ "월계동대우아파트": {
+  "en": "Wolgye-dong Daewoo Apt.",
+  "zh": "月溪洞大宇公寓",
+  "ja": "ウォルゲドン・テウアパート"
+ },
+ "월계주공108동앞.롯데캐슬루나아파트": {
+  "en": "Wolgye Jugong Bldg. 108, Lotte Castle Luna Apt.",
+  "zh": "月溪住公108栋前·乐天城堡Luna公寓",
+  "ja": "ウォルゲ住公108棟前、ロッテキャッスル・ルナアパート"
+ },
+ "월계주공2단지앞": {
+  "en": "Wolgye Jugong Complex 2",
+  "zh": "月溪住公2区前",
+  "ja": "ウォルゲ住公2団地前"
+ },
+ "월곡1동밤골경로당": {
+  "en": "Wolgok 1-dong Bamgol Senior Center",
+  "zh": "月谷1洞栗谷敬老堂",
+  "ja": "ウォルゴク1ドン・パムゴル敬老堂"
+ },
+ "월곡로데오거리": {
+  "en": "Wolgok Rodeo Street",
+  "zh": "月谷罗德奥街",
+  "ja": "ウォルゴク・ロデオ通り"
+ },
+ "월곡시장.동덕여대오거리": {
+  "en": "Wolgok Market, Dongduk Women's University Ogeori",
+  "zh": "月谷市场·同德女大五岔路口",
+  "ja": "ウォルゴク市場、トンドク女大五叉路"
+ },
+ "월곡인조잔디구장": {
+  "en": "Wolgok Artificial Turf Field",
+  "zh": "月谷人造草坪球场",
+  "ja": "ウォルゴク人工芝球場"
+ },
+ "월곡중학교입구": {
+  "en": "Wolgok Middle School Entrance",
+  "zh": "月谷初中入口",
+  "ja": "ウォルゴク中学校入口"
+ },
+ "월곡청소년센터.오동숲속도서관": {
+  "en": "Wolgok Youth Center, Odong Forest Library",
+  "zh": "月谷青少年中心·梧桐林中图书馆",
+  "ja": "ウォルゴク青少年センター、オドン森の図書館"
+ },
+ "월곡초교": {
+  "en": "Wolgok Elementary School",
+  "zh": "月谷小学",
+  "ja": "ウォルゴク小学校"
+ },
+ "월곡초등학교후문": {
+  "en": "Wolgok Elementary School Back Gate",
+  "zh": "月谷小学后门",
+  "ja": "ウォルゴク小学校裏門"
+ },
+ "월남교차로": {
+  "en": "Wollam Intersection",
+  "zh": "月南交叉路口",
+  "ja": "ウォルナム交差点"
+ },
+ "월드아파트": {
+  "en": "World Apt.",
+  "zh": "World公寓",
+  "ja": "ワールドアパート"
+ },
+ "월드컵파크2단지": {
+  "en": "World Cup Park Complex 2",
+  "zh": "世界杯公园2区",
+  "ja": "ワールドカップパーク2団地"
+ },
+ "월드컵파크3단지": {
+  "en": "World Cup Park Complex 3",
+  "zh": "世界杯公园3区",
+  "ja": "ワールドカップパーク3団地"
+ },
+ "월드컵파크4단지": {
+  "en": "World Cup Park Complex 4",
+  "zh": "世界杯公园4区",
+  "ja": "ワールドカップパーク4団地"
+ },
+ "월드컵파크6단지": {
+  "en": "World Cup Park Complex 6",
+  "zh": "世界杯公园6区",
+  "ja": "ワールドカップパーク6団地"
+ },
+ "월드컵파크6단지상가": {
+  "en": "World Cup Park Complex 6 Shopping Center",
+  "zh": "世界杯公园6区商业街",
+  "ja": "ワールドカップパーク6団地商店街"
+ },
+ "월암공원": {
+  "en": "Woram Park",
+  "zh": "月岩公园",
+  "ja": "ウォラム公園"
+ },
+ "위례119안전센터.위례포레스트부영": {
+  "en": "Wirye 119 Safety Center, Wirye Forest Booyoung",
+  "zh": "慰礼119安全中心·慰礼Forest富荣",
+  "ja": "ウィレ119安全センター、ウィレ・フォレスト・プヨン"
+ },
+ "위례35단지아파트": {
+  "en": "Wirye Apt. Complex 35",
+  "zh": "慰礼35区公寓",
+  "ja": "ウィレ35団地アパート"
+ },
+ "위례그린파크푸르지오.롯데캐슬.남한산성입구": {
+  "en": "Wirye Green Park Prugio, Lotte Castle, Namhansanseong Entrance",
+  "zh": "慰礼Green Park Prugio·乐天城堡·南汉山城入口",
+  "ja": "ウィレ・グリーンパーク・プルジオ、ロッテキャッスル、ナムハンサンソン入口"
+ },
+ "위례래미안이편한세상.힐스테이트위례": {
+  "en": "Wirye Raemian e-Pyeonhansesang, Hillstate Wirye",
+  "zh": "慰礼来美安e便韩世上·Hillstate慰礼",
+  "ja": "ウィレ・レミアン・eピョンハンセサン、ヒルステート・ウィレ"
+ },
+ "위례로제비앙.단독주택단지": {
+  "en": "Wirye Rosebian, Detached Housing Complex",
+  "zh": "慰礼Rosebian·独栋住宅区",
+  "ja": "ウィレ・ロゼビアン、一戸建て住宅団地"
+ },
+ "위례롯데캐슬.그린파크푸르지오.남한산성입구": {
+  "en": "Wirye Lotte Castle, Green Park Prugio, Namhansanseong Entrance",
+  "zh": "慰礼乐天城堡·Green Park Prugio·南汉山城入口",
+  "ja": "ウィレ・ロッテキャッスル、グリーンパーク・プルジオ、ナムハンサンソン入口"
+ },
+ "위례롯데캐슬.호반써밋에비뉴": {
+  "en": "Wirye Lotte Castle, Hoban Summit Avenue",
+  "zh": "慰礼乐天城堡·湖畔Summit Avenue",
+  "ja": "ウィレ・ロッテキャッスル、ホバン・サミット・アベニュー"
+ },
+ "위례메디프라자": {
+  "en": "Wirye Medi Plaza",
+  "zh": "慰礼Medi Plaza",
+  "ja": "ウィレ・メディプラザ"
+ },
+ "위례서일로마을입구": {
+  "en": "Wirye Seoil-ro Village Entrance",
+  "zh": "慰礼西一路村入口",
+  "ja": "ウィレ・ソイルロ村入口"
+ },
+ "위례센트럴자이정문": {
+  "en": "Wirye Central Xi Main Gate",
+  "zh": "慰礼Central Xi正门",
+  "ja": "ウィレ・セントラル・ジャイ正門"
+ },
+ "위례숲우미린": {
+  "en": "Wirye Sup Woomi Lynn",
+  "zh": "慰礼林宇美Lynn",
+  "ja": "ウィレ・スプ・ウミリン"
+ },
+ "위례숲초등학교.우미린.중흥S클래스": {
+  "en": "Wirye Sup Elementary School, Woomi Lynn, Jungheung S-Class",
+  "zh": "慰礼林小学·宇美Lynn·中兴S-Class",
+  "ja": "ウィレスプ小学校、ウミリン、チュンフンSクラス"
+ },
+ "위례숲초등학교.중흥S클래스.우미린": {
+  "en": "Wirye Sup Elementary School, Jungheung S-Class, Woomi Lynn",
+  "zh": "慰礼林小学·中兴S-Class·宇美Lynn",
+  "ja": "ウィレスプ小学校、チュンフンSクラス、ウミリン"
+ },
+ "위례아너스포레.포레자이": {
+  "en": "Wirye Honors Fore, Fore Xi",
+  "zh": "慰礼Honors Fore·Fore Xi",
+  "ja": "ウィレ・アナーズフォレ、フォレジャイ"
+ },
+ "위례자이": {
+  "en": "Wirye Xi",
+  "zh": "慰礼Xi",
+  "ja": "ウィレ・ジャイ"
+ },
+ "위례자이더시티.플로리체위례": {
+  "en": "Wirye Xi The City, Florice Wirye",
+  "zh": "慰礼Xi The City·Florice慰礼",
+  "ja": "ウィレ・ジャイ・ザシティ、フロリチェ・ウィレ"
+ },
+ "위례자이정문": {
+  "en": "Wirye Xi Main Gate",
+  "zh": "慰礼Xi正门",
+  "ja": "ウィレ・ジャイ正門"
+ },
+ "위례중앙중학교": {
+  "en": "Wirye Jungang Middle School",
+  "zh": "慰礼中央初中",
+  "ja": "ウィレ中央中学校"
+ },
+ "위례중학교.위례센트로엘": {
+  "en": "Wirye Middle School, Wirye Centro L",
+  "zh": "慰礼初中·慰礼Centro L",
+  "ja": "ウィレ中学校、ウィレ・セントロエル"
+ },
+ "위례초.위례중.효성해링턴타워": {
+  "en": "Wirye Elementary School, Wirye Middle School, Hyosung Harrington Tower",
+  "zh": "慰礼小学·慰礼初中·晓星Harrington Tower",
+  "ja": "ウィレ小学校、ウィレ中学校、ヒョソン・ハリントンタワー"
+ },
+ "위례포레자이.아너스포레": {
+  "en": "Wirye Fore Xi, Honors Fore",
+  "zh": "慰礼Fore Xi·Honors Fore",
+  "ja": "ウィレ・フォレジャイ、アナーズフォレ"
+ }
+}

@@ -1,0 +1,502 @@
+{
+ "대법원": {
+  "en": "Supreme Court",
+  "zh": "大法院",
+  "ja": "大法院"
+ },
+ "대상APT": {
+  "en": "Daesang Apt.",
+  "zh": "大象公寓",
+  "ja": "テサンアパート"
+ },
+ "대상델리하임": {
+  "en": "Daesang Deli Heim",
+  "zh": "大象Deli Heim",
+  "ja": "テサン・デリハイム"
+ },
+ "대상아파트": {
+  "en": "Daesang Apt.",
+  "zh": "大象公寓",
+  "ja": "テサンアパート"
+ },
+ "대상타운현대아파트": {
+  "en": "Daesang Town Hyundai Apt.",
+  "zh": "大象城现代公寓",
+  "ja": "テサンタウン・ヒュンダイアパート"
+ },
+ "대성교회": {
+  "en": "Daeseong Church",
+  "zh": "大成教会",
+  "ja": "テソン教会"
+ },
+ "대성빌라정문": {
+  "en": "Daesung Villa Main Gate",
+  "zh": "大成别墅正门",
+  "ja": "テソンヴィラ正門"
+ },
+ "대성아파트.건영아파트후문": {
+  "en": "Daesung Apt., Kunyoung Apt. Back Gate",
+  "zh": "大成公寓·建荣公寓后门",
+  "ja": "テソンアパート、コニョンアパート裏門"
+ },
+ "대성유니드아파트": {
+  "en": "Daesung Unid Apt.",
+  "zh": "大成Unid公寓",
+  "ja": "テソン・ユニドアパート"
+ },
+ "대성중.고등학교": {
+  "en": "Daesung Middle & High School",
+  "zh": "大成初中·高中",
+  "ja": "テソン中・高等学校"
+ },
+ "대순진리회": {
+  "en": "Daesoon Jinrihoe",
+  "zh": "大巡真理会",
+  "ja": "大巡真理会"
+ },
+ "대신시장.기업은행": {
+  "en": "Daesin Market, IBK Industrial Bank",
+  "zh": "大新市场·企业银行",
+  "ja": "テシン市場、IBK企業銀行"
+ },
+ "대신중고": {
+  "en": "Daesin Middle & High School",
+  "zh": "大信初高中",
+  "ja": "テシン中・高等学校"
+ },
+ "대아아파트": {
+  "en": "Daea Apt.",
+  "zh": "大亚公寓",
+  "ja": "テアアパート"
+ },
+ "대야교차로(미정차)": {
+  "en": "Daeya Intersection (No Stop)",
+  "zh": "大也交叉路口(不停车)",
+  "ja": "テヤ交差点(停車なし)"
+ },
+ "대영관사": {
+  "en": "Daeyeong Official Residence",
+  "zh": "大荣官舍",
+  "ja": "テヨン官舎"
+ },
+ "대영마트": {
+  "en": "Daeyoung Mart",
+  "zh": "大荣超市",
+  "ja": "テヨン・マート"
+ },
+ "대왕회관": {
+  "en": "Daewang Hall",
+  "zh": "大王会馆",
+  "ja": "テワン会館"
+ },
+ "대우.삼성서비스센터": {
+  "en": "Daewoo, Samsung Service Center",
+  "zh": "大宇·三星服务中心",
+  "ja": "テウ、サムスン・サービスセンター"
+ },
+ "대우4차아파트": {
+  "en": "Daewoo 4 Apt.",
+  "zh": "大宇4期公寓",
+  "ja": "テウ4次アパート"
+ },
+ "대우동양아파트": {
+  "en": "Daewoo Dongyang Apt.",
+  "zh": "大宇东洋公寓",
+  "ja": "テウ・トンヤンアパート"
+ },
+ "대우미래사랑": {
+  "en": "Daewoo Miraesarang",
+  "zh": "大宇未来爱",
+  "ja": "テウ・ミレサラン"
+ },
+ "대우미래사랑아파트": {
+  "en": "Daewoo Miraesarang Apt.",
+  "zh": "大宇未来爱公寓",
+  "ja": "テウ・ミレサランアパート"
+ },
+ "대우아파트관리실": {
+  "en": "Daewoo Apt. Management Office",
+  "zh": "大宇公寓管理室",
+  "ja": "テウアパート管理室"
+ },
+ "대우아파트입구": {
+  "en": "Daewoo Apt. Entrance",
+  "zh": "大宇公寓入口",
+  "ja": "テウアパート入口"
+ },
+ "대우아파트후문": {
+  "en": "Daewoo Apt. Back Gate",
+  "zh": "大宇公寓后门",
+  "ja": "テウアパート裏門"
+ },
+ "대우자동차정비소": {
+  "en": "Daewoo Auto Repair Shop",
+  "zh": "大宇汽车维修站",
+  "ja": "テウ自動車整備所"
+ },
+ "대우푸르지오.별내하우스토리정문": {
+  "en": "Daewoo Prugio, Byeollae Haustory Main Gate",
+  "zh": "大宇Prugio·别内Haustory正门",
+  "ja": "テウ・プルジオ、ピョルレ・ハウストーリー正門"
+ },
+ "대우푸르지오.유승한내들이노스타.우미린스타포레입구": {
+  "en": "Daewoo Prugio, Yuseung Hannaedeul Inostar, Woomi Lynn Star Foret Entrance",
+  "zh": "大宇Prugio·裕昇Hannaedeul Inostar·宇美Lynn Star Foret入口",
+  "ja": "テウ・プルジオ、ユスン・ハンネドゥル・イノスター、ウミリン・スターフォレ入口"
+ },
+ "대원그린아파트.도봉실버센터": {
+  "en": "Daewon Green Apt., Dobong Silver Center",
+  "zh": "大元Green公寓·道峰老年中心",
+  "ja": "テウォン・グリーンアパート、トボン・シルバーセンター"
+ },
+ "대원사거리": {
+  "en": "Daewon Sageori",
+  "zh": "大元十字路口",
+  "ja": "テウォン十字路"
+ },
+ "대원외고앞": {
+  "en": "Daewon Foreign Language High School",
+  "zh": "大元外国语高中前",
+  "ja": "テウォン外国語高校前"
+ },
+ "대원카센터": {
+  "en": "Daewon Car Center",
+  "zh": "大元汽车维修中心",
+  "ja": "テウォン・カーセンター"
+ },
+ "대원칸타빌.모아미래도.유승한내들이든힐즈": {
+  "en": "Daewon Cantavil, Moa Miraedo, Yuseung Hannaedeul Eden Hills",
+  "zh": "大元Cantavil·Moa Miraedo·裕昇Hannaedeul Eden Hills",
+  "ja": "テウォン・カンタビル、モア・ミレド、ユスン・ハンネドゥル・エデンヒルズ"
+ },
+ "대원터널앞사거리": {
+  "en": "Daewon Tunnel Sageori",
+  "zh": "大元隧道前十字路口",
+  "ja": "テウォン・トンネル前十字路"
+ },
+ "대일고등학교": {
+  "en": "Daeil High School",
+  "zh": "大一高中",
+  "ja": "テイル高等学校"
+ },
+ "대일외고.서경대정문": {
+  "en": "Daeil Foreign Language High School, Seokyeong Univ. Main Gate",
+  "zh": "大一外国语高中·西京大学正门",
+  "ja": "テイル外国語高校、ソギョン大正門"
+ },
+ "대자교": {
+  "en": "Daejagyo Bridge",
+  "zh": "大慈桥",
+  "ja": "テジャ橋"
+ },
+ "대자동": {
+  "en": "Daeja-dong",
+  "zh": "大慈洞",
+  "ja": "テジャドン"
+ },
+ "대자동마을회관": {
+  "en": "Daeja-dong Village Hall",
+  "zh": "大慈洞村会馆",
+  "ja": "テジャドン村会館"
+ },
+ "대자삼거리": {
+  "en": "Daeja Samgeori",
+  "zh": "大慈三岔路口",
+  "ja": "テジャ三叉路"
+ },
+ "대장동입구": {
+  "en": "Daejang-dong Entrance",
+  "zh": "大庄洞入口",
+  "ja": "テジャンドン入口"
+ },
+ "대조동우체국": {
+  "en": "Daejo-dong Post Office",
+  "zh": "大枣洞邮局",
+  "ja": "テジョドン郵便局"
+ },
+ "대조불광시장삼거리(미정차)": {
+  "en": "Daejo Bulgwang Market Samgeori (No Stop)",
+  "zh": "大枣佛光市场三岔路口(不停车)",
+  "ja": "テジョ・プルグァン市場三叉路(停車なし)"
+ },
+ "대조시장.NC백화점": {
+  "en": "Daejo Market, NC Department Store",
+  "zh": "大枣市场·NC百货店",
+  "ja": "テジョ市場、NC百貨店"
+ },
+ "대청역": {
+  "en": "Daecheong Station",
+  "zh": "大青站",
+  "ja": "テチョン駅"
+ },
+ "대청초교삼거리": {
+  "en": "Daecheong Elementary School Samgeori",
+  "zh": "大青小学三岔路口",
+  "ja": "テチョン小学校三叉路"
+ },
+ "대치SKVIEW아파트.서울교회": {
+  "en": "Daechi SK VIEW Apt., Seoul Church",
+  "zh": "大峙SK VIEW公寓·首尔教会",
+  "ja": "テチSKビューアパート、ソウル教会"
+ },
+ "대치동": {
+  "en": "Daechi-dong",
+  "zh": "大峙洞",
+  "ja": "テチドン"
+ },
+ "대하초등학교.중원유스센터": {
+  "en": "Daeha Elementary School, Jungwon Youth Center",
+  "zh": "大夏小学·中院青少年中心",
+  "ja": "テハ小学校、チュンウォン・ユースセンター"
+ },
+ "대학로": {
+  "en": "Daehak-ro",
+  "zh": "大学路",
+  "ja": "テハンノ"
+ },
+ "대학로입구.이화사거리": {
+  "en": "Daehak-ro Entrance, Ihwa Sageori",
+  "zh": "大学路入口·梨花十字路口",
+  "ja": "テハンノ入口、イファ十字路"
+ },
+ "대학본부앞": {
+  "en": "University Headquarters",
+  "zh": "大学本部前",
+  "ja": "大学本部前"
+ },
+ "대학원생활관": {
+  "en": "Graduate Dormitory",
+  "zh": "研究生宿舍",
+  "ja": "大学院生活館"
+ },
+ "대한슈퍼": {
+  "en": "Daehan Supermarket",
+  "zh": "大韩超市",
+  "ja": "テハン・スーパー"
+ },
+ "대현산배수지공원앞": {
+  "en": "Daehyeonsan Reservoir Park",
+  "zh": "大显山配水池公园前",
+  "ja": "テヒョンサン配水池公園前"
+ },
+ "대현산체육관입구": {
+  "en": "Daehyeonsan Gymnasium Entrance",
+  "zh": "大显山体育馆入口",
+  "ja": "テヒョンサン体育館入口"
+ },
+ "대화동종점": {
+  "en": "Daehwa-dong Terminal",
+  "zh": "大化洞终点站",
+  "ja": "テファドン終点"
+ },
+ "대화역": {
+  "en": "Daehwa Station",
+  "zh": "大化站",
+  "ja": "テファ駅"
+ },
+ "대화역(중)": {
+  "en": "Daehwa Station (Median)",
+  "zh": "大化站(中央车道)",
+  "ja": "テファ駅(中央車線)"
+ },
+ "대흥세양아파트": {
+  "en": "Daeheung Seyang Apt.",
+  "zh": "大兴世洋公寓",
+  "ja": "テフン・セヤンアパート"
+ },
+ "대흥역사거리": {
+  "en": "Daeheung Station Sageori",
+  "zh": "大兴站十字路口",
+  "ja": "テフン駅十字路"
+ },
+ "대흥태영아파트": {
+  "en": "Daeheung Taeyoung Apt.",
+  "zh": "大兴泰荣公寓",
+  "ja": "テフン・テヨンアパート"
+ },
+ "더미켈란아파트": {
+  "en": "The Michelan Apt.",
+  "zh": "The Michelan公寓",
+  "ja": "ザ・ミケランアパート"
+ },
+ "더샵송파루미스타아파트": {
+  "en": "The Sharp Songpa Lumistar Apt.",
+  "zh": "The Sharp松坡Lumistar公寓",
+  "ja": "ザ・シャープ・ソンパ・ルミスターアパート"
+ },
+ "더케이호텔정문": {
+  "en": "The-K Hotel Main Gate",
+  "zh": "The-K酒店正门",
+  "ja": "ザ・Kホテル正門"
+ },
+ "더케이호텔후문": {
+  "en": "The-K Hotel Back Gate",
+  "zh": "The-K酒店后门",
+  "ja": "ザ・Kホテル裏門"
+ },
+ "더크는킨더어린이집": {
+  "en": "Deo Keuneun Kinder Daycare Center",
+  "zh": "长更大幼儿园",
+  "ja": "トクヌン・キンダー保育園"
+ },
+ "더퍼스트프라임": {
+  "en": "The First Prime",
+  "zh": "The First Prime",
+  "ja": "ザ・ファースト・プライム"
+ },
+ "덕능교장": {
+  "en": "Deongneung Training Field",
+  "zh": "德陵教场",
+  "ja": "トンヌン教場"
+ },
+ "덕능마을": {
+  "en": "Deongneung Village",
+  "zh": "德陵村",
+  "ja": "トンヌン村"
+ },
+ "덕릉터널입구": {
+  "en": "Deongneung Tunnel Entrance",
+  "zh": "德陵隧道入口",
+  "ja": "トンヌン・トンネル入口"
+ },
+ "덕산고.봉오대로사거리": {
+  "en": "Deoksan High School, Bongodae-ro Sageori",
+  "zh": "德山高中·凤梧大路十字路口",
+  "ja": "トクサン高校、ポンオデロ十字路"
+ },
+ "덕성빌라": {
+  "en": "Deokseong Villa",
+  "zh": "德成别墅",
+  "ja": "トクソンヴィラ"
+ },
+ "덕성여대.솔밭근린공원": {
+  "en": "Duksung Women's Univ., Solbat Neighborhood Park",
+  "zh": "德成女子大学·松林近邻公园",
+  "ja": "トクソン女子大、ソルバッ近隣公園"
+ },
+ "덕성여대후문.효문중고교앞": {
+  "en": "Duksung Women's Univ. Back Gate, Hyomun Middle & High School",
+  "zh": "德成女子大学后门·孝文初高中前",
+  "ja": "トクソン女子大裏門、ヒョムン中・高等学校前"
+ },
+ "덕송초등학교": {
+  "en": "Deoksong Elementary School",
+  "zh": "德松小学",
+  "ja": "トクソン小学校"
+ },
+ "덕안삼거리(미정차)": {
+  "en": "Deogan Samgeori (No Stop)",
+  "zh": "德安三岔路口(不停车)",
+  "ja": "トガン三叉路(停車なし)"
+ },
+ "덕양구청": {
+  "en": "Deogyang-gu Office",
+  "zh": "德阳区厅",
+  "ja": "トギャン区庁"
+ },
+ "덕원여자고등학교.덕원예술고등학교": {
+  "en": "Deokwon Girls' High School, Deokwon Arts High School",
+  "zh": "德元女子高中·德元艺术高中",
+  "ja": "トグォン女子高等学校、トグォン芸術高等学校"
+ },
+ "덕유마을.설악마을": {
+  "en": "Deogyu Village, Seorak Village",
+  "zh": "德裕村·雪岳村",
+  "ja": "トギュ村、ソラク村"
+ },
+ "덕은1경로당": {
+  "en": "Deogeun 1 Senior Center",
+  "zh": "德隐1敬老堂",
+  "ja": "トグン1敬老堂"
+ },
+ "덕은LH1단지.DMC한강숲중흥S클래스": {
+  "en": "Deogeun LH Complex 1, DMC Hangang Soop Jungheung S-Class",
+  "zh": "德隐LH 1区·DMC汉江林中兴S-Class",
+  "ja": "トグンLH1団地、DMCハンガンスプ・チュンフンSクラス"
+ },
+ "덕은동(중)": {
+  "en": "Deogeun-dong (Median)",
+  "zh": "德隐洞(中央车道)",
+  "ja": "トグンドン(中央車線)"
+ },
+ "덕은동입구": {
+  "en": "Deogeun-dong Entrance",
+  "zh": "德隐洞入口",
+  "ja": "トグンドン入口"
+ },
+ "덕은동입구(마을)": {
+  "en": "Deogeun-dong Entrance (Village Bus)",
+  "zh": "德隐洞入口(小区巴士)",
+  "ja": "トグンドン入口(マウルバス)"
+ },
+ "덕은동종점": {
+  "en": "Deogeun-dong Terminal",
+  "zh": "德隐洞终点站",
+  "ja": "トグンドン終点"
+ },
+ "덕은양묘장": {
+  "en": "Deogeun Nursery",
+  "zh": "德隐苗圃",
+  "ja": "トグン養苗場"
+ },
+ "덕은초.덕양중학교(중)": {
+  "en": "Deogeun Elementary School, Deogyang Middle School (Median)",
+  "zh": "德隐小学·德阳初中(中央车道)",
+  "ja": "トグン小学校、トギャン中学校(中央車線)"
+ },
+ "덕은한강육교": {
+  "en": "Deogeun Hangang Pedestrian Overpass",
+  "zh": "德隐汉江天桥",
+  "ja": "トグン・ハンガン歩道橋"
+ },
+ "덕의공원": {
+  "en": "Deogui Park",
+  "zh": "德义公园",
+  "ja": "トグイ公園"
+ },
+ "덕의초등학교.고척동성당": {
+  "en": "Deogui Elementary School, Gocheok-dong Catholic Church",
+  "zh": "德义小学·高尺洞天主教堂",
+  "ja": "トグイ小学校、コチョクドン・カトリック教会"
+ },
+ "덕이동행정복지센터사거리": {
+  "en": "Deogi-dong Administrative Welfare Center Sageori",
+  "zh": "德耳洞行政福利中心十字路口",
+  "ja": "トギドン行政福祉センター十字路"
+ },
+ "덕이초등학교": {
+  "en": "Deogi Elementary School",
+  "zh": "德耳小学",
+  "ja": "トギ小学校"
+ },
+ "덕정골": {
+  "en": "Deokjeonggol",
+  "zh": "德井谷",
+  "ja": "トクチョンコル"
+ },
+ "덕흥주유소앞": {
+  "en": "Deokheung Gas Station",
+  "zh": "德兴加油站前",
+  "ja": "トクフン・ガソリンスタンド前"
+ },
+ "도곡1동주민센터(미정차)": {
+  "en": "Dogok 1-dong Community Service Center (No Stop)",
+  "zh": "道谷1洞居民中心(不停车)",
+  "ja": "トゴク1ドン住民センター(停車なし)"
+ },
+ "도곡2동주민센터.대치중학교": {
+  "en": "Dogok 2-dong Community Service Center, Daechi Middle School",
+  "zh": "道谷2洞居民中心·大峙初中",
+  "ja": "トゴク2ドン住民センター、テチ中学校"
+ },
+ "도곡동": {
+  "en": "Dogok-dong",
+  "zh": "道谷洞",
+  "ja": "トゴクドン"
+ },
+ "도광사": {
+  "en": "Dogwangsa Temple",
+  "zh": "道光寺",
+  "ja": "トグァンサ"
+ }
+}

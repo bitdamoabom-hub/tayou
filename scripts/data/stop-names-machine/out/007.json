@@ -1,0 +1,502 @@
+{
+ "구로고대병원정문": {
+  "en": "Korea Univ. Guro Hospital Main Gate",
+  "zh": "高丽大学九老医院正门",
+  "ja": "高麗大学クロ病院正門"
+ },
+ "구로고대병원후문": {
+  "en": "Korea Univ. Guro Hospital Back Gate",
+  "zh": "高丽大学九老医院后门",
+  "ja": "高麗大学クロ病院裏門"
+ },
+ "구로공구상가": {
+  "en": "Guro Tool Shopping Center",
+  "zh": "九老工具商业街",
+  "ja": "クロ工具商店街"
+ },
+ "구로구민회관": {
+  "en": "Guro-gu Community Hall",
+  "zh": "九老区民会馆",
+  "ja": "クロ区民会館"
+ },
+ "구로디지털단지우체국": {
+  "en": "Guro Digital Complex Post Office",
+  "zh": "九老数码园区邮局",
+  "ja": "クロデジタル団地郵便局"
+ },
+ "구로디지털단지입구": {
+  "en": "Guro Digital Complex Entrance",
+  "zh": "九老数码园区入口",
+  "ja": "クロデジタル団地入口"
+ },
+ "구로보건소.금호새솔아파트": {
+  "en": "Guro Public Health Center, Kumho Saesol Apt.",
+  "zh": "九老保健所·锦湖新松公寓",
+  "ja": "クロ保健所、クモ・セソルアパート"
+ },
+ "구로시장.남구로시장": {
+  "en": "Guro Market, Namguro Market",
+  "zh": "九老市场·南九老市场",
+  "ja": "クロ市場、ナムグロ市場"
+ },
+ "구로시장.남구로시장입구": {
+  "en": "Guro Market, Namguro Market Entrance",
+  "zh": "九老市场·南九老市场入口",
+  "ja": "クロ市場、ナムグロ市場入口"
+ },
+ "구로역.신구로자이나인스에비뉴": {
+  "en": "Guro Station, Singuro Xi Nine's Avenue",
+  "zh": "九老站·新九老Xi Nine's Avenue",
+  "ja": "クロ駅、シングロ・ジャイ・ナインズアベニュー"
+ },
+ "구로역(NC백화점)": {
+  "en": "Guro Station (NC Department Store)",
+  "zh": "九老站(NC百货店)",
+  "ja": "クロ駅(NC百貨店)"
+ },
+ "구로역1번출구": {
+  "en": "Guro Station Exit 1",
+  "zh": "九老站1号出口",
+  "ja": "クロ駅1番出口"
+ },
+ "구로역1번출구.NC신구로점": {
+  "en": "Guro Station Exit 1, NC Singuro Store",
+  "zh": "九老站1号出口·NC新九老店",
+  "ja": "クロ駅1番出口、NCシングロ店"
+ },
+ "구로주공.구일우성APT": {
+  "en": "Guro Jugong, Guil Woosung Apt.",
+  "zh": "九老住公·九一宇成公寓",
+  "ja": "クロ住公、クイル・ウソンアパート"
+ },
+ "구로주공APT": {
+  "en": "Guro Jugong Apt.",
+  "zh": "九老住公公寓",
+  "ja": "クロ住公アパート"
+ },
+ "구룡사거리": {
+  "en": "Guryong Sageori",
+  "zh": "九龙十字路口",
+  "ja": "クリョン十字路"
+ },
+ "구름다리(방배교)": {
+  "en": "Gureumdari (Bangbaegyo Bridge)",
+  "zh": "云桥(方背桥)",
+  "ja": "クルムダリ(パンベ橋)"
+ },
+ "구름산.광명시보건소": {
+  "en": "Gureumsan, Gwangmyeong Public Health Center",
+  "zh": "云山·光明市保健所",
+  "ja": "クルムサン、クァンミョン市保健所"
+ },
+ "구리고용복지플러스센터": {
+  "en": "Guri Employment Welfare Plus Center",
+  "zh": "九里雇佣福利Plus中心",
+  "ja": "クリ雇用福祉プラスセンター"
+ },
+ "구리고용복지플러스센터.인창중앙공원": {
+  "en": "Guri Employment Welfare Plus Center, Inchang Central Park",
+  "zh": "九里雇佣福利Plus中心·仁仓中央公园",
+  "ja": "クリ雇用福祉プラスセンター、インチャン中央公園"
+ },
+ "구리수택차고지": {
+  "en": "Guri Sutaek Garage",
+  "zh": "九里水泽车库",
+  "ja": "クリ・ステク車庫"
+ },
+ "구리수택차고지맞은편": {
+  "en": "Opposite Guri Sutaek Garage",
+  "zh": "九里水泽车库对面",
+  "ja": "クリ・ステク車庫向かい"
+ },
+ "구리시립묘지관리사무소": {
+  "en": "Guri Municipal Cemetery Management Office",
+  "zh": "九里市立墓地管理事务所",
+  "ja": "クリ市立墓地管理事務所"
+ },
+ "구리시립묘지하단": {
+  "en": "Guri Municipal Cemetery (Lower)",
+  "zh": "九里市立墓地下端",
+  "ja": "クリ市立墓地下"
+ },
+ "구리시립요양원": {
+  "en": "Guri Municipal Nursing Home",
+  "zh": "九里市立疗养院",
+  "ja": "クリ市立療養院"
+ },
+ "구리여중고.청소년문화의집": {
+  "en": "Guri Girls' Middle & High School, Youth Culture House",
+  "zh": "九里女子初高中·青少年文化之家",
+  "ja": "クリ女子中・高等学校、青少年文化の家"
+ },
+ "구리여중고.청소년문화의집.성광교회": {
+  "en": "Guri Girls' Middle & High School, Youth Culture House, Seonggwang Church",
+  "zh": "九里女子初高中·青少年文化之家·圣光教会",
+  "ja": "クリ女子中・高等学校、青少年文化の家、ソングァン教会"
+ },
+ "구리역.롯데백화점": {
+  "en": "Guri Station, Lotte Department Store",
+  "zh": "九里站·乐天百货店",
+  "ja": "クリ駅、ロッテ百貨店"
+ },
+ "구리역7번출구.환승센터.인창어반포레": {
+  "en": "Guri Station Exit 7, Transfer Center, Inchang Urban Foret",
+  "zh": "九里站7号出口·换乘中心·仁仓Urban Foret",
+  "ja": "クリ駅7番出口、乗換センター、インチャン・アーバンフォレ"
+ },
+ "구리역7번출구.환승센터1번승강장": {
+  "en": "Guri Station Exit 7, Transfer Center Platform 1",
+  "zh": "九里站7号出口·换乘中心1号站台",
+  "ja": "クリ駅7番出口、乗換センター1番乗り場"
+ },
+ "구리해오름교회": {
+  "en": "Guri Haeoreum Church",
+  "zh": "九里日出教会",
+  "ja": "クリ・ヘオルム教会"
+ },
+ "구립가산도서관.두산위브아파트": {
+  "en": "Gasan Public Library, Doosan We've Apt.",
+  "zh": "区立加山图书馆·斗山We've公寓",
+  "ja": "区立カサン図書館、トゥサンウィーブアパート"
+ },
+ "구립독산도서관": {
+  "en": "Doksan Public Library",
+  "zh": "区立秃山图书馆",
+  "ja": "区立トクサン図書館"
+ },
+ "구립둔촌어린이집": {
+  "en": "Dunchon Public Daycare Center",
+  "zh": "区立遁村幼儿园",
+  "ja": "区立トゥンチョン保育園"
+ },
+ "구립행복마루어린이집": {
+  "en": "Haengbok Maru Public Daycare Center",
+  "zh": "区立幸福Maru幼儿园",
+  "ja": "区立ヘンボクマル保育園"
+ },
+ "구민문화체육센터": {
+  "en": "Community Culture & Sports Center",
+  "zh": "区民文化体育中心",
+  "ja": "区民文化体育センター"
+ },
+ "구민체육관후문": {
+  "en": "Community Gymnasium Back Gate",
+  "zh": "区民体育馆后门",
+  "ja": "区民体育館裏門"
+ },
+ "구민체육센터후문": {
+  "en": "Community Sports Center Back Gate",
+  "zh": "区民体育中心后门",
+  "ja": "区民体育センター裏門"
+ },
+ "구민회관.201동앞": {
+  "en": "Community Hall, Bldg. 201",
+  "zh": "区民会馆·201栋前",
+  "ja": "区民会館、201棟前"
+ },
+ "구산근린공원.GS편의점": {
+  "en": "Gusan Neighborhood Park, GS Convenience Store",
+  "zh": "龟山近邻公园·GS便利店",
+  "ja": "クサン近隣公園、GSコンビニ"
+ },
+ "구산마트": {
+  "en": "Gusan Mart",
+  "zh": "龟山超市",
+  "ja": "クサン・マート"
+ },
+ "구산사거리(미정차)": {
+  "en": "Gusan Sageori (No Stop)",
+  "zh": "龟山十字路口(不停车)",
+  "ja": "クサン十字路(停車なし)"
+ },
+ "구산전철역": {
+  "en": "Gusan Subway Station",
+  "zh": "龟山地铁站",
+  "ja": "クサン電鉄駅"
+ },
+ "구세군강북종합사회복지관": {
+  "en": "Salvation Army Gangbuk Community Welfare Center",
+  "zh": "救世军江北综合社会福利馆",
+  "ja": "救世軍カンブク総合社会福祉館"
+ },
+ "구암어린이집.관악센트씨엘108동": {
+  "en": "Guam Daycare Center, Gwanak Centcial Bldg. 108",
+  "zh": "龟岩幼儿园·冠岳Centcial 108栋",
+  "ja": "クアム保育園、クァナク・セントシエル108棟"
+ },
+ "구암초등학교정문": {
+  "en": "Guam Elementary School Main Gate",
+  "zh": "龟岩小学正门",
+  "ja": "クアム小学校正門"
+ },
+ "구역삼세무서교차로(미정차)": {
+  "en": "(Former) Yeoksam Tax Office Intersection (No Stop)",
+  "zh": "(旧)驿三税务署交叉路口(不停车)",
+  "ja": "(旧)ヨクサム税務署交差点(停車なし)"
+ },
+ "구의2동주택가공동주차장": {
+  "en": "Guui 2-dong Residential Shared Parking Lot",
+  "zh": "九宜2洞住宅区公共停车场",
+  "ja": "クイ2ドン住宅街共同駐車場"
+ },
+ "구의3동주민센터(미정차)": {
+  "en": "Guui 3-dong Community Service Center (No Stop)",
+  "zh": "九宜3洞居民中心(不停车)",
+  "ja": "クイ3ドン住民センター(停車なし)"
+ },
+ "구의아크로리버앞": {
+  "en": "Guui Acro River",
+  "zh": "九宜Acro River前",
+  "ja": "クイ・アクロリバー前"
+ },
+ "구의역": {
+  "en": "Guui Station",
+  "zh": "九宜站",
+  "ja": "クイ駅"
+ },
+ "구의역1번출구": {
+  "en": "Guui Station Exit 1",
+  "zh": "九宜站1号出口",
+  "ja": "クイ駅1番出口"
+ },
+ "구의역4번출구": {
+  "en": "Guui Station Exit 4",
+  "zh": "九宜站4号出口",
+  "ja": "クイ駅4番出口"
+ },
+ "구의홈마트앞": {
+  "en": "Guui Home Mart",
+  "zh": "九宜Home Mart前",
+  "ja": "クイ・ホームマート前"
+ },
+ "구일고교.구일초등학교": {
+  "en": "Guil High School, Guil Elementary School",
+  "zh": "九一高中·九一小学",
+  "ja": "クイル高校、クイル小学校"
+ },
+ "구일초등학교.구일고등학교": {
+  "en": "Guil Elementary School, Guil High School",
+  "zh": "九一小学·九一高中",
+  "ja": "クイル小学校、クイル高等学校"
+ },
+ "구중앙슈퍼앞": {
+  "en": "(Former) Jungang Supermarket",
+  "zh": "(旧)中央超市前",
+  "ja": "(旧)チュンアン・スーパー前"
+ },
+ "국가기록원성남분원.코이카": {
+  "en": "National Archives Seongnam Branch, KOICA",
+  "zh": "国家记录院城南分院·KOICA",
+  "ja": "国家記録院ソンナム分院、KOICA"
+ },
+ "국가데이터처.태평역": {
+  "en": "National Data Office, Taepyeong Station",
+  "zh": "国家数据处·太平站",
+  "ja": "国家データ処、テピョン駅"
+ },
+ "국기원입구교차로(미정차)": {
+  "en": "Kukkiwon Entrance Intersection (No Stop)",
+  "zh": "国技院入口交叉路口(不停车)",
+  "ja": "国技院入口交差点(停車なし)"
+ },
+ "국립419민주묘지삼거리.윤극영가옥": {
+  "en": "National April 19th Democracy Cemetery Samgeori, Yun Geuk-yeong House",
+  "zh": "国立4·19民主墓地三岔路口·尹克荣故居",
+  "ja": "国立4・19民主墓地三叉路、ユン・グギョン家屋"
+ },
+ "국립과학수사연구소": {
+  "en": "National Forensic Service",
+  "zh": "国立科学搜查研究所",
+  "ja": "国立科学捜査研究所"
+ },
+ "국립국악원": {
+  "en": "National Gugak Center",
+  "zh": "国立国乐院",
+  "ja": "国立国楽院"
+ },
+ "국립민속박물관": {
+  "en": "National Folk Museum of Korea",
+  "zh": "国立民俗博物馆",
+  "ja": "国立民俗博物館"
+ },
+ "국립암센터": {
+  "en": "National Cancer Center",
+  "zh": "国立癌症中心",
+  "ja": "国立がんセンター"
+ },
+ "국립외교원": {
+  "en": "Korea National Diplomatic Academy",
+  "zh": "国立外交院",
+  "ja": "国立外交院"
+ },
+ "국립재활원": {
+  "en": "National Rehabilitation Center",
+  "zh": "国立康复院",
+  "ja": "国立リハビリテーション院"
+ },
+ "국립정신건강센터": {
+  "en": "National Center for Mental Health",
+  "zh": "国立精神健康中心",
+  "ja": "国立精神健康センター"
+ },
+ "국립중앙도서관": {
+  "en": "National Library of Korea",
+  "zh": "国立中央图书馆",
+  "ja": "国立中央図書館"
+ },
+ "국민생활관": {
+  "en": "Community Life Center",
+  "zh": "国民生活馆",
+  "ja": "国民生活館"
+ },
+ "국민약국": {
+  "en": "Gungmin Pharmacy",
+  "zh": "国民药店",
+  "ja": "クンミン薬局"
+ },
+ "국민은행": {
+  "en": "KB Kookmin Bank",
+  "zh": "国民银行",
+  "ja": "KB国民銀行"
+ },
+ "국민은행.구로구민회관.구로아트밸리": {
+  "en": "KB Kookmin Bank, Guro-gu Community Hall, Guro Art Valley",
+  "zh": "国民银行·九老区民会馆·九老艺术谷",
+  "ja": "KB国民銀行、クロ区民会館、クロ・アートバレー"
+ },
+ "국민은행.세검정지점": {
+  "en": "KB Kookmin Bank, Segeomjeong Branch",
+  "zh": "国民银行·洗剑亭支行",
+  "ja": "KB国民銀行、セゴムジョン支店"
+ },
+ "국민은행사거리": {
+  "en": "Kookmin Bank Sageori",
+  "zh": "国民银行十字路口",
+  "ja": "国民銀行十字路"
+ },
+ "국민은행앞": {
+  "en": "KB Kookmin Bank",
+  "zh": "国民银行前",
+  "ja": "KB国民銀行前"
+ },
+ "국민은행장위동지점": {
+  "en": "KB Kookmin Bank Jangwi-dong Branch",
+  "zh": "国民银行长位洞支行",
+  "ja": "KB国民銀行チャンウィドン支店"
+ },
+ "국사봉": {
+  "en": "Guksabong",
+  "zh": "国思峰",
+  "ja": "クッサボン"
+ },
+ "국사봉중학교": {
+  "en": "Guksabong Middle School",
+  "zh": "国思峰初中",
+  "ja": "クッサボン中学校"
+ },
+ "국제금융로(미정차)": {
+  "en": "Gukjegeumyung-ro (No Stop)",
+  "zh": "国际金融路(不停车)",
+  "ja": "国際金融路(停車なし)"
+ },
+ "국제선진입(미정차)": {
+  "en": "International Terminal Entry (No Stop)",
+  "zh": "国际线进入(不停车)",
+  "ja": "国際線進入(停車なし)"
+ },
+ "국회단지입구": {
+  "en": "National Assembly Complex Entrance",
+  "zh": "国会园区入口",
+  "ja": "国会団地入口"
+ },
+ "국회의사당역(미정차)": {
+  "en": "National Assembly Station (No Stop)",
+  "zh": "国会议事堂站(不停车)",
+  "ja": "国会議事堂駅(停車なし)"
+ },
+ "군부대입구": {
+  "en": "Military Base Entrance",
+  "zh": "军队入口",
+  "ja": "軍部隊入口"
+ },
+ "군인아파트": {
+  "en": "Military Apt.",
+  "zh": "军人公寓",
+  "ja": "軍人アパート"
+ },
+ "군자역": {
+  "en": "Gunja Station",
+  "zh": "君子站",
+  "ja": "クンジャ駅"
+ },
+ "굴다리.호반써밋개봉아파트": {
+  "en": "Underpass, Hoban Summit Gaebong Apt.",
+  "zh": "涵洞·湖畔Summit开峰公寓",
+  "ja": "ガード下、ホバンサミット・ケボンアパート"
+ },
+ "굴다리시장": {
+  "en": "Guldari Market",
+  "zh": "涵洞市场",
+  "ja": "クルダリ市場"
+ },
+ "굽은다리역": {
+  "en": "Gubeundari Station",
+  "zh": "弯桥站",
+  "ja": "クブンダリ駅"
+ },
+ "궁골": {
+  "en": "Gunggol",
+  "zh": "宫谷",
+  "ja": "クンゴル"
+ },
+ "궁동근린공원입구": {
+  "en": "Gung-dong Neighborhood Park Entrance",
+  "zh": "宫洞近邻公园入口",
+  "ja": "クンドン近隣公園入口"
+ },
+ "궁동근린공원회관": {
+  "en": "Gung-dong Neighborhood Park Hall",
+  "zh": "宫洞近邻公园会馆",
+  "ja": "クンドン近隣公園会館"
+ },
+ "그랑베르아파트": {
+  "en": "Grand Vert Apt.",
+  "zh": "Grand Vert公寓",
+  "ja": "グランベールアパート"
+ },
+ "그랜드아파트.홍진연립": {
+  "en": "Grand Apt., Hongjin Townhouse",
+  "zh": "Grand公寓·弘进联立住宅",
+  "ja": "グランドアパート、ホンジン連立"
+ },
+ "그랜드힐튼호텔": {
+  "en": "Grand Hilton Hotel",
+  "zh": "格兰德希尔顿酒店",
+  "ja": "グランドヒルトンホテル"
+ },
+ "그린마트": {
+  "en": "Green Mart",
+  "zh": "Green超市",
+  "ja": "グリーンマート"
+ },
+ "그린빌라": {
+  "en": "Green Villa",
+  "zh": "Green别墅",
+  "ja": "グリーンヴィラ"
+ },
+ "그린타운상가.무지개마을": {
+  "en": "Green Town Shopping Center, Mujigae Village",
+  "zh": "Green Town商业街·彩虹村",
+  "ja": "グリーンタウン商店街、ムジゲ村"
+ },
+ "극동.유원아파트후문": {
+  "en": "Kukdong, Yuwon Apt. Back Gate",
+  "zh": "极东·裕元公寓后门",
+  "ja": "ククトン、ユウォンアパート裏門"
+ },
+ "극동.풍림아파트": {
+  "en": "Kukdong, Poonglim Apt.",
+  "zh": "极东·丰林公寓",
+  "ja": "ククトン、プンニムアパート"
+ }
+}

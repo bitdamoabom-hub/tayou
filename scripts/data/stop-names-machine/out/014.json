@@ -1,0 +1,502 @@
+{
+ "동부그린아파트": {
+  "en": "Dongbu Green Apt.",
+  "zh": "东部Green公寓",
+  "ja": "トンブグリーンアパート"
+ },
+ "동부센트레빌1": {
+  "en": "Dongbu Centreville 1",
+  "zh": "东部Centreville 1",
+  "ja": "トンブセントレビル1"
+ },
+ "동부센트레빌2": {
+  "en": "Dongbu Centreville 2",
+  "zh": "东部Centreville 2",
+  "ja": "トンブセントレビル2"
+ },
+ "동부아파트.샘물교회앞": {
+  "en": "Dongbu Apt., Saemmul Church",
+  "zh": "东部公寓·泉水教会前",
+  "ja": "トンブアパート、セムムル教会前"
+ },
+ "동부에이스": {
+  "en": "Dongbu Ace",
+  "zh": "东部Ace",
+  "ja": "トンブエース"
+ },
+ "동부이촌동": {
+  "en": "Dongbu Ichon-dong",
+  "zh": "东部二村洞",
+  "ja": "トンブイチョンドン"
+ },
+ "동부제일병원.망우역사문화공원": {
+  "en": "Dongbu Jeil Hospital, Mangu Historical and Cultural Park",
+  "zh": "东部第一医院·忘忧历史文化公园",
+  "ja": "トンブチェイル病院、マンウ歴史文化公園"
+ },
+ "동산고등학교": {
+  "en": "Dongsan High School",
+  "zh": "东山高中",
+  "ja": "トンサン高等学校"
+ },
+ "동산교회": {
+  "en": "Dongsan Church",
+  "zh": "东山教会",
+  "ja": "トンサン教会"
+ },
+ "동산동능모퉁이.한국지역난방공사": {
+  "en": "Dongsan-dong Neungmotungi, Korea District Heating Corporation",
+  "zh": "东山洞陵角·韩国地域暖房公社",
+  "ja": "トンサンドン・ヌンモトゥンイ、韓国地域暖房公社"
+ },
+ "동산마을입구": {
+  "en": "Dongsan Village Entrance",
+  "zh": "东山村入口",
+  "ja": "トンサン村入口"
+ },
+ "동서기획": {
+  "en": "Dongseo Gihoek",
+  "zh": "东西企划",
+  "ja": "トンソ企画"
+ },
+ "동서울대학교": {
+  "en": "Dong Seoul University",
+  "zh": "东首尔大学",
+  "ja": "東ソウル大学"
+ },
+ "동서울터미널": {
+  "en": "Dong Seoul Bus Terminal",
+  "zh": "东首尔客运站",
+  "ja": "東ソウルターミナル"
+ },
+ "동서울터미널(미정차)": {
+  "en": "Dong Seoul Bus Terminal (No Stop)",
+  "zh": "东首尔客运站(不停车)",
+  "ja": "東ソウルターミナル(停車なし)"
+ },
+ "동서울호텔앞": {
+  "en": "Dong Seoul Hotel",
+  "zh": "东首尔酒店前",
+  "ja": "東ソウルホテル前"
+ },
+ "동성교회": {
+  "en": "Dongseong Church",
+  "zh": "东城教会",
+  "ja": "トンソン教会"
+ },
+ "동성마트": {
+  "en": "Dongseong Mart",
+  "zh": "东城超市",
+  "ja": "トンソンマート"
+ },
+ "동신병원사거리": {
+  "en": "Dongsin Hospital Sageori",
+  "zh": "东新医院十字路口",
+  "ja": "トンシン病院十字路"
+ },
+ "동신주택": {
+  "en": "Dongsin Housing",
+  "zh": "东新住宅",
+  "ja": "トンシン住宅"
+ },
+ "동아1.2차아파트": {
+  "en": "Dong-A Apt. Phase 1, 2",
+  "zh": "东亚1·2期公寓",
+  "ja": "トンア1・2次アパート"
+ },
+ "동아1차아파트105동": {
+  "en": "Dong-A Apt. Phase 1 Bldg. 105",
+  "zh": "东亚1期公寓105栋",
+  "ja": "トンア1次アパート105棟"
+ },
+ "동아2차아파트상가": {
+  "en": "Dong-A Apt. Phase 2 Shopping Center",
+  "zh": "东亚2期公寓商业街",
+  "ja": "トンア2次アパート商店街"
+ },
+ "동아3차아파트": {
+  "en": "Dong-A Apt. Phase 3",
+  "zh": "东亚3期公寓",
+  "ja": "トンア3次アパート"
+ },
+ "동아문구": {
+  "en": "Dong-A Stationery",
+  "zh": "东亚文具",
+  "ja": "トンア文具"
+ },
+ "동아아파트": {
+  "en": "Dong-A Apt.",
+  "zh": "东亚公寓",
+  "ja": "トンアアパート"
+ },
+ "동아아파트정문앞": {
+  "en": "Dong-A Apt. Main Gate",
+  "zh": "东亚公寓正门前",
+  "ja": "トンアアパート正門前"
+ },
+ "동아제약물류센터": {
+  "en": "Dong-A Pharmaceutical Distribution Center",
+  "zh": "东亚制药物流中心",
+  "ja": "トンア製薬物流センター"
+ },
+ "동아할인마트": {
+  "en": "Dong-A Discount Mart",
+  "zh": "东亚折扣超市",
+  "ja": "トンア割引マート"
+ },
+ "동안교회": {
+  "en": "Dongan Church",
+  "zh": "东安教会",
+  "ja": "トンアン教会"
+ },
+ "동양미래대학교.구로성심병원": {
+  "en": "Dongyang Mirae University, Guro Sungsim Hospital",
+  "zh": "东洋未来大学·九老圣心医院",
+  "ja": "トンヤンミレ大学、クロソンシム病院"
+ },
+ "동양쇼핑.원당시장후문": {
+  "en": "Dongyang Shopping, Wondang Market Back Gate",
+  "zh": "东洋购物·元堂市场后门",
+  "ja": "トンヤンショッピング、ウォンダン市場裏門"
+ },
+ "동양아파트": {
+  "en": "Dongyang Apt.",
+  "zh": "东洋公寓",
+  "ja": "トンヤンアパート"
+ },
+ "동양아파트.달마사": {
+  "en": "Dongyang Apt., Dalmasa Temple",
+  "zh": "东洋公寓·达摩寺",
+  "ja": "トンヤンアパート、タルマ寺"
+ },
+ "동양주공1.2단지": {
+  "en": "Dongyang Jugong Complex 1, 2",
+  "zh": "东洋住公1·2区",
+  "ja": "トンヤンチュゴン1・2団地"
+ },
+ "동양중학교": {
+  "en": "Dongyang Middle School",
+  "zh": "东洋初中",
+  "ja": "トンヤン中学校"
+ },
+ "동양지구입구": {
+  "en": "Dongyang District Entrance",
+  "zh": "东洋地区入口",
+  "ja": "トンヤン地区入口"
+ },
+ "동양철강.레노부르크뮤지엄": {
+  "en": "Dongyang Steel, Renoburg Museum",
+  "zh": "东洋钢铁·Renoburg Museum",
+  "ja": "トンヤン鉄鋼、レノブルクミュージアム"
+ },
+ "동연평교차로": {
+  "en": "Dongyeonpyeong Intersection",
+  "zh": "东延平交叉路口",
+  "ja": "トンヨンピョン交差点"
+ },
+ "동영문화센터": {
+  "en": "Dongyeong Cultural Center",
+  "zh": "东永文化中心",
+  "ja": "トンヨン文化センター"
+ },
+ "동우아트빌": {
+  "en": "Dongwoo Artvill",
+  "zh": "东友Artvill",
+  "ja": "トンウアートビル"
+ },
+ "동원17단지": {
+  "en": "Dongwon Complex 17",
+  "zh": "东园17区",
+  "ja": "トンウォン17団地"
+ },
+ "동원데자뷰아파트": {
+  "en": "Dongwon Dejavu Apt.",
+  "zh": "东远Dejavu公寓",
+  "ja": "トンウォンデジャヴュアパート"
+ },
+ "동원베네스트": {
+  "en": "Dongwon Benest",
+  "zh": "东远Benest",
+  "ja": "トンウォンベネスト"
+ },
+ "동원베네스트아파트입구": {
+  "en": "Dongwon Benest Apt. Entrance",
+  "zh": "东远Benest公寓入口",
+  "ja": "トンウォンベネストアパート入口"
+ },
+ "동원베네스트주차장.두산위브입구": {
+  "en": "Dongwon Benest Parking Lot, Doosan We've Entrance",
+  "zh": "东远Benest停车场·斗山We've入口",
+  "ja": "トンウォンベネスト駐車場、トゥサンウィーブ入口"
+ },
+ "동원빌라": {
+  "en": "Dongwon Villa",
+  "zh": "东远别墅",
+  "ja": "トンウォンヴィラ"
+ },
+ "동원산업": {
+  "en": "Dongwon Industries",
+  "zh": "东远产业",
+  "ja": "トンウォン産業"
+ },
+ "동익미라벨": {
+  "en": "Dongik Mirabel",
+  "zh": "东益Mirabel",
+  "ja": "トンイクミラベル"
+ },
+ "동익미라벨.별빛도서관": {
+  "en": "Dongik Mirabel, Byeolbit Library",
+  "zh": "东益Mirabel·星光图书馆",
+  "ja": "トンイクミラベル、ピョルビッ図書館"
+ },
+ "동익아파트": {
+  "en": "Dongik Apt.",
+  "zh": "东益公寓",
+  "ja": "トンイクアパート"
+ },
+ "동인약국.인헌중고입구": {
+  "en": "Dongin Pharmacy, Inheon Middle & High School Entrance",
+  "zh": "东仁药店·仁宪初高中入口",
+  "ja": "トンイン薬局、イノン中・高等学校入口"
+ },
+ "동일여고.금천사이언스큐브": {
+  "en": "Dongil Girls' High School, Geumcheon Science Cube",
+  "zh": "东一女高·衿川Science Cube",
+  "ja": "トンイル女子高校、クムチョンサイエンスキューブ"
+ },
+ "동일자동차학원": {
+  "en": "Dongil Driving School",
+  "zh": "东一驾校",
+  "ja": "トンイル自動車学院"
+ },
+ "동일초등학교": {
+  "en": "Dongil Elementary School",
+  "zh": "东一小学",
+  "ja": "トンイル小学校"
+ },
+ "동일하이빌": {
+  "en": "Dongil Highville",
+  "zh": "东一Highville",
+  "ja": "トンイルハイビル"
+ },
+ "동일하이빌.현대베스트빌아파트": {
+  "en": "Dongil Highville, Hyundai Bestville Apt.",
+  "zh": "东一Highville·现代Bestville公寓",
+  "ja": "トンイルハイビル、ヒョンデベストビルアパート"
+ },
+ "동일하이빌아파트": {
+  "en": "Dongil Highville Apt.",
+  "zh": "东一Highville公寓",
+  "ja": "トンイルハイビルアパート"
+ },
+ "동자경로당": {
+  "en": "Dongja Senior Center",
+  "zh": "东子敬老堂",
+  "ja": "トンジャ敬老堂"
+ },
+ "동자동": {
+  "en": "Dongja-dong",
+  "zh": "东子洞",
+  "ja": "トンジャドン"
+ },
+ "동작고교": {
+  "en": "Dongjak High School",
+  "zh": "铜雀高中",
+  "ja": "トンジャク高校"
+ },
+ "동작고교.사당5동주민센터": {
+  "en": "Dongjak High School, Sadang 5-dong Community Service Center",
+  "zh": "铜雀高中·舍堂5洞居民中心",
+  "ja": "トンジャク高校、サダン5ドン住民センター"
+ },
+ "동작고등학교": {
+  "en": "Dongjak High School",
+  "zh": "铜雀高中",
+  "ja": "トンジャク高等学校"
+ },
+ "동작구건강관리청(동작구보건소)": {
+  "en": "Dongjak-gu Health Management Office (Dongjak-gu Public Health Center)",
+  "zh": "铜雀区健康管理厅(铜雀区保健所)",
+  "ja": "トンジャク区健康管理庁(トンジャク区保健所)"
+ },
+ "동작구민체육센터.기상청": {
+  "en": "Dongjak-gu Sports Center, Korea Meteorological Administration",
+  "zh": "铜雀区民体育中心·气象厅",
+  "ja": "トンジャク区民体育センター、気象庁"
+ },
+ "동작구청.동작보건소건강관리청": {
+  "en": "Dongjak-gu Office, Dongjak Public Health Center",
+  "zh": "铜雀区厅·铜雀保健所健康管理厅",
+  "ja": "トンジャク区庁、トンジャク保健所健康管理庁"
+ },
+ "동작구청.장승배기역": {
+  "en": "Dongjak-gu Office, Jangseungbaegi Station",
+  "zh": "铜雀区厅·长丞拜基站",
+  "ja": "トンジャク区庁、チャンスンベギ駅"
+ },
+ "동작구청.장승배기역2번출구": {
+  "en": "Dongjak-gu Office, Jangseungbaegi Station Exit 2",
+  "zh": "铜雀区厅·长丞拜基站2号出口",
+  "ja": "トンジャク区庁、チャンスンベギ駅2番出口"
+ },
+ "동작구청.장승배기역4번출구": {
+  "en": "Dongjak-gu Office, Jangseungbaegi Station Exit 4",
+  "zh": "铜雀区厅·长丞拜基站4号出口",
+  "ja": "トンジャク区庁、チャンスンベギ駅4番出口"
+ },
+ "동작구청.장승배기역5번출구": {
+  "en": "Dongjak-gu Office, Jangseungbaegi Station Exit 5",
+  "zh": "铜雀区厅·长丞拜基站5号出口",
+  "ja": "トンジャク区庁、チャンスンベギ駅5番出口"
+ },
+ "동작삼일수영장": {
+  "en": "Dongjak Samil Swimming Pool",
+  "zh": "铜雀三一游泳馆",
+  "ja": "トンジャクサミル水泳場"
+ },
+ "동작상떼빌앞": {
+  "en": "Dongjak Sangtevill",
+  "zh": "铜雀Sangtevill前",
+  "ja": "トンジャクサンテビル前"
+ },
+ "동작우체국": {
+  "en": "Dongjak Post Office",
+  "zh": "铜雀邮局",
+  "ja": "トンジャク郵便局"
+ },
+ "동작하이슈퍼": {
+  "en": "Dongjak High Super",
+  "zh": "铜雀High超市",
+  "ja": "トンジャクハイスーパー"
+ },
+ "동진빌라.오정초등학교": {
+  "en": "Dongjin Villa, Ojeong Elementary School",
+  "zh": "东进别墅·梧亭小学",
+  "ja": "トンジンヴィラ、オジョン小学校"
+ },
+ "동창골": {
+  "en": "Dongchanggol",
+  "zh": "东仓谷",
+  "ja": "トンチャンゴル"
+ },
+ "동패동": {
+  "en": "Dongpae-dong",
+  "zh": "东牌洞",
+  "ja": "トンペドン"
+ },
+ "동편마을입구": {
+  "en": "Dongpyeon Village Entrance",
+  "zh": "东便村入口",
+  "ja": "トンピョン村入口"
+ },
+ "돼지슈퍼": {
+  "en": "Dwaeji Super",
+  "zh": "小猪超市",
+  "ja": "テジスーパー"
+ },
+ "두란노어린이집": {
+  "en": "Duranno Daycare Center",
+  "zh": "杜兰诺幼儿园",
+  "ja": "トゥランノ保育園"
+ },
+ "두란노어린이집앞": {
+  "en": "Duranno Daycare Center",
+  "zh": "杜兰诺幼儿园前",
+  "ja": "トゥランノ保育園前"
+ },
+ "두산로입구": {
+  "en": "Dusan-ro Entrance",
+  "zh": "斗山路入口",
+  "ja": "トゥサンロ入口"
+ },
+ "두산상가후문.106동": {
+  "en": "Doosan Shopping Center Back Gate, Bldg. 106",
+  "zh": "斗山商业街后门·106栋",
+  "ja": "トゥサン商店街裏門、106棟"
+ },
+ "두산아파트109동": {
+  "en": "Doosan Apt. Bldg. 109",
+  "zh": "斗山公寓109栋",
+  "ja": "トゥサンアパート109棟"
+ },
+ "두산아파트113동": {
+  "en": "Doosan Apt. Bldg. 113",
+  "zh": "斗山公寓113栋",
+  "ja": "トゥサンアパート113棟"
+ },
+ "두산아파트115동": {
+  "en": "Doosan Apt. Bldg. 115",
+  "zh": "斗山公寓115栋",
+  "ja": "トゥサンアパート115棟"
+ },
+ "두산아파트입구": {
+  "en": "Doosan Apt. Entrance",
+  "zh": "斗山公寓入口",
+  "ja": "トゥサンアパート入口"
+ },
+ "두산아파트후문": {
+  "en": "Doosan Apt. Back Gate",
+  "zh": "斗山公寓后门",
+  "ja": "トゥサンアパート裏門"
+ },
+ "두산어린이공원": {
+  "en": "Dusan Children's Park",
+  "zh": "斗山儿童公园",
+  "ja": "トゥサン児童公園"
+ },
+ "두산위브아파트": {
+  "en": "Doosan We've Apt.",
+  "zh": "斗山We've公寓",
+  "ja": "トゥサンウィーブアパート"
+ },
+ "두산위브아파트정문": {
+  "en": "Doosan We've Apt. Main Gate",
+  "zh": "斗山We've公寓正门",
+  "ja": "トゥサンウィーブアパート正門"
+ },
+ "두산초등학교": {
+  "en": "Dusan Elementary School",
+  "zh": "斗山小学",
+  "ja": "トゥサン小学校"
+ },
+ "두영아파트": {
+  "en": "Duyeong Apt.",
+  "zh": "斗英公寓",
+  "ja": "トゥヨンアパート"
+ },
+ "두포동.관산동성당": {
+  "en": "Dupo-dong, Gwansan-dong Catholic Church",
+  "zh": "斗浦洞·冠山洞天主教堂",
+  "ja": "トゥポドン、クァンサンドン・カトリック教会"
+ },
+ "둔촌고등학교": {
+  "en": "Dunchon High School",
+  "zh": "遁村高中",
+  "ja": "トゥンチョン高等学校"
+ },
+ "둔촌고앞": {
+  "en": "Dunchon High School",
+  "zh": "遁村高中前",
+  "ja": "トゥンチョン高校前"
+ },
+ "둔촌시장.발리호텔": {
+  "en": "Dunchon Market, Bali Hotel",
+  "zh": "遁村市场·巴厘酒店",
+  "ja": "トゥンチョン市場、バリホテル"
+ },
+ "둔촌신성미소지움아파트": {
+  "en": "Dunchon Sinsung Misozium Apt.",
+  "zh": "遁村新星Misozium公寓",
+  "ja": "トゥンチョンシンソンミソジウムアパート"
+ },
+ "둔촌역": {
+  "en": "Dunchon Station",
+  "zh": "遁村站",
+  "ja": "トゥンチョン駅"
+ },
+ "둔촌청구아파트": {
+  "en": "Dunchon Cheonggu Apt.",
+  "zh": "遁村青丘公寓",
+  "ja": "トゥンチョンチョングアパート"
+ }
+}

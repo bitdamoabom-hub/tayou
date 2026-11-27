@@ -1,0 +1,502 @@
+{
+ "둔촌푸르지오아파트사거리": {
+  "en": "Dunchon Prugio Apt. Sageori",
+  "zh": "遁村Prugio公寓十字路口",
+  "ja": "トゥンチョンプルジオアパート十字路"
+ },
+ "뒷골": {
+  "en": "Dwitgol",
+  "zh": "后谷",
+  "ja": "トゥィッコル"
+ },
+ "뒷골사거리": {
+  "en": "Dwitgol Sageori",
+  "zh": "后谷十字路口",
+  "ja": "トゥィッコル十字路"
+ },
+ "뒷방죽들": {
+  "en": "Dwitbangjukdeul",
+  "zh": "后堤坪",
+  "ja": "トゥィッパンジュクトゥル"
+ },
+ "등명중학교": {
+  "en": "Deungmyeong Middle School",
+  "zh": "灯明初中",
+  "ja": "トゥンミョン中学校"
+ },
+ "등자리": {
+  "en": "Deungjari",
+  "zh": "登子里",
+  "ja": "トゥンジャリ"
+ },
+ "등촌10단지": {
+  "en": "Deungchon Complex 10",
+  "zh": "登村10区",
+  "ja": "トゥンチョン10団地"
+ },
+ "등촌3동성당사거리": {
+  "en": "Deungchon 3-dong Catholic Church Sageori",
+  "zh": "登村3洞天主教堂十字路口",
+  "ja": "トゥンチョン3ドン・カトリック教会十字路"
+ },
+ "등촌5단지": {
+  "en": "Deungchon Complex 5",
+  "zh": "登村5区",
+  "ja": "トゥンチョン5団地"
+ },
+ "등촌6단지": {
+  "en": "Deungchon Complex 6",
+  "zh": "登村6区",
+  "ja": "トゥンチョン6団地"
+ },
+ "등촌7단지": {
+  "en": "Deungchon Complex 7",
+  "zh": "登村7区",
+  "ja": "トゥンチョン7団地"
+ },
+ "등촌7단지아파트": {
+  "en": "Deungchon Complex 7 Apt.",
+  "zh": "登村7区公寓",
+  "ja": "トゥンチョン7団地アパート"
+ },
+ "등촌9단지": {
+  "en": "Deungchon Complex 9",
+  "zh": "登村9区",
+  "ja": "トゥンチョン9団地"
+ },
+ "등촌강변샤르망오피스텔": {
+  "en": "Deungchon Gangbyeon Charmant Officetel",
+  "zh": "登村江边Charmant商住两用楼",
+  "ja": "トゥンチョンカンビョンシャルマンオフィステル"
+ },
+ "등촌동주공8단지": {
+  "en": "Deungchon-dong Jugong Complex 8",
+  "zh": "登村洞住公8区",
+  "ja": "トゥンチョンドン・チュゴン8団地"
+ },
+ "등촌동주공9단지": {
+  "en": "Deungchon-dong Jugong Complex 9",
+  "zh": "登村洞住公9区",
+  "ja": "トゥンチョンドン・チュゴン9団地"
+ },
+ "등촌미주.진로아파트": {
+  "en": "Deungchon Miju, Jinro Apt.",
+  "zh": "登村美洲·真露公寓",
+  "ja": "トゥンチョンミジュ、チンロアパート"
+ },
+ "등촌역": {
+  "en": "Deungchon Station",
+  "zh": "登村站",
+  "ja": "トゥンチョン駅"
+ },
+ "등촌역1번출구": {
+  "en": "Deungchon Station Exit 1",
+  "zh": "登村站1号出口",
+  "ja": "トゥンチョン駅1番出口"
+ },
+ "등촌주공8단지": {
+  "en": "Deungchon Jugong Complex 8",
+  "zh": "登村住公8区",
+  "ja": "トゥンチョンチュゴン8団地"
+ },
+ "등촌주공8단지상가": {
+  "en": "Deungchon Jugong Complex 8 Shopping Center",
+  "zh": "登村住公8区商业街",
+  "ja": "トゥンチョンチュゴン8団地商店街"
+ },
+ "등촌현대아파트": {
+  "en": "Deungchon Hyundai Apt.",
+  "zh": "登村现代公寓",
+  "ja": "トゥンチョンヒョンデアパート"
+ },
+ "디씨아이(데이터센터)": {
+  "en": "DCI (Data Center)",
+  "zh": "DCI(数据中心)",
+  "ja": "DCI(データセンター)"
+ },
+ "디에이치방배101동앞": {
+  "en": "The H Bangbae Bldg. 101",
+  "zh": "The H方背101栋前",
+  "ja": "ディエイチパンベ101棟前"
+ },
+ "디에이치방배115동앞": {
+  "en": "The H Bangbae Bldg. 115",
+  "zh": "The H方背115栋前",
+  "ja": "ディエイチパンベ115棟前"
+ },
+ "디에이치방배126동앞": {
+  "en": "The H Bangbae Bldg. 126",
+  "zh": "The H方背126栋前",
+  "ja": "ディエイチパンベ126棟前"
+ },
+ "디에이치방배상가": {
+  "en": "The H Bangbae Shopping Center",
+  "zh": "The H方背商业街",
+  "ja": "ディエイチパンベ商店街"
+ },
+ "디지털단지입구교차로(미정차)": {
+  "en": "Digital Complex Entrance Intersection (No Stop)",
+  "zh": "数码园区入口交叉路口(不停车)",
+  "ja": "デジタル団地入口交差点(停車なし)"
+ },
+ "디지텍고등학교앞": {
+  "en": "Digitech High School",
+  "zh": "Digitech高中前",
+  "ja": "ディジテック高等学校前"
+ },
+ "딸기원(중)": {
+  "en": "Ttalgiwon (Median)",
+  "zh": "草莓园(中央车道)",
+  "ja": "タルギウォン(中央車線)"
+ },
+ "또또슈퍼": {
+  "en": "Ttotto Super",
+  "zh": "Ttotto超市",
+  "ja": "トットスーパー"
+ },
+ "뚝도아리수정수센터.수도박물관": {
+  "en": "Ttukdo Arisu Water Purification Center, Waterworks Museum",
+  "zh": "纛岛Arisu净水中心·自来水博物馆",
+  "ja": "トゥクトアリス浄水センター、水道博物館"
+ },
+ "뚝섬유원지": {
+  "en": "Ttukseom Resort",
+  "zh": "纛岛游园地",
+  "ja": "トゥクソム遊園地"
+ },
+ "뜨란채아파트.노인복지관": {
+  "en": "Tteuranchae Apt., Senior Welfare Center",
+  "zh": "Tteuranchae公寓·老人福利馆",
+  "ja": "トゥランチェアパート、老人福祉館"
+ },
+ "뜨란채아파트101동": {
+  "en": "Tteuranchae Apt. Bldg. 101",
+  "zh": "Tteuranchae公寓101栋",
+  "ja": "トゥランチェアパート101棟"
+ },
+ "라사라패션직업전문학교": {
+  "en": "Rasara Fashion Vocational School",
+  "zh": "Rasara时装职业专门学校",
+  "ja": "ラサラファッション職業専門学校"
+ },
+ "라이프씨티아파트후문.광성교회": {
+  "en": "Life City Apt. Back Gate, Gwangseong Church",
+  "zh": "Life City公寓后门·光成教会",
+  "ja": "ライフシティアパート裏門、クァンソン教会"
+ },
+ "라이프씨티후문.광성교회": {
+  "en": "Life City Back Gate, Gwangseong Church",
+  "zh": "Life City后门·光成教会",
+  "ja": "ライフシティ裏門、クァンソン教会"
+ },
+ "라이프아파트": {
+  "en": "Life Apt.",
+  "zh": "Life公寓",
+  "ja": "ライフアパート"
+ },
+ "라자가구": {
+  "en": "Raja Furniture",
+  "zh": "Raja家具",
+  "ja": "ラジャ家具"
+ },
+ "래미안501동앞": {
+  "en": "Raemian Bldg. 501",
+  "zh": "来美安501栋前",
+  "ja": "レミアン501棟前"
+ },
+ "래미안609동앞": {
+  "en": "Raemian Bldg. 609",
+  "zh": "来美安609栋前",
+  "ja": "レミアン609棟前"
+ },
+ "래미안610동앞": {
+  "en": "Raemian Bldg. 610",
+  "zh": "来美安610栋前",
+  "ja": "レミアン610棟前"
+ },
+ "래미안821동앞": {
+  "en": "Raemian Bldg. 821",
+  "zh": "来美安821栋前",
+  "ja": "レミアン821棟前"
+ },
+ "래미안구의파크스위트사거리": {
+  "en": "Raemian Guui Park Suite Sageori",
+  "zh": "来美安九宜Park Suite十字路口",
+  "ja": "レミアンクイパークスイート十字路"
+ },
+ "래미안길음센터피스120동앞": {
+  "en": "Raemian Gireum Centerpiece Bldg. 120",
+  "zh": "来美安吉音Centerpiece 120栋前",
+  "ja": "レミアンキルムセンターピース120棟前"
+ },
+ "래미안라그란데": {
+  "en": "Raemian La Grande",
+  "zh": "来美安La Grande",
+  "ja": "レミアンラグランデ"
+ },
+ "래미안루체하임.일원동맛의거리": {
+  "en": "Raemian Luce Heim, Irwon-dong Food Street",
+  "zh": "来美安Luce Heim·逸院洞美食街",
+  "ja": "レミアンルチェハイム、イルォンドングルメ通り"
+ },
+ "래미안세레니티": {
+  "en": "Raemian Serenity",
+  "zh": "来美安Serenity",
+  "ja": "レミアンセレニティ"
+ },
+ "래미안슈르": {
+  "en": "Raemian Sur",
+  "zh": "来美安Sur",
+  "ja": "レミアンシュル"
+ },
+ "래미안슈르상가": {
+  "en": "Raemian Sur Shopping Center",
+  "zh": "来美安Sur商业街",
+  "ja": "レミアンシュル商店街"
+ },
+ "래미안에스티움(신길파크자이)": {
+  "en": "Raemian Estium (Singil Park Xi)",
+  "zh": "来美安Estium(新吉Park Xi)",
+  "ja": "レミアンエスティウム(シンギルパークザイ)"
+ },
+ "래미안옥수리버젠아파트상가": {
+  "en": "Raemian Oksu Riverzen Apt. Shopping Center",
+  "zh": "来美安玉水Riverzen公寓商业街",
+  "ja": "レミアンオクスリバージェンアパート商店街"
+ },
+ "래미안위례.위례고운초교.위례35단지": {
+  "en": "Raemian Wirye, Wirye Goun Elementary School, Wirye Complex 35",
+  "zh": "来美安慰礼·慰礼高云小学·慰礼35区",
+  "ja": "レミアンウィレ、ウィレコウン小学校、ウィレ35団地"
+ },
+ "래미안위례.위례고운초등학교앞": {
+  "en": "Raemian Wirye, Wirye Goun Elementary School",
+  "zh": "来美安慰礼·慰礼高云小学前",
+  "ja": "レミアンウィレ、ウィレコウン小学校前"
+ },
+ "래미안장위퍼스트하이아파트": {
+  "en": "Raemian Jangwi First High Apt.",
+  "zh": "来美安长位First High公寓",
+  "ja": "レミアンチャンウィファーストハイアパート"
+ },
+ "래미안퍼스티지정문": {
+  "en": "Raemian Firstige Main Gate",
+  "zh": "来美安Firstige正门",
+  "ja": "レミアンファースティージ正門"
+ },
+ "래미안퍼스티지중심상가": {
+  "en": "Raemian Firstige Central Shopping Center",
+  "zh": "来美安Firstige中心商业街",
+  "ja": "レミアンファースティージ中心商店街"
+ },
+ "럭비구장": {
+  "en": "Rugby Stadium",
+  "zh": "橄榄球场",
+  "ja": "ラグビー場"
+ },
+ "럭키아파트": {
+  "en": "Lucky Apt.",
+  "zh": "Lucky公寓",
+  "ja": "ラッキーアパート"
+ },
+ "레드로드입구": {
+  "en": "Red Road Entrance",
+  "zh": "Red Road入口",
+  "ja": "レッドロード入口"
+ },
+ "레이크팰리스아파트": {
+  "en": "Lake Palace Apt.",
+  "zh": "Lake Palace公寓",
+  "ja": "レイクパレスアパート"
+ },
+ "로미오이발클럽": {
+  "en": "Romeo Barber Club",
+  "zh": "罗密欧理发俱乐部",
+  "ja": "ロミオ理髪クラブ"
+ },
+ "로미오이발클럽.푸른숲아파트": {
+  "en": "Romeo Barber Club, Pureunsup Apt.",
+  "zh": "罗密欧理发俱乐部·绿林公寓",
+  "ja": "ロミオ理髪クラブ、プルンスプアパート"
+ },
+ "로얄아파트": {
+  "en": "Royal Apt.",
+  "zh": "Royal公寓",
+  "ja": "ロイヤルアパート"
+ },
+ "롯데.신도아파트": {
+  "en": "Lotte, Sindo Apt.",
+  "zh": "乐天·新都公寓",
+  "ja": "ロッテ、シンドアパート"
+ },
+ "롯데1차": {
+  "en": "Lotte Phase 1",
+  "zh": "乐天1期",
+  "ja": "ロッテ1次"
+ },
+ "롯데3차APT": {
+  "en": "Lotte Apt. Phase 3",
+  "zh": "乐天3期公寓",
+  "ja": "ロッテ3次アパート"
+ },
+ "롯데관악점.월드비전교회": {
+  "en": "Lotte Gwanak, World Vision Church",
+  "zh": "乐天冠岳店·世界宣明会教会",
+  "ja": "ロッテクァナク店、ワールドビジョン教会"
+ },
+ "롯데마트맥스영등포점": {
+  "en": "Lotte Mart Maxx Yeongdeungpo",
+  "zh": "乐天玛特Maxx永登浦店",
+  "ja": "ロッテマートマックス・ヨンドゥンポ店"
+ },
+ "롯데몰광명점": {
+  "en": "Lotte Mall Gwangmyeong",
+  "zh": "乐天购物中心光明店",
+  "ja": "ロッテモール・クァンミョン店"
+ },
+ "롯데백화점.구리역입구(중)": {
+  "en": "Lotte Department Store, Guri Station Entrance (Median)",
+  "zh": "乐天百货·九里站入口(中央车道)",
+  "ja": "ロッテ百貨店、クリ駅入口(中央車線)"
+ },
+ "롯데백화점.구리역입구(청량리.인창동방면)(중)": {
+  "en": "Lotte Department Store, Guri Station Entrance (towards Cheongnyangni, Inchang-dong) (Median)",
+  "zh": "乐天百货·九里站入口(清凉里·仁仓洞方向)(中央车道)",
+  "ja": "ロッテ百貨店、クリ駅入口(チョンニャンニ・インチャンドン方面)(中央車線)"
+ },
+ "롯데백화점관악점": {
+  "en": "Lotte Department Store Gwanak",
+  "zh": "乐天百货冠岳店",
+  "ja": "ロッテ百貨店クァナク店"
+ },
+ "롯데시티호텔구로": {
+  "en": "Lotte City Hotel Guro",
+  "zh": "乐天城市酒店九老",
+  "ja": "ロッテシティホテル・クロ"
+ },
+ "롯데월드.샤롯데": {
+  "en": "Lotte World, Charlotte Theater",
+  "zh": "乐天世界·Charlotte剧场",
+  "ja": "ロッテワールド、シャーロット劇場"
+ },
+ "롯데캐슬": {
+  "en": "Lotte Castle",
+  "zh": "乐天城堡",
+  "ja": "ロッテキャッスル"
+ },
+ "롯데캐슬.원당시장": {
+  "en": "Lotte Castle, Wondang Market",
+  "zh": "乐天城堡·元堂市场",
+  "ja": "ロッテキャッスル、ウォンダン市場"
+ },
+ "롯데캐슬1차동문": {
+  "en": "Lotte Castle Phase 1 East Gate",
+  "zh": "乐天城堡1期东门",
+  "ja": "ロッテキャッスル1次東門"
+ },
+ "롯데캐슬1차서문.해가든아파트": {
+  "en": "Lotte Castle Phase 1 West Gate, Haegarden Apt.",
+  "zh": "乐天城堡1期西门·Haegarden公寓",
+  "ja": "ロッテキャッスル1次西門、ヘガーデンアパート"
+ },
+ "롯데캐슬1차정문.해가든아파트": {
+  "en": "Lotte Castle Phase 1 Main Gate, Haegarden Apt.",
+  "zh": "乐天城堡1期正门·Haegarden公寓",
+  "ja": "ロッテキャッスル1次正門、ヘガーデンアパート"
+ },
+ "롯데캐슬2차": {
+  "en": "Lotte Castle Phase 2",
+  "zh": "乐天城堡2期",
+  "ja": "ロッテキャッスル2次"
+ },
+ "롯데캐슬3차": {
+  "en": "Lotte Castle Phase 3",
+  "zh": "乐天城堡3期",
+  "ja": "ロッテキャッスル3次"
+ },
+ "롯데캐슬비엔": {
+  "en": "Lotte Castle Bien",
+  "zh": "乐天城堡Bien",
+  "ja": "ロッテキャッスルビエン"
+ },
+ "롯데캐슬샤인": {
+  "en": "Lotte Castle Shine",
+  "zh": "乐天城堡Shine",
+  "ja": "ロッテキャッスルシャイン"
+ },
+ "롯데캐슬아파트.목3동시장": {
+  "en": "Lotte Castle Apt., Mok 3-dong Market",
+  "zh": "乐天城堡公寓·木3洞市场",
+  "ja": "ロッテキャッスルアパート、モク3ドン市場"
+ },
+ "롯데캐슬클래식": {
+  "en": "Lotte Castle Classic",
+  "zh": "乐天城堡Classic",
+  "ja": "ロッテキャッスルクラシック"
+ },
+ "롯데캐슬클래식.사랑의교회": {
+  "en": "Lotte Castle Classic, Sarang Church",
+  "zh": "乐天城堡Classic·爱的教会",
+  "ja": "ロッテキャッスルクラシック、サラン教会"
+ },
+ "롯데캐슬헤론아파트": {
+  "en": "Lotte Castle Heron Apt.",
+  "zh": "乐天城堡Heron公寓",
+  "ja": "ロッテキャッスルヘロンアパート"
+ },
+ "롯데프레시아차산점.한사랑약국": {
+  "en": "Lotte Fresh Achasan, Hansarang Pharmacy",
+  "zh": "乐天Fresh峨嵯山店·Hansarang药店",
+  "ja": "ロッテフレッシュ・アチャサン店、ハンサラン薬局"
+ },
+ "루미아트": {
+  "en": "Lumiart",
+  "zh": "Lumiart",
+  "ja": "ルミアート"
+ },
+ "루이어닻별.별내스위첸아파트": {
+  "en": "Rui Eodatbyeol, Byeollae Switzen Apt.",
+  "zh": "Rui Eodatbyeol·别内Switzen公寓",
+  "ja": "ルイオダッピョル、ピョルレスウィチェンアパート"
+ },
+ "리가아파트": {
+  "en": "Riga Apt.",
+  "zh": "Riga公寓",
+  "ja": "リガアパート"
+ },
+ "리버그린동아아파트": {
+  "en": "River Green Dong-A Apt.",
+  "zh": "River Green东亚公寓",
+  "ja": "リバーグリーン・トンアアパート"
+ },
+ "리버그린동아아파트정문": {
+  "en": "River Green Dong-A Apt. Main Gate",
+  "zh": "River Green东亚公寓正门",
+  "ja": "リバーグリーン・トンアアパート正門"
+ },
+ "리버힐삼성아파트후문": {
+  "en": "River Hill Samsung Apt. Back Gate",
+  "zh": "River Hill三星公寓后门",
+  "ja": "リバーヒル・サムスンアパート裏門"
+ },
+ "리스쇼핑.원당시장": {
+  "en": "Lis Shopping, Wondang Market",
+  "zh": "Lis购物·元堂市场",
+  "ja": "リスショッピング、ウォンダン市場"
+ },
+ "리엔파크3단지": {
+  "en": "Lien Park Complex 3",
+  "zh": "Lien Park 3区",
+  "ja": "リエンパーク3団地"
+ },
+ "리엔파크4단지.강남데시앙파크": {
+  "en": "Lien Park Complex 4, Gangnam Desian Park",
+  "zh": "Lien Park 4区·江南Desian Park",
+  "ja": "リエンパーク4団地、カンナムデシアンパーク"
+ },
+ "린덴바움숲유치원": {
+  "en": "Lindenbaum Forest Kindergarten",
+  "zh": "菩提树森林幼儿园",
+  "ja": "リンデンバウム森の幼稚園"
+ }
+}

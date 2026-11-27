@@ -1,0 +1,502 @@
+{
+ "아일랜드캐슬": {
+  "en": "Island Castle",
+  "zh": "Island Castle",
+  "ja": "アイランドキャッスル"
+ },
+ "아차산역사거리": {
+  "en": "Achasan Station Sageori",
+  "zh": "峨嵯山站十字路口",
+  "ja": "アチャサン駅十字路"
+ },
+ "아카데미하우스.통일교육원": {
+  "en": "Academy House, Institute for Unification Education",
+  "zh": "Academy House·统一教育院",
+  "ja": "アカデミーハウス、統一教育院"
+ },
+ "아카시아마을.민방위교육장": {
+  "en": "Acacia Village, Civil Defense Training Center",
+  "zh": "刺槐村·民防卫教育场",
+  "ja": "アカシア村、民防衛教育場"
+ },
+ "아카시아호텔.웨스턴코업레지던스": {
+  "en": "Acacia Hotel, Western Co-op Residence",
+  "zh": "Acacia酒店·Western Co-op Residence",
+  "ja": "アカシアホテル、ウェスタン・コープ・レジデンス"
+ },
+ "아크로비스타": {
+  "en": "Acro Vista",
+  "zh": "Acro Vista",
+  "ja": "アクロビスタ"
+ },
+ "아톰주식회사": {
+  "en": "Atom Co., Ltd.",
+  "zh": "Atom株式会社",
+  "ja": "アトム株式会社"
+ },
+ "아튼빌아파트.중원유스센터": {
+  "en": "Artonvill Apt., Jungwon Youth Center",
+  "zh": "Artonvill公寓·中院青少年中心",
+  "ja": "アトンビルアパート、チュンウォン・ユースセンター"
+ },
+ "아튼빌후문": {
+  "en": "Artonvill Back Gate",
+  "zh": "Artonvill后门",
+  "ja": "アトンビル裏門"
+ },
+ "아튼빌후문.성남테크노과학고": {
+  "en": "Artonvill Back Gate, Seongnam Techno Science High School",
+  "zh": "Artonvill后门·城南科技科学高中",
+  "ja": "アトンビル裏門、ソンナム・テクノ科学高等学校"
+ },
+ "아현1동경로당": {
+  "en": "Ahyeon 1-dong Senior Center",
+  "zh": "阿岘1洞敬老堂",
+  "ja": "アヒョン1ドン敬老堂"
+ },
+ "아현고개": {
+  "en": "Ahyeon Pass",
+  "zh": "阿岘岭",
+  "ja": "アヒョン峠"
+ },
+ "아현실버복지관": {
+  "en": "Ahyeon Silver Welfare Center",
+  "zh": "阿岘银发福利馆",
+  "ja": "アヒョン・シルバー福祉館"
+ },
+ "아현역1번출구": {
+  "en": "Ahyeon Station Exit 1",
+  "zh": "阿岘站1号出口",
+  "ja": "アヒョン駅1番出口"
+ },
+ "아현전철역": {
+  "en": "Ahyeon Subway Station",
+  "zh": "阿岘地铁站",
+  "ja": "アヒョン電鉄駅"
+ },
+ "안곡중고교": {
+  "en": "Angok Middle & High School",
+  "zh": "安谷中学",
+  "ja": "アンゴク中学・高等学校"
+ },
+ "안골": {
+  "en": "Angol",
+  "zh": "安谷",
+  "ja": "アンゴル"
+ },
+ "안골공원": {
+  "en": "Angol Park",
+  "zh": "安谷公园",
+  "ja": "アンゴル公園"
+ },
+ "안국선원.삼거리": {
+  "en": "Ahnkook Seon Center, Samgeori",
+  "zh": "安国禅院·三岔路口",
+  "ja": "アングク禅院、三叉路"
+ },
+ "안국역": {
+  "en": "Anguk Station",
+  "zh": "安国站",
+  "ja": "アングク駅"
+ },
+ "안국역2번출구앞": {
+  "en": "Anguk Station Exit 2",
+  "zh": "安国站2号出口前",
+  "ja": "アングク駅2番出口前"
+ },
+ "안디옥교회.새절역": {
+  "en": "Antioch Church, Saejeol Station",
+  "zh": "安提阿教会·新寺站",
+  "ja": "アンティオキア教会、セジョル駅"
+ },
+ "안말.병무청.호원예비군훈련장": {
+  "en": "Anmal, Military Manpower Administration, Howon Reserve Forces Training Center",
+  "zh": "安村·兵务厅·虎院预备军训练场",
+  "ja": "アンマル、兵務庁、ホウォン予備軍訓練場"
+ },
+ "안산공원.일산동구보건소(중)": {
+  "en": "Ansan Park, Ilsandong-gu Public Health Center (Median)",
+  "zh": "鞍山公园·一山东区保健所(中央车道)",
+  "ja": "アンサン公園、イルサントン区保健所(中央車線)"
+ },
+ "안암초교": {
+  "en": "Anam Elementary School",
+  "zh": "安岩小学",
+  "ja": "アナム小学校"
+ },
+ "안양대교": {
+  "en": "Anyang Bridge",
+  "zh": "安养大桥",
+  "ja": "アニャン大橋"
+ },
+ "안양대교앞": {
+  "en": "Anyang Bridge",
+  "zh": "安养大桥前",
+  "ja": "アニャン大橋前"
+ },
+ "안양비산동종점": {
+  "en": "Anyang Bisan-dong Terminal",
+  "zh": "安养飞山洞终点站",
+  "ja": "アニャン・ピサンドン終点"
+ },
+ "안양시관악장애인종합복지관": {
+  "en": "Anyang Gwanak Welfare Center for the Disabled",
+  "zh": "安养市冠岳残疾人综合福利馆",
+  "ja": "アニャン市クァナク障害者総合福祉館"
+ },
+ "안양시관악장애인종합복지관후문": {
+  "en": "Anyang Gwanak Welfare Center for the Disabled Back Gate",
+  "zh": "安养市冠岳残疾人综合福利馆后门",
+  "ja": "アニャン市クァナク障害者総合福祉館裏門"
+ },
+ "안양여중고": {
+  "en": "Anyang Girls' Middle & High School",
+  "zh": "安养女子中学",
+  "ja": "アニャン女子中学・高等学校"
+ },
+ "안양예술공원": {
+  "en": "Anyang Art Park",
+  "zh": "安养艺术公园",
+  "ja": "アニャン芸術公園"
+ },
+ "안양예술공원입구.아르테자이후문": {
+  "en": "Anyang Art Park Entrance, Arte Xi Back Gate",
+  "zh": "安养艺术公园入口·Arte Xi后门",
+  "ja": "アニャン芸術公園入口、アルテジャイ裏門"
+ },
+ "안양예술공원지하도": {
+  "en": "Anyang Art Park Underpass",
+  "zh": "安养艺术公园地下通道",
+  "ja": "アニャン芸術公園地下道"
+ },
+ "안양인라인경기장": {
+  "en": "Anyang Inline Skating Rink",
+  "zh": "安养轮滑场",
+  "ja": "アニャン・インライン競技場"
+ },
+ "안양천로입구": {
+  "en": "Anyangcheon-ro Entrance",
+  "zh": "安养川路入口",
+  "ja": "アニャンチョンロ入口"
+ },
+ "안일약국": {
+  "en": "Anil Pharmacy",
+  "zh": "安逸药店",
+  "ja": "アニル薬局"
+ },
+ "안천중학교": {
+  "en": "Ancheon Middle School",
+  "zh": "安川初中",
+  "ja": "アンチョン中学校"
+ },
+ "안천초등학교": {
+  "en": "Ancheon Elementary School",
+  "zh": "安川小学",
+  "ja": "アンチョン小学校"
+ },
+ "안촌": {
+  "en": "Anchon",
+  "zh": "安村",
+  "ja": "アンチョン"
+ },
+ "안터마을": {
+  "en": "Anteo Village",
+  "zh": "安特村",
+  "ja": "アント村"
+ },
+ "알미공원.일산동구보건소(중)": {
+  "en": "Almi Park, Ilsandong-gu Public Health Center (Median)",
+  "zh": "Almi公园·一山东区保健所(中央车道)",
+  "ja": "アルミ公園、イルサントン区保健所(中央車線)"
+ },
+ "암사3동주민센터.프라이어팰리스": {
+  "en": "Amsa 3-dong Community Service Center, Prior Palace",
+  "zh": "岩寺3洞居民中心·Prior Palace",
+  "ja": "アムサ3ドン住民センター、プライアーパレス"
+ },
+ "암사삼성.현대아파트": {
+  "en": "Amsa Samsung, Hyundai Apt.",
+  "zh": "岩寺三星·现代公寓",
+  "ja": "アムサ・サムスン、ヒュンダイアパート"
+ },
+ "암사역": {
+  "en": "Amsa Station",
+  "zh": "岩寺站",
+  "ja": "アムサ駅"
+ },
+ "암사역.선사현대아파트": {
+  "en": "Amsa Station, Seonsa Hyundai Apt.",
+  "zh": "岩寺站·先史现代公寓",
+  "ja": "アムサ駅、ソンサ・ヒュンダイアパート"
+ },
+ "암사종합시장": {
+  "en": "Amsa General Market",
+  "zh": "岩寺综合市场",
+  "ja": "アムサ総合市場"
+ },
+ "암센터정문": {
+  "en": "Cancer Center Main Gate",
+  "zh": "癌症中心正门",
+  "ja": "がんセンター正門"
+ },
+ "암센터후문.장례식장": {
+  "en": "Cancer Center Back Gate, Funeral Hall",
+  "zh": "癌症中心后门·殡仪馆",
+  "ja": "がんセンター裏門、葬儀場"
+ },
+ "압구정역": {
+  "en": "Apgujeong Station",
+  "zh": "狎鸥亭站",
+  "ja": "アックジョン駅"
+ },
+ "애동유치원": {
+  "en": "Aedong Kindergarten",
+  "zh": "爱童幼儿园",
+  "ja": "エドン幼稚園"
+ },
+ "애오개역": {
+  "en": "Aeogae Station",
+  "zh": "阿岘站",
+  "ja": "エオゲ駅"
+ },
+ "애오개역(미정차)": {
+  "en": "Aeogae Station (No Stop)",
+  "zh": "阿岘站(不停车)",
+  "ja": "エオゲ駅(停車なし)"
+ },
+ "앰버서더호텔": {
+  "en": "Ambassador Hotel",
+  "zh": "大使酒店",
+  "ja": "アンバサダーホテル"
+ },
+ "앵골.광성교회": {
+  "en": "Aenggol, Gwangseong Church",
+  "zh": "莺谷·光盛教会",
+  "ja": "エンゴル、クァンソン教会"
+ },
+ "야당과선교": {
+  "en": "Yadang Overpass",
+  "zh": "野塘跨线桥",
+  "ja": "ヤダン跨線橋"
+ },
+ "야탑2동행정복지센터.차병원": {
+  "en": "Yatap 2-dong Administrative Welfare Center, CHA Hospital",
+  "zh": "野塔2洞行政福利中心·CHA医院",
+  "ja": "ヤタプ2ドン行政福祉センター、チャ病院"
+ },
+ "야탑동경남아너스빌": {
+  "en": "Yatap-dong Kyungnam Honorsville",
+  "zh": "野塔洞庆南Honorsville",
+  "ja": "ヤタプドン・キョンナム・アナーズビル"
+ },
+ "야탑역.종합버스터미널(광역버스)": {
+  "en": "Yatap Station, Bus Terminal (Express Bus)",
+  "zh": "野塔站·综合巴士客运站(广域巴士)",
+  "ja": "ヤタプ駅、総合バスターミナル(広域バス)"
+ },
+ "야탑역.종합버스터미널(전면)": {
+  "en": "Yatap Station, Bus Terminal (Front)",
+  "zh": "野塔站·综合巴士客运站(正面)",
+  "ja": "ヤタプ駅、総合バスターミナル(正面)"
+ },
+ "야탑역.종합버스터미널(후면)": {
+  "en": "Yatap Station, Bus Terminal (Rear)",
+  "zh": "野塔站·综合巴士客运站(背面)",
+  "ja": "ヤタプ駅、総合バスターミナル(背面)"
+ },
+ "야탑중학교": {
+  "en": "Yatap Middle School",
+  "zh": "野塔初中",
+  "ja": "ヤタプ中学校"
+ },
+ "약국앞": {
+  "en": "Pharmacy",
+  "zh": "药店前",
+  "ja": "薬局前"
+ },
+ "약대오거리.DB하이텍": {
+  "en": "Yakdae Ogeori, DB HiTek",
+  "zh": "药大五岔路口·DB HiTek",
+  "ja": "ヤクテ五叉路、DBハイテック"
+ },
+ "약대초등학교입구": {
+  "en": "Yakdae Elementary School Entrance",
+  "zh": "药大小学入口",
+  "ja": "ヤクテ小学校入口"
+ },
+ "약산마을.애니골입구": {
+  "en": "Yaksan Village, Aenigol Entrance",
+  "zh": "药山村·爱尼谷入口",
+  "ja": "ヤクサン村、エニゴル入口"
+ },
+ "약산약국": {
+  "en": "Yaksan Pharmacy",
+  "zh": "药山药店",
+  "ja": "ヤクサン薬局"
+ },
+ "약수맨션.약수당약국": {
+  "en": "Yaksu Mansion, Yaksudang Pharmacy",
+  "zh": "药水公寓·药水堂药店",
+  "ja": "ヤクスマンション、ヤクスダン薬局"
+ },
+ "약수시장.남산타운동문": {
+  "en": "Yaksu Market, Namsan Town East Gate",
+  "zh": "药水市场·南山Town东门",
+  "ja": "ヤクス市場、ナムサンタウン東門"
+ },
+ "약수역": {
+  "en": "Yaksu Station",
+  "zh": "药水站",
+  "ja": "ヤクス駅"
+ },
+ "약수역.3.6호선": {
+  "en": "Yaksu Station, Line 3 & 6",
+  "zh": "药水站·3·6号线",
+  "ja": "ヤクス駅、3・6号線"
+ },
+ "약수지구대": {
+  "en": "Yaksu Police Box",
+  "zh": "药水派出所",
+  "ja": "ヤクス地区隊"
+ },
+ "약초원.동아슈퍼": {
+  "en": "Herb Garden, Dong-A Supermarket",
+  "zh": "药草园·东亚超市",
+  "ja": "薬草園、トンアスーパー"
+ },
+ "양광교회.죽림정사앞": {
+  "en": "Yanggwang Church, Jungnimjeongsa Temple",
+  "zh": "阳光教会·竹林精舍前",
+  "ja": "ヤングァン教会、チュンニム精舎前"
+ },
+ "양녕청년주택": {
+  "en": "Yangnyeong Youth Housing",
+  "zh": "让宁青年住宅",
+  "ja": "ヤンニョン青年住宅"
+ },
+ "양동중학교": {
+  "en": "Yangdong Middle School",
+  "zh": "杨洞初中",
+  "ja": "ヤンドン中学校"
+ },
+ "양명고.양명여고.대우아파트": {
+  "en": "Yangmyeong High School, Yangmyeong Girls' High School, Daewoo Apt.",
+  "zh": "阳明高中·阳明女子高中·大宇公寓",
+  "ja": "ヤンミョン高等学校、ヤンミョン女子高等学校、テウアパート"
+ },
+ "양명초등학교": {
+  "en": "Yangmyeong Elementary School",
+  "zh": "阳明小学",
+  "ja": "ヤンミョン小学校"
+ },
+ "양우아파트": {
+  "en": "Yangwoo Apt.",
+  "zh": "良友公寓",
+  "ja": "ヤンウアパート"
+ },
+ "양우아파트.대곡역롯데캐슬": {
+  "en": "Yangwoo Apt., Daegok Station Lotte Castle",
+  "zh": "良友公寓·大谷站乐天城堡",
+  "ja": "ヤンウアパート、テゴク駅ロッテキャッスル"
+ },
+ "양재119안전센터.서초우체국": {
+  "en": "Yangjae 119 Safety Center, Seocho Post Office",
+  "zh": "良才119安全中心·瑞草邮局",
+  "ja": "ヤンジェ119安全センター、ソチョ郵便局"
+ },
+ "양재IC(출)": {
+  "en": "Yangjae IC (Exit)",
+  "zh": "良才IC(出口)",
+  "ja": "ヤンジェIC(出口)"
+ },
+ "양재근린공원": {
+  "en": "Yangjae Neighborhood Park",
+  "zh": "良才近邻公园",
+  "ja": "ヤンジェ近隣公園"
+ },
+ "양재동화물터미널": {
+  "en": "Yangjae-dong Cargo Terminal",
+  "zh": "良才洞货运站",
+  "ja": "ヤンジェドン貨物ターミナル"
+ },
+ "양재역.종합복지관": {
+  "en": "Yangjae Station, Community Welfare Center",
+  "zh": "良才站·综合福利馆",
+  "ja": "ヤンジェ駅、総合福祉館"
+ },
+ "양재역4번출구": {
+  "en": "Yangjae Station Exit 4",
+  "zh": "良才站4号出口",
+  "ja": "ヤンジェ駅4番出口"
+ },
+ "양재역5번출구": {
+  "en": "Yangjae Station Exit 5",
+  "zh": "良才站5号出口",
+  "ja": "ヤンジェ駅5番出口"
+ },
+ "양재역7번출구.한신휴플러스": {
+  "en": "Yangjae Station Exit 7, Hanshin Hue Plus",
+  "zh": "良才站7号出口·韩信Hue Plus",
+  "ja": "ヤンジェ駅7番出口、ハンシン・ヒュープラス"
+ },
+ "양재역스포타임앞": {
+  "en": "Yangjae Station Spotime",
+  "zh": "良才站Spotime前",
+  "ja": "ヤンジェ駅スポタイム前"
+ },
+ "양재전화국": {
+  "en": "Yangjae Telephone Office",
+  "zh": "良才电话局",
+  "ja": "ヤンジェ電話局"
+ },
+ "양정동사거리.양정주민센터입구": {
+  "en": "Yangjeong-dong Sageori, Yangjeong Community Service Center Entrance",
+  "zh": "养正洞十字路口·养正居民中心入口",
+  "ja": "ヤンジョンドン十字路、ヤンジョン住民センター入口"
+ },
+ "양조장": {
+  "en": "Brewery",
+  "zh": "酿酒厂",
+  "ja": "醸造所"
+ },
+ "양조장입구": {
+  "en": "Brewery Entrance",
+  "zh": "酿酒厂入口",
+  "ja": "醸造所入口"
+ },
+ "양주변전소": {
+  "en": "Yangju Substation",
+  "zh": "杨州变电所",
+  "ja": "ヤンジュ変電所"
+ },
+ "양지마을.내양초교.시립노인요양원": {
+  "en": "Yangji Village, Naeyang Elementary School, Municipal Senior Nursing Home",
+  "zh": "阳地村·内阳小学·市立老人疗养院",
+  "ja": "ヤンジ村、ネヤン小学校、市立老人療養院"
+ },
+ "양지마을.환경사업소": {
+  "en": "Yangji Village, Environment Office",
+  "zh": "阳地村·环境事业所",
+  "ja": "ヤンジ村、環境事業所"
+ },
+ "양지마을2반": {
+  "en": "Yangji Village Unit 2",
+  "zh": "阳地村2班",
+  "ja": "ヤンジ村2班"
+ },
+ "양지마을3반": {
+  "en": "Yangji Village Unit 3",
+  "zh": "阳地村3班",
+  "ja": "ヤンジ村3班"
+ },
+ "양지마을입구": {
+  "en": "Yangji Village Entrance",
+  "zh": "阳地村入口",
+  "ja": "ヤンジ村入口"
+ },
+ "양지말": {
+  "en": "Yangjimal",
+  "zh": "阳地村",
+  "ja": "ヤンジマル"
+ }
+}

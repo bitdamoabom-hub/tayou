@@ -1,0 +1,502 @@
+{
+ "자연앤e편한세상3차정문": {
+  "en": "Jayeon& e-Pyeonhansesang 3rd Main Gate",
+  "zh": "自然&e便韩世上3期正门",
+  "ja": "チャヨン&eピョンハンセサン3次正門"
+ },
+ "자이.호반베르디움": {
+  "en": "Xi, Hoban Verdium",
+  "zh": "Xi·湖畔Verdium",
+  "ja": "ジャイ、ホバンベルディウム"
+ },
+ "자이아파트상가앞": {
+  "en": "Xi Apt. Shopping Center",
+  "zh": "Xi公寓商业街前",
+  "ja": "ジャイアパート商店街前"
+ },
+ "자이아파트정문앞": {
+  "en": "Xi Apt. Main Gate",
+  "zh": "Xi公寓正门前",
+  "ja": "ジャイアパート正門前"
+ },
+ "자이홈타운": {
+  "en": "Xi Hometown",
+  "zh": "Xi Hometown",
+  "ja": "ジャイホームタウン"
+ },
+ "작은굴다리": {
+  "en": "Small Underpass",
+  "zh": "小涵洞",
+  "ja": "小ガード下"
+ },
+ "잔디마을": {
+  "en": "Jandi Village",
+  "zh": "草坪村",
+  "ja": "チャンディ村"
+ },
+ "잠실3사거리(미정차)": {
+  "en": "Jamsil 3-sageori (No Stop)",
+  "zh": "蚕室3十字路口(不停车)",
+  "ja": "チャムシル3十字路(停車なし)"
+ },
+ "잠실나루역": {
+  "en": "Jamsillaru Station",
+  "zh": "蚕室渡口站",
+  "ja": "チャムシルナル駅"
+ },
+ "잠실대교남단(미정차)": {
+  "en": "Jamsil Bridge South End (No Stop)",
+  "zh": "蚕室大桥南端(不停车)",
+  "ja": "チャムシル大橋南端(停車なし)"
+ },
+ "잠실대교북단(미정차)": {
+  "en": "Jamsil Bridge North End (No Stop)",
+  "zh": "蚕室大桥北端(不停车)",
+  "ja": "チャムシル大橋北端(停車なし)"
+ },
+ "잠실롯데월드": {
+  "en": "Jamsil Lotte World",
+  "zh": "蚕室乐天世界",
+  "ja": "チャムシル・ロッテワールド"
+ },
+ "잠실롯데월드호텔.롯데타워": {
+  "en": "Jamsil Lotte World Hotel, Lotte World Tower",
+  "zh": "蚕室乐天世界酒店·乐天世界塔",
+  "ja": "チャムシル・ロッテワールドホテル、ロッテワールドタワー"
+ },
+ "잠실르엘.잠실래미안아이파크": {
+  "en": "Jamsil LE-EL, Jamsil Raemian I-Park",
+  "zh": "蚕室LE-EL·蚕室来美安I-Park",
+  "ja": "チャムシル・ルエル、チャムシル・レミアンアイパーク"
+ },
+ "잠실르엘아파트.송파구청": {
+  "en": "Jamsil LE-EL Apt., Songpa-gu Office",
+  "zh": "蚕室LE-EL公寓·松坡区厅",
+  "ja": "チャムシル・ルエルアパート、ソンパ区庁"
+ },
+ "잠실역": {
+  "en": "Jamsil Station",
+  "zh": "蚕室站",
+  "ja": "チャムシル駅"
+ },
+ "잠실역.롯데호텔": {
+  "en": "Jamsil Station, Lotte Hotel",
+  "zh": "蚕室站·乐天酒店",
+  "ja": "チャムシル駅、ロッテホテル"
+ },
+ "잠실역.잠실대교남단": {
+  "en": "Jamsil Station, Jamsil Bridge South End",
+  "zh": "蚕室站·蚕室大桥南端",
+  "ja": "チャムシル駅、チャムシル大橋南端"
+ },
+ "잠실역2번출구": {
+  "en": "Jamsil Station Exit 2",
+  "zh": "蚕室站2号出口",
+  "ja": "チャムシル駅2番出口"
+ },
+ "잠원역": {
+  "en": "Jamwon Station",
+  "zh": "蚕院站",
+  "ja": "チャムォン駅"
+ },
+ "장곡": {
+  "en": "Janggok",
+  "zh": "长谷",
+  "ja": "チャンゴク"
+ },
+ "장곡.고촌고등학교": {
+  "en": "Janggok, Gochon High School",
+  "zh": "长谷·高村高中",
+  "ja": "チャンゴク、コチョン高等学校"
+ },
+ "장군묘앞": {
+  "en": "General's Tomb",
+  "zh": "将军墓前",
+  "ja": "将軍墓前"
+ },
+ "장미광장": {
+  "en": "Jangmi Square",
+  "zh": "蔷薇广场",
+  "ja": "チャンミ広場"
+ },
+ "장미맨션": {
+  "en": "Jangmi Mansion",
+  "zh": "蔷薇大厦",
+  "ja": "チャンミマンション"
+ },
+ "장미아파트": {
+  "en": "Jangmi Apt.",
+  "zh": "蔷薇公寓",
+  "ja": "チャンミアパート"
+ },
+ "장성중학교.대진고등학교": {
+  "en": "Jangseong Middle School, Daejin High School",
+  "zh": "长城初中·大进高中",
+  "ja": "チャンソン中学校、テジン高等学校"
+ },
+ "장성초교": {
+  "en": "Jangseong Elementary School",
+  "zh": "长城小学",
+  "ja": "チャンソン小学校"
+ },
+ "장수.서창동행정복지센터": {
+  "en": "Jangsu, Seochang-dong Administrative Welfare Center",
+  "zh": "长寿·西昌洞行政福利中心",
+  "ja": "チャンス、ソチャンドン行政福祉センター"
+ },
+ "장수IC(미정차)": {
+  "en": "Jangsu IC (No Stop)",
+  "zh": "长寿IC(不停车)",
+  "ja": "チャンスIC(停車なし)"
+ },
+ "장수사거리": {
+  "en": "Jangsu Sageori",
+  "zh": "长寿十字路口",
+  "ja": "チャンス十字路"
+ },
+ "장수원.신한대학교": {
+  "en": "Jangsuwon, Shinhan University",
+  "zh": "长寿院·新韩大学",
+  "ja": "チャンスウォン、シンハン大学"
+ },
+ "장수초등학교": {
+  "en": "Jangsu Elementary School",
+  "zh": "长寿小学",
+  "ja": "チャンス小学校"
+ },
+ "장승배기역4번출구": {
+  "en": "Jangseungbaegi Station Exit 4",
+  "zh": "长丞拜基站4号出口",
+  "ja": "チャンスンベギ駅4番出口"
+ },
+ "장신대앞": {
+  "en": "Presbyterian University and Theological Seminary",
+  "zh": "长老会神学大学前",
+  "ja": "長老会神学大学前"
+ },
+ "장안1동주민센터": {
+  "en": "Jangan 1-dong Community Service Center",
+  "zh": "长安1洞居民中心",
+  "ja": "チャンアン1ドン住民センター"
+ },
+ "장안교.은석초등학교": {
+  "en": "Jangangyo Bridge, Eunseok Elementary School",
+  "zh": "长安桥·恩石小学",
+  "ja": "チャンアン橋、ウンソク小学校"
+ },
+ "장안삼거리": {
+  "en": "Jangan Samgeori",
+  "zh": "长安三岔路口",
+  "ja": "チャンアン三叉路"
+ },
+ "장암역.석림사입구": {
+  "en": "Jangam Station, Seongnimsa Temple Entrance",
+  "zh": "长岩站·石林寺入口",
+  "ja": "チャンアム駅、ソンニムサ入口"
+ },
+ "장애인복지회관": {
+  "en": "Welfare Center for the Disabled",
+  "zh": "残疾人福利会馆",
+  "ja": "障害者福祉会館"
+ },
+ "장월초교.참누리아파트": {
+  "en": "Jangwol Elementary School, Chamnuri Apt.",
+  "zh": "长月小学·参努里公寓",
+  "ja": "チャンウォル小学校、チャムヌリアパート"
+ },
+ "장위1동노인정": {
+  "en": "Jangwi 1-dong Senior Center",
+  "zh": "长位1洞老人亭",
+  "ja": "チャンウィ1ドン敬老堂"
+ },
+ "장위2동주민센터": {
+  "en": "Jangwi 2-dong Community Service Center",
+  "zh": "长位2洞居民中心",
+  "ja": "チャンウィ2ドン住民センター"
+ },
+ "장위3동주민센터": {
+  "en": "Jangwi 3-dong Community Service Center",
+  "zh": "长位3洞居民中心",
+  "ja": "チャンウィ3ドン住民センター"
+ },
+ "장위동성당앞": {
+  "en": "Jangwi-dong Catholic Church",
+  "zh": "长位洞天主教堂前",
+  "ja": "チャンウィドン・カトリック教会前"
+ },
+ "장위시장": {
+  "en": "Jangwi Market",
+  "zh": "长位市场",
+  "ja": "チャンウィ市場"
+ },
+ "장위자이레디언트1단지": {
+  "en": "Jangwi Xi Radiant Complex 1",
+  "zh": "长位Xi Radiant 1区",
+  "ja": "チャンウィ・ジャイラディアント1団地"
+ },
+ "장위자이레디언트2단지": {
+  "en": "Jangwi Xi Radiant Complex 2",
+  "zh": "长位Xi Radiant 2区",
+  "ja": "チャンウィ・ジャイラディアント2団地"
+ },
+ "장위중학교": {
+  "en": "Jangwi Middle School",
+  "zh": "长位初中",
+  "ja": "チャンウィ中学校"
+ },
+ "장자원유원지": {
+  "en": "Jangjawon Amusement Park",
+  "zh": "长者园游乐园",
+  "ja": "チャンジャウォン遊園地"
+ },
+ "장자호수공원역3번출구.구리.한양아파트": {
+  "en": "Jangja Lake Park Station Exit 3, Guri, Hanyang Apt.",
+  "zh": "长者湖水公园站3号出口·九里·汉阳公寓",
+  "ja": "チャンジャ湖水公園駅3番出口、クリ、ハニャンアパート"
+ },
+ "장자호수공원역4번출구.LG원앙.한성아파트": {
+  "en": "Jangja Lake Park Station Exit 4, LG Wonang, Hansung Apt.",
+  "zh": "长者湖水公园站4号出口·LG鸳鸯·韩城公寓",
+  "ja": "チャンジャ湖水公園駅4番出口、LGウォナン、ハンソンアパート"
+ },
+ "장자호수공원역5번출구.한성3차.구리고교": {
+  "en": "Jangja Lake Park Station Exit 5, Hansung 3rd, Guri High School",
+  "zh": "长者湖水公园站5号出口·韩城3期·九里高中",
+  "ja": "チャンジャ湖水公園駅5番出口、ハンソン3次、クリ高等学校"
+ },
+ "장자호수공원역6번출구": {
+  "en": "Jangja Lake Park Station Exit 6",
+  "zh": "长者湖水公园站6号出口",
+  "ja": "チャンジャ湖水公園駅6番出口"
+ },
+ "장절리": {
+  "en": "Jangjeol-ri",
+  "zh": "长节里",
+  "ja": "チャンジョルリ"
+ },
+ "장지역.가든파이브라이프동": {
+  "en": "Jangji Station, Garden Five Life",
+  "zh": "长旨站·Garden Five Life馆",
+  "ja": "チャンジ駅、ガーデンファイブ・ライフ館"
+ },
+ "장지역.한우물공원": {
+  "en": "Jangji Station, Hanumul Park",
+  "zh": "长旨站·大井公园",
+  "ja": "チャンジ駅、ハヌムル公園"
+ },
+ "장충동써미트호텔": {
+  "en": "Jangchung-dong Summit Hotel",
+  "zh": "奖忠洞Summit酒店",
+  "ja": "チャンチュンドン・サミットホテル"
+ },
+ "장평초.장안삼성래미안2차아파트": {
+  "en": "Jangpyeong Elementary School, Jangan Samsung Raemian 2nd Apt.",
+  "zh": "长坪小学·长安三星来美安2期公寓",
+  "ja": "チャンピョン小学校、チャンアン・サムスンレミアン2次アパート"
+ },
+ "장평초.장안현대홈타운1차아파트": {
+  "en": "Jangpyeong Elementary School, Jangan Hyundai Hometown 1st Apt.",
+  "zh": "长坪小学·长安现代Hometown 1期公寓",
+  "ja": "チャンピョン小学校、チャンアン・ヒュンダイホームタウン1次アパート"
+ },
+ "장흥교회": {
+  "en": "Jangheung Church",
+  "zh": "长兴教会",
+  "ja": "チャンフン教会"
+ },
+ "재궁마을.천생연분마을": {
+  "en": "Jaegung Village, Cheonsaengyeonbun Village",
+  "zh": "斋宫村·天生缘分村",
+  "ja": "チェグン村、チョンセンヨンブン村"
+ },
+ "재넘이고개": {
+  "en": "Jaeneomi Pass",
+  "zh": "翻山岭",
+  "ja": "チェノミ峠"
+ },
+ "재동초등학교": {
+  "en": "Jaedong Elementary School",
+  "zh": "斋洞小学",
+  "ja": "チェドン小学校"
+ },
+ "재화스퀘어": {
+  "en": "Jaehwa Square",
+  "zh": "在和广场",
+  "ja": "チェファスクエア"
+ },
+ "적십자병원후문앞": {
+  "en": "Red Cross Hospital Back Gate",
+  "zh": "红十字医院后门前",
+  "ja": "赤十字病院裏門前"
+ },
+ "적십자센터": {
+  "en": "Red Cross Center",
+  "zh": "红十字中心",
+  "ja": "赤十字センター"
+ },
+ "적환장": {
+  "en": "Waste Transfer Station",
+  "zh": "垃圾中转站",
+  "ja": "ごみ積替所"
+ },
+ "전농119안전센터": {
+  "en": "Jeonnong 119 Safety Center",
+  "zh": "典农119安全中心",
+  "ja": "チョンノン119安全センター"
+ },
+ "전농1동파출소": {
+  "en": "Jeonnong 1-dong Police Box",
+  "zh": "典农1洞派出所",
+  "ja": "チョンノン1ドン派出所"
+ },
+ "전농동사거리": {
+  "en": "Jeonnong-dong Sageori",
+  "zh": "典农洞十字路口",
+  "ja": "チョンノンドン十字路"
+ },
+ "전문건설회관.보라매병원": {
+  "en": "Specialty Construction Center, Boramae Medical Center",
+  "zh": "专门建设会馆·波拉美医院",
+  "ja": "専門建設会館、ポラメ病院"
+ },
+ "전자회관": {
+  "en": "Electronics Center",
+  "zh": "电子会馆",
+  "ja": "電子会館"
+ },
+ "전호리입구": {
+  "en": "Jeonho-ri Entrance",
+  "zh": "全湖里入口",
+  "ja": "チョノリ入口"
+ },
+ "정곡초교": {
+  "en": "Jeonggok Elementary School",
+  "zh": "正谷小学",
+  "ja": "チョンゴク小学校"
+ },
+ "정덕초교입구.이수아파트": {
+  "en": "Jeongdeok Elementary School Entrance, Isu Apt.",
+  "zh": "正德小学入口·梨水公寓",
+  "ja": "チョンドク小学校入口、イスアパート"
+ },
+ "정도주택": {
+  "en": "Jeongdo Housing",
+  "zh": "正道住宅",
+  "ja": "チョンド住宅"
+ },
+ "정독도서관": {
+  "en": "Jeongdok Public Library",
+  "zh": "正读图书馆",
+  "ja": "チョンドク図書館"
+ },
+ "정든마을": {
+  "en": "Jeongdeun Village",
+  "zh": "亲情村",
+  "ja": "チョンドゥン村"
+ },
+ "정릉4동종점": {
+  "en": "Jeongneung 4-dong Terminal",
+  "zh": "贞陵4洞终点站",
+  "ja": "チョンヌン4ドン終点"
+ },
+ "정릉꿈에그린1단지": {
+  "en": "Jeongneung Dream Green Complex 1",
+  "zh": "贞陵Dream Green 1区",
+  "ja": "チョンヌン・クメグリン1団地"
+ },
+ "정릉꿈에그린아파트": {
+  "en": "Jeongneung Dream Green Apt.",
+  "zh": "贞陵Dream Green公寓",
+  "ja": "チョンヌン・クメグリンアパート"
+ },
+ "정릉시장입구.정릉약국": {
+  "en": "Jeongneung Market Entrance, Jeongneung Pharmacy",
+  "zh": "贞陵市场入口·贞陵药店",
+  "ja": "チョンヌン市場入口、チョンヌン薬局"
+ },
+ "정릉쌍용예가아파트": {
+  "en": "Jeongneung Ssangyong Yega Apt.",
+  "zh": "贞陵双龙艺家公寓",
+  "ja": "チョンヌン・サンヨンイェガアパート"
+ },
+ "정발고등학교": {
+  "en": "Jeongbal High School",
+  "zh": "鼎钵高中",
+  "ja": "チョンバル高等学校"
+ },
+ "정보과학도서관.원문동행정복지센터": {
+  "en": "Information Science Library, Wonmun-dong Administrative Welfare Center",
+  "zh": "信息科学图书馆·远门洞行政福利中心",
+  "ja": "情報科学図書館、ウォンムンドン行政福祉センター"
+ },
+ "정보도서관": {
+  "en": "Information Library",
+  "zh": "信息图书馆",
+  "ja": "情報図書館"
+ },
+ "정부과천청사역11번출구.KT과천지사": {
+  "en": "Government Complex Gwacheon Station Exit 11, KT Gwacheon Branch",
+  "zh": "政府果川厅舍站11号出口·KT果川分公司",
+  "ja": "政府果川庁舎駅11番出口、KTクァチョン支社"
+ },
+ "정부과천청사역2번출구": {
+  "en": "Government Complex Gwacheon Station Exit 2",
+  "zh": "政府果川厅舍站2号出口",
+  "ja": "政府果川庁舎駅2番出口"
+ },
+ "정부과천청사역3번출구": {
+  "en": "Government Complex Gwacheon Station Exit 3",
+  "zh": "政府果川厅舍站3号出口",
+  "ja": "政府果川庁舎駅3番出口"
+ },
+ "정수빌라": {
+  "en": "Jeongsu Villa",
+  "zh": "正秀别墅",
+  "ja": "チョンスヴィラ"
+ },
+ "정수장후문": {
+  "en": "Water Purification Plant Back Gate",
+  "zh": "净水厂后门",
+  "ja": "浄水場裏門"
+ },
+ "정수초교": {
+  "en": "Jeongsu Elementary School",
+  "zh": "正修小学",
+  "ja": "チョンス小学校"
+ },
+ "정신교회": {
+  "en": "Jeongsin Church",
+  "zh": "正信教会",
+  "ja": "チョンシン教会"
+ },
+ "정약용도서관": {
+  "en": "Jeong Yak-yong Library",
+  "zh": "丁若镛图书馆",
+  "ja": "チョン・ヤギョン図書館"
+ },
+ "정원슈퍼": {
+  "en": "Jeongwon Supermarket",
+  "zh": "庭园超市",
+  "ja": "チョンウォンスーパー"
+ },
+ "정원여중입구": {
+  "en": "Jeongwon Girls' Middle School Entrance",
+  "zh": "正元女子初中入口",
+  "ja": "チョンウォン女子中学校入口"
+ },
+ "정은빌라": {
+  "en": "Jeongeun Villa",
+  "zh": "正恩别墅",
+  "ja": "チョンウンヴィラ"
+ },
+ "정은파크빌": {
+  "en": "Jeongeun Parkvill",
+  "zh": "正恩Parkvill",
+  "ja": "チョンウンパークビル"
+ },
+ "정의여중고": {
+  "en": "Jeongui Girls' Middle & High School",
+  "zh": "正义女子中学",
+  "ja": "チョンウィ女子中・高等学校"
+ }
+}

@@ -1,0 +1,502 @@
+{
+ "중산6단지.중산초교.중산중학교": {
+  "en": "Jungsan Complex 6, Jungsan Elementary School, Jungsan Middle School",
+  "zh": "中山6区·中山小学·中山初中",
+  "ja": "チュンサン6団地、チュンサン小学校、チュンサン中学校"
+ },
+ "중산7단지사거리(미정차)": {
+  "en": "Jungsan Complex 7 Sageori (No Stop)",
+  "zh": "中山7区十字路口(不停车)",
+  "ja": "チュンサン7団地十字路(停車なし)"
+ },
+ "중산공원.중산파출소": {
+  "en": "Jungsan Park, Jungsan Police Box",
+  "zh": "中山公园·中山派出所",
+  "ja": "チュンサン公園、チュンサン派出所"
+ },
+ "중산마을1.2단지": {
+  "en": "Jungsan Village Complex 1 & 2",
+  "zh": "中山村1·2区",
+  "ja": "チュンサン村1・2団地"
+ },
+ "중산마을10단지.동신아파트": {
+  "en": "Jungsan Village Complex 10, Dongsin Apt.",
+  "zh": "中山村10区·东信公寓",
+  "ja": "チュンサン村10団地、トンシンアパート"
+ },
+ "중산마을11단지.현대아파트.삼성아파트": {
+  "en": "Jungsan Village Complex 11, Hyundai Apt., Samsung Apt.",
+  "zh": "中山村11区·现代公寓·三星公寓",
+  "ja": "チュンサン村11団地、ヒュンダイアパート、サムスンアパート"
+ },
+ "중산마을2단지.해태쇼핑.코오롱아파트": {
+  "en": "Jungsan Village Complex 2, Haitai Shopping, Kolon Apt.",
+  "zh": "中山村2区·海太购物·可隆公寓",
+  "ja": "チュンサン村2団地、ヘテショッピング、コーロンアパート"
+ },
+ "중산마을입구.쌍용아파트.실로암병원": {
+  "en": "Jungsan Village Entrance, Ssangyong Apt., Siloam Hospital",
+  "zh": "中山村入口·双龙公寓·西罗亚医院",
+  "ja": "チュンサン村入口、サンヨンアパート、シロアム病院"
+ },
+ "중산중학교.중산마을5단지": {
+  "en": "Jungsan Middle School, Jungsan Village Complex 5",
+  "zh": "中山初中·中山村5区",
+  "ja": "チュンサン中学校、チュンサン村5団地"
+ },
+ "중앙공원.미리내마을": {
+  "en": "Jungang Park, Mirinae Village",
+  "zh": "中央公园·银河村",
+  "ja": "中央公園、ミリネ村"
+ },
+ "중앙대병원": {
+  "en": "Chung-Ang University Hospital",
+  "zh": "中央大医院",
+  "ja": "中央大学病院"
+ },
+ "중앙대병원후문.흑석시장": {
+  "en": "Chung-Ang University Hospital Back Gate, Heukseok Market",
+  "zh": "中央大医院后门·黑石市场",
+  "ja": "中央大学病院裏門、フクソク市場"
+ },
+ "중앙대부속초등학교.롯데캐슬에듀포레": {
+  "en": "Chung-Ang University Elementary School, Lotte Castle Edu Foret",
+  "zh": "中央大附属小学·乐天城堡Edu Foret",
+  "ja": "中央大学附属小学校、ロッテキャッスル・エデュフォレ"
+ },
+ "중앙대학교광명병원": {
+  "en": "Chung-Ang University Gwangmyeong Hospital",
+  "zh": "中央大学光明医院",
+  "ja": "中央大学クァンミョン病院"
+ },
+ "중앙상회앞": {
+  "en": "Jungang Store",
+  "zh": "中央商会前",
+  "ja": "チュンアン商会前"
+ },
+ "중앙슈퍼": {
+  "en": "Jungang Supermarket",
+  "zh": "中央超市",
+  "ja": "チュンアンスーパー"
+ },
+ "중앙시장": {
+  "en": "Jungang Market",
+  "zh": "中央市场",
+  "ja": "中央市場"
+ },
+ "중앙시장.농협": {
+  "en": "Jungang Market, Nonghyup",
+  "zh": "中央市场·农协",
+  "ja": "中央市場、農協"
+ },
+ "중앙여고": {
+  "en": "Jungang Girls' High School",
+  "zh": "中央女子高中",
+  "ja": "中央女子高等学校"
+ },
+ "중앙중고": {
+  "en": "Joongang Middle & High School",
+  "zh": "中央中学",
+  "ja": "中央中・高等学校"
+ },
+ "중앙하이츠빌라": {
+  "en": "Jungang Heights Villa",
+  "zh": "中央Heights别墅",
+  "ja": "チュンアン・ハイツヴィラ"
+ },
+ "중앙하이츠빌아파트": {
+  "en": "Jungang Heightsvill Apt.",
+  "zh": "中央Heightsvill公寓",
+  "ja": "チュンアン・ハイツビルアパート"
+ },
+ "중앙하이츠아파트": {
+  "en": "Jungang Heights Apt.",
+  "zh": "中央Heights公寓",
+  "ja": "チュンアン・ハイツアパート"
+ },
+ "중앙하이츠정문": {
+  "en": "Jungang Heights Main Gate",
+  "zh": "中央Heights正门",
+  "ja": "チュンアン・ハイツ正門"
+ },
+ "중앙하이츠후문": {
+  "en": "Jungang Heights Back Gate",
+  "zh": "中央Heights后门",
+  "ja": "チュンアン・ハイツ裏門"
+ },
+ "중원고등학교": {
+  "en": "Jungwon High School",
+  "zh": "中原高中",
+  "ja": "チュンウォン高等学校"
+ },
+ "중원구청": {
+  "en": "Jungwon-gu Office",
+  "zh": "中院区厅",
+  "ja": "チュンウォン区庁"
+ },
+ "중촌마을.동안치매안심센터": {
+  "en": "Jungchon Village, Dongan Dementia Care Center",
+  "zh": "中村村·东安痴呆安心中心",
+  "ja": "チュンチョン村、トンアン認知症安心センター"
+ },
+ "중현초등학교": {
+  "en": "Junghyeon Elementary School",
+  "zh": "中贤小学",
+  "ja": "チュンヒョン小学校"
+ },
+ "중화동종점": {
+  "en": "Junghwa-dong Terminal",
+  "zh": "中和洞终点站",
+  "ja": "チュンファドン終点"
+ },
+ "중화역입구.대원사약국": {
+  "en": "Junghwa Station Entrance, Daewonsa Pharmacy",
+  "zh": "中和站入口·大源寺药店",
+  "ja": "チュンファ駅入口、テウォンサ薬局"
+ },
+ "중흥마을.은하마을": {
+  "en": "Jungheung Village, Eunha Village",
+  "zh": "中兴村·银河村",
+  "ja": "チュンフン村、ウンハ村"
+ },
+ "증미역": {
+  "en": "Jeungmi Station",
+  "zh": "曾米站",
+  "ja": "チュンミ駅"
+ },
+ "증미역2번출구": {
+  "en": "Jeungmi Station Exit 2",
+  "zh": "曾米站2号出口",
+  "ja": "チュンミ駅2番出口"
+ },
+ "증산2교": {
+  "en": "Jeungsan 2-gyo Bridge",
+  "zh": "甑山2桥",
+  "ja": "チュンサン2橋"
+ },
+ "증산3교교차로(미정차)": {
+  "en": "Jeungsan 3-gyo Bridge Intersection (No Stop)",
+  "zh": "甑山3桥交叉路口(不停车)",
+  "ja": "チュンサン3橋交差点(停車なし)"
+ },
+ "증산교교차로(미정차)": {
+  "en": "Jeungsangyo Bridge Intersection (No Stop)",
+  "zh": "甑山桥交叉路口(不停车)",
+  "ja": "チュンサン橋交差点(停車なし)"
+ },
+ "증산교사거리(미정차)": {
+  "en": "Jeungsangyo Bridge Sageori (No Stop)",
+  "zh": "甑山桥十字路口(不停车)",
+  "ja": "チュンサン橋十字路(停車なし)"
+ },
+ "증산역": {
+  "en": "Jeungsan Station",
+  "zh": "甑山站",
+  "ja": "チュンサン駅"
+ },
+ "증산역(증산2교)": {
+  "en": "Jeungsan Station (Jeungsan 2-gyo Bridge)",
+  "zh": "甑山站(甑山2桥)",
+  "ja": "チュンサン駅(チュンサン2橋)"
+ },
+ "지밸리비즈플라자.이마트구로점": {
+  "en": "G Valley Biz Plaza, E-mart Guro",
+  "zh": "G Valley Biz Plaza·易买得九老店",
+  "ja": "Gバレー・ビズプラザ、イーマート・クロ店"
+ },
+ "지에스마트": {
+  "en": "GS Mart",
+  "zh": "GS超市",
+  "ja": "GSマート"
+ },
+ "지용빌라": {
+  "en": "Jiyong Villa",
+  "zh": "智勇别墅",
+  "ja": "チヨンヴィラ"
+ },
+ "지지미": {
+  "en": "Jijimi",
+  "zh": "芝芝美",
+  "ja": "チジミ"
+ },
+ "지축LH3단지후문": {
+  "en": "Jichuk LH Complex 3 Back Gate",
+  "zh": "纸杻LH3区后门",
+  "ja": "チチュクLH3団地裏門"
+ },
+ "지축LH8단지": {
+  "en": "Jichuk LH Complex 8",
+  "zh": "纸杻LH8区",
+  "ja": "チチュクLH8団地"
+ },
+ "지축센텀가든": {
+  "en": "Jichuk Centum Garden",
+  "zh": "纸杻Centum Garden",
+  "ja": "チチュク・センタムガーデン"
+ },
+ "지축역": {
+  "en": "Jichuk Station",
+  "zh": "纸杻站",
+  "ja": "チチュク駅"
+ },
+ "지축역삼거리": {
+  "en": "Jichuk Station Samgeori",
+  "zh": "纸杻站三岔路口",
+  "ja": "チチュク駅三叉路"
+ },
+ "지축역센트럴푸르지오아파트": {
+  "en": "Jichuk Station Central Prugio Apt.",
+  "zh": "纸杻站Central Prugio公寓",
+  "ja": "チチュク駅セントラル・プルジオアパート"
+ },
+ "지축역수피움": {
+  "en": "Jichuk Station Supium",
+  "zh": "纸杻站Supium",
+  "ja": "チチュク駅スピウム"
+ },
+ "지축역현대프리미어캠퍼스": {
+  "en": "Jichuk Station Hyundai Premier Campus",
+  "zh": "纸杻站现代Premier Campus",
+  "ja": "チチュク駅ヒュンダイ・プレミアキャンパス"
+ },
+ "지축예비군훈련장": {
+  "en": "Jichuk Reserve Forces Training Ground",
+  "zh": "纸杻预备军训练场",
+  "ja": "チチュク予備軍訓練場"
+ },
+ "지축중학교": {
+  "en": "Jichuk Middle School",
+  "zh": "纸杻初中",
+  "ja": "チチュク中学校"
+ },
+ "지축중흥S클래스.지축초.중교": {
+  "en": "Jichuk Jungheung S-Class, Jichuk Elementary & Middle School",
+  "zh": "纸杻中兴S-Class·纸杻小学·初中",
+  "ja": "チチュク・チュンフンSクラス、チチュク小・中学校"
+ },
+ "지축차량기지입구": {
+  "en": "Jichuk Rail Depot Entrance",
+  "zh": "纸杻车辆基地入口",
+  "ja": "チチュク車両基地入口"
+ },
+ "지축초.중교.지축중흥S클래스": {
+  "en": "Jichuk Elementary & Middle School, Jichuk Jungheung S-Class",
+  "zh": "纸杻小学·初中·纸杻中兴S-Class",
+  "ja": "チチュク小・中学校、チチュク・チュンフンSクラス"
+ },
+ "지타워.G밸리산업박물관": {
+  "en": "G Tower, G Valley Industrial Museum",
+  "zh": "G Tower·G Valley产业博物馆",
+  "ja": "Gタワー、Gバレー産業博物館"
+ },
+ "지하철2호선교대역4번출구": {
+  "en": "Line 2 Gyodae Station Exit 4",
+  "zh": "地铁2号线教大站4号出口",
+  "ja": "地下鉄2号線キョデ駅4番出口"
+ },
+ "지효초등학교": {
+  "en": "Jihyo Elementary School",
+  "zh": "智孝小学",
+  "ja": "チヒョ小学校"
+ },
+ "진건읍사무소.진건중학교.진건도서관": {
+  "en": "Jingeon-eup Office, Jingeon Middle School, Jingeon Library",
+  "zh": "真乾邑事务所·真乾初中·真乾图书馆",
+  "ja": "チンゴンウプ事務所、チンゴン中学校、チンゴン図書館"
+ },
+ "진건읍사무소입구": {
+  "en": "Jingeon-eup Office Entrance",
+  "zh": "真乾邑事务所入口",
+  "ja": "チンゴンウプ事務所入口"
+ },
+ "진달래마을써미트빌": {
+  "en": "Jindallae Village Summitvill",
+  "zh": "杜鹃花村Summitvill",
+  "ja": "チンダルレ村サミットビル"
+ },
+ "진도2차아파트": {
+  "en": "Jindo 2nd Apt.",
+  "zh": "珍岛2期公寓",
+  "ja": "チンド2次アパート"
+ },
+ "진도3차아파트": {
+  "en": "Jindo 3rd Apt.",
+  "zh": "珍岛3期公寓",
+  "ja": "チンド3次アパート"
+ },
+ "진로A": {
+  "en": "Jinro A",
+  "zh": "真露A",
+  "ja": "チンロA"
+ },
+ "진로마트(마을)": {
+  "en": "Jinro Mart (Village Bus)",
+  "zh": "真露超市(小区巴士)",
+  "ja": "チンロマート(マウルバス)"
+ },
+ "진로아파트앞.용마산동행길.종점": {
+  "en": "Jinro Apt., Yongmasan Donghaeng-gil, Terminal",
+  "zh": "真露公寓前·龙马山同行路·终点站",
+  "ja": "チンロアパート前、ヨンマサン・トンヘンギル、終点"
+ },
+ "진성아파트": {
+  "en": "Jinseong Apt.",
+  "zh": "真诚公寓",
+  "ja": "チンソンアパート"
+ },
+ "진접농협연평지점": {
+  "en": "Jinjeop Nonghyup Yeonpyeong Branch",
+  "zh": "榛接农协延坪支行",
+  "ja": "チンジョプ農協ヨンピョン支店"
+ },
+ "진주빌딩": {
+  "en": "Jinju Building",
+  "zh": "珍珠大厦",
+  "ja": "チンジュビル"
+ },
+ "진주빌라.바다약국": {
+  "en": "Jinju Villa, Bada Pharmacy",
+  "zh": "珍珠别墅·大海药店",
+  "ja": "チンジュヴィラ、パダ薬局"
+ },
+ "차고앞": {
+  "en": "Garage",
+  "zh": "车库前",
+  "ja": "車庫前"
+ },
+ "차병원카센터": {
+  "en": "CHA Hospital Car Center",
+  "zh": "CHA医院汽车维修中心",
+  "ja": "チャ病院カーセンター"
+ },
+ "찬우물": {
+  "en": "Chanumul",
+  "zh": "冷井",
+  "ja": "チャヌムル"
+ },
+ "참누리아파트": {
+  "en": "Chamnuri Apt.",
+  "zh": "参努里公寓",
+  "ja": "チャムヌリアパート"
+ },
+ "창1동대우그린아파트": {
+  "en": "Chang 1-dong Daewoo Green Apt.",
+  "zh": "仓1洞大宇Green公寓",
+  "ja": "チャン1ドン・テウグリーンアパート"
+ },
+ "창2동건영아파트": {
+  "en": "Chang 2-dong Gunyoung Apt.",
+  "zh": "仓2洞建荣公寓",
+  "ja": "チャン2ドン・コニョンアパート"
+ },
+ "창경궁": {
+  "en": "Changgyeonggung Palace",
+  "zh": "昌庆宫",
+  "ja": "昌慶宮"
+ },
+ "창경궁.고궁호텔.메이플레이스호텔": {
+  "en": "Changgyeonggung Palace, Gogung Hotel, May Place Hotel",
+  "zh": "昌庆宫·古宫酒店·May Place酒店",
+  "ja": "昌慶宮、コグンホテル、メイプレイスホテル"
+ },
+ "창덕궁": {
+  "en": "Changdeokgung Palace",
+  "zh": "昌德宫",
+  "ja": "昌徳宮"
+ },
+ "창덕에버빌": {
+  "en": "Changdeok Evervill",
+  "zh": "昌德Evervill",
+  "ja": "チャンドク・エバービル"
+ },
+ "창동역동측": {
+  "en": "Chang-dong Station East",
+  "zh": "仓洞站东侧",
+  "ja": "チャンドン駅東側"
+ },
+ "창동역서측": {
+  "en": "Chang-dong Station West",
+  "zh": "仓洞站西侧",
+  "ja": "チャンドン駅西側"
+ },
+ "창동이마트": {
+  "en": "Chang-dong E-mart",
+  "zh": "仓洞易买得",
+  "ja": "チャンドン・イーマート"
+ },
+ "창릉호반써밋": {
+  "en": "Changneung Hoban Summit",
+  "zh": "昌陵湖畔Summit",
+  "ja": "チャンヌン・ホバンサミット"
+ },
+ "창릉호반써밋정문": {
+  "en": "Changneung Hoban Summit Main Gate",
+  "zh": "昌陵湖畔Summit正门",
+  "ja": "チャンヌン・ホバンサミット正門"
+ },
+ "창림초교.창동신창아파트앞": {
+  "en": "Changrim Elementary School, Chang-dong Sinchang Apt.",
+  "zh": "仓林小学·仓洞新昌公寓前",
+  "ja": "チャンリム小学校、チャンドン・シンチャンアパート前"
+ },
+ "창성빌라": {
+  "en": "Changseong Villa",
+  "zh": "昌盛别墅",
+  "ja": "チャンソンヴィラ"
+ },
+ "창신쌍용1단지.종로센트레빌아파트": {
+  "en": "Changsin Ssangyong Complex 1, Jongno Centreville Apt.",
+  "zh": "昌信双龙1区·钟路Centreville公寓",
+  "ja": "チャンシン・サンヨン1団地、チョンノ・セントレビルアパート"
+ },
+ "창신쌍용2단지.한성대후문": {
+  "en": "Changsin Ssangyong Complex 2, Hansung University Back Gate",
+  "zh": "昌信双龙2区·汉城大学后门",
+  "ja": "チャンシン・サンヨン2団地、漢城大学裏門"
+ },
+ "창신초교": {
+  "en": "Changsin Elementary School",
+  "zh": "昌信小学",
+  "ja": "チャンシン小学校"
+ },
+ "창신초등학교": {
+  "en": "Changsin Elementary School",
+  "zh": "昌信小学",
+  "ja": "チャンシン小学校"
+ },
+ "창의경영고": {
+  "en": "Changui Management High School",
+  "zh": "创意经营高中",
+  "ja": "創意経営高等学校"
+ },
+ "창의나라어린이집": {
+  "en": "Changuinara Daycare Center",
+  "zh": "创意国度幼儿园",
+  "ja": "チャンウィナラ保育園"
+ },
+ "창일중학교": {
+  "en": "Changil Middle School",
+  "zh": "昌一初中",
+  "ja": "チャンイル中学校"
+ },
+ "창전삼성아파트": {
+  "en": "Changjeon Samsung Apt.",
+  "zh": "仓前三星公寓",
+  "ja": "チャンジョン・サムスンアパート"
+ },
+ "창전삼성아파트104동": {
+  "en": "Changjeon Samsung Apt. Bldg. 104",
+  "zh": "仓前三星公寓104栋",
+  "ja": "チャンジョン・サムスンアパート104棟"
+ },
+ "창전삼성아파트107동": {
+  "en": "Changjeon Samsung Apt. Bldg. 107",
+  "zh": "仓前三星公寓107栋",
+  "ja": "チャンジョン・サムスンアパート107棟"
+ },
+ "창전삼성아파트109동": {
+  "en": "Changjeon Samsung Apt. Bldg. 109",
+  "zh": "仓前三星公寓109栋",
+  "ja": "チャンジョン・サムスンアパート109棟"
+ }
+}

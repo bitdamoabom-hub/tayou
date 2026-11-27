@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>타유 카드뉴스</title>
+<!-- 타유 홍보 카드뉴스 9장 (인스타 4:5, 1080×1350). render.sh가 #1~#9로 한 장씩 PNG로 뽑는다. 화면 그림은 실제 앱을 단순하게 다시 그린 것. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<style>
+  :root {
+    --cyan: #3ddcff; --ink: #0b0c0f; --white: #ffffff;
+    --app-bg: #0b0c0f; --app-card: #16181d; --app-card2: #1e2127; --app-text: #eceef1; --app-sub: #959ba6; --app-line: #262a31;
+    --soft: rgba(11, 12, 15, .12);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #888; }
+  body { font-family: 'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; letter-spacing: -0.02em; }
+  body.one section { display: none; }
+  body.one section.on { display: flex; }
+  body.all { display: flex; flex-wrap: wrap; gap: 24px; padding: 24px; }
+
+  section { width: 1080px; height: 1350px; position: relative; overflow: hidden; display: flex; flex-direction: column; padding: 72px 80px 0; }
+  .cyan { background: var(--cyan); color: var(--ink); }
+  .dark { background: var(--ink); color: var(--white); }
+
+  /* top: logo + page number */
+  .top { display: flex; align-items: center; justify-content: space-between; height: 56px; }
+  .logo { font-weight: 900; font-size: 44px; letter-spacing: 0.02em; }
+  .logo .o { color: var(--white); }
+  .dark .logo .o { color: var(--cyan); }
+  .page { font-size: 26px; font-weight: 700; opacity: .55; }
+
+  /* bottom: the brand's progress line, dot = how far along */
+  .foot { position: absolute; left: 80px; right: 80px; bottom: 64px; display: flex; align-items: center; gap: 32px; }
+  .track { flex: 1; height: 6px; border-radius: 3px; background: currentColor; opacity: .25; position: relative; }
+  .track-wrap { flex: 1; position: relative; height: 22px; display: flex; align-items: center; }
+  .track-wrap .fill { position: absolute; left: 0; height: 6px; border-radius: 3px; background: currentColor; }
+  .track-wrap .dot { position: absolute; width: 22px; height: 22px; border-radius: 50%; background: currentColor; transform: translateX(-11px); }
+  .site { font-size: 28px; font-weight: 800; }
+
+  h1 { font-size: 92px; line-height: 1.16; font-weight: 850; letter-spacing: -0.045em; margin-top: 64px; }
+  h1 em { font-style: normal; }
+  .dark h1 em { color: var(--cyan); }
+  .cyan h1 em { color: var(--white); -webkit-text-stroke: 0; text-shadow: none; }
+  .sub { font-size: 34px; line-height: 1.5; font-weight: 600; margin-top: 28px; opacity: .78; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 40px; }
+  .chip { background: var(--ink); color: var(--cyan); font-size: 28px; font-weight: 800; padding: 14px 26px; border-radius: 999px; }
+
+  /* phone mockup (app's dark theme) */
+  .phone { width: 430px; border-radius: 56px; background: #000; padding: 14px; box-shadow: 0 30px 80px rgba(0,0,0,.35); }
+  .screen { border-radius: 44px; background: var(--app-bg); color: var(--app-text); overflow: hidden; position: relative; }
+  .status { height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 30px; font-size: 18px; font-weight: 700; }
+  .notch { width: 110px; height: 28px; background: #000; border-radius: 16px; }
+  .app { padding: 10px 18px 22px; display: flex; flex-direction: column; gap: 12px; }
+  .acard { background: var(--app-card); border-radius: 20px; padding: 18px; }
+  .acard .lbl { font-size: 15px; color: var(--app-sub); font-weight: 600; }
+  .route { display: inline-block; font-weight: 800; font-size: 17px; padding: 3px 10px; border-radius: 8px; background: #2c7a3f; color: #fff; }
+  .route.blue { background: #2457c5; }
+  .route.l3 { background: #ef7c1c; }
+  .big { font-size: 38px; font-weight: 850; letter-spacing: -0.03em; }
+  .go { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; background: var(--cyan); color: var(--ink); font-weight: 800; font-size: 18px; padding: 8px 14px; border-radius: 12px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--app-line); font-size: 17px; }
+  .row:first-of-type { border-top: 0; }
+  .row .grow { flex: 1; }
+  .row .m { color: var(--app-sub); font-size: 15px; }
+  .row .eta { font-weight: 800; color: var(--cyan); }
+  .ic { display: inline-grid; place-items: center; }
+  .ic svg { width: 100%; height: 100%; }
+
+  /* notification banner */
+  .noti { background: rgba(40, 42, 48, .96); color: #fff; border-radius: 22px; padding: 16px 18px; display: flex; gap: 14px; align-items: flex-start; box-shadow: 0 12px 30px rgba(0,0,0,.45); }
+  .noti .appic { width: 42px; height: 42px; border-radius: 11px; flex: none; background: var(--cyan) url('../../../public/icon-192.png') center/cover; }
+  .noti b { display: block; font-size: 18px; margin-bottom: 4px; }
+  .noti p { font-size: 16px; line-height: 1.4; color: #d6d9de; }
+  .noti .when { margin-left: auto; font-size: 13px; color: #9aa0aa; white-space: nowrap; }
+
+  .visual { flex: 1; display: flex; align-items: center; justify-content: center; padding: 40px 0 150px; gap: 36px; }
+</style>
+</head>
+<body class="one">
+
+<!-- 1 표지 -->
+<section class="cyan" data-n="1">
+  <div class="top"><div class="logo">TA Y<span class="o">O</span>U</div><div class="page">01 / 09</div></div>
+  <h1>집 문 앞부터<br>내릴 때까지,<br><em>타유가 챙겨요</em></h1>
+  <p class="sub">버스·지하철 도착 알림 서비스</p>
+  <div class="chips"><span class="chip">가까운 정류장·역</span><span class="chip">실시간 위치</span><span class="chip">매일 알림</span><span class="chip">하차 알림</span><span class="chip">환승 루틴</span></div>
+  <div style="position:absolute;right:40px;bottom:120px" id="mascot1"></div>
+</section>
+
+<!-- 2 공감 -->
+<section class="dark" data-n="2">
+  <div class="top"><div class="logo">TA Y<span class="o">O</span>U</div><div class="page">02 / 09</div></div>
+  <h1>출근길,<br><em>이런 적</em> 있죠?</h1>
+  <div style="display:flex;flex-direction:column;gap:28px;margin-top:80px">
+    <div class="pain"><span class="pi"><i data-lucide="hourglass"></i></span><div><b>정류장에서 5분째 서성이기</b><p>"언제 오는 거야…" 앱을 몇 번이고 새로고침</p></div></div>
+    <div class="pain"><span class="pi"><i data-lucide="bus"></i></span><div><b>눈앞에서 떠난 버스</b><p>딱 1분만 일찍 나왔으면 탔을 텐데</p></div></div>
+    <div class="pain"><span class="pi"><i data-lucide="headphones"></i></span><div><b>영상 보다가 내릴 역 지나침</b><p>이어폰 때문에 안내 방송을 못 들었어요</p></div></div>
+  </div>
+  <style>
+    .pain { display: flex; gap: 32px; align-items: center; background: #16181d; border-radius: 32px; padding: 40px 44px; }
+    .pain .pi { width: 104px; height: 104px; flex: none; border-radius: 28px; background: rgba(61,220,255,.14); color: var(--cyan); display: grid; place-items: center; }
+    .pain .pi svg { width: 54px; height: 54px; }
+    .pain b { font-size: 40px; font-weight: 800; display: block; margin-bottom: 10px; }
+    .pain p { font-size: 28px; color: #959ba6; font-weight: 500; }
+  </style>
+</section>
+
+<!-- 3 가까운 곳 -->
+<section class="cyan" data-n="3">
+  <div class="top"><div class="logo">TA Y<span class="o">O</span>U</div><div class="page">03 / 09</div></div>
+  <h1>열자마자,<br><em>내 정류장</em>이 맨 위에</h1>
+  <p class="sub">검색하지 않아도 가까운 정류장·역과<br>도착 정보가 바로 떠요</p>
+  <div class="visual">
+    <div class="phone"><div class="screen">
+      <div class="status"><span>8:12</span><span class="notch"></span><span>● ● ●</span></div>
+      <div class="app">
+        <div class="acard">
+          <div class="lbl">내 버스 · 역삼역 정류장</div>
+          <div style="display:flex;align-items:center;gap:10px;margin-top:8px"><span class="route">472</span><span style="font-size:16px;color:var(--app-sub)">신사역 방면</span></div>
+          <div class="big" style="margin-top:6px">4분 <span style="font-size:20px;color:var(--app-sub);font-weight:700">· 2정거장 전</span></div>
+          <div class="go"><span class="ic" style="width:20px;height:20px"><i data-lucide="footprints"></i></span>지금 나가면 딱 맞아요</div>
+        </div>
+        <div class="acard" style="padding:8px 18px">
+          <div class="row"><span class="ic" style="width:22px;height:22px;color:var(--cyan)"><i data-lucide="bus"></i></span><span class="grow">역삼역<div class="m">120m · 버스 9대</div></span><span class="eta">곧 도착</span></div>
+          <div class="row"><span class="ic" style="width:22px;height:22px;color:var(--cyan)"><i data-lucide="train-front"></i></span><span class="grow">역삼역 2호선<div class="m">180m · 강남 방면</div></span><span class="eta">2분</span></div>
+          <div class="row"><span class="ic" style="width:22px;height:22px;color:var(--cyan)"><i data-lucide="bus"></i></span><span class="grow">강남역12번출구<div class="m">340m · 버스 14대</div></span><span class="eta">5분</span></div>
+        </div>
+      </div>
+    </div></div>
+  </div>
+</section>
+
+<!-- 4 위치 -->
+<section class="dark" data-n="4">
+  <div class="top"><div class="logo">TA Y<span class="o">O</span>U</div><div class="page">04 / 09</div></div>
+  <h1>숫자 말고,<br><em>오는 게 보여요</em></h1>
+  <p class="sub">버스는 몇 정거장 앞인지, 지하철은 선로 위 열차까지</p>
+  <div class="visual" style="align-items:flex-start;padding-top:56px">
+    <div class="mini">
+      <div class="mt"><span class="ic" style="width:30px;height:30px"><i data-lucide="bus"></i></span>버스</div>
+      <div class="line">
+        <div class="stop past">선릉역</div>
+        <div class="stop">역삼초교<span class="busdot"><i data-lucide="bus"></i></span></div>
+        <div class="stop">역삼동주민센터</div>
+        <div class="stop mine">역삼역 <small>내 정류장</small></div>
+        <div class="stop past">강남역</div>
+      </div>
+    </div>
+    <div class="mini">
+      <div class="mt"><span class="ic" style="width:30px;height:30px"><i data-lucide="train-front"></i></span>지하철 2호선</div>
+      <div class="rail">
+        <div class="lane"><span class="dir">← 강남 방면</span><div class="tr"><span class="t" style="left:12%"></span><span class="t" style="left:76%"></span><span class="here" style="left:50%"></span></div></div>
+        <div class="names"><span>강남</span><span class="me">역삼</span><span>선릉</span></div>
+        <div class="lane"><div class="tr"><span class="t" style="left:22%"></span><span class="here" style="left:50%"></span></div><span class="dir" style="text-align:right">잠실 방면 →</span></div>
+      </div>
+      <div class="msub">내 역 앞뒤로 열차가 어디쯤 있는지 한눈에</div>
+    </div>
+  </div>
+  <style>
+    .mini { width: 430px; background: #16181d; border-radius: 36px; padding: 36px; }
+    .mt { display: flex; align-items: center; gap: 12px; font-size: 30px; font-weight: 800; color: var(--cyan); margin-bottom: 28px; }
+    .line { position: relative; padding-left: 44px; }
+    .line::before { content: ''; position: absolute; left: 13px; top: 12px; bottom: 12px; width: 6px; border-radius: 3px; background: #2f8a4c; }
+    .stop { position: relative; font-size: 28px; font-weight: 700; padding: 18px 0; }
+    .stop::before { content: ''; position: absolute; left: -40px; top: 26px; width: 18px; height: 18px; border-radius: 50%; background: #0b0c0f; border: 4px solid #2f8a4c; }
+    .stop.past { color: #5f6570; }
+    .stop.mine { color: var(--cyan); font-size: 32px; }
+    .stop.mine::before { border-color: var(--cyan); background: var(--cyan); width: 26px; height: 26px; left: -44px; top: 22px; }
+    .stop small { font-size: 20px; background: rgba(61,220,255,.16); padding: 4px 10px; border-radius: 8px; margin-left: 6px; }
+    .busdot { position: absolute; left: -54px; top: 48px; width: 46px; height: 46px; border-radius: 14px; background: var(--cyan); color: var(--ink); display: grid; place-items: center; }
+    .busdot svg { width: 28px; height: 28px; }
+    .rail { display: flex; flex-direction: column; gap: 26px; margin-top: 10px; }
+    .lane { display: flex; flex-direction: column; gap: 30px; }
+    .dir { font-size: 22px; color: #959ba6; font-weight: 600; }
+    .tr { position: relative; height: 12px; border-radius: 6px; background: #3a7d3e; }
+    .tr .t { position: absolute; top: -14px; width: 52px; height: 40px; border-radius: 10px; background: var(--cyan); transform: translateX(-26px); box-shadow: 0 0 0 4px #16181d; }
+    .tr .here { position: absolute; top: -8px; width: 28px; height: 28px; border-radius: 50%; border: 5px solid #fff; background: #16181d; transform: translateX(-14px); }
+    .names { display: flex; justify-content: space-between; font-size: 24px; font-weight: 700; color: #959ba6; padding: 4px 0; }
+    .names .me { color: #fff; font-size: 28px; }
+    .msub { margin-top: 40px; font-size: 22px; color: #959ba6; line-height: 1.5; }
+  </style>
+</section>
+
+<!-- 5 매일 알림 -->
+<section class="cyan" data-n="5">
+  <div class="top"><div class="logo">TA Y<span class="o">O</span>U</div><div class="page">05 / 09</div></div>
+  <h1>기다리지 말고,<br><em>알림 받고 나가세요</em></h1>
+  <p class="sub">한 번 정해 두면 매일 그 시간에.<br>걸음 시간까지 계산해서 알려 줘요</p>
+  <div class="visual">
+    <div class="phone"><div class="screen lock">
+      <div class="status"><span></span><span class="notch"></span><span></span></div>
+      <div class="clock">8:04</div>
+      <div class="date">11월 27일 목요일</div>
+      <div style="padding:0 16px;display:flex;flex-direction:column;gap:12px;margin-top:40px">
+        <div class="noti"><span class="appic"></span><div><b>472번 3정거장 전이에요</b><p>역삼역 · 지금 나가면 딱 맞아요</p></div><span class="when">지금</span></div>
+      </div>
+      <div class="setting">
+        <span class="ic" style="width:22px;height:22px"><i data-lucide="repeat"></i></span>
+        <span>평일 07:50–08:30 · 걸어서 5분 전</span>
+      </div>
+    </div></div>
+  </div>
+  <style>
+    .lock { height: 560px; background: linear-gradient(180deg, #1c3b6b 0%, #3f6aa8 45%, #f2a77a 100%); }
+    .clock { text-align: center; font-size: 96px; font-weight: 300; margin-top: 30px; letter-spacing: -0.02em; }
+    .date { text-align: center; font-size: 20px; font-weight: 600; opacity: .9; }
+    .setting { position: absolute; left: 24px; right: 24px; bottom: 28px; background: rgba(11,12,15,.75); border-radius: 16px; padding: 14px 16px; display: flex; gap: 10px; align-items: center; font-size: 17px; font-weight: 700; color: var(--cyan); }
+  </style>
+</section>
+
+<!-- 6 하차 알림 -->
+<section class="dark" data-n="6">
+  <div class="top"><div class="logo">TA Y<span class="o">O</span>U</div><div class="page">06 / 09</div></div>
+  <h1>방송은 못 들어도,<br><em>알림은 보이니까</em></h1>
+  <p class="sub">이어폰 끼고 영상 보는 중에도, 내릴 곳 전에<br>보고 있는 화면 위로 알려 줘요</p>
+  <div class="visual" style="gap:48px">
+    <div class="phone"><div class="screen video">
+      <div class="status"><span>8:31</span><span class="notch"></span><span>● ● ●</span></div>
+      <div style="padding:6px 14px 0"><div class="noti"><span class="appic"></span><div><b>곧 내려요 · 강남역</b><p>2정거장 남았어요. 내릴 준비하세요</p></div><span class="when">지금</span></div></div>
+      <div class="play"><span class="ic" style="width:80px;height:80px"><i data-lucide="play"></i></span></div>
+      <div class="bar"><span></span></div>
+    </div></div>
+    <div class="steps6">
+      <div class="s6"><span class="n6">1</span><div><b>탈 때 "탔어요"</b><p>버튼 한 번이면 끝</p></div></div>
+      <div class="s6"><span class="n6">2</span><div><b>타유가 내 차를 따라가요</b><p>위치를 안 써서 배터리 걱정 없이</p></div></div>
+      <div class="s6"><span class="n6">3</span><div><b>내리기 전에 미리 알림</b><p>버스도 지하철도</p></div></div>
+    </div>
+  </div>
+  <style>
+    .video { height: 540px; background: radial-gradient(circle at 30% 70%, #7a3cff 0%, transparent 55%), radial-gradient(circle at 80% 30%, #ff5c8a 0%, transparent 50%), #1a1030; }
+    .play { position: absolute; left: 50%; top: 58%; transform: translate(-50%, -50%); width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,.18); display: grid; place-items: center; color: #fff; }
+    .bar { position: absolute; left: 24px; right: 24px; bottom: 30px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.3); }
+    .bar span { display: block; width: 38%; height: 100%; border-radius: 3px; background: #fff; }
+    .steps6 { display: flex; flex-direction: column; gap: 26px; width: 420px; }
+    .s6 { display: flex; gap: 20px; align-items: flex-start; }
+    .n6 { width: 56px; height: 56px; flex: none; border-radius: 50%; background: var(--cyan); color: var(--ink); font-size: 30px; font-weight: 900; display: grid; place-items: center; }
+    .s6 b { font-size: 32px; font-weight: 800; display: block; margin-bottom: 6px; }
+    .s6 p { font-size: 24px; color: #959ba6; }
+  </style>
+</section>
+
+<!-- 7 루틴 환승 -->
+<section class="cyan" data-n="7">
+  <div class="top"><div class="logo">TA Y<span class="o">O</span>U</div><div class="page">07 / 09</div></div>
+  <h1>출근길 환승,<br><em>다음 차까지</em> 알려 줘요</h1>
+  <p class="sub">집 → 갈아타는 곳 → 회사를 루틴으로 한 번에</p>
+  <div class="visual" style="flex-direction:column;gap:40px">
+    <div class="journey">
+      <div class="jn"><span class="jc"><i data-lucide="house"></i></span><b>집</b></div>
+      <div class="jl"><span class="route" style="font-size:24px">472</span></div>
+      <div class="jn"><span class="jc hl"><i data-lucide="repeat-2"></i></span><b>신사역</b><small>갈아타기</small></div>
+      <div class="jl"><span class="route l3" style="font-size:24px">3호선</span></div>
+      <div class="jn"><span class="jc"><i data-lucide="building-2"></i></span><b>회사</b></div>
+    </div>
+    <div class="noti" style="width:820px;padding:26px 30px;border-radius:30px">
+      <span class="appic" style="width:64px;height:64px;border-radius:16px"></span>
+      <div><b style="font-size:28px">신사역 2정거장 전이에요</b><p style="font-size:24px;margin-top:6px">3호선 <b style="display:inline;font-size:24px;color:var(--cyan)">08:05</b> 차 타면 돼요 · 놓치면 08:12</p></div>
+    </div>
+  </div>
+  <style>
+    .journey { display: flex; align-items: center; background: var(--ink); color: #fff; border-radius: 40px; padding: 44px 48px; width: 920px; justify-content: space-between; }
+    .jn { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 150px; }
+    .jn b { font-size: 30px; font-weight: 800; }
+    .jn small { font-size: 20px; color: var(--cyan); font-weight: 700; margin-top: -6px; }
+    .jc { width: 92px; height: 92px; border-radius: 50%; background: #1e2127; display: grid; place-items: center; color: #fff; }
+    .jc.hl { background: var(--cyan); color: var(--ink); }
+    .jc svg { width: 44px; height: 44px; }
+    .jl { flex: 1; position: relative; display: flex; justify-content: center; margin-bottom: 44px; }
+    .jl::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 6px; border-radius: 3px; background: repeating-linear-gradient(90deg, #5f6570 0 14px, transparent 14px 24px); }
+    .jl .route { position: relative; }
+  </style>
+</section>
+
+<!-- 8 덤 -->
+<section class="dark" data-n="8">
+  <div class="top"><div class="logo">TA Y<span class="o">O</span>U</div><div class="page">08 / 09</div></div>
+  <h1>이런 것도<br><em>돼요</em></h1>
+  <div class="grid8">
+    <div class="g8"><span class="gi"><i data-lucide="rotate-ccw"></i></span><b>놓쳤어요</b><p>버튼 하나로<br>다음 버스 다시 알림</p></div>
+    <div class="g8"><span class="gi"><i data-lucide="armchair"></i></span><b>앉아 갈 수 있을 때만</b><p>경기 버스 잔여 좌석<br>조건으로 알림</p></div>
+    <div class="g8"><span class="gi"><i data-lucide="moon-star"></i></span><b>막차 알림</b><p>버스도 지하철도<br>막차 전에 미리</p></div>
+    <div class="g8"><span class="gi"><i data-lucide="palmtree"></i></span><b>휴가 모드</b><p>쉬는 날엔 알림 쉬기<br>공휴일 자동 제외</p></div>
+  </div>
+  <style>
+    .grid8 { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 72px; }
+    .g8 { background: #16181d; border-radius: 36px; padding: 44px 40px; height: 330px; }
+    .gi { width: 92px; height: 92px; border-radius: 26px; background: rgba(61,220,255,.14); color: var(--cyan); display: grid; place-items: center; margin-bottom: 28px; }
+    .gi svg { width: 48px; height: 48px; }
+    .g8 b { font-size: 36px; font-weight: 800; display: block; margin-bottom: 12px; }
+    .g8 p { font-size: 26px; line-height: 1.45; color: #959ba6; }
+  </style>
+</section>
+
+<!-- 9 시작 -->
+<section class="cyan" data-n="9">
+  <div class="top"><div class="logo">TA Y<span class="o">O</span>U</div><div class="page">09 / 09</div></div>
+  <h1>설치 없이,<br><em>지금 바로</em></h1>
+  <div class="url">tayou.co.kr</div>
+  <div class="steps9">
+    <div class="s9"><span class="n9">1</span><b>tayou.co.kr 접속</b></div>
+    <div class="s9"><span class="n9">2</span><b>Google로 로그인</b></div>
+    <div class="s9"><span class="n9">3</span><b>내 정류장에서 "알림 받기"</b></div>
+  </div>
+  <div class="ios"><span class="ic" style="width:34px;height:34px"><i data-lucide="smartphone"></i></span><span>아이폰은 Safari <b>공유 → 홈 화면에 추가</b> 후 알림 켜기</span></div>
+  <div style="position:absolute;right:56px;bottom:140px" id="mascot9"></div>
+  <style>
+    .url { display: inline-block; margin-top: 48px; background: var(--ink); color: var(--cyan); font-size: 76px; font-weight: 900; padding: 22px 44px; border-radius: 28px; letter-spacing: -0.02em; align-self: flex-start; }
+    .steps9 { display: flex; flex-direction: column; gap: 22px; margin-top: 56px; }
+    .s9 { display: flex; align-items: center; gap: 22px; }
+    .n9 { width: 60px; height: 60px; border-radius: 50%; background: var(--white); color: var(--ink); font-size: 32px; font-weight: 900; display: grid; place-items: center; }
+    .s9 b { font-size: 40px; font-weight: 800; }
+    .ios { display: flex; align-items: center; gap: 16px; margin-top: 52px; background: rgba(11,12,15,.1); border-radius: 22px; padding: 22px 28px; font-size: 27px; font-weight: 600; align-self: flex-start; line-height: 1.4; }
+  </style>
+</section>
+
+<script>
+  // mascot from components/handle/Mascot.tsx (same paths)
+  const INK = '#1d2a3a';
+  const mascot = size => `<svg width="${size}" height="${size * 0.92}" viewBox="0 0 130 120"><g stroke="${INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M30 70 C27 44 45 31 65 31 C87 31 101 46 100 66 C99 86 89 99 70 101 C50 103 33 93 30 70 Z" fill="#fff"/>
+    <path d="M33 50 C35 28 52 17 69 19 C86 21 97 33 97 47 C82 42 51 42 33 50 Z" fill="#1d9cc2"/>
+    <path d="M90 45 C100 42 111 45 114 52 C105 53 96 51 89 49 Z" fill="#157f9f"/>
+    <circle cx="64" cy="31" r="6.5" fill="#fff" stroke-width="2.4"/><circle cx="64" cy="31" r="2.4" fill="#1d9cc2" stroke="none"/>
+    <circle cx="54" cy="66" r="3.4" fill="${INK}" stroke="none"/><path d="M76 61 L82 65.5 L76 70" fill="none" stroke-width="2.6"/>
+    <path d="M62 73 q3.5 4 7 0" fill="none" stroke-width="2.4"/>
+    <path d="M38 106 C25 98 19 91 19 83 C19 76 24 73 29 73 C33 73 36 75 38 78 C40 75 43 73 47 73 C52 73 57 76 57 83 C57 91 51 98 38 106 Z" fill="#2fb2d6"/>
+    <circle cx="54" cy="88" r="5" fill="#fff" stroke-width="2.4"/><path d="M86 92 q5 2 6 -3" fill="none" stroke-width="2.4"/>
+    <path d="M104 22 l4 -9 M112 31 l9 -4" fill="none" stroke="#1d9cc2"/></g>
+    <ellipse cx="85" cy="74" rx="4.5" ry="2.6" fill="#ffb4b4" opacity=".8"/></svg>`;
+  document.getElementById('mascot1').innerHTML = mascot(400);
+  document.getElementById('mascot9').innerHTML = mascot(300);
+
+  // footer on every card: progress line with the dot at this card
+  document.querySelectorAll('section').forEach(s => {
+    const n = Number(s.dataset.n), pct = ((n - 1) / 8) * 100;
+    s.insertAdjacentHTML('beforeend', `<div class="foot"><div class="track-wrap"><div class="track" style="position:absolute;left:0;right:0"></div><div class="fill" style="width:${pct}%"></div><div class="dot" style="left:${pct}%"></div></div><div class="site">tayou.co.kr</div></div>`);
+  });
+
+  // #3 shows card 3 alone (for the PNG), #all shows every card
+  const h = location.hash.slice(1);
+  if (h === 'all') document.body.className = 'all';
+  else (document.querySelector(`section[data-n="${h || 1}"]`) || document.querySelector('section')).classList.add('on');
+  if (window.lucide) lucide.createIcons({ attrs: { 'stroke-width': 2.2 } });
+</script>
+</body>
+</html>

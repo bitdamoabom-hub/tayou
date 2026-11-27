@@ -1,0 +1,502 @@
+{
+ "퇴계원읍사무소입구": {
+  "en": "Toegyewon-eup Office Entrance",
+  "zh": "退溪院邑事务所入口",
+  "ja": "テゲウォンウプ事務所入口"
+ },
+ "퇴계원중학교": {
+  "en": "Toegyewon Middle School",
+  "zh": "退溪院初中",
+  "ja": "テゲウォン中学校"
+ },
+ "퇴계원초등학교": {
+  "en": "Toegyewon Elementary School",
+  "zh": "退溪院小学",
+  "ja": "テゲウォン小学校"
+ },
+ "퇴메": {
+  "en": "Toeme",
+  "zh": "退梅",
+  "ja": "テメ"
+ },
+ "트리우스광명입구": {
+  "en": "Trius Gwangmyeong Entrance",
+  "zh": "Trius光明入口",
+  "ja": "トリウス・クァンミョン入口"
+ },
+ "트리우스광명정문": {
+  "en": "Trius Gwangmyeong Main Gate",
+  "zh": "Trius光明正门",
+  "ja": "トリウス・クァンミョン正門"
+ },
+ "파리바게트.낙성대지하철": {
+  "en": "Paris Baguette, Nakseongdae Subway",
+  "zh": "巴黎贝甜·落星垈地铁",
+  "ja": "パリバゲット、ナクソンデ地下鉄"
+ },
+ "파리바게트앞": {
+  "en": "Paris Baguette",
+  "zh": "巴黎贝甜前",
+  "ja": "パリバゲット前"
+ },
+ "파리크라상.삼영전자": {
+  "en": "Paris Croissant, Samyoung Electronics",
+  "zh": "巴黎可颂·三荣电子",
+  "ja": "パリクロワッサン、サミョン電子"
+ },
+ "파크자이105동앞": {
+  "en": "Park Xi Bldg. 105",
+  "zh": "Park Xi 105栋前",
+  "ja": "パークジャイ105棟前"
+ },
+ "판교이노베이션랩": {
+  "en": "Pangyo Innovation Lab",
+  "zh": "板桥创新实验室",
+  "ja": "パンギョ・イノベーションラボ"
+ },
+ "판교제2테크노밸리": {
+  "en": "Pangyo 2nd Techno Valley",
+  "zh": "板桥第2科技谷",
+  "ja": "パンギョ第2テクノバレー"
+ },
+ "팔각정": {
+  "en": "Palgakjeong Pavilion",
+  "zh": "八角亭",
+  "ja": "八角亭"
+ },
+ "팔복부동산.목동교회": {
+  "en": "Palbok Real Estate, Mokdong Church",
+  "zh": "八福房地产·木洞教会",
+  "ja": "パルボク不動産、モクトン教会"
+ },
+ "팰리스카운티.부천서초교입구": {
+  "en": "Palace County, Bucheon Seo Elementary School Entrance",
+  "zh": "Palace County·富川西小学入口",
+  "ja": "パレスカウンティ、プチョンソ小学校入口"
+ },
+ "팰리스카운티.장말문예사거리": {
+  "en": "Palace County, Jangmal Munye Sageori",
+  "zh": "Palace County·长末文艺十字路口",
+  "ja": "パレスカウンティ、チャンマル文芸十字路"
+ },
+ "퍼블릭가산": {
+  "en": "Public Gasan",
+  "zh": "Public加山",
+  "ja": "パブリック・カサン"
+ },
+ "퍼스트포레.별가람마을1-8": {
+  "en": "First Foret, Byeolgaram Village 1-8",
+  "zh": "First Foret·星江村1-8",
+  "ja": "ファーストフォレ、ピョルガラム村1-8"
+ },
+ "페리카나치킨": {
+  "en": "Pelicana Chicken",
+  "zh": "Pelicana炸鸡",
+  "ja": "ペリカナチキン"
+ },
+ "페어몬트앰배서더": {
+  "en": "Fairmont Ambassador",
+  "zh": "费尔蒙大使酒店",
+  "ja": "フェアモント・アンバサダー"
+ },
+ "펭귄시장": {
+  "en": "Penguin Market",
+  "zh": "企鹅市场",
+  "ja": "ペンギン市場"
+ },
+ "평산빌라": {
+  "en": "Pyeongsan Villa",
+  "zh": "平山别墅",
+  "ja": "ピョンサンヴィラ"
+ },
+ "평화슈퍼": {
+  "en": "Pyeonghwa Supermarket",
+  "zh": "和平超市",
+  "ja": "ピョンファスーパー"
+ },
+ "포도마을사거리.현대백화점.이마트": {
+  "en": "Podo Village Sageori, Hyundai Department Store, E-mart",
+  "zh": "葡萄村十字路口·现代百货店·易买得",
+  "ja": "ポド村十字路、現代百貨店、イーマート"
+ },
+ "포레나노원": {
+  "en": "Forena Nowon",
+  "zh": "FORENA芦原",
+  "ja": "フォレナ・ノウォン"
+ },
+ "포레나킨텍스오피스텔": {
+  "en": "Forena KINTEX Officetel",
+  "zh": "FORENA KINTEX商住两用楼",
+  "ja": "フォレナ・キンテックス・オフィステル"
+ },
+ "포방공영주차장": {
+  "en": "Pobang Public Parking Lot",
+  "zh": "浦防公营停车场",
+  "ja": "ポバン公営駐車場"
+ },
+ "포방시장": {
+  "en": "Pobang Market",
+  "zh": "浦防市场",
+  "ja": "ポバン市場"
+ },
+ "포스코더샵아파트.별사랑마을2-9단지": {
+  "en": "POSCO The Sharp Apt., Byeolsarang Village Complex 2-9",
+  "zh": "POSCO The Sharp公寓·星爱村2-9区",
+  "ja": "ポスコ・ザ・シャープアパート、ピョルサラン村2-9団地"
+ },
+ "포스코빌딩.DB금융센터": {
+  "en": "POSCO Building, DB Financial Center",
+  "zh": "POSCO大厦·DB金融中心",
+  "ja": "ポスコビル、DB金融センター"
+ },
+ "포제스한강아파트": {
+  "en": "Pojes Hangang Apt.",
+  "zh": "Pojes汉江公寓",
+  "ja": "ポジェス・ハンガンアパート"
+ },
+ "포포인츠바이쉐라톤서울구로": {
+  "en": "Four Points by Sheraton Seoul Guro",
+  "zh": "首尔九老福朋喜来登酒店",
+  "ja": "フォーポイント・バイ・シェラトン・ソウル・クロ"
+ },
+ "푸르지오122동": {
+  "en": "Prugio Bldg. 122",
+  "zh": "Prugio 122栋",
+  "ja": "プルジオ122棟"
+ },
+ "푸르지오211동": {
+  "en": "Prugio Bldg. 211",
+  "zh": "Prugio 211栋",
+  "ja": "プルジオ211棟"
+ },
+ "푸르지오APT": {
+  "en": "Prugio Apt.",
+  "zh": "Prugio公寓",
+  "ja": "プルジオアパート"
+ },
+ "푸르지오라비엔오.르센토데시앙": {
+  "en": "Prugio La Bien O, Le Sento Desian",
+  "zh": "Prugio La Bien O·Le Sento Desian",
+  "ja": "プルジオ・ラビエンオ、ルセント・デシアン"
+ },
+ "푸르지오상가": {
+  "en": "Prugio Shopping Center",
+  "zh": "Prugio商业街",
+  "ja": "プルジオ商店街"
+ },
+ "푸르지오정문.e편한세상후문": {
+  "en": "Prugio Main Gate, e-Pyeonhansesang Back Gate",
+  "zh": "Prugio正门·e便韩世上后门",
+  "ja": "プルジオ正門、eピョンハンセサン裏門"
+ },
+ "푸르지오후문": {
+  "en": "Prugio Back Gate",
+  "zh": "Prugio后门",
+  "ja": "プルジオ裏門"
+ },
+ "푸른마을": {
+  "en": "Pureun Village",
+  "zh": "绿色村",
+  "ja": "プルン村"
+ },
+ "푸른마을아파트3단지": {
+  "en": "Pureun Village Apt. Complex 3",
+  "zh": "绿色村公寓3区",
+  "ja": "プルン村アパート3団地"
+ },
+ "푸른수목원후문": {
+  "en": "Pureun Arboretum Back Gate",
+  "zh": "绿色树木园后门",
+  "ja": "プルン樹木園裏門"
+ },
+ "푸른숲아파트": {
+  "en": "Pureunsup Apt.",
+  "zh": "绿林公寓",
+  "ja": "プルンスプアパート"
+ },
+ "풍림.극동아파트": {
+  "en": "Poongrim, Kukdong Apt.",
+  "zh": "丰林·极东公寓",
+  "ja": "プンリム、ククトンアパート"
+ },
+ "풍림106동": {
+  "en": "Poongrim Bldg. 106",
+  "zh": "丰林106栋",
+  "ja": "プンリム106棟"
+ },
+ "풍림1차아파트": {
+  "en": "Poongrim 1st Apt.",
+  "zh": "丰林1期公寓",
+  "ja": "プンリム1次アパート"
+ },
+ "풍림아그네스앞": {
+  "en": "Poongrim Agnes",
+  "zh": "丰林Agnes前",
+  "ja": "プンリム・アグネス前"
+ },
+ "풍림아이원": {
+  "en": "Poongrim I-Won",
+  "zh": "丰林I-Won",
+  "ja": "プンリム・アイウォン"
+ },
+ "풍림아파트.성신초교": {
+  "en": "Poongrim Apt., Seongsin Elementary School",
+  "zh": "丰林公寓·诚信小学",
+  "ja": "プンリムアパート、ソンシン小学校"
+ },
+ "풍진베이스타운.안산자락길입구": {
+  "en": "Pungjin Bay Town, Ansan Jarak-gil Entrance",
+  "zh": "丰进Bay Town·鞍山山麓路入口",
+  "ja": "プンジン・ベイタウン、アンサン・チャラッキル入口"
+ },
+ "프라마호텔": {
+  "en": "Prama Hotel",
+  "zh": "Prama酒店",
+  "ja": "プラマホテル"
+ },
+ "프라임마트": {
+  "en": "Prime Mart",
+  "zh": "Prime超市",
+  "ja": "プライムマート"
+ },
+ "프라임아파트앞": {
+  "en": "Prime Apt.",
+  "zh": "Prime公寓前",
+  "ja": "プライムアパート前"
+ },
+ "프레이저플레이스": {
+  "en": "Fraser Place",
+  "zh": "辉盛阁",
+  "ja": "フレイザープレイス"
+ },
+ "프레이저플레이스남대문": {
+  "en": "Fraser Place Namdaemun",
+  "zh": "辉盛阁南大门",
+  "ja": "フレイザープレイス南大門"
+ },
+ "프로비스타호텔.서초동유원아파트": {
+  "en": "Provista Hotel, Seocho-dong Yuwon Apt.",
+  "zh": "Provista酒店·瑞草洞裕元公寓",
+  "ja": "プロビスタホテル、ソチョドン・ユウォンアパート"
+ },
+ "플로리체위례.신안인스빌아스트로": {
+  "en": "Floriche Wirye, Shinan Innsvill Astro",
+  "zh": "Floriche慰礼·新安Innsvill Astro",
+  "ja": "フロリチェ・ウィレ、シナン・インスビル・アストロ"
+ },
+ "플로리체위례.위례자이더시티": {
+  "en": "Floriche Wirye, Wirye Xi The City",
+  "zh": "Floriche慰礼·慰礼Xi The City",
+  "ja": "フロリチェ・ウィレ、ウィレ・ジャイ・ザ・シティ"
+ },
+ "플루리움1단지.이마트다산점": {
+  "en": "Plurium Complex 1, E-mart Dasan",
+  "zh": "Plurium 1区·易买得茶山店",
+  "ja": "プルリウム1団地、イーマート・タサン店"
+ },
+ "플루리움3단지": {
+  "en": "Plurium Complex 3",
+  "zh": "Plurium 3区",
+  "ja": "プルリウム3団地"
+ },
+ "필리핀대사관": {
+  "en": "Embassy of the Philippines",
+  "zh": "菲律宾大使馆",
+  "ja": "フィリピン大使館"
+ },
+ "필리핀참전비": {
+  "en": "Philippine War Memorial",
+  "zh": "菲律宾参战纪念碑",
+  "ja": "フィリピン参戦碑"
+ },
+ "하계실버센터": {
+  "en": "Hagye Silver Center",
+  "zh": "下溪老年中心",
+  "ja": "ハゲ・シルバーセンター"
+ },
+ "하계장미아파트정문": {
+  "en": "Hagye Jangmi Apt. Main Gate",
+  "zh": "下溪蔷薇公寓正门",
+  "ja": "ハゲ・チャンミアパート正門"
+ },
+ "하나님의교회": {
+  "en": "Church of God",
+  "zh": "上帝的教会",
+  "ja": "神の教会"
+ },
+ "하나마트": {
+  "en": "Hana Mart",
+  "zh": "Hana超市",
+  "ja": "ハナマート"
+ },
+ "하나약국": {
+  "en": "Hana Pharmacy",
+  "zh": "Hana药店",
+  "ja": "ハナ薬局"
+ },
+ "하나은행.새마을금고": {
+  "en": "Hana Bank, MG Community Credit Cooperative",
+  "zh": "韩亚银行·新村金库",
+  "ja": "ハナ銀行、セマウル金庫"
+ },
+ "하나은행부천도당금융센터": {
+  "en": "Hana Bank Bucheon Dodang Financial Center",
+  "zh": "韩亚银行富川道堂金融中心",
+  "ja": "ハナ銀行プチョン・トダン金融センター"
+ },
+ "하나은행역촌지점": {
+  "en": "Hana Bank Yeokchon Branch",
+  "zh": "韩亚银行驿村支行",
+  "ja": "ハナ銀行ヨクチョン支店"
+ },
+ "하나은행연희동지점": {
+  "en": "Hana Bank Yeonhui-dong Branch",
+  "zh": "韩亚银行延禧洞支行",
+  "ja": "ハナ銀行ヨニドン支店"
+ },
+ "하나할인마트": {
+  "en": "Hana Discount Mart",
+  "zh": "Hana折扣超市",
+  "ja": "ハナ・ディスカウントマート"
+ },
+ "하남시위례도서관": {
+  "en": "Hanam Wirye Library",
+  "zh": "河南市慰礼图书馆",
+  "ja": "ハナム市ウィレ図書館"
+ },
+ "하남시위례동행정복지센터.위례고": {
+  "en": "Hanam Wirye-dong Administrative Welfare Center, Wirye High School",
+  "zh": "河南市慰礼洞行政福利中心·慰礼高中",
+  "ja": "ハナム市ウィレドン行政福祉センター、ウィレ高等学校"
+ },
+ "하늘마을2.6단지": {
+  "en": "Haneul Village Complex 2 & 6",
+  "zh": "天空村2·6区",
+  "ja": "ハヌル村2・6団地"
+ },
+ "하늘빌딩": {
+  "en": "Haneul Building",
+  "zh": "天空大厦",
+  "ja": "ハヌルビル"
+ },
+ "하늘소리요양원입구": {
+  "en": "Haneulsori Nursing Home Entrance",
+  "zh": "天籁疗养院入口",
+  "ja": "ハヌルソリ療養院入口"
+ },
+ "하대원동행정복지센터.영성중.검단초": {
+  "en": "Hadaewon-dong Administrative Welfare Center, Yeongseong Middle School, Geomdan Elementary School",
+  "zh": "下大院洞行政福利中心·永成初中·黔丹小学",
+  "ja": "ハデウォンドン行政福祉センター、ヨンソン中学校、コムダン小学校"
+ },
+ "하대원시장": {
+  "en": "Hadaewon Market",
+  "zh": "下大院市场",
+  "ja": "ハデウォン市場"
+ },
+ "하모니마트": {
+  "en": "Harmony Mart",
+  "zh": "Harmony超市",
+  "ja": "ハーモニーマート"
+ },
+ "하모니마트사거리": {
+  "en": "Harmony Mart Sageori",
+  "zh": "Harmony超市十字路口",
+  "ja": "ハーモニーマート十字路"
+ },
+ "하손초장교회": {
+  "en": "Hasonchojang Church",
+  "zh": "下孙草场教会",
+  "ja": "ハソンチョジャン教会"
+ },
+ "하안119안전센터": {
+  "en": "Haan 119 Safety Center",
+  "zh": "下安119安全中心",
+  "ja": "ハアン119安全センター"
+ },
+ "하안1동행정복지센터": {
+  "en": "Haan 1-dong Administrative Welfare Center",
+  "zh": "下安1洞行政福利中心",
+  "ja": "ハアン1ドン行政福祉センター"
+ },
+ "하안2동행정복지센터.하안주공1.3단지": {
+  "en": "Haan 2-dong Administrative Welfare Center, Haan Jugong Complex 1 & 3",
+  "zh": "下安2洞行政福利中心·下安住公1·3区",
+  "ja": "ハアン2ドン行政福祉センター、ハアン住公1・3団地"
+ },
+ "하안3동행정복지센터.하안주공7.8단지": {
+  "en": "Haan 3-dong Administrative Welfare Center, Haan Jugong Complex 7 & 8",
+  "zh": "下安3洞行政福利中心·下安住公7·8区",
+  "ja": "ハアン3ドン行政福祉センター、ハアン住公7・8団地"
+ },
+ "하안4동행정복지센터.하안주공4.10단지": {
+  "en": "Haan 4-dong Administrative Welfare Center, Haan Jugong Complex 4 & 10",
+  "zh": "下安4洞行政福利中心·下安住公4·10区",
+  "ja": "ハアン4ドン行政福祉センター、ハアン住公4・10団地"
+ },
+ "하안배수펌프장삼거리(미정차)": {
+  "en": "Haan Drainage Pump Station Samgeori (No Stop)",
+  "zh": "下安排水泵站三岔路口(不停车)",
+  "ja": "ハアン排水ポンプ場三叉路(停車なし)"
+ },
+ "하안버스공영차고지": {
+  "en": "Haan Public Bus Garage",
+  "zh": "下安公交公营车库",
+  "ja": "ハアンバス公営車庫"
+ },
+ "하안사거리.12단지": {
+  "en": "Haan Sageori, Complex 12",
+  "zh": "下安十字路口·12区",
+  "ja": "ハアン十字路、12団地"
+ },
+ "하안사거리.7단지": {
+  "en": "Haan Sageori, Complex 7",
+  "zh": "下安十字路口·7区",
+  "ja": "ハアン十字路、7団地"
+ },
+ "하안주공12.14단지입구": {
+  "en": "Haan Jugong Complex 12 & 14 Entrance",
+  "zh": "下安住公12·14区入口",
+  "ja": "ハアン住公12・14団地入口"
+ },
+ "하안주공1317동": {
+  "en": "Haan Jugong Bldg. 1317",
+  "zh": "下安住公1317栋",
+  "ja": "ハアン住公1317棟"
+ },
+ "하안주공13단지": {
+  "en": "Haan Jugong Complex 13",
+  "zh": "下安住公13区",
+  "ja": "ハアン住公13団地"
+ },
+ "하안주공13단지상가": {
+  "en": "Haan Jugong Complex 13 Shopping Center",
+  "zh": "下安住公13区商业街",
+  "ja": "ハアン住公13団地商店街"
+ },
+ "하안주공8.13단지": {
+  "en": "Haan Jugong Complex 8 & 13",
+  "zh": "下安住公8·13区",
+  "ja": "ハアン住公8・13団地"
+ },
+ "하야동": {
+  "en": "Haya-dong",
+  "zh": "下也洞",
+  "ja": "ハヤドン"
+ },
+ "하우스토리": {
+  "en": "Haustory",
+  "zh": "Haustory",
+  "ja": "ハウストーリー"
+ },
+ "하원초등학교": {
+  "en": "Hawon Elementary School",
+  "zh": "夏园小学",
+  "ja": "ハウォン小学校"
+ },
+ "하원초등학교.신구대학": {
+  "en": "Hawon Elementary School, Shingu University",
+  "zh": "夏园小学·信丘大学",
+  "ja": "ハウォン小学校、シング大学"
+ }
+}

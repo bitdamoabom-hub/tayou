@@ -1,0 +1,502 @@
+{
+ "도구로입구": {
+  "en": "Dogu-ro Entrance",
+  "zh": "道丘路入口",
+  "ja": "トグロ入口"
+ },
+ "도농역시외.공항버스승강장": {
+  "en": "Donong Station Intercity, Airport Bus Stop",
+  "zh": "陶农站长途·机场巴士站台",
+  "ja": "トノン駅市外、空港バス乗り場"
+ },
+ "도당동행정복지센터": {
+  "en": "Dodang-dong Administrative Welfare Center",
+  "zh": "道堂洞行政福利中心",
+  "ja": "トダンドン行政福祉センター"
+ },
+ "도당사거리": {
+  "en": "Dodang Sageori",
+  "zh": "道堂十字路口",
+  "ja": "トダン十字路"
+ },
+ "도당사거리.도당중학교": {
+  "en": "Dodang Sageori, Dodang Middle School",
+  "zh": "道堂十字路口·道堂初中",
+  "ja": "トダン十字路、トダン中学校"
+ },
+ "도당중학교": {
+  "en": "Dodang Middle School",
+  "zh": "道堂初中",
+  "ja": "トダン中学校"
+ },
+ "도덕초등학교": {
+  "en": "Dodeok Elementary School",
+  "zh": "道德小学",
+  "ja": "トドク小学校"
+ },
+ "도두리마을": {
+  "en": "Doduri Village",
+  "zh": "道头里村",
+  "ja": "トドゥリ村"
+ },
+ "도래울2단지상가": {
+  "en": "Doraeul Complex 2 Shopping Center",
+  "zh": "道来蔚2区商业街",
+  "ja": "トレウル2団地商店街"
+ },
+ "도래울6.7단지": {
+  "en": "Doraeul Complex 6 & 7",
+  "zh": "道来蔚6·7区",
+  "ja": "トレウル6・7団地"
+ },
+ "도래울7단지": {
+  "en": "Doraeul Complex 7",
+  "zh": "道来蔚7区",
+  "ja": "トレウル7団地"
+ },
+ "도래울고등학교": {
+  "en": "Doraeul High School",
+  "zh": "道来蔚高中",
+  "ja": "トレウル高等学校"
+ },
+ "도래울마을1단지": {
+  "en": "Doraeul Village Complex 1",
+  "zh": "道来蔚村1区",
+  "ja": "トレウル村1団地"
+ },
+ "도래울마을2.3단지": {
+  "en": "Doraeul Village Complex 2 & 3",
+  "zh": "道来蔚村2·3区",
+  "ja": "トレウル村2・3団地"
+ },
+ "도래울마을4단지": {
+  "en": "Doraeul Village Complex 4",
+  "zh": "道来蔚村4区",
+  "ja": "トレウル村4団地"
+ },
+ "도래울마을5.6단지": {
+  "en": "Doraeul Village Complex 5 & 6",
+  "zh": "道来蔚村5·6区",
+  "ja": "トレウル村5・6団地"
+ },
+ "도래울마을수변공원": {
+  "en": "Doraeul Village Waterside Park",
+  "zh": "道来蔚村滨水公园",
+  "ja": "トレウル村水辺公園"
+ },
+ "도래울초등학교": {
+  "en": "Doraeul Elementary School",
+  "zh": "道来蔚小学",
+  "ja": "トレウル小学校"
+ },
+ "도림고가.동아에코빌": {
+  "en": "Dorim Overpass, Dong-A Ecovill",
+  "zh": "道林高架·东亚Ecovill",
+  "ja": "トリム高架、トンア・エコビル"
+ },
+ "도림고가.영등포아트자이": {
+  "en": "Dorim Overpass, Yeongdeungpo Art Xi",
+  "zh": "道林高架·永登浦Art Xi",
+  "ja": "トリム高架、ヨンドゥンポ・アート・ジャイ"
+ },
+ "도림교회": {
+  "en": "Dorim Church",
+  "zh": "道林教会",
+  "ja": "トリム教会"
+ },
+ "도림동주민센터": {
+  "en": "Dorim-dong Community Service Center",
+  "zh": "道林洞居民中心",
+  "ja": "トリムドン住民センター"
+ },
+ "도림생활문화센터": {
+  "en": "Dorim Community Culture Center",
+  "zh": "道林生活文化中心",
+  "ja": "トリム生活文化センター"
+ },
+ "도림초교사거리": {
+  "en": "Dorim Elementary School Sageori",
+  "zh": "道林小学十字路口",
+  "ja": "トリム小学校十字路"
+ },
+ "도림초등학교": {
+  "en": "Dorim Elementary School",
+  "zh": "道林小学",
+  "ja": "トリム小学校"
+ },
+ "도봉1동주민센터.럭키아파트": {
+  "en": "Dobong 1-dong Community Service Center, Lucky Apt.",
+  "zh": "道峰1洞居民中心·Lucky公寓",
+  "ja": "トボン1ドン住民センター、ラッキーアパート"
+ },
+ "도봉1파출소": {
+  "en": "Dobong 1 Police Box",
+  "zh": "道峰1派出所",
+  "ja": "トボン1派出所"
+ },
+ "도봉경찰서.창4동주민센터": {
+  "en": "Dobong Police Station, Chang 4-dong Community Service Center",
+  "zh": "道峰警察署·仓4洞居民中心",
+  "ja": "トボン警察署、チャン4ドン住民センター"
+ },
+ "도봉롯데캐슬골든파크": {
+  "en": "Dobong Lotte Castle Golden Park",
+  "zh": "道峰乐天城堡Golden Park",
+  "ja": "トボン・ロッテキャッスル・ゴールデンパーク"
+ },
+ "도봉산역(미정차)": {
+  "en": "Dobongsan Station (No Stop)",
+  "zh": "道峰山站(不停车)",
+  "ja": "トボンサン駅(停車なし)"
+ },
+ "도봉아테라": {
+  "en": "Dobong Atera",
+  "zh": "道峰Atera",
+  "ja": "トボン・アテラ"
+ },
+ "도봉여성센터": {
+  "en": "Dobong Women's Center",
+  "zh": "道峰女性中心",
+  "ja": "トボン女性センター"
+ },
+ "도봉중학교.서원아파트": {
+  "en": "Dobong Middle School, Seowon Apt.",
+  "zh": "道峰初中·书院公寓",
+  "ja": "トボン中学校、ソウォンアパート"
+ },
+ "도봉중학교후문": {
+  "en": "Dobong Middle School Back Gate",
+  "zh": "道峰初中后门",
+  "ja": "トボン中学校裏門"
+ },
+ "도봉차량기지앞": {
+  "en": "Dobong Rail Depot",
+  "zh": "道峰车辆基地前",
+  "ja": "トボン車両基地前"
+ },
+ "도봉초등학교": {
+  "en": "Dobong Elementary School",
+  "zh": "道峰小学",
+  "ja": "トボン小学校"
+ },
+ "도봉파크빌2단지": {
+  "en": "Dobong Parkville Complex 2",
+  "zh": "道峰Parkville 2区",
+  "ja": "トボン・パークビル2団地"
+ },
+ "도봉파크빌2단지앞": {
+  "en": "Dobong Parkville Complex 2",
+  "zh": "道峰Parkville 2区前",
+  "ja": "トボン・パークビル2団地前"
+ },
+ "도봉파크빌3단지": {
+  "en": "Dobong Parkville Complex 3",
+  "zh": "道峰Parkville 3区",
+  "ja": "トボン・パークビル3団地"
+ },
+ "도선동사거리": {
+  "en": "Doseon-dong Sageori",
+  "zh": "道诜洞十字路口",
+  "ja": "トソンドン十字路"
+ },
+ "도성초등학교앞": {
+  "en": "Doseong Elementary School",
+  "zh": "道成小学前",
+  "ja": "トソン小学校前"
+ },
+ "도시가스.두산아파트": {
+  "en": "City Gas, Doosan Apt.",
+  "zh": "城市燃气·斗山公寓",
+  "ja": "都市ガス、トゥサンアパート"
+ },
+ "도원삼성래미안아파트101동앞": {
+  "en": "Dowon Samsung Raemian Apt. Bldg. 101",
+  "zh": "桃园三星来美安公寓101栋前",
+  "ja": "トウォン・サムスン・レミアンアパート101棟前"
+ },
+ "도원삼성래미안아파트단지내": {
+  "en": "Inside Dowon Samsung Raemian Apt. Complex",
+  "zh": "桃园三星来美安公寓小区内",
+  "ja": "トウォン・サムスン・レミアンアパート団地内"
+ },
+ "도일타운": {
+  "en": "Doil Town",
+  "zh": "道一城",
+  "ja": "トイルタウン"
+ },
+ "도창동": {
+  "en": "Dochang-dong",
+  "zh": "道昌洞",
+  "ja": "トチャンドン"
+ },
+ "도화현대1차아파트": {
+  "en": "Dohwa Hyundai 1 Apt.",
+  "zh": "桃花现代1期公寓",
+  "ja": "トファ・ヒュンダイ1次アパート"
+ },
+ "도화현대1차아파트111동앞": {
+  "en": "Dohwa Hyundai 1 Apt. Bldg. 111",
+  "zh": "桃花现代1期公寓111栋前",
+  "ja": "トファ・ヒュンダイ1次アパート111棟前"
+ },
+ "도화현대1차아파트단지내": {
+  "en": "Inside Dohwa Hyundai 1 Apt. Complex",
+  "zh": "桃花现代1期公寓小区内",
+  "ja": "トファ・ヒュンダイ1次アパート団地内"
+ },
+ "독립문고가차도(미정차)": {
+  "en": "Dongnimmun Overpass (No Stop)",
+  "zh": "独立门高架车道(不停车)",
+  "ja": "トンニムムン高架車道(停車なし)"
+ },
+ "독립문역3번출구": {
+  "en": "Dongnimmun Station Exit 3",
+  "zh": "独立门站3号出口",
+  "ja": "トンニムムン駅3番出口"
+ },
+ "독립문초등학교": {
+  "en": "Dongnimmun Elementary School",
+  "zh": "独立门小学",
+  "ja": "トンニムムン小学校"
+ },
+ "독산고개입구": {
+  "en": "Doksan Pass Entrance",
+  "zh": "秃山岭入口",
+  "ja": "トクサン峠入口"
+ },
+ "독산고개입구.금천구가족문화센터": {
+  "en": "Doksan Pass Entrance, Geumcheon-gu Family Culture Center",
+  "zh": "秃山岭入口·衿川区家庭文化中心",
+  "ja": "トクサン峠入口、クムチョン区家族文化センター"
+ },
+ "독산보건지소.별빛남문시장": {
+  "en": "Doksan Health Subcenter, Byeolbit Nammun Market",
+  "zh": "秃山保健支所·星光南门市场",
+  "ja": "トクサン保健支所、ピョルビッ・ナムムン市場"
+ },
+ "독산역2번출구": {
+  "en": "Doksan Station Exit 2",
+  "zh": "秃山站2号出口",
+  "ja": "トクサン駅2番出口"
+ },
+ "독산주공1319동": {
+  "en": "Doksan Jugong Bldg. 1319",
+  "zh": "秃山住公1319栋",
+  "ja": "トクサン住公1319棟"
+ },
+ "독산한신코아.한신아파트": {
+  "en": "Doksan Hanshin Core, Hanshin Apt.",
+  "zh": "秃山韩信Core·韩信公寓",
+  "ja": "トクサン・ハンシンコア、ハンシンアパート"
+ },
+ "독산현대아파트.금천50플러스센터": {
+  "en": "Doksan Hyundai Apt., Geumcheon 50 Plus Center",
+  "zh": "秃山现代公寓·衿川50Plus中心",
+  "ja": "トクサン・ヒュンダイアパート、クムチョン50プラスセンター"
+ },
+ "돈보스코.홈플러스": {
+  "en": "Don Bosco, Homeplus",
+  "zh": "鲍思高·Homeplus",
+  "ja": "ドン・ボスコ、ホームプラス"
+ },
+ "돈암2동주민센터": {
+  "en": "Donam 2-dong Community Service Center",
+  "zh": "敦岩2洞居民中心",
+  "ja": "トナム2ドン住民センター"
+ },
+ "돈암시장": {
+  "en": "Donam Market",
+  "zh": "敦岩市场",
+  "ja": "トナム市場"
+ },
+ "돈암신일해피트리아파트": {
+  "en": "Donam Shinil Happy Tree Apt.",
+  "zh": "敦岩新日Happy Tree公寓",
+  "ja": "トナム・シニル・ハッピーツリーアパート"
+ },
+ "돈암지구대.현대아파트": {
+  "en": "Donam Police Substation, Hyundai Apt.",
+  "zh": "敦岩派出所·现代公寓",
+  "ja": "トナム地区隊、ヒュンダイアパート"
+ },
+ "돈암초등학교": {
+  "en": "Donam Elementary School",
+  "zh": "敦岩小学",
+  "ja": "トナム小学校"
+ },
+ "돈암코오롱하늘채.일신휴먼빌": {
+  "en": "Donam Kolon Haneulchae, Ilshin Humanville",
+  "zh": "敦岩Kolon Haneulchae·日新Humanville",
+  "ja": "トナム・コーロン・ハヌルチェ、イルシン・ヒューマンビル"
+ },
+ "돈암코오롱하늘채아파트": {
+  "en": "Donam Kolon Haneulchae Apt.",
+  "zh": "敦岩Kolon Haneulchae公寓",
+  "ja": "トナム・コーロン・ハヌルチェアパート"
+ },
+ "돌다리.구리전통시장(중)": {
+  "en": "Doldari, Guri Traditional Market (Median)",
+  "zh": "石桥·九里传统市场(中央车道)",
+  "ja": "トルダリ、クリ伝統市場(中央車線)"
+ },
+ "동곡초등학교": {
+  "en": "Donggok Elementary School",
+  "zh": "东谷小学",
+  "ja": "トンゴク小学校"
+ },
+ "동광교회": {
+  "en": "Donggwang Church",
+  "zh": "东光教会",
+  "ja": "トングァン教会"
+ },
+ "동구고등학교후문": {
+  "en": "Donggu High School Back Gate",
+  "zh": "东丘高中后门",
+  "ja": "トング高等学校裏門"
+ },
+ "동구로새마을금고": {
+  "en": "Dongguro MG Saemaeul Geumgo",
+  "zh": "东九老新村金库",
+  "ja": "トングロ・セマウル金庫"
+ },
+ "동국대병원사거리": {
+  "en": "Dongguk Univ. Hospital Sageori",
+  "zh": "东国大学医院十字路口",
+  "ja": "トングク大病院十字路"
+ },
+ "동국대입구.앰배서더호텔": {
+  "en": "Dongguk Univ. Entrance, Ambassador Hotel",
+  "zh": "东国大学入口·大使酒店",
+  "ja": "トングク大入口、アンバサダーホテル"
+ },
+ "동남사거리": {
+  "en": "Dongnam Sageori",
+  "zh": "东南十字路口",
+  "ja": "トンナム十字路"
+ },
+ "동답한신.대림아파트.동대문체육관": {
+  "en": "Dongdap Hanshin, Daelim Apt., Dongdaemun Gymnasium",
+  "zh": "东踏韩信·大林公寓·东大门体育馆",
+  "ja": "トンダプ・ハンシン、テリムアパート、トンデムン体育館"
+ },
+ "동답한신.동아아파트": {
+  "en": "Dongdap Hanshin, Dong-A Apt.",
+  "zh": "东踏韩信·东亚公寓",
+  "ja": "トンダプ・ハンシン、トンアアパート"
+ },
+ "동대문디자인프라자": {
+  "en": "Dongdaemun Design Plaza",
+  "zh": "东大门设计广场",
+  "ja": "トンデムン・デザインプラザ"
+ },
+ "동대문디자인플라자.동대문시장": {
+  "en": "Dongdaemun Design Plaza, Dongdaemun Market",
+  "zh": "东大门设计广场·东大门市场",
+  "ja": "トンデムン・デザインプラザ、トンデムン市場"
+ },
+ "동대문디자인플라자DDP": {
+  "en": "Dongdaemun Design Plaza (DDP)",
+  "zh": "东大门设计广场DDP",
+  "ja": "トンデムン・デザインプラザDDP"
+ },
+ "동대문역2번출구": {
+  "en": "Dongdaemun Station Exit 2",
+  "zh": "东大门站2号出口",
+  "ja": "トンデムン駅2番出口"
+ },
+ "동대문역JW메리어트동대문호텔": {
+  "en": "Dongdaemun Station, JW Marriott Dongdaemun Hotel",
+  "zh": "东大门站·JW万豪东大门酒店",
+  "ja": "トンデムン駅、JWマリオット・トンデムンホテル"
+ },
+ "동대문종합시장.종로6가": {
+  "en": "Dongdaemun Shopping Complex, Jongno 6-ga",
+  "zh": "东大门综合市场·钟路6街",
+  "ja": "トンデムン総合市場、チョンノ6ガ"
+ },
+ "동대문해병전우회": {
+  "en": "Dongdaemun Marine Corps Veterans Association",
+  "zh": "东大门海军陆战队战友会",
+  "ja": "トンデムン海兵戦友会"
+ },
+ "동대부고.은석초교앞": {
+  "en": "Dongguk Univ. High School, Eunseok Elementary School",
+  "zh": "东大附高·恩石小学前",
+  "ja": "トンデ附属高、ウンソク小学校前"
+ },
+ "동덕여고": {
+  "en": "Dongduk Girls' High School",
+  "zh": "同德女子高中",
+  "ja": "トンドク女子高等学校"
+ },
+ "동덕여대부속유치원앞": {
+  "en": "Dongduk Women's Univ. Kindergarten",
+  "zh": "同德女子大学附属幼儿园前",
+  "ja": "トンドク女子大附属幼稚園前"
+ },
+ "동덕여대후문": {
+  "en": "Dongduk Women's Univ. Back Gate",
+  "zh": "同德女子大学后门",
+  "ja": "トンドク女子大裏門"
+ },
+ "동덕여중고": {
+  "en": "Dongduk Girls' Middle & High School",
+  "zh": "同德女子初高中",
+  "ja": "トンドク女子中・高等学校"
+ },
+ "동도중학교.서울디지인고등학교": {
+  "en": "Dongdo Middle School, Seoul Design High School",
+  "zh": "东道初中·首尔设计高中",
+  "ja": "トンド中学校、ソウル・デザイン高等学校"
+ },
+ "동명빌라": {
+  "en": "Dongmyeong Villa",
+  "zh": "东明别墅",
+  "ja": "トンミョンヴィラ"
+ },
+ "동명여중": {
+  "en": "Dongmyeong Girls' Middle School",
+  "zh": "东明女子初中",
+  "ja": "トンミョン女子中学校"
+ },
+ "동명탕": {
+  "en": "Dongmyeongtang Bathhouse",
+  "zh": "东明浴池",
+  "ja": "トンミョン湯"
+ },
+ "동묘.숭인동도깨비시장": {
+  "en": "Dongmyo, Sungin-dong Dokkaebi Market",
+  "zh": "东庙·崇仁洞鬼怪市场",
+  "ja": "トンミョ、スンインドン・トッケビ市場"
+ },
+ "동묘앞역8번출구": {
+  "en": "Dongmyo Station Exit 8",
+  "zh": "东庙前站8号出口",
+  "ja": "トンミョアプ駅8番出口"
+ },
+ "동문아파트": {
+  "en": "Dongmun Apt.",
+  "zh": "东门公寓",
+  "ja": "トンムンアパート"
+ },
+ "동문태영아파트": {
+  "en": "Dongmun Taeyoung Apt.",
+  "zh": "东门泰荣公寓",
+  "ja": "トンムン・テヨンアパート"
+ },
+ "동방주택": {
+  "en": "Dongbang Housing",
+  "zh": "东方住宅",
+  "ja": "トンバン住宅"
+ },
+ "동보아파트": {
+  "en": "Dongbo Apt.",
+  "zh": "东宝公寓",
+  "ja": "トンボアパート"
+ },
+ "동부.코오롱아파트": {
+  "en": "Dongbu, Kolon Apt.",
+  "zh": "东部·可隆公寓",
+  "ja": "トンブ、コーロンアパート"
+ }
+}

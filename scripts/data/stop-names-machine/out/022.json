@@ -1,0 +1,502 @@
+{
+ "산들마을.대림아파트.롯데마트": {
+  "en": "Sandeul Village, Daelim Apt., Lotte Mart",
+  "zh": "山野村·大林公寓·乐天玛特",
+  "ja": "サンドゥル村、テリムアパート、ロッテマート"
+ },
+ "산들마을5단지": {
+  "en": "Sandeul Village Complex 5",
+  "zh": "山野村5区",
+  "ja": "サンドゥル村5団地"
+ },
+ "산들마을입구": {
+  "en": "Sandeul Village Entrance",
+  "zh": "山野村入口",
+  "ja": "サンドゥル村入口"
+ },
+ "산들초.스타필드.옥길동행정복지센터": {
+  "en": "Sandeul Elementary School, Starfield, Okgil-dong Administrative Welfare Center",
+  "zh": "山野小学·Starfield·玉吉洞行政福利中心",
+  "ja": "サンドゥル小学校、スターフィールド、オッキルドン行政福祉センター"
+ },
+ "산들초.옥길동행정복지센터": {
+  "en": "Sandeul Elementary School, Okgil-dong Administrative Welfare Center",
+  "zh": "山野小学·玉吉洞行政福利中心",
+  "ja": "サンドゥル小学校、オッキルドン行政福祉センター"
+ },
+ "산림초소": {
+  "en": "Forest Guard Post",
+  "zh": "山林岗哨",
+  "ja": "山林詰所"
+ },
+ "산마루마을": {
+  "en": "Sanmaru Village",
+  "zh": "山顶村",
+  "ja": "サンマル村"
+ },
+ "산마루초교.갈매1단지": {
+  "en": "Sanmaru Elementary School, Galmae Complex 1",
+  "zh": "山顶小学·葛梅1区",
+  "ja": "サンマル小学校、カルメ1団地"
+ },
+ "산성교회": {
+  "en": "Sanseong Church",
+  "zh": "山城教会",
+  "ja": "サンソン教会"
+ },
+ "산성역.포레스티아동문": {
+  "en": "Sanseong Station, Forestia East Gate",
+  "zh": "山城站·Forestia东门",
+  "ja": "サンソン駅、フォレスティア東門"
+ },
+ "산정빌라": {
+  "en": "Sanjeong Villa",
+  "zh": "山亭别墅",
+  "ja": "サンジョンヴィラ"
+ },
+ "삼각지역": {
+  "en": "Samgakji Station",
+  "zh": "三角地站",
+  "ja": "サムガクチ駅"
+ },
+ "삼거리": {
+  "en": "Samgeori",
+  "zh": "三岔路口",
+  "ja": "三叉路"
+ },
+ "삼거리.명진아파트": {
+  "en": "Samgeori, Myeongjin Apt.",
+  "zh": "三岔路口·明进公寓",
+  "ja": "三叉路、ミョンジンアパート"
+ },
+ "삼거리농원": {
+  "en": "Samgeori Farm",
+  "zh": "三岔路口农园",
+  "ja": "三叉路農園"
+ },
+ "삼거리슈퍼": {
+  "en": "Samgeori Super",
+  "zh": "三岔路口超市",
+  "ja": "三叉路スーパー"
+ },
+ "삼거리연탄.약수터입구": {
+  "en": "Samgeori Briquette Shop, Mineral Spring Entrance",
+  "zh": "三岔路口煤球店·药水泉入口",
+  "ja": "三叉路練炭店、薬水場入口"
+ },
+ "삼거리연탄가게": {
+  "en": "Samgeori Briquette Shop",
+  "zh": "三岔路口煤球店",
+  "ja": "三叉路練炭店"
+ },
+ "삼거리우편물취급소": {
+  "en": "Samgeori Postal Agency",
+  "zh": "三岔路口邮件代办所",
+  "ja": "三叉路郵便取扱所"
+ },
+ "삼덕마을입구": {
+  "en": "Samdeok Village Entrance",
+  "zh": "三德村入口",
+  "ja": "サムドク村入口"
+ },
+ "삼모타워앞.건강보험관악지사": {
+  "en": "Sammo Tower, NHIS Gwanak Branch",
+  "zh": "三模Tower前·健康保险冠岳分社",
+  "ja": "サンモタワー前、健康保険クァナク支社"
+ },
+ "삼박골입구": {
+  "en": "Sambakgol Entrance",
+  "zh": "三朴谷入口",
+  "ja": "サムバッコル入口"
+ },
+ "삼보아파트": {
+  "en": "Sambo Apt.",
+  "zh": "三宝公寓",
+  "ja": "サンボアパート"
+ },
+ "삼산월드체육관": {
+  "en": "Samsan World Gymnasium",
+  "zh": "三山World体育馆",
+  "ja": "サムサンワールド体育館"
+ },
+ "삼산체육관역.한국만화박물관": {
+  "en": "Samsan Gymnasium Station, Korea Manhwa Museum",
+  "zh": "三山体育馆站·韩国漫画博物馆",
+  "ja": "サムサン体育館駅、韓国漫画博物館"
+ },
+ "삼산타운4단지": {
+  "en": "Samsan Town Complex 4",
+  "zh": "三山Town 4区",
+  "ja": "サムサンタウン4団地"
+ },
+ "삼상2리마을회관앞": {
+  "en": "Samsang 2-ri Village Hall",
+  "zh": "三上2里村会馆前",
+  "ja": "サムサン2里村会館前"
+ },
+ "삼선교": {
+  "en": "Samseongyo",
+  "zh": "三仙桥",
+  "ja": "サムソン橋"
+ },
+ "삼선교.한성대입구역": {
+  "en": "Samseongyo, Hansung Univ. Station",
+  "zh": "三仙桥·汉城大入口站",
+  "ja": "サムソン橋、ハンソン大入口駅"
+ },
+ "삼선교제1시장": {
+  "en": "Samseongyo Market 1",
+  "zh": "三仙桥第1市场",
+  "ja": "サムソン橋第1市場"
+ },
+ "삼선교제2시장": {
+  "en": "Samseongyo Market 2",
+  "zh": "三仙桥第2市场",
+  "ja": "サムソン橋第2市場"
+ },
+ "삼선노인정": {
+  "en": "Samseon Senior Center",
+  "zh": "三仙老人亭",
+  "ja": "サムソン老人亭"
+ },
+ "삼선시장": {
+  "en": "Samseon Market",
+  "zh": "三仙市场",
+  "ja": "サムソン市場"
+ },
+ "삼선시장앞": {
+  "en": "Samseon Market",
+  "zh": "三仙市场前",
+  "ja": "サムソン市場前"
+ },
+ "삼선초교": {
+  "en": "Samseon Elementary School",
+  "zh": "三仙小学",
+  "ja": "サムソン小学校"
+ },
+ "삼선푸르지오APT앞": {
+  "en": "Samseon Prugio Apt.",
+  "zh": "三仙Prugio公寓前",
+  "ja": "サムソンプルジオアパート前"
+ },
+ "삼성.e편한세상아파트": {
+  "en": "Samsung, e-Pyeonhan Sesang Apt.",
+  "zh": "三星·e便利世界公寓",
+  "ja": "サムスン、eピョンハンセサンアパート"
+ },
+ "삼성.세림아파트": {
+  "en": "Samsung, Serim Apt.",
+  "zh": "三星·世林公寓",
+  "ja": "サムスン、セリムアパート"
+ },
+ "삼성E&A": {
+  "en": "Samsung E&A",
+  "zh": "三星E&A",
+  "ja": "サムスンE&A"
+ },
+ "삼성그린빌": {
+  "en": "Samsung Greenvill",
+  "zh": "三星Greenvill",
+  "ja": "サムスングリーンビル"
+ },
+ "삼성그린빌라": {
+  "en": "Samsung Green Villa",
+  "zh": "三星Green别墅",
+  "ja": "サムスングリーンヴィラ"
+ },
+ "삼성당": {
+  "en": "Samseongdang",
+  "zh": "三圣堂",
+  "ja": "サムソンダン"
+ },
+ "삼성당다리": {
+  "en": "Samseongdang Bridge",
+  "zh": "三圣堂桥",
+  "ja": "サムソンダン橋"
+ },
+ "삼성동시장": {
+  "en": "Samseong-dong Market",
+  "zh": "三成洞市场",
+  "ja": "サムソンドン市場"
+ },
+ "삼성두산주공아파트": {
+  "en": "Samsung Doosan Jugong Apt.",
+  "zh": "三星斗山住公公寓",
+  "ja": "サムスン・トゥサン・チュゴンアパート"
+ },
+ "삼성래미안": {
+  "en": "Samsung Raemian",
+  "zh": "三星来美安",
+  "ja": "サムスンレミアン"
+ },
+ "삼성래미안.동작청소년센터": {
+  "en": "Samsung Raemian, Dongjak Youth Center",
+  "zh": "三星来美安·铜雀青少年中心",
+  "ja": "サムスンレミアン、トンジャク青少年センター"
+ },
+ "삼성래미안.롯데캐슬": {
+  "en": "Samsung Raemian, Lotte Castle",
+  "zh": "三星来美安·乐天城堡",
+  "ja": "サムスンレミアン、ロッテキャッスル"
+ },
+ "삼성래미안4차아파트북문": {
+  "en": "Samsung Raemian Apt. Phase 4 North Gate",
+  "zh": "三星来美安4期公寓北门",
+  "ja": "サムスンレミアン4次アパート北門"
+ },
+ "삼성래미안공덕2차201동앞": {
+  "en": "Samsung Raemian Gongdeok Phase 2 Bldg. 201",
+  "zh": "三星来美安孔德2期201栋前",
+  "ja": "サムスンレミアンコンドク2次201棟前"
+ },
+ "삼성래미안동문": {
+  "en": "Samsung Raemian East Gate",
+  "zh": "三星来美安东门",
+  "ja": "サムスンレミアン東門"
+ },
+ "삼성래미안아파트": {
+  "en": "Samsung Raemian Apt.",
+  "zh": "三星来美安公寓",
+  "ja": "サムスンレミアンアパート"
+ },
+ "삼성래미안아파트1단지": {
+  "en": "Samsung Raemian Apt. Complex 1",
+  "zh": "三星来美安公寓1区",
+  "ja": "サムスンレミアンアパート1団地"
+ },
+ "삼성래미안아파트2단지": {
+  "en": "Samsung Raemian Apt. Complex 2",
+  "zh": "三星来美安公寓2区",
+  "ja": "サムスンレミアンアパート2団地"
+ },
+ "삼성레포츠": {
+  "en": "Samsung Leports",
+  "zh": "三星休闲运动",
+  "ja": "サムスンレポーツ"
+ },
+ "삼성빌라": {
+  "en": "Samsung Villa",
+  "zh": "三星别墅",
+  "ja": "サムスンヴィラ"
+ },
+ "삼성산자연공원.삼성체육공원": {
+  "en": "Samseongsan Nature Park, Samseong Sports Park",
+  "zh": "三圣山自然公园·三圣体育公园",
+  "ja": "サムソンサン自然公園、サムソン体育公園"
+ },
+ "삼성산주공307동앞": {
+  "en": "Samseongsan Jugong Bldg. 307",
+  "zh": "三圣山住公307栋前",
+  "ja": "サムソンサンチュゴン307棟前"
+ },
+ "삼성산주공아파트정문": {
+  "en": "Samseongsan Jugong Apt. Main Gate",
+  "zh": "三圣山住公公寓正门",
+  "ja": "サムソンサンチュゴンアパート正門"
+ },
+ "삼성산주공정문": {
+  "en": "Samseongsan Jugong Main Gate",
+  "zh": "三圣山住公正门",
+  "ja": "サムソンサンチュゴン正門"
+ },
+ "삼성생명.한국사회적기업진흥원": {
+  "en": "Samsung Life, Korea Social Enterprise Promotion Agency",
+  "zh": "三星生命·韩国社会企业振兴院",
+  "ja": "サムスン生命、韓国社会的企業振興院"
+ },
+ "삼성서울병원본관": {
+  "en": "Samsung Medical Center Main Building",
+  "zh": "三星首尔医院本馆",
+  "ja": "サムスンソウル病院本館"
+ },
+ "삼성아파트": {
+  "en": "Samsung Apt.",
+  "zh": "三星公寓",
+  "ja": "サムスンアパート"
+ },
+ "삼성아파트.오목교아래": {
+  "en": "Samsung Apt., Under Omokgyo Bridge",
+  "zh": "三星公寓·梧木桥下",
+  "ja": "サムスンアパート、オモッキョ下"
+ },
+ "삼성아파트.중산마을8단지": {
+  "en": "Samsung Apt., Jungsan Village Complex 8",
+  "zh": "三星公寓·中山村8区",
+  "ja": "サムスンアパート、チュンサン村8団地"
+ },
+ "삼성역.그랜드인터컨티넨탈": {
+  "en": "Samseong Station, Grand InterContinental",
+  "zh": "三成站·首尔洲际大酒店",
+  "ja": "サムソン駅、グランドインターコンチネンタル"
+ },
+ "삼성전자": {
+  "en": "Samsung Electronics",
+  "zh": "三星电子",
+  "ja": "サムスン電子"
+ },
+ "삼성체육공원.삼성산자연공원": {
+  "en": "Samseong Sports Park, Samseongsan Nature Park",
+  "zh": "三圣体育公园·三圣山自然公园",
+  "ja": "サムソン体育公園、サムソンサン自然公園"
+ },
+ "삼성하이츠빌라": {
+  "en": "Samsung Heights Villa",
+  "zh": "三星Heights别墅",
+  "ja": "サムスンハイツヴィラ"
+ },
+ "삼성화재서초타워(미정차)": {
+  "en": "Samsung Fire & Marine Seocho Tower (No Stop)",
+  "zh": "三星火灾瑞草Tower(不停车)",
+  "ja": "サムスン火災ソチョタワー(停車なし)"
+ },
+ "삼송16단지.삼송리슈빌센트럴파크": {
+  "en": "Samsong Complex 16, Samsong Richevill Central Park",
+  "zh": "三松16区·三松Richevill Central Park",
+  "ja": "サムソン16団地、サムソンリシュビルセントラルパーク"
+ },
+ "삼송1통마을회관": {
+  "en": "Samsong 1-tong Village Hall",
+  "zh": "三松1统村会馆",
+  "ja": "サムソン1トン村会館"
+ },
+ "삼송교": {
+  "en": "Samsonggyo Bridge",
+  "zh": "三松桥",
+  "ja": "サムソン橋"
+ },
+ "삼송리슈빌센트럴파크.삼송16단지": {
+  "en": "Samsong Richevill Central Park, Samsong Complex 16",
+  "zh": "三松Richevill Central Park·三松16区",
+  "ja": "サムソンリシュビルセントラルパーク、サムソン16団地"
+ },
+ "삼송마을14.15단지": {
+  "en": "Samsong Village Complex 14, 15",
+  "zh": "三松村14·15区",
+  "ja": "サムソン村14・15団地"
+ },
+ "삼송마을14단지.농협대입구": {
+  "en": "Samsong Village Complex 14, NongHyup University Entrance",
+  "zh": "三松村14区·农协大学入口",
+  "ja": "サムソン村14団地、農協大学入口"
+ },
+ "삼송마을16.17단지": {
+  "en": "Samsong Village Complex 16, 17",
+  "zh": "三松村16·17区",
+  "ja": "サムソン村16・17団地"
+ },
+ "삼송마을1602동앞": {
+  "en": "Samsong Village Bldg. 1602",
+  "zh": "三松村1602栋前",
+  "ja": "サムソン村1602棟前"
+ },
+ "삼송마을18.19단지": {
+  "en": "Samsong Village Complex 18, 19",
+  "zh": "三松村18·19区",
+  "ja": "サムソン村18・19団地"
+ },
+ "삼송마을18단지후문": {
+  "en": "Samsong Village Complex 18 Back Gate",
+  "zh": "三松村18区后门",
+  "ja": "サムソン村18団地裏門"
+ },
+ "삼송마을20단지": {
+  "en": "Samsong Village Complex 20",
+  "zh": "三松村20区",
+  "ja": "サムソン村20団地"
+ },
+ "삼송역3번출구": {
+  "en": "Samsong Station Exit 3",
+  "zh": "三松站3号出口",
+  "ja": "サムソン駅3番出口"
+ },
+ "삼송역4번출구": {
+  "en": "Samsong Station Exit 4",
+  "zh": "三松站4号出口",
+  "ja": "サムソン駅4番出口"
+ },
+ "삼송역5번출구": {
+  "en": "Samsong Station Exit 5",
+  "zh": "三松站5号出口",
+  "ja": "サムソン駅5番出口"
+ },
+ "삼송역6번출구": {
+  "en": "Samsong Station Exit 6",
+  "zh": "三松站6号出口",
+  "ja": "サムソン駅6番出口"
+ },
+ "삼송역8번출구": {
+  "en": "Samsong Station Exit 8",
+  "zh": "三松站8号出口",
+  "ja": "サムソン駅8番出口"
+ },
+ "삼송역사거리.지축차량기지입구": {
+  "en": "Samsong Station Sageori, Jichuk Depot Entrance",
+  "zh": "三松站十字路口·纸杻车辆基地入口",
+  "ja": "サムソン駅十字路、チチュク車両基地入口"
+ },
+ "삼송역사거리(중)": {
+  "en": "Samsong Station Sageori (Median)",
+  "zh": "三松站十字路口(中央车道)",
+  "ja": "サムソン駅十字路(中央車線)"
+ },
+ "삼송역스칸센": {
+  "en": "Samsong Station Skansen",
+  "zh": "三松站Skansen",
+  "ja": "サムソン駅スカンセン"
+ },
+ "삼송역현대헤리엇아파트": {
+  "en": "Samsong Station Hyundai Heriot Apt.",
+  "zh": "三松站现代Heriot公寓",
+  "ja": "サムソン駅ヒョンデヘリオットアパート"
+ },
+ "삼송주택앞": {
+  "en": "Samsong Housing",
+  "zh": "三松住宅前",
+  "ja": "サムソン住宅前"
+ },
+ "삼송주택앞(중)": {
+  "en": "Samsong Housing (Median)",
+  "zh": "三松住宅前(中央车道)",
+  "ja": "サムソン住宅前(中央車線)"
+ },
+ "삼송테크노밸리": {
+  "en": "Samsong Techno Valley",
+  "zh": "三松Techno Valley",
+  "ja": "サムソンテクノバレー"
+ },
+ "삼신아파트": {
+  "en": "Samsin Apt.",
+  "zh": "三信公寓",
+  "ja": "サムシンアパート"
+ },
+ "삼양동사거리.한화포레나미아": {
+  "en": "Samyang-dong Sageori, Hanwha Forena Mia",
+  "zh": "三阳洞十字路口·韩华Forena弥阿",
+  "ja": "サムヤンドン十字路、ハンファフォレナミア"
+ },
+ "삼양시장": {
+  "en": "Samyang Market",
+  "zh": "三阳市场",
+  "ja": "サムヤン市場"
+ },
+ "삼양신협": {
+  "en": "Samyang Shinhyup",
+  "zh": "三阳信协",
+  "ja": "サムヤン信協"
+ },
+ "삼양오거리.삼양동주민센터": {
+  "en": "Samyang Ogeori, Samyang-dong Community Service Center",
+  "zh": "三阳五岔路口·三阳洞居民中心",
+  "ja": "サムヤン五叉路、サムヤンドン住民センター"
+ },
+ "삼양탕": {
+  "en": "Samyang Bathhouse",
+  "zh": "三阳澡堂",
+  "ja": "サムヤン湯"
+ },
+ "삼양파출소": {
+  "en": "Samyang Police Box",
+  "zh": "三阳派出所",
+  "ja": "サムヤン派出所"
+ }
+}

@@ -1,0 +1,502 @@
+{
+ "서초소방서": {
+  "en": "Seocho Fire Station",
+  "zh": "瑞草消防署",
+  "ja": "ソチョ消防署"
+ },
+ "서초아르누보호텔.유원아파트": {
+  "en": "Seocho Art Nouveau Hotel, Yuwon Apt.",
+  "zh": "瑞草Art Nouveau酒店·裕元公寓",
+  "ja": "ソチョアールヌーボーホテル、ユウォンアパート"
+ },
+ "서초역2번출구": {
+  "en": "Seocho Station Exit 2",
+  "zh": "瑞草站2号出口",
+  "ja": "ソチョ駅2番出口"
+ },
+ "서초역4번출구": {
+  "en": "Seocho Station Exit 4",
+  "zh": "瑞草站4号出口",
+  "ja": "ソチョ駅4番出口"
+ },
+ "서초우체국.양재2동주민센터": {
+  "en": "Seocho Post Office, Yangjae 2-dong Community Service Center",
+  "zh": "瑞草邮局·良才2洞居民中心",
+  "ja": "ソチョ郵便局、ヤンジェ2ドン住民センター"
+ },
+ "서초유스센터": {
+  "en": "Seocho Youth Center",
+  "zh": "瑞草青少年中心",
+  "ja": "ソチョユースセンター"
+ },
+ "서초종합체육관": {
+  "en": "Seocho Sports Complex",
+  "zh": "瑞草综合体育馆",
+  "ja": "ソチョ総合体育館"
+ },
+ "서초포레스타3단지정문": {
+  "en": "Seocho Foresta Complex 3 Main Gate",
+  "zh": "瑞草Foresta 3区正门",
+  "ja": "ソチョフォレスタ3団地正門"
+ },
+ "서초포레스타3단지후문": {
+  "en": "Seocho Foresta Complex 3 Back Gate",
+  "zh": "瑞草Foresta 3区后门",
+  "ja": "ソチョフォレスタ3団地裏門"
+ },
+ "서초포레스타5단지정문": {
+  "en": "Seocho Foresta Complex 5 Main Gate",
+  "zh": "瑞草Foresta 5区正门",
+  "ja": "ソチョフォレスタ5団地正門"
+ },
+ "서촌공원(미정차)": {
+  "en": "Seochon Park (No Stop)",
+  "zh": "西村公园(不停车)",
+  "ja": "ソチョン公園(停車なし)"
+ },
+ "서해그랑블아파트.금강수목원아파트후문": {
+  "en": "Seohae Grandble Apt., Geumgang Arboretum Apt. Back Gate",
+  "zh": "西海Grandble公寓·金刚树木园公寓后门",
+  "ja": "ソヘグランブルアパート、クムガンスモグォンアパート裏門"
+ },
+ "석계역7번출구": {
+  "en": "Seokgye Station Exit 7",
+  "zh": "石溪站7号出口",
+  "ja": "ソッケ駅7番出口"
+ },
+ "석계역문화공원": {
+  "en": "Seokgye Station Culture Park",
+  "zh": "石溪站文化公园",
+  "ja": "ソッケ駅文化公園"
+ },
+ "석관고": {
+  "en": "Seokgwan High School",
+  "zh": "石串高中",
+  "ja": "ソックァン高校"
+ },
+ "석관두산아파트": {
+  "en": "Seokgwan Doosan Apt.",
+  "zh": "石串斗山公寓",
+  "ja": "ソックァントゥサンアパート"
+ },
+ "석수시장.석수현대아파트": {
+  "en": "Seoksu Market, Seoksu Hyundai Apt.",
+  "zh": "石水市场·石水现代公寓",
+  "ja": "ソクス市場、ソクスヒョンデアパート"
+ },
+ "석수역(중)": {
+  "en": "Seoksu Station (Median)",
+  "zh": "石水站(中央车道)",
+  "ja": "ソクス駅(中央車線)"
+ },
+ "석수역1호선": {
+  "en": "Line 1 Seoksu Station",
+  "zh": "1号线石水站",
+  "ja": "1号線ソクス駅"
+ },
+ "석수지구대": {
+  "en": "Seoksu Police Substation",
+  "zh": "石水地区队",
+  "ja": "ソクス地区隊"
+ },
+ "석수체육공원.자동차학원.원태우지사의거지": {
+  "en": "Seoksu Sports Park, Driving School, Won Tae-u Patriotic Deed Site",
+  "zh": "石水体育公园·驾校·元泰祐志士义举址",
+  "ja": "ソクス体育公園、自動車学院、ウォンテウ志士義挙地"
+ },
+ "석수현대아파트": {
+  "en": "Seoksu Hyundai Apt.",
+  "zh": "石水现代公寓",
+  "ja": "ソクスヒョンデアパート"
+ },
+ "석실마을": {
+  "en": "Seoksil Village",
+  "zh": "石室村",
+  "ja": "ソクシル村"
+ },
+ "석촌역4번출구": {
+  "en": "Seokchon Station Exit 4",
+  "zh": "石村站4号出口",
+  "ja": "ソクチョン駅4番出口"
+ },
+ "석촌역5번출구": {
+  "en": "Seokchon Station Exit 5",
+  "zh": "石村站5号出口",
+  "ja": "ソクチョン駅5番出口"
+ },
+ "석촌호수앞(미정차)": {
+  "en": "Seokchon Lake (No Stop)",
+  "zh": "石村湖前(不停车)",
+  "ja": "ソクチョン湖前(停車なし)"
+ },
+ "석파정.서울미술관": {
+  "en": "Seokpajeong, Seoul Museum",
+  "zh": "石坡亭·首尔美术馆",
+  "ja": "ソクパジョン、ソウル美術館"
+ },
+ "선경아트빌라": {
+  "en": "Sunkyung Art Villa",
+  "zh": "鲜京Art别墅",
+  "ja": "ソンギョンアートヴィラ"
+ },
+ "선경아파트": {
+  "en": "Sunkyung Apt.",
+  "zh": "鲜京公寓",
+  "ja": "ソンギョンアパート"
+ },
+ "선곡경로당": {
+  "en": "Seongok Senior Center",
+  "zh": "仙谷敬老堂",
+  "ja": "ソンゴク敬老堂"
+ },
+ "선교교회": {
+  "en": "Seongyo Church",
+  "zh": "宣教教会",
+  "ja": "ソンギョ教会"
+ },
+ "선덕사거리.세그루학원입구": {
+  "en": "Seondeok Sageori, Segeuru Academy Entrance",
+  "zh": "宣德十字路口·三棵树学院入口",
+  "ja": "ソンドク十字路、セグル学院入口"
+ },
+ "선린초등학교": {
+  "en": "Seonrin Elementary School",
+  "zh": "善邻小学",
+  "ja": "ソルリン小学校"
+ },
+ "선바위역1번출구": {
+  "en": "Seonbawi Station Exit 1",
+  "zh": "仙岩站1号出口",
+  "ja": "ソンバウィ駅1番出口"
+ },
+ "선바위역2번출구": {
+  "en": "Seonbawi Station Exit 2",
+  "zh": "仙岩站2号出口",
+  "ja": "ソンバウィ駅2番出口"
+ },
+ "선바위역2번출구(광역)": {
+  "en": "Seonbawi Station Exit 2 (Express)",
+  "zh": "仙岩站2号出口(广域)",
+  "ja": "ソンバウィ駅2番出口(広域)"
+ },
+ "선바위역5번출구": {
+  "en": "Seonbawi Station Exit 5",
+  "zh": "仙岩站5号出口",
+  "ja": "ソンバウィ駅5番出口"
+ },
+ "선사마을": {
+  "en": "Seonsa Village",
+  "zh": "先史村",
+  "ja": "ソンサ村"
+ },
+ "선사초등학교": {
+  "en": "Seonsa Elementary School",
+  "zh": "先史小学",
+  "ja": "ソンサ小学校"
+ },
+ "선영약국": {
+  "en": "Seonyeong Pharmacy",
+  "zh": "善荣药店",
+  "ja": "ソニョン薬局"
+ },
+ "선유고등학교": {
+  "en": "Seonyu High School",
+  "zh": "仙游高中",
+  "ja": "ソニュ高等学校"
+ },
+ "선유도역.롯데홈쇼핑": {
+  "en": "Seonyudo Station, Lotte Home Shopping",
+  "zh": "仙游岛站·乐天家庭购物",
+  "ja": "ソニュド駅、ロッテホームショッピング"
+ },
+ "선유도역8번출구.한신아파트": {
+  "en": "Seonyudo Station Exit 8, Hanshin Apt.",
+  "zh": "仙游岛站8号出口·韩信公寓",
+  "ja": "ソニュド駅8番出口、ハンシンアパート"
+ },
+ "선유동입구": {
+  "en": "Seonyu-dong Entrance",
+  "zh": "仙游洞入口",
+  "ja": "ソニュドン入口"
+ },
+ "선유초등학교후문": {
+  "en": "Seonyu Elementary School Back Gate",
+  "zh": "仙游小学后门",
+  "ja": "ソニュ小学校裏門"
+ },
+ "선의원": {
+  "en": "Seon Clinic",
+  "zh": "善诊所",
+  "ja": "ソン医院"
+ },
+ "선일여고.빅데이터고": {
+  "en": "Sunil Girls' High School, Big Data High School",
+  "zh": "善一女高·大数据高中",
+  "ja": "ソニル女子高校、ビッグデータ高校"
+ },
+ "선잠단지.성락원앞": {
+  "en": "Seonjamdanji Altar Site, Seongnagwon",
+  "zh": "先蚕坛址·城乐园前",
+  "ja": "ソンジャムダンジ、ソンナグォン前"
+ },
+ "선잠로3길입구": {
+  "en": "Seonjam-ro 3-gil Entrance",
+  "zh": "先蚕路3街入口",
+  "ja": "ソンジャムロ3ギル入口"
+ },
+ "선재유통": {
+  "en": "Seonjae Distribution",
+  "zh": "善才流通",
+  "ja": "ソンジェ流通"
+ },
+ "선정릉역.라마다서울호텔": {
+  "en": "Seonjeongneung Station, Ramada Seoul Hotel",
+  "zh": "宣靖陵站·华美达首尔酒店",
+  "ja": "ソンジョンヌン駅、ラマダソウルホテル"
+ },
+ "선진운수원당차고지.원신4통입구": {
+  "en": "Seonjin Transportation Wondang Garage, Wonsin 4-tong Entrance",
+  "zh": "先进运输元堂车库·元新4统入口",
+  "ja": "ソンジン運輸ウォンダン車庫、ウォンシン4トン入口"
+ },
+ "선화약국": {
+  "en": "Seonhwa Pharmacy",
+  "zh": "仙华药店",
+  "ja": "ソンファ薬局"
+ },
+ "선화예고앞": {
+  "en": "Sunhwa Arts High School",
+  "zh": "仙华艺高前",
+  "ja": "ソンファ芸術高校前"
+ },
+ "설악마을.덕유마을": {
+  "en": "Seorak Village, Deogyu Village",
+  "zh": "雪岳村·德裕村",
+  "ja": "ソラク村、トギュ村"
+ },
+ "섬말다리": {
+  "en": "Seommal Bridge",
+  "zh": "岛村桥",
+  "ja": "ソムマル橋"
+ },
+ "섭리의집": {
+  "en": "House of Providence",
+  "zh": "摄理之家",
+  "ja": "摂理の家"
+ },
+ "성가복지병원앞": {
+  "en": "Seongga Welfare Hospital",
+  "zh": "圣家福利医院前",
+  "ja": "ソンガ福祉病院前"
+ },
+ "성결교신대원총회본부": {
+  "en": "Sungkyul Theological Seminary General Assembly Headquarters",
+  "zh": "圣洁教神学研究生院总会本部",
+  "ja": "聖潔教神学大学院総会本部"
+ },
+ "성곡동행정복지센터.홈플러스여월점": {
+  "en": "Seonggok-dong Administrative Welfare Center, Homeplus Yeowol",
+  "zh": "星谷洞行政福利中心·Homeplus余月店",
+  "ja": "ソンゴクドン行政福祉センター、ホームプラス・ヨウォル店"
+ },
+ "성곡파출소": {
+  "en": "Seonggok Police Box",
+  "zh": "星谷派出所",
+  "ja": "ソンゴク派出所"
+ },
+ "성공회대학교.유한공고앞": {
+  "en": "Sungkonghoe University, Yuhan Technical High School",
+  "zh": "圣公会大学·柳韩工高前",
+  "ja": "ソンゴンフェ大学、ユハン工業高校前"
+ },
+ "성균관대운동장": {
+  "en": "Sungkyunkwan University Sports Field",
+  "zh": "成均馆大学运动场",
+  "ja": "ソンギュングァン大学運動場"
+ },
+ "성균관대정문": {
+  "en": "Sungkyunkwan University Main Gate",
+  "zh": "成均馆大学正门",
+  "ja": "ソンギュングァン大学正門"
+ },
+ "성균관대학교": {
+  "en": "Sungkyunkwan University",
+  "zh": "成均馆大学",
+  "ja": "ソンギュングァン大学"
+ },
+ "성남농협영농종합지원센터": {
+  "en": "Seongnam NongHyup Farming Support Center",
+  "zh": "城南农协营农综合支援中心",
+  "ja": "ソンナム農協営農総合支援センター"
+ },
+ "성남대로(미정차)": {
+  "en": "Seongnam-daero (No Stop)",
+  "zh": "城南大路(不停车)",
+  "ja": "ソンナム大路(停車なし)"
+ },
+ "성남북초등학교.산성동행정복지센터.산성역자이4단지": {
+  "en": "Seongnam Buk Elementary School, Sanseong-dong Administrative Welfare Center, Sanseong Station Xi Complex 4",
+  "zh": "城南北小学·山城洞行政福利中心·山城站Xi 4区",
+  "ja": "ソンナム北小学校、サンソンドン行政福祉センター、サンソン駅ザイ4団地"
+ },
+ "성남세무서.미도아파트": {
+  "en": "Seongnam Tax Office, Mido Apt.",
+  "zh": "城南税务署·美都公寓",
+  "ja": "ソンナム税務署、ミドアパート"
+ },
+ "성남수정경찰서": {
+  "en": "Seongnam Sujeong Police Station",
+  "zh": "城南寿井警察署",
+  "ja": "ソンナムスジョン警察署"
+ },
+ "성남수정경찰서앞": {
+  "en": "Seongnam Sujeong Police Station",
+  "zh": "城南寿井警察署前",
+  "ja": "ソンナムスジョン警察署前"
+ },
+ "성남수정새마을금고.한국사회적기업진흥원": {
+  "en": "Seongnam Sujeong Saemaeul Geumgo, Korea Social Enterprise Promotion Agency",
+  "zh": "城南寿井新村金库·韩国社会企业振兴院",
+  "ja": "ソンナムスジョンセマウル金庫、韓国社会的企業振興院"
+ },
+ "성남시위례동행정복지센터.위례보미리즌빌": {
+  "en": "Seongnam Wirye-dong Administrative Welfare Center, Wirye Bomi Reasonville",
+  "zh": "城南市慰礼洞行政福利中心·慰礼宝美Reasonville",
+  "ja": "ソンナム市ウィレドン行政福祉センター、ウィレボミリズンビル"
+ },
+ "성남시위례동행정복지센터.위례아트리버푸르지오": {
+  "en": "Seongnam Wirye-dong Administrative Welfare Center, Wirye Art River Prugio",
+  "zh": "城南市慰礼洞行政福利中心·慰礼Art River Prugio",
+  "ja": "ソンナム市ウィレドン行政福祉センター、ウィレアートリバープルジオ"
+ },
+ "성남시의료원.신흥1동행정복지센터.성남아트리움": {
+  "en": "Seongnam Citizens Medical Center, Sinheung 1-dong Administrative Welfare Center, Seongnam Artrium",
+  "zh": "城南市医疗院·新兴1洞行政福利中心·城南Artrium",
+  "ja": "ソンナム市医療院、シンフン1ドン行政福祉センター、ソンナムアートリウム"
+ },
+ "성남시청교차로(미정차)": {
+  "en": "Seongnam City Hall Intersection (No Stop)",
+  "zh": "城南市厅交叉路口(不停车)",
+  "ja": "ソンナム市庁交差点(停車なし)"
+ },
+ "성남시청전면": {
+  "en": "Seongnam City Hall Front",
+  "zh": "城南市厅正面",
+  "ja": "ソンナム市庁正面"
+ },
+ "성남시청후면": {
+  "en": "Seongnam City Hall Rear",
+  "zh": "城南市厅背面",
+  "ja": "ソンナム市庁背面"
+ },
+ "성남시청후문": {
+  "en": "Seongnam City Hall Back Gate",
+  "zh": "城南市厅后门",
+  "ja": "ソンナム市庁裏門"
+ },
+ "성남시청후문뒤": {
+  "en": "Behind Seongnam City Hall Back Gate",
+  "zh": "城南市厅后门后",
+  "ja": "ソンナム市庁裏門裏"
+ },
+ "성남시청후문앞": {
+  "en": "Seongnam City Hall Back Gate",
+  "zh": "城南市厅后门前",
+  "ja": "ソンナム市庁裏門前"
+ },
+ "성남우체국": {
+  "en": "Seongnam Post Office",
+  "zh": "城南邮局",
+  "ja": "ソンナム郵便局"
+ },
+ "성남자이아파트": {
+  "en": "Seongnam Xi Apt.",
+  "zh": "城南Xi公寓",
+  "ja": "ソンナムザイアパート"
+ },
+ "성남종합운동장.성남동행정복지센터": {
+  "en": "Seongnam Stadium, Seongnam-dong Administrative Welfare Center",
+  "zh": "城南综合运动场·城南洞行政福利中心",
+  "ja": "ソンナム総合運動場、ソンナムドン行政福祉センター"
+ },
+ "성남중고": {
+  "en": "Seongnam Middle & High School",
+  "zh": "城南初高中",
+  "ja": "ソンナム中・高等学校"
+ },
+ "성내복지관": {
+  "en": "Seongnae Welfare Center",
+  "zh": "城内福利馆",
+  "ja": "ソンネ福祉館"
+ },
+ "성내삼성.청구아파트": {
+  "en": "Seongnae Samsung, Cheonggu Apt.",
+  "zh": "城内三星·青丘公寓",
+  "ja": "ソンネサムスン、チョングアパート"
+ },
+ "성내삼성아파트.공안과": {
+  "en": "Seongnae Samsung Apt., Gong Eye Clinic",
+  "zh": "城内三星公寓·孔眼科",
+  "ja": "ソンネサムスンアパート、コン眼科"
+ },
+ "성당앞": {
+  "en": "Catholic Church",
+  "zh": "天主教堂前",
+  "ja": "カトリック教会前"
+ },
+ "성대골쉼터": {
+  "en": "Seongdaegol Rest Area",
+  "zh": "星大谷休息处",
+  "ja": "ソンデゴル休憩所"
+ },
+ "성대야구장.노원교앞": {
+  "en": "Sungkyunkwan University Baseball Field, Nowongyo Bridge",
+  "zh": "成均馆大学棒球场·芦原桥前",
+  "ja": "ソンギュングァン大学野球場、ノウォン橋前"
+ },
+ "성대약국": {
+  "en": "Seongdae Pharmacy",
+  "zh": "成大药店",
+  "ja": "ソンデ薬局"
+ },
+ "성대입구": {
+  "en": "Sungkyunkwan University Entrance",
+  "zh": "成均馆大学入口",
+  "ja": "ソンギュングァン大学入口"
+ },
+ "성대후문.와룡공원": {
+  "en": "Sungkyunkwan University Back Gate, Waryong Park",
+  "zh": "成均馆大学后门·卧龙公园",
+  "ja": "ソンギュングァン大学裏門、ワリョン公園"
+ },
+ "성덕고등학교": {
+  "en": "Seongdeok High School",
+  "zh": "成德高中",
+  "ja": "ソンドク高等学校"
+ },
+ "성도약국": {
+  "en": "Seongdo Pharmacy",
+  "zh": "圣徒药店",
+  "ja": "ソンド薬局"
+ },
+ "성동구도시관리공단.서울시시설관리공단": {
+  "en": "Seongdong-gu Urban Management Corporation, Seoul Facilities Corporation",
+  "zh": "城东区城市管理公团·首尔市设施管理公团",
+  "ja": "ソンドン区都市管理公団、ソウル市施設管理公団"
+ },
+ "성동노인종합복지관": {
+  "en": "Seongdong Senior Welfare Center",
+  "zh": "城东老人综合福利馆",
+  "ja": "ソンドン老人総合福祉館"
+ },
+ "성동보건소": {
+  "en": "Seongdong Public Health Center",
+  "zh": "城东保健所",
+  "ja": "ソンドン保健所"
+ },
+ "성동사회복지관.청계천박물관": {
+  "en": "Seongdong Social Welfare Center, Cheonggyecheon Museum",
+  "zh": "城东社会福利馆·清溪川博物馆",
+  "ja": "ソンドン社会福祉館、チョンゲチョン博物館"
+ }
+}

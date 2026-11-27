@@ -1,0 +1,502 @@
+{
+ "서울대벤처타운역.삼성동시장입구": {
+  "en": "Seoul Nat'l Univ. Venture Town Station, Samseong-dong Market Entrance",
+  "zh": "首尔大学创业城站·三圣洞市场入口",
+  "ja": "ソウル大ベンチャータウン駅、サムソンドン市場入口"
+ },
+ "서울대병원장례식장": {
+  "en": "SNU Hospital Funeral Hall",
+  "zh": "首尔大学医院殡仪馆",
+  "ja": "ソウル大学病院葬儀場"
+ },
+ "서울대어린이병원응급실.갑상선센터": {
+  "en": "SNU Children's Hospital Emergency Room, Thyroid Center",
+  "zh": "首尔大学儿童医院急诊室·甲状腺中心",
+  "ja": "ソウル大学子ども病院救急室、甲状腺センター"
+ },
+ "서울대입구역1번출구.샤로수길": {
+  "en": "Seoul Nat'l Univ. Station Exit 1, Syarosu-gil",
+  "zh": "首尔大入口站1号出口·沙路树街",
+  "ja": "ソウル大入口駅1番出口、シャロス通り"
+ },
+ "서울대입구역2번출구": {
+  "en": "Seoul Nat'l Univ. Station Exit 2",
+  "zh": "首尔大入口站2号出口",
+  "ja": "ソウル大入口駅2番出口"
+ },
+ "서울대입구역2호선": {
+  "en": "Line 2 Seoul Nat'l Univ. Station",
+  "zh": "2号线首尔大入口站",
+  "ja": "2号線ソウル大入口駅"
+ },
+ "서울대입구역3번출구": {
+  "en": "Seoul Nat'l Univ. Station Exit 3",
+  "zh": "首尔大入口站3号出口",
+  "ja": "ソウル大入口駅3番出口"
+ },
+ "서울대치과대학": {
+  "en": "SNU School of Dentistry",
+  "zh": "首尔大学牙科学院",
+  "ja": "ソウル大学歯科大学"
+ },
+ "서울대학교병원현관.암병원현관": {
+  "en": "SNU Hospital Entrance, Cancer Hospital Entrance",
+  "zh": "首尔大学医院大门·癌症医院大门",
+  "ja": "ソウル大学病院玄関、がん病院玄関"
+ },
+ "서울대호암교수회관": {
+  "en": "SNU Hoam Faculty House",
+  "zh": "首尔大学湖岩教授会馆",
+  "ja": "ソウル大学ホアム教授会館"
+ },
+ "서울대후문.연구공원": {
+  "en": "SNU Back Gate, Research Park",
+  "zh": "首尔大学后门·研究公园",
+  "ja": "ソウル大学裏門、研究公園"
+ },
+ "서울도시가스": {
+  "en": "Seoul City Gas",
+  "zh": "首尔城市燃气",
+  "ja": "ソウル都市ガス"
+ },
+ "서울동부지방법원.공소청": {
+  "en": "Seoul Eastern District Court, Public Prosecution Office",
+  "zh": "首尔东部地方法院·公诉厅",
+  "ja": "ソウル東部地方裁判所、公訴庁"
+ },
+ "서울디지털대학교": {
+  "en": "Seoul Digital University",
+  "zh": "首尔数码大学",
+  "ja": "ソウルデジタル大学"
+ },
+ "서울디지털콘텐츠고등학교": {
+  "en": "Seoul Digital Contents High School",
+  "zh": "首尔数字内容高中",
+  "ja": "ソウルデジタルコンテンツ高等学校"
+ },
+ "서울반도체고.휘경리오포레아파트": {
+  "en": "Seoul Semiconductor High School, Hwigyeong Rio Fore Apt.",
+  "zh": "首尔半导体高中·徽庆Rio Fore公寓",
+  "ja": "ソウル半導体高校、フィギョンリオフォレアパート"
+ },
+ "서울방송고등학교.남산타운아파트": {
+  "en": "Seoul Broadcasting High School, Namsan Town Apt.",
+  "zh": "首尔广播高中·南山Town公寓",
+  "ja": "ソウル放送高等学校、ナムサンタウンアパート"
+ },
+ "서울백영고등학교": {
+  "en": "Seoul Baekyoung High School",
+  "zh": "首尔白英高中",
+  "ja": "ソウルペギョン高等学校"
+ },
+ "서울법원청사별관.아크로비스타": {
+  "en": "Seoul Court Complex Annex, Acrovista",
+  "zh": "首尔法院厅舍别馆·Acrovista",
+  "ja": "ソウル裁判所庁舎別館、アクロビスタ"
+ },
+ "서울북부지방검찰청.한양수자인아파트": {
+  "en": "Seoul Northern District Prosecutors' Office, Hanyang Sujain Apt.",
+  "zh": "首尔北部地方检察厅·汉阳Sujain公寓",
+  "ja": "ソウル北部地方検察庁、ハニャンスジャインアパート"
+ },
+ "서울북부지방법원": {
+  "en": "Seoul Northern District Court",
+  "zh": "首尔北部地方法院",
+  "ja": "ソウル北部地方裁判所"
+ },
+ "서울북부지방법원.공소청.도봉역성황당": {
+  "en": "Seoul Northern District Court, Public Prosecution Office, Dobong Station Seonghwangdang",
+  "zh": "首尔北部地方法院·公诉厅·道峰站城隍堂",
+  "ja": "ソウル北部地方裁判所、公訴庁、トボン駅ソンファンダン"
+ },
+ "서울북부지방법원.공소청.성우아파트": {
+  "en": "Seoul Northern District Court, Public Prosecution Office, Seongwoo Apt.",
+  "zh": "首尔北部地方法院·公诉厅·星宇公寓",
+  "ja": "ソウル北部地方裁判所、公訴庁、ソンウアパート"
+ },
+ "서울산업진흥원.국악방송": {
+  "en": "Seoul Business Agency, Gugak Broadcasting",
+  "zh": "首尔产业振兴院·国乐广播",
+  "ja": "ソウル産業振興院、国楽放送"
+ },
+ "서울서광교회앞": {
+  "en": "Seoul Seogwang Church",
+  "zh": "首尔曙光教会前",
+  "ja": "ソウルソグァン教会前"
+ },
+ "서울서부지방법원": {
+  "en": "Seoul Western District Court",
+  "zh": "首尔西部地方法院",
+  "ja": "ソウル西部地方裁判所"
+ },
+ "서울성곽.성대후문": {
+  "en": "Seoul City Wall, Sungkyunkwan University Back Gate",
+  "zh": "首尔城郭·成均馆大学后门",
+  "ja": "ソウル城郭、ソンギュングァン大学裏門"
+ },
+ "서울성모병원.서울지방조달청": {
+  "en": "Seoul St. Mary's Hospital, Seoul Regional Public Procurement Service",
+  "zh": "首尔圣母医院·首尔地方调达厅",
+  "ja": "ソウル聖母病院、ソウル地方調達庁"
+ },
+ "서울숲2번출입구": {
+  "en": "Seoul Forest Gate 2",
+  "zh": "首尔林2号出入口",
+  "ja": "ソウルの森2番出入口"
+ },
+ "서울숲9번출입구": {
+  "en": "Seoul Forest Gate 9",
+  "zh": "首尔林9号出入口",
+  "ja": "ソウルの森9番出入口"
+ },
+ "서울숲공원": {
+  "en": "Seoul Forest Park",
+  "zh": "首尔林公园",
+  "ja": "ソウルの森公園"
+ },
+ "서울숲리버뷰자이아파트제1주차장": {
+  "en": "Seoul Forest Riverview Xi Apt. Parking Lot 1",
+  "zh": "首尔林Riverview Xi公寓第1停车场",
+  "ja": "ソウルの森リバービューザイアパート第1駐車場"
+ },
+ "서울숲리버뷰자이아파트제2주차장": {
+  "en": "Seoul Forest Riverview Xi Apt. Parking Lot 2",
+  "zh": "首尔林Riverview Xi公寓第2停车场",
+  "ja": "ソウルの森リバービューザイアパート第2駐車場"
+ },
+ "서울숲역": {
+  "en": "Seoul Forest Station",
+  "zh": "首尔林站",
+  "ja": "ソウルの森駅"
+ },
+ "서울숲코오롱디지털타워2차": {
+  "en": "Seoul Forest Kolon Digital Tower 2",
+  "zh": "首尔林可隆Digital Tower 2期",
+  "ja": "ソウルの森コーロンデジタルタワー2次"
+ },
+ "서울숲푸르지오아파트": {
+  "en": "Seoul Forest Prugio Apt.",
+  "zh": "首尔林Prugio公寓",
+  "ja": "ソウルの森プルジオアパート"
+ },
+ "서울숲푸르지오아파트정문": {
+  "en": "Seoul Forest Prugio Apt. Main Gate",
+  "zh": "首尔林Prugio公寓正门",
+  "ja": "ソウルの森プルジオアパート正門"
+ },
+ "서울숲푸르지오아파트후문": {
+  "en": "Seoul Forest Prugio Apt. Back Gate",
+  "zh": "首尔林Prugio公寓后门",
+  "ja": "ソウルの森プルジオアパート裏門"
+ },
+ "서울숲힐스테이트아파트": {
+  "en": "Seoul Forest Hillstate Apt.",
+  "zh": "首尔林Hillstate公寓",
+  "ja": "ソウルの森ヒルステートアパート"
+ },
+ "서울시교육청": {
+  "en": "Seoul Metropolitan Office of Education",
+  "zh": "首尔市教育厅",
+  "ja": "ソウル市教育庁"
+ },
+ "서울시기술교육원동부.실버케어센터": {
+  "en": "Seoul Technical Education Institute East, Silver Care Center",
+  "zh": "首尔市技术教育院东部·银发护理中心",
+  "ja": "ソウル市技術教育院東部、シルバーケアセンター"
+ },
+ "서울시립고양병원입구": {
+  "en": "Seoul Metropolitan Goyang Hospital Entrance",
+  "zh": "首尔市立高阳医院入口",
+  "ja": "ソウル市立コヤン病院入口"
+ },
+ "서울시립금천청소년센터": {
+  "en": "Seoul Geumcheon Youth Center",
+  "zh": "首尔市立衿川青少年中心",
+  "ja": "ソウル市立クムチョン青少年センター"
+ },
+ "서울시립대": {
+  "en": "University of Seoul",
+  "zh": "首尔市立大学",
+  "ja": "ソウル市立大学"
+ },
+ "서울시립승화원": {
+  "en": "Seoul Metropolitan Crematorium Seunghwawon",
+  "zh": "首尔市立升华园",
+  "ja": "ソウル市立スンファウォン"
+ },
+ "서울시인재개발원": {
+  "en": "Seoul Metropolitan Human Resource Development Center",
+  "zh": "首尔市人才开发院",
+  "ja": "ソウル市人材開発院"
+ },
+ "서울신정고등학교": {
+  "en": "Seoul Sinjeong High School",
+  "zh": "首尔新亭高中",
+  "ja": "ソウルシンジョン高等学校"
+ },
+ "서울실버케어스": {
+  "en": "Seoul Silver Cares",
+  "zh": "首尔Silver Cares",
+  "ja": "ソウルシルバーケアーズ"
+ },
+ "서울암사동유적": {
+  "en": "Seoul Amsa-dong Prehistoric Settlement Site",
+  "zh": "首尔岩寺洞遗址",
+  "ja": "ソウルアムサドン遺跡"
+ },
+ "서울애니메이션센터": {
+  "en": "Seoul Animation Center",
+  "zh": "首尔动漫中心",
+  "ja": "ソウルアニメーションセンター"
+ },
+ "서울여자중고등학교": {
+  "en": "Seoul Girls' Middle & High School",
+  "zh": "首尔女子初高中",
+  "ja": "ソウル女子中・高等学校"
+ },
+ "서울역교차로(미정차)": {
+  "en": "Seoul Station Intersection (No Stop)",
+  "zh": "首尔站交叉路口(不停车)",
+  "ja": "ソウル駅交差点(停車なし)"
+ },
+ "서울역사박물관": {
+  "en": "Seoul Museum of History",
+  "zh": "首尔历史博物馆",
+  "ja": "ソウル歴史博物館"
+ },
+ "서울역사박물관.경희궁": {
+  "en": "Seoul Museum of History, Gyeonghuigung Palace",
+  "zh": "首尔历史博物馆·庆熙宫",
+  "ja": "ソウル歴史博物館、キョンヒグン"
+ },
+ "서울연은초등학교": {
+  "en": "Seoul Yeoneun Elementary School",
+  "zh": "首尔延恩小学",
+  "ja": "ソウルヨンウン小学校"
+ },
+ "서울영어마을수유캠프.국립재활원입구": {
+  "en": "Seoul English Village Suyu Camp, National Rehabilitation Center Entrance",
+  "zh": "首尔英语村水逾营地·国立康复院入口",
+  "ja": "ソウル英語村スユキャンプ、国立リハビリテーション院入口"
+ },
+ "서울요양원.강남구립행복요양병원": {
+  "en": "Seoul Nursing Home, Gangnam-gu Haengbok Nursing Hospital",
+  "zh": "首尔疗养院·江南区立幸福疗养医院",
+  "ja": "ソウル療養院、カンナム区立幸福療養病院"
+ },
+ "서울융합과학교육원": {
+  "en": "Seoul Convergence Science Education Institute",
+  "zh": "首尔融合科学教育院",
+  "ja": "ソウル融合科学教育院"
+ },
+ "서울자동차학원": {
+  "en": "Seoul Driving School",
+  "zh": "首尔驾校",
+  "ja": "ソウル自動車学院"
+ },
+ "서울정형외과": {
+  "en": "Seoul Orthopedic Clinic",
+  "zh": "首尔骨科",
+  "ja": "ソウル整形外科"
+ },
+ "서울중앙지방공소청": {
+  "en": "Seoul Central District Public Prosecution Office",
+  "zh": "首尔中央地方公诉厅",
+  "ja": "ソウル中央地方公訴庁"
+ },
+ "서울추모공원": {
+  "en": "Seoul Memorial Park",
+  "zh": "首尔追慕公园",
+  "ja": "ソウル追慕公園"
+ },
+ "서울출입국외국인청사거리": {
+  "en": "Seoul Immigration Office Sageori",
+  "zh": "首尔出入境外国人厅十字路口",
+  "ja": "ソウル出入国外国人庁十字路"
+ },
+ "서울특별시기술교육원북부캠퍼스": {
+  "en": "Seoul Technical Education Institute North Campus",
+  "zh": "首尔特别市技术教育院北部校区",
+  "ja": "ソウル特別市技術教育院北部キャンパス"
+ },
+ "서울특별시재향군인회관": {
+  "en": "Seoul Veterans Association Hall",
+  "zh": "首尔特别市在乡军人会馆",
+  "ja": "ソウル特別市在郷軍人会館"
+ },
+ "서울평화초등학교.가원중학교": {
+  "en": "Seoul Pyeonghwa Elementary School, Gawon Middle School",
+  "zh": "首尔和平小学·佳园初中",
+  "ja": "ソウルピョンファ小学校、カウォン中学校"
+ },
+ "서울풍물시장": {
+  "en": "Seoul Folk Flea Market",
+  "zh": "首尔风物市场",
+  "ja": "ソウル風物市場"
+ },
+ "서울한방병원": {
+  "en": "Seoul Korean Medicine Hospital",
+  "zh": "首尔韩方医院",
+  "ja": "ソウル韓方病院"
+ },
+ "서울혁신파크": {
+  "en": "Seoul Innovation Park",
+  "zh": "首尔创新园",
+  "ja": "ソウル革新パーク"
+ },
+ "서원": {
+  "en": "Seowon",
+  "zh": "书院",
+  "ja": "ソウォン"
+ },
+ "서원마을": {
+  "en": "Seowon Village",
+  "zh": "书院村",
+  "ja": "ソウォン村"
+ },
+ "서원역2번출구.서원동성당앞": {
+  "en": "Seowon Station Exit 2, Seowon-dong Catholic Church",
+  "zh": "书院站2号出口·书院洞天主教堂前",
+  "ja": "ソウォン駅2番出口、ソウォンドン・カトリック教会前"
+ },
+ "서원치안센터.건강보험관악지사": {
+  "en": "Seowon Police Center, NHIS Gwanak Branch",
+  "zh": "书院治安中心·健康保险冠岳分社",
+  "ja": "ソウォン治安センター、健康保険クァナク支社"
+ },
+ "서이초등학교": {
+  "en": "Seoi Elementary School",
+  "zh": "瑞二小学",
+  "ja": "ソイ小学校"
+ },
+ "서일대정문": {
+  "en": "Seoil University Main Gate",
+  "zh": "瑞逸大学正门",
+  "ja": "ソイル大学正門"
+ },
+ "서일빌딩": {
+  "en": "Seoil Building",
+  "zh": "瑞逸大厦",
+  "ja": "ソイルビル"
+ },
+ "서정마을(중)": {
+  "en": "Seojeong Village (Median)",
+  "zh": "西亭村(中央车道)",
+  "ja": "ソジョン村(中央車線)"
+ },
+ "서창119안전센터": {
+  "en": "Seochang 119 Safety Center",
+  "zh": "西昌119安全中心",
+  "ja": "ソチャン119安全センター"
+ },
+ "서창JC(미정차)": {
+  "en": "Seochang JC (No Stop)",
+  "zh": "西昌JC(不停车)",
+  "ja": "ソチャンJC(停車なし)"
+ },
+ "서창도서관": {
+  "en": "Seochang Library",
+  "zh": "西昌图书馆",
+  "ja": "ソチャン図書館"
+ },
+ "서창센트럴푸르지오": {
+  "en": "Seochang Central Prugio",
+  "zh": "西昌Central Prugio",
+  "ja": "ソチャンセントラルプルジオ"
+ },
+ "서창이편한세상1002동": {
+  "en": "Seochang e-Pyeonhan Sesang Bldg. 1002",
+  "zh": "西昌e便利世界1002栋",
+  "ja": "ソチャンeピョンハンセサン1002棟"
+ },
+ "서창퍼스트뷰후문": {
+  "en": "Seochang First View Back Gate",
+  "zh": "西昌First View后门",
+  "ja": "ソチャンファーストビュー裏門"
+ },
+ "서창퍼스트뷰후문맞은편": {
+  "en": "Opposite Seochang First View Back Gate",
+  "zh": "西昌First View后门对面",
+  "ja": "ソチャンファーストビュー裏門向かい"
+ },
+ "서초1동주민센터": {
+  "en": "Seocho 1-dong Community Service Center",
+  "zh": "瑞草1洞居民中心",
+  "ja": "ソチョ1ドン住民センター"
+ },
+ "서초1동주민센터.서초현대아파트": {
+  "en": "Seocho 1-dong Community Service Center, Seocho Hyundai Apt.",
+  "zh": "瑞草1洞居民中心·瑞草现代公寓",
+  "ja": "ソチョ1ドン住民センター、ソチョヒョンデアパート"
+ },
+ "서초AICT우수기업센터": {
+  "en": "Seocho AICT Excellent Company Center",
+  "zh": "瑞草AICT优秀企业中心",
+  "ja": "ソチョAICT優秀企業センター"
+ },
+ "서초경찰서": {
+  "en": "Seocho Police Station",
+  "zh": "瑞草警察署",
+  "ja": "ソチョ警察署"
+ },
+ "서초고후문": {
+  "en": "Seocho High School Back Gate",
+  "zh": "瑞草高中后门",
+  "ja": "ソチョ高校裏門"
+ },
+ "서초구립반포도서관.반포리체": {
+  "en": "Seocho-gu Banpo Library, Banpo Riche",
+  "zh": "瑞草区立盘浦图书馆·盘浦Riche",
+  "ja": "ソチョ区立パンポ図書館、パンポリチェ"
+ },
+ "서초구립중앙노인종합복지관": {
+  "en": "Seocho-gu Central Senior Welfare Center",
+  "zh": "瑞草区立中央老人综合福利馆",
+  "ja": "ソチョ区立中央老人総合福祉館"
+ },
+ "서초구민체육센터": {
+  "en": "Seocho-gu Sports Center",
+  "zh": "瑞草区民体育中心",
+  "ja": "ソチョ区民体育センター"
+ },
+ "서초구청맞은편": {
+  "en": "Opposite Seocho-gu Office",
+  "zh": "瑞草区厅对面",
+  "ja": "ソチョ区庁向かい"
+ },
+ "서초그랑자이정문": {
+  "en": "Seocho Grand Xi Main Gate",
+  "zh": "瑞草Grand Xi正门",
+  "ja": "ソチョグランザイ正門"
+ },
+ "서초그랑자이후문": {
+  "en": "Seocho Grand Xi Back Gate",
+  "zh": "瑞草Grand Xi后门",
+  "ja": "ソチョグランザイ裏門"
+ },
+ "서초더샵포레": {
+  "en": "Seocho The Sharp Fore",
+  "zh": "瑞草The Sharp Fore",
+  "ja": "ソチョ・ザ・シャープフォレ"
+ },
+ "서초래미안아파트남문": {
+  "en": "Seocho Raemian Apt. South Gate",
+  "zh": "瑞草来美安公寓南门",
+  "ja": "ソチョレミアンアパート南門"
+ },
+ "서초래미안아파트정문": {
+  "en": "Seocho Raemian Apt. Main Gate",
+  "zh": "瑞草来美安公寓正门",
+  "ja": "ソチョレミアンアパート正門"
+ },
+ "서초롯데캐슬프레지던트아파트": {
+  "en": "Seocho Lotte Castle President Apt.",
+  "zh": "瑞草乐天城堡President公寓",
+  "ja": "ソチョロッテキャッスルプレジデントアパート"
+ },
+ "서초성당": {
+  "en": "Seocho Catholic Church",
+  "zh": "瑞草天主教堂",
+  "ja": "ソチョ・カトリック教会"
+ }
+}

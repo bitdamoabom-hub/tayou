@@ -1,0 +1,502 @@
+{
+ "명현학교": {
+  "en": "Myeonghyeon School",
+  "zh": "明贤学校",
+  "ja": "ミョンヒョン学校"
+ },
+ "모다아울렛(미정차)": {
+  "en": "Moda Outlet (No Stop)",
+  "zh": "Moda奥特莱斯(不停车)",
+  "ja": "モダアウトレット(停車なし)"
+ },
+ "모두랑근린공원.다산진건데시앙": {
+  "en": "Moduran Neighborhood Park, Dasan Jingeon Desian",
+  "zh": "Moduran近邻公园·茶山真乾Desian",
+  "ja": "モドゥラン近隣公園、タサンチンゴンデシアン"
+ },
+ "모란고개": {
+  "en": "Moran Pass",
+  "zh": "牡丹岭",
+  "ja": "モラン峠"
+ },
+ "모란역(광역.시외버스)": {
+  "en": "Moran Station (Express, Intercity Bus)",
+  "zh": "牡丹站(广域·市外巴士)",
+  "ja": "モラン駅(広域・市外バス)"
+ },
+ "모란역4번출구": {
+  "en": "Moran Station Exit 4",
+  "zh": "牡丹站4号出口",
+  "ja": "モラン駅4番出口"
+ },
+ "모란역6.7번출구": {
+  "en": "Moran Station Exit 6, 7",
+  "zh": "牡丹站6·7号出口",
+  "ja": "モラン駅6・7番出口"
+ },
+ "모란차량기지앞": {
+  "en": "Moran Depot",
+  "zh": "牡丹车辆基地前",
+  "ja": "モラン車両基地前"
+ },
+ "모래내시장": {
+  "en": "Moraenae Market",
+  "zh": "沙川市场",
+  "ja": "モレネ市場"
+ },
+ "모랫말.도림새마을금고": {
+  "en": "Moraenmal, Dorim Saemaeul Geumgo",
+  "zh": "沙村·道林新村金库",
+  "ja": "モレンマル、トリムセマウル金庫"
+ },
+ "모세로삼거리": {
+  "en": "Mosero Samgeori",
+  "zh": "Mosero三岔路口",
+  "ja": "モセロ三叉路"
+ },
+ "모세로삼거리.광명시보훈회관": {
+  "en": "Mosero Samgeori, Gwangmyeong Veterans Hall",
+  "zh": "Mosero三岔路口·光明市报勋会馆",
+  "ja": "モセロ三叉路、クァンミョン市報勲会館"
+ },
+ "모아빌라": {
+  "en": "Moa Villa",
+  "zh": "Moa别墅",
+  "ja": "モアヴィラ"
+ },
+ "목2동주민센터": {
+  "en": "Mok 2-dong Community Service Center",
+  "zh": "木2洞居民中心",
+  "ja": "モク2ドン住民センター"
+ },
+ "목동10단지": {
+  "en": "Mok-dong Complex 10",
+  "zh": "木洞10区",
+  "ja": "モクトン10団地"
+ },
+ "목동10단지농협": {
+  "en": "Mok-dong Complex 10 NongHyup",
+  "zh": "木洞10区农协",
+  "ja": "モクトン10団地農協"
+ },
+ "목동11단지": {
+  "en": "Mok-dong Complex 11",
+  "zh": "木洞11区",
+  "ja": "モクトン11団地"
+ },
+ "목동2차성원아파트": {
+  "en": "Mok-dong Seongwon Apt. Phase 2",
+  "zh": "木洞2期星苑公寓",
+  "ja": "モクトン2次ソンウォンアパート"
+ },
+ "목동7단지동문": {
+  "en": "Mok-dong Complex 7 East Gate",
+  "zh": "木洞7区东门",
+  "ja": "モクトン7団地東門"
+ },
+ "목동8단지.목동성당": {
+  "en": "Mok-dong Complex 8, Mokdong Catholic Church",
+  "zh": "木洞8区·木洞天主教堂",
+  "ja": "モクトン8団地、モクトン・カトリック教会"
+ },
+ "목동9단지B상가": {
+  "en": "Mok-dong Complex 9 Shopping Center B",
+  "zh": "木洞9区B商业街",
+  "ja": "モクトン9団地B商店街"
+ },
+ "목동문화체육센터.건영아파트": {
+  "en": "Mokdong Culture & Sports Center, Geonyoung Apt.",
+  "zh": "木洞文化体育中心·建英公寓",
+  "ja": "モクトン文化体育センター、コニョンアパート"
+ },
+ "목동센트럴1단지": {
+  "en": "Mokdong Central Complex 1",
+  "zh": "木洞Central 1区",
+  "ja": "モクトンセントラル1団地"
+ },
+ "목동센트럴2단지": {
+  "en": "Mokdong Central Complex 2",
+  "zh": "木洞Central 2区",
+  "ja": "モクトンセントラル2団地"
+ },
+ "목동센트럴2단지.이마트24": {
+  "en": "Mokdong Central Complex 2, emart24",
+  "zh": "木洞Central 2区·emart24",
+  "ja": "モクトンセントラル2団地、イーマート24"
+ },
+ "목동아파트1102동앞": {
+  "en": "Mok-dong Apt. Bldg. 1102",
+  "zh": "木洞公寓1102栋前",
+  "ja": "モクトンアパート1102棟前"
+ },
+ "목동아파트1332동앞": {
+  "en": "Mok-dong Apt. Bldg. 1332",
+  "zh": "木洞公寓1332栋前",
+  "ja": "モクトンアパート1332棟前"
+ },
+ "목동역": {
+  "en": "Mok-dong Station",
+  "zh": "木洞站",
+  "ja": "モクトン駅"
+ },
+ "목동중학교": {
+  "en": "Mokdong Middle School",
+  "zh": "木洞初中",
+  "ja": "モクトン中学校"
+ },
+ "목동프라자": {
+  "en": "Mokdong Plaza",
+  "zh": "木洞Plaza",
+  "ja": "モクトンプラザ"
+ },
+ "목동현대백화점": {
+  "en": "Hyundai Department Store Mokdong",
+  "zh": "现代百货木洞店",
+  "ja": "ヒョンデ百貨店モクトン店"
+ },
+ "목련마을": {
+  "en": "Mongnyeon Village",
+  "zh": "木兰村",
+  "ja": "モンニョン村"
+ },
+ "몬드리안서울이태원": {
+  "en": "Mondrian Seoul Itaewon",
+  "zh": "Mondrian首尔梨泰院",
+  "ja": "モンドリアンソウル・イテウォン"
+ },
+ "몽촌토성역.세계평화의문": {
+  "en": "Mongchontoseong Station, World Peace Gate",
+  "zh": "梦村土城站·世界和平之门",
+  "ja": "モンチョントソン駅、世界平和の門"
+ },
+ "뫼아래": {
+  "en": "Moearae",
+  "zh": "山下",
+  "ja": "モエアレ"
+ },
+ "묘곡초교사거리": {
+  "en": "Myogok Elementary School Sageori",
+  "zh": "妙谷小学十字路口",
+  "ja": "ミョゴク小学校十字路"
+ },
+ "무쇠막": {
+  "en": "Musoemak",
+  "zh": "铁匠坊",
+  "ja": "ムソエマク"
+ },
+ "무수골": {
+  "en": "Musugol",
+  "zh": "无愁谷",
+  "ja": "ムスゴル"
+ },
+ "무악현대아파트후문": {
+  "en": "Muak Hyundai Apt. Back Gate",
+  "zh": "毋岳现代公寓后门",
+  "ja": "ムアクヒョンデアパート裏門"
+ },
+ "무원고교": {
+  "en": "Muwon High School",
+  "zh": "舞元高中",
+  "ja": "ムウォン高校"
+ },
+ "무원마을1단지.소만초교": {
+  "en": "Muwon Village Complex 1, Soman Elementary School",
+  "zh": "舞元村1区·素万小学",
+  "ja": "ムウォン村1団地、ソマン小学校"
+ },
+ "무원마을2단지정문": {
+  "en": "Muwon Village Complex 2 Main Gate",
+  "zh": "舞元村2区正门",
+  "ja": "ムウォン村2団地正門"
+ },
+ "무의공이순신장군묘": {
+  "en": "Tomb of General Yi Sun-sin (Muuigong)",
+  "zh": "武毅公李舜臣将军墓",
+  "ja": "ムウィゴン・イスンシン将軍墓"
+ },
+ "무지개아파트": {
+  "en": "Mujigae Apt.",
+  "zh": "彩虹公寓",
+  "ja": "ムジゲアパート"
+ },
+ "무지내동중동마을": {
+  "en": "Mujinae-dong Jungdong Village",
+  "zh": "无知内洞中洞村",
+  "ja": "ムジネドン・チュンドン村"
+ },
+ "무학중학교.무학여고": {
+  "en": "Muhak Middle School, Muhak Girls' High School",
+  "zh": "舞鹤初中·舞鹤女高",
+  "ja": "ムハク中学校、ムハク女子高校"
+ },
+ "문래공원사거리": {
+  "en": "Mullae Park Sageori",
+  "zh": "文来公园十字路口",
+  "ja": "ムルレ公園十字路"
+ },
+ "문래역.홈플러스": {
+  "en": "Mullae Station, Homeplus",
+  "zh": "文来站·Homeplus",
+  "ja": "ムルレ駅、ホームプラス"
+ },
+ "문래자이정문": {
+  "en": "Mullae Xi Main Gate",
+  "zh": "文来Xi正门",
+  "ja": "ムルレザイ正門"
+ },
+ "문래자이후문": {
+  "en": "Mullae Xi Back Gate",
+  "zh": "文来Xi后门",
+  "ja": "ムルレザイ裏門"
+ },
+ "문배어린이공원": {
+  "en": "Munbae Children's Park",
+  "zh": "文排儿童公园",
+  "ja": "ムンベ児童公園"
+ },
+ "문성골": {
+  "en": "Munseonggol",
+  "zh": "文星谷",
+  "ja": "ムンソンゴル"
+ },
+ "문성중학교": {
+  "en": "Munseong Middle School",
+  "zh": "文星初中",
+  "ja": "ムンソン中学校"
+ },
+ "문성초등학교": {
+  "en": "Munseong Elementary School",
+  "zh": "文星小学",
+  "ja": "ムンソン小学校"
+ },
+ "문원초등학교.별양동주민센터": {
+  "en": "Munwon Elementary School, Byeoryang-dong Community Service Center",
+  "zh": "文原小学·别阳洞居民中心",
+  "ja": "ムヌォン小学校、ピョリャンドン住民センター"
+ },
+ "문일중고입구.기아금천지점": {
+  "en": "Munil Middle & High School Entrance, Kia Geumcheon Branch",
+  "zh": "文一初高中入口·起亚衿川分店",
+  "ja": "ムニル中・高等学校入口、キア・クムチョン支店"
+ },
+ "문정법조단지": {
+  "en": "Munjeong Legal Town",
+  "zh": "文井法曹园区",
+  "ja": "ムンジョン法曹団地"
+ },
+ "문정역테라타워": {
+  "en": "Munjeong Station Terra Tower",
+  "zh": "文井站Terra Tower",
+  "ja": "ムンジョン駅テラタワー"
+ },
+ "문정현대지식산업센터": {
+  "en": "Munjeong Hyundai Knowledge Industry Center",
+  "zh": "文井现代知识产业中心",
+  "ja": "ムンジョンヒョンデ知識産業センター"
+ },
+ "문촌마을.라이프아파트": {
+  "en": "Munchon Village, Life Apt.",
+  "zh": "文村村·Life公寓",
+  "ja": "ムンチョン村、ライフアパート"
+ },
+ "문촌마을(중)": {
+  "en": "Munchon Village (Median)",
+  "zh": "文村村(中央车道)",
+  "ja": "ムンチョン村(中央車線)"
+ },
+ "문촌마을6.7단지.쌍용아파트.기산아파트": {
+  "en": "Munchon Village Complex 6, 7, Ssangyong Apt., Kisan Apt.",
+  "zh": "文村村6·7区·双龙公寓·箕山公寓",
+  "ja": "ムンチョン村6・7団地、サンヨンアパート、キサンアパート"
+ },
+ "문화공원입구": {
+  "en": "Culture Park Entrance",
+  "zh": "文化公园入口",
+  "ja": "文化公園入口"
+ },
+ "문화예술공원": {
+  "en": "Culture and Arts Park",
+  "zh": "文化艺术公园",
+  "ja": "文化芸術公園"
+ },
+ "문화촌주유소": {
+  "en": "Munhwachon Gas Station",
+  "zh": "文化村加油站",
+  "ja": "ムンファチョン・ガソリンスタンド"
+ },
+ "문화촌현대아파트입구": {
+  "en": "Munhwachon Hyundai Apt. Entrance",
+  "zh": "文化村现代公寓入口",
+  "ja": "ムンファチョンヒョンデアパート入口"
+ },
+ "미곡빌라": {
+  "en": "Migok Villa",
+  "zh": "米谷别墅",
+  "ja": "ミゴクヴィラ"
+ },
+ "미금중학교.동원베네스트아파트": {
+  "en": "Migeum Middle School, Dongwon Benest Apt.",
+  "zh": "美金初中·东远Benest公寓",
+  "ja": "ミグム中学校、トンウォンベネストアパート"
+ },
+ "미도3차아파트": {
+  "en": "Mido Apt. Phase 3",
+  "zh": "美都3期公寓",
+  "ja": "ミド3次アパート"
+ },
+ "미도아파트앞": {
+  "en": "Mido Apt.",
+  "zh": "美都公寓前",
+  "ja": "ミドアパート前"
+ },
+ "미동초교": {
+  "en": "Midong Elementary School",
+  "zh": "渼洞小学",
+  "ja": "ミドン小学校"
+ },
+ "미래빌라": {
+  "en": "Mirae Villa",
+  "zh": "未来别墅",
+  "ja": "ミレヴィラ"
+ },
+ "미래여성병원": {
+  "en": "Mirae Women's Hospital",
+  "zh": "未来女性医院",
+  "ja": "ミレ女性病院"
+ },
+ "미리내마을4-2단지.한별초등학교": {
+  "en": "Mirinae Village Complex 4-2, Hanbyeol Elementary School",
+  "zh": "银河村4-2区·韩星小学",
+  "ja": "ミリネ村4-2団地、ハンビョル小学校"
+ },
+ "미리내마을4-4단지.쌍용예가": {
+  "en": "Mirinae Village Complex 4-4, Ssangyong Yega",
+  "zh": "银河村4-4区·双龙艺家",
+  "ja": "ミリネ村4-4団地、サンヨンイェガ"
+ },
+ "미리내마을입구": {
+  "en": "Mirinae Village Entrance",
+  "zh": "银河村入口",
+  "ja": "ミリネ村入口"
+ },
+ "미림여고.미림마이스터고등학교": {
+  "en": "Mirim Girls' High School, Mirim Meister High School",
+  "zh": "美林女高·美林Meister高中",
+  "ja": "ミリム女子高校、ミリムマイスター高等学校"
+ },
+ "미미슈퍼": {
+  "en": "Mimi Super",
+  "zh": "Mimi超市",
+  "ja": "ミミスーパー"
+ },
+ "미미아파트": {
+  "en": "Mimi Apt.",
+  "zh": "Mimi公寓",
+  "ja": "ミミアパート"
+ },
+ "미사2동행정복지센터.하남시미사보건센터": {
+  "en": "Misa 2-dong Administrative Welfare Center, Hanam Misa Health Center",
+  "zh": "渼沙2洞行政福利中心·河南市渼沙保健中心",
+  "ja": "ミサ2ドン行政福祉センター、ハナム市ミサ保健センター"
+ },
+ "미사강변17단지.강일리버7단지": {
+  "en": "Misa Gangbyeon Complex 17, Gangil River Complex 7",
+  "zh": "渼沙江边17区·江一River 7区",
+  "ja": "ミサカンビョン17団地、カンイルリバー7団地"
+ },
+ "미사강변2차푸르지오.미사강변고등학교": {
+  "en": "Misa Gangbyeon Prugio Phase 2, Misa Gangbyeon High School",
+  "zh": "渼沙江边2期Prugio·渼沙江边高中",
+  "ja": "ミサカンビョン2次プルジオ、ミサカンビョン高等学校"
+ },
+ "미사강변2차푸르지오.센트리버": {
+  "en": "Misa Gangbyeon Prugio Phase 2, Centriver",
+  "zh": "渼沙江边2期Prugio·Centriver",
+  "ja": "ミサカンビョン2次プルジオ、セントリバー"
+ },
+ "미사강변2차푸르지오북측.미사한강공원": {
+  "en": "Misa Gangbyeon Prugio Phase 2 North, Misa Hangang Park",
+  "zh": "渼沙江边2期Prugio北侧·渼沙汉江公园",
+  "ja": "ミサカンビョン2次プルジオ北側、ミサハンガン公園"
+ },
+ "미사강변더샵센트럴포레.동원로얄듀크": {
+  "en": "Misa Gangbyeon The Sharp Central Fore, Dongwon Royal Duke",
+  "zh": "渼沙江边The Sharp Central Fore·东远Royal Duke",
+  "ja": "ミサカンビョン・ザ・シャープセントラルフォレ、トンウォンロイヤルデューク"
+ },
+ "미사강변도시베라체": {
+  "en": "Misa Gangbyeon City Verace",
+  "zh": "渼沙江边城Verace",
+  "ja": "ミサカンビョンシティ・ベラチェ"
+ },
+ "미사강변동원로얄듀크.고덕어반브릿지.리엔11단지": {
+  "en": "Misa Gangbyeon Dongwon Royal Duke, Godeok Urban Bridge, Lien Complex 11",
+  "zh": "渼沙江边东远Royal Duke·高德Urban Bridge·Lien 11区",
+  "ja": "ミサカンビョン・トンウォンロイヤルデューク、コドクアーバンブリッジ、リエン11団地"
+ },
+ "미사강변루나리움.17단지": {
+  "en": "Misa Gangbyeon Lunarium, Complex 17",
+  "zh": "渼沙江边Lunarium·17区",
+  "ja": "ミサカンビョン・ルナリウム、17団地"
+ },
+ "미사강변루나리움.강일리버5단지": {
+  "en": "Misa Gangbyeon Lunarium, Gangil River Complex 5",
+  "zh": "渼沙江边Lunarium·江一River 5区",
+  "ja": "ミサカンビョン・ルナリウム、カンイルリバー5団地"
+ },
+ "미사강변리버스위트칸타빌.리슈빌": {
+  "en": "Misa Gangbyeon River Suite Cantavil, Richevill",
+  "zh": "渼沙江边River Suite Cantavil·Richevill",
+  "ja": "ミサカンビョン・リバースイートカンタビル、リシュビル"
+ },
+ "미사강변센텀팰리스.강일리버10단지": {
+  "en": "Misa Gangbyeon Centum Palace, Gangil River Complex 10",
+  "zh": "渼沙江边Centum Palace·江一River 10区",
+  "ja": "ミサカンビョン・センタムパレス、カンイルリバー10団地"
+ },
+ "미사강변센트럴자이.하남고등학교": {
+  "en": "Misa Gangbyeon Central Xi, Hanam High School",
+  "zh": "渼沙江边Central Xi·河南高中",
+  "ja": "ミサカンビョン・セントラルザイ、ハナム高等学校"
+ },
+ "미사강변스타힐스.금빛마을": {
+  "en": "Misa Gangbyeon Star Hills, Geumbit Village",
+  "zh": "渼沙江边Star Hills·金光村",
+  "ja": "ミサカンビョン・スターヒルズ、クムビッ村"
+ },
+ "미사역사일가공원.동일하이빌.센텀팰리스": {
+  "en": "Misa Station Sailga Park, Dongil Highville, Centum Palace",
+  "zh": "渼沙站Sailga公园·东一Highville·Centum Palace",
+  "ja": "ミサ駅サイルガ公園、トンイルハイビル、センタムパレス"
+ },
+ "미사역사일가공원.센텀팰리스.하남고": {
+  "en": "Misa Station Sailga Park, Centum Palace, Hanam High School",
+  "zh": "渼沙站Sailga公园·Centum Palace·河南高中",
+  "ja": "ミサ駅サイルガ公園、センタムパレス、ハナム高校"
+ },
+ "미사우체국.더샵센트럴포레.동원로얄듀크": {
+  "en": "Misa Post Office, The Sharp Central Fore, Dongwon Royal Duke",
+  "zh": "渼沙邮局·The Sharp Central Fore·东远Royal Duke",
+  "ja": "ミサ郵便局、ザ・シャープセントラルフォレ、トンウォンロイヤルデューク"
+ },
+ "미성빌라": {
+  "en": "Miseong Villa",
+  "zh": "美星别墅",
+  "ja": "ミソンヴィラ"
+ },
+ "미성아파트": {
+  "en": "Miseong Apt.",
+  "zh": "美星公寓",
+  "ja": "ミソンアパート"
+ },
+ "미성중학교": {
+  "en": "Miseong Middle School",
+  "zh": "美星初中",
+  "ja": "ミソン中学校"
+ },
+ "미송경로당": {
+  "en": "Misong Senior Center",
+  "zh": "美松敬老堂",
+  "ja": "ミソン敬老堂"
+ }
+}

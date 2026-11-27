@@ -1,0 +1,502 @@
+{
+ "마곡.수명산파크2단지": {
+  "en": "Magok, Sumyeongsan Park Complex 2",
+  "zh": "麻谷·寿明山Park 2区",
+  "ja": "マゴク、スミョンサンパーク2団地"
+ },
+ "마곡.수명산파크3단지": {
+  "en": "Magok, Sumyeongsan Park Complex 3",
+  "zh": "麻谷·寿明山Park 3区",
+  "ja": "マゴク、スミョンサンパーク3団地"
+ },
+ "마곡.수명산파크4단지": {
+  "en": "Magok, Sumyeongsan Park Complex 4",
+  "zh": "麻谷·寿明山Park 4区",
+  "ja": "マゴク、スミョンサンパーク4団地"
+ },
+ "마곡13단지힐스테이트상가": {
+  "en": "Magok Complex 13 Hillstate Shopping Center",
+  "zh": "麻谷13区Hillstate商业街",
+  "ja": "マゴク13団地ヒルステート商店街"
+ },
+ "마곡13단지힐스테이트후문": {
+  "en": "Magok Complex 13 Hillstate Back Gate",
+  "zh": "麻谷13区Hillstate后门",
+  "ja": "マゴク13団地ヒルステート裏門"
+ },
+ "마곡나루역5번출구": {
+  "en": "Magongnaru Station Exit 5",
+  "zh": "麻谷渡口站5号出口",
+  "ja": "マゴンナル駅5番出口"
+ },
+ "마곡수명산파크1단지앞": {
+  "en": "Magok Sumyeongsan Park Complex 1",
+  "zh": "麻谷寿明山Park 1区前",
+  "ja": "マゴクスミョンサンパーク1団地前"
+ },
+ "마곡수명산파크3단지.4단지": {
+  "en": "Magok Sumyeongsan Park Complex 3, Complex 4",
+  "zh": "麻谷寿明山Park 3区·4区",
+  "ja": "マゴクスミョンサンパーク3団地、4団地"
+ },
+ "마곡수명산파크5단지.6단지": {
+  "en": "Magok Sumyeongsan Park Complex 5, Complex 6",
+  "zh": "麻谷寿明山Park 5区·6区",
+  "ja": "マゴクスミョンサンパーク5団地、6団地"
+ },
+ "마곡수명산파크5단지아파트": {
+  "en": "Magok Sumyeongsan Park Complex 5 Apt.",
+  "zh": "麻谷寿明山Park 5区公寓",
+  "ja": "マゴクスミョンサンパーク5団地アパート"
+ },
+ "마곡수명산파크7단지상가": {
+  "en": "Magok Sumyeongsan Park Complex 7 Shopping Center",
+  "zh": "麻谷寿明山Park 7区商业街",
+  "ja": "マゴクスミョンサンパーク7団地商店街"
+ },
+ "마곡수명산파크7단지정문": {
+  "en": "Magok Sumyeongsan Park Complex 7 Main Gate",
+  "zh": "麻谷寿明山Park 7区正门",
+  "ja": "マゴクスミョンサンパーク7団地正門"
+ },
+ "마곡수명산파크상가": {
+  "en": "Magok Sumyeongsan Park Shopping Center",
+  "zh": "麻谷寿明山Park商业街",
+  "ja": "マゴクスミョンサンパーク商店街"
+ },
+ "마곡엠밸리11.12단지": {
+  "en": "Magok M Valley Complex 11, 12",
+  "zh": "麻谷M谷11·12区",
+  "ja": "マゴクMバレー11・12団地"
+ },
+ "마곡엠밸리11.12단지상가": {
+  "en": "Magok M Valley Complex 11, 12 Shopping Center",
+  "zh": "麻谷M谷11·12区商业街",
+  "ja": "マゴクMバレー11・12団地商店街"
+ },
+ "마곡엠밸리14단지": {
+  "en": "Magok M Valley Complex 14",
+  "zh": "麻谷M谷14区",
+  "ja": "マゴクMバレー14団地"
+ },
+ "마곡엠밸리1단지": {
+  "en": "Magok M Valley Complex 1",
+  "zh": "麻谷M谷1区",
+  "ja": "マゴクMバレー1団地"
+ },
+ "마곡엠밸리3단지입구": {
+  "en": "Magok M Valley Complex 3 Entrance",
+  "zh": "麻谷M谷3区入口",
+  "ja": "マゴクMバレー3団地入口"
+ },
+ "마곡엠밸리7단지": {
+  "en": "Magok M Valley Complex 7",
+  "zh": "麻谷M谷7区",
+  "ja": "マゴクMバレー7団地"
+ },
+ "마곡엠밸리7단지앞": {
+  "en": "Magok M Valley Complex 7",
+  "zh": "麻谷M谷7区前",
+  "ja": "マゴクMバレー7団地前"
+ },
+ "마곡엠밸리7단지입구": {
+  "en": "Magok M Valley Complex 7 Entrance",
+  "zh": "麻谷M谷7区入口",
+  "ja": "マゴクMバレー7団地入口"
+ },
+ "마곡역4번출구": {
+  "en": "Magok Station Exit 4",
+  "zh": "麻谷站4号出口",
+  "ja": "マゴク駅4番出口"
+ },
+ "마곡우림필유아파트": {
+  "en": "Magok Woorim Feel You Apt.",
+  "zh": "麻谷友林Feel You公寓",
+  "ja": "マゴクウリムピリュアパート"
+ },
+ "마곡중학교": {
+  "en": "Magok Middle School",
+  "zh": "麻谷初中",
+  "ja": "マゴク中学校"
+ },
+ "마곡중학교후문": {
+  "en": "Magok Middle School Back Gate",
+  "zh": "麻谷初中后门",
+  "ja": "マゴク中学校裏門"
+ },
+ "마곡한솔솔파크": {
+  "en": "Magok Hansol Sol Park",
+  "zh": "麻谷韩松Sol Park",
+  "ja": "マゴクハンソルソルパーク"
+ },
+ "마당뜰앞": {
+  "en": "Madangtteul",
+  "zh": "庭院前",
+  "ja": "マダントゥル前"
+ },
+ "마두1동행정복지센터.마두청소년수련관": {
+  "en": "Madu 1-dong Administrative Welfare Center, Madu Youth Training Center",
+  "zh": "马头1洞行政福利中心·马头青少年修炼馆",
+  "ja": "マドゥ1ドン行政福祉センター、マドゥ青少年修練館"
+ },
+ "마두역(중)": {
+  "en": "Madu Station (Median)",
+  "zh": "马头站(中央车道)",
+  "ja": "マドゥ駅(中央車線)"
+ },
+ "마들역": {
+  "en": "Madeul Station",
+  "zh": "马得站",
+  "ja": "マドゥル駅"
+ },
+ "마들역6번출구": {
+  "en": "Madeul Station Exit 6",
+  "zh": "马得站6号出口",
+  "ja": "マドゥル駅6番出口"
+ },
+ "마들역8번출구": {
+  "en": "Madeul Station Exit 8",
+  "zh": "马得站8号出口",
+  "ja": "マドゥル駅8番出口"
+ },
+ "마을금고": {
+  "en": "Saemaeul Geumgo",
+  "zh": "新村金库",
+  "ja": "セマウル金庫"
+ },
+ "마을금고.브레드제과점": {
+  "en": "Saemaeul Geumgo, Bread Bakery",
+  "zh": "新村金库·Bread面包店",
+  "ja": "セマウル金庫、ブレッド製菓店"
+ },
+ "마을금고앞": {
+  "en": "Saemaeul Geumgo",
+  "zh": "新村金库前",
+  "ja": "セマウル金庫前"
+ },
+ "마을버스사무실": {
+  "en": "Village Bus Office",
+  "zh": "社区巴士办公室",
+  "ja": "マウルバス事務所"
+ },
+ "마을회관앞": {
+  "en": "Village Hall",
+  "zh": "村会馆前",
+  "ja": "村会館前"
+ },
+ "마장2교사거리": {
+  "en": "Majang 2-gyo Bridge Sageori",
+  "zh": "马场2桥十字路口",
+  "ja": "マジャン2橋十字路"
+ },
+ "마젤란아파트.예인학원앞": {
+  "en": "Magellan Apt., Yein Academy",
+  "zh": "麦哲伦公寓·艺仁学院前",
+  "ja": "マゼランアパート、イェイン学院前"
+ },
+ "마트앞": {
+  "en": "Mart",
+  "zh": "超市前",
+  "ja": "マート前"
+ },
+ "마포16번종점": {
+  "en": "Mapo 16 Terminal",
+  "zh": "麻浦16路终点站",
+  "ja": "マポ16番終点"
+ },
+ "마포FM": {
+  "en": "Mapo FM",
+  "zh": "麻浦FM",
+  "ja": "マポFM"
+ },
+ "마포구청.마포구청역": {
+  "en": "Mapo-gu Office, Mapo-gu Office Station",
+  "zh": "麻浦区厅·麻浦区厅站",
+  "ja": "マポ区庁、マポ区庁駅"
+ },
+ "마포구청역": {
+  "en": "Mapo-gu Office Station",
+  "zh": "麻浦区厅站",
+  "ja": "マポ区庁駅"
+ },
+ "마포노인복지관": {
+  "en": "Mapo Senior Welfare Center",
+  "zh": "麻浦老人福利馆",
+  "ja": "マポ老人福祉館"
+ },
+ "마포농수산물시장.월드컵경기장": {
+  "en": "Mapo Agricultural and Marine Products Market, World Cup Stadium",
+  "zh": "麻浦农水产品市场·世界杯体育场",
+  "ja": "マポ農水産物市場、ワールドカップ競技場"
+ },
+ "마포새빛문화숲": {
+  "en": "Mapo Saebit Cultural Forest",
+  "zh": "麻浦新光文化林",
+  "ja": "マポセビッ文化の森"
+ },
+ "마포새빛문화숲후문": {
+  "en": "Mapo Saebit Cultural Forest Back Gate",
+  "zh": "麻浦新光文化林后门",
+  "ja": "マポセビッ文化の森裏門"
+ },
+ "마포세무서앞(미정차)": {
+  "en": "Mapo Tax Office (No Stop)",
+  "zh": "麻浦税务署前(不停车)",
+  "ja": "マポ税務署前(停車なし)"
+ },
+ "마포소방서": {
+  "en": "Mapo Fire Station",
+  "zh": "麻浦消防署",
+  "ja": "マポ消防署"
+ },
+ "마포역서울가든호텔": {
+  "en": "Mapo Station Seoul Garden Hotel",
+  "zh": "麻浦站首尔花园酒店",
+  "ja": "マポ駅ソウルガーデンホテル"
+ },
+ "마포자이아파트": {
+  "en": "Mapo Xi Apt.",
+  "zh": "麻浦Xi公寓",
+  "ja": "マポザイアパート"
+ },
+ "마포프레스티지자이아파트": {
+  "en": "Mapo Prestige Xi Apt.",
+  "zh": "麻浦Prestige Xi公寓",
+  "ja": "マポプレステージザイアパート"
+ },
+ "마포한강아이파크아파트": {
+  "en": "Mapo Hangang I-Park Apt.",
+  "zh": "麻浦汉江I-Park公寓",
+  "ja": "マポハンガンアイパークアパート"
+ },
+ "마포현대아파트": {
+  "en": "Mapo Hyundai Apt.",
+  "zh": "麻浦现代公寓",
+  "ja": "マポヒョンデアパート"
+ },
+ "만리동고개.환일고등학교": {
+  "en": "Malli-dong Pass, Hwanil High School",
+  "zh": "万里洞岭·焕一高中",
+  "ja": "マンリドン峠、ファニル高等学校"
+ },
+ "만리시장입구": {
+  "en": "Malli Market Entrance",
+  "zh": "万里市场入口",
+  "ja": "マンリ市場入口"
+ },
+ "만물사부동산": {
+  "en": "Manmulsa Real Estate",
+  "zh": "万物社房地产",
+  "ja": "マンムルサ不動産"
+ },
+ "만물상회앞": {
+  "en": "Manmul Store",
+  "zh": "万物商会前",
+  "ja": "マンムル商会前"
+ },
+ "만안초교": {
+  "en": "Manan Elementary School",
+  "zh": "万安小学",
+  "ja": "マナン小学校"
+ },
+ "만자고개": {
+  "en": "Manja Pass",
+  "zh": "万字岭",
+  "ja": "マンジャ峠"
+ },
+ "망원교회": {
+  "en": "Mangwon Church",
+  "zh": "望远教会",
+  "ja": "マンウォン教会"
+ },
+ "망원동월드컵시장": {
+  "en": "Mangwon-dong World Cup Market",
+  "zh": "望远洞世界杯市场",
+  "ja": "マンウォンドン・ワールドカップ市場"
+ },
+ "망원유수지.마포구민체육센터": {
+  "en": "Mangwon Retarding Basin, Mapo-gu Sports Center",
+  "zh": "望远游水池·麻浦区民体育中心",
+  "ja": "マンウォン遊水池、マポ区民体育センター"
+ },
+ "망원파출소.롯데장학관": {
+  "en": "Mangwon Police Box, Lotte Scholarship Hall",
+  "zh": "望远派出所·乐天奖学馆",
+  "ja": "マンウォン派出所、ロッテ奨学館"
+ },
+ "망월사역3번출구": {
+  "en": "Mangwolsa Station Exit 3",
+  "zh": "望月寺站3号出口",
+  "ja": "マンウォルサ駅3番出口"
+ },
+ "매봉삼성아파트.SK리더스뷰": {
+  "en": "Maebong Samsung Apt., SK Leaders View",
+  "zh": "梅峰三星公寓·SK Leaders View",
+  "ja": "メボンサムスンアパート、SKリーダースビュー"
+ },
+ "매봉역.양재최의원": {
+  "en": "Maebong Station, Yangjae Choi Clinic",
+  "zh": "梅峰站·良才崔诊所",
+  "ja": "メボン駅、ヤンジェチェ医院"
+ },
+ "매봉초등학교": {
+  "en": "Maebong Elementary School",
+  "zh": "梅峰小学",
+  "ja": "メボン小学校"
+ },
+ "매헌윤봉길의사기념관": {
+  "en": "Maeheon Yun Bong-gil Memorial Hall",
+  "zh": "梅轩尹奉吉义士纪念馆",
+  "ja": "メホン・ユンボンギル義士記念館"
+ },
+ "매헌초교": {
+  "en": "Maeheon Elementary School",
+  "zh": "梅轩小学",
+  "ja": "メホン小学校"
+ },
+ "매화1통경로당": {
+  "en": "Maehwa 1-tong Senior Center",
+  "zh": "梅花1统敬老堂",
+  "ja": "メファ1トン敬老堂"
+ },
+ "맨돌": {
+  "en": "Maendol",
+  "zh": "磨石",
+  "ja": "メンドル"
+ },
+ "메디누리병원": {
+  "en": "Medinuri Hospital",
+  "zh": "Medinuri医院",
+  "ja": "メディヌリ病院"
+ },
+ "메디아이산부인과": {
+  "en": "Medi-i Obstetrics & Gynecology",
+  "zh": "Medi-i妇产科",
+  "ja": "メディアイ産婦人科"
+ },
+ "메모리얼파크(마을)": {
+  "en": "Memorial Park (Village Bus)",
+  "zh": "纪念公园(社区巴士)",
+  "ja": "メモリアルパーク(マウルバス)"
+ },
+ "면목역": {
+  "en": "Myeonmok Station",
+  "zh": "面牧站",
+  "ja": "ミョンモク駅"
+ },
+ "명동": {
+  "en": "Myeong-dong",
+  "zh": "明洞",
+  "ja": "ミョンドン"
+ },
+ "명동성당.남대문세무서": {
+  "en": "Myeongdong Cathedral, Namdaemun Tax Office",
+  "zh": "明洞天主教堂·南大门税务署",
+  "ja": "ミョンドン聖堂、ナムデムン税務署"
+ },
+ "명동역.세종호텔": {
+  "en": "Myeong-dong Station, Sejong Hotel",
+  "zh": "明洞站·世宗酒店",
+  "ja": "ミョンドン駅、セジョンホテル"
+ },
+ "명동역5번출구": {
+  "en": "Myeong-dong Station Exit 5",
+  "zh": "明洞站5号出口",
+  "ja": "ミョンドン駅5番出口"
+ },
+ "명동역7번출구": {
+  "en": "Myeong-dong Station Exit 7",
+  "zh": "明洞站7号出口",
+  "ja": "ミョンドン駅7番出口"
+ },
+ "명륜3가종점": {
+  "en": "Myeongnyun 3-ga Terminal",
+  "zh": "明伦3街终点站",
+  "ja": "ミョンニュン3ガ終点"
+ },
+ "명륜새마을금고": {
+  "en": "Myeongnyun Saemaeul Geumgo",
+  "zh": "明伦新村金库",
+  "ja": "ミョンニュンセマウル金庫"
+ },
+ "명륜시장.성대후문": {
+  "en": "Myeongnyun Market, Sungkyunkwan University Back Gate",
+  "zh": "明伦市场·成均馆大学后门",
+  "ja": "ミョンニュン市場、ソンギュングァン大学裏門"
+ },
+ "명문고등학교.광남중학교": {
+  "en": "Myeongmun High School, Gwangnam Middle School",
+  "zh": "名门高中·广南初中",
+  "ja": "ミョンムン高等学校、クァンナム中学校"
+ },
+ "명문자동차학원": {
+  "en": "Myeongmun Driving School",
+  "zh": "名门驾校",
+  "ja": "ミョンムン自動車学院"
+ },
+ "명신초.삼선푸르지오.힐스테이트": {
+  "en": "Myeongsin Elementary School, Samseon Prugio, Hillstate",
+  "zh": "明信小学·三仙Prugio·Hillstate",
+  "ja": "ミョンシン小学校、サムソンプルジオ、ヒルステート"
+ },
+ "명일동국민은행.래미안솔베뉴": {
+  "en": "Myeongil-dong KB Kookmin Bank, Raemian Solvenue",
+  "zh": "明逸洞国民银行·来美安Solvenue",
+  "ja": "ミョンイルドン国民銀行、レミアンソルベニュー"
+ },
+ "명일신동아아파트": {
+  "en": "Myeongil Shindonga Apt.",
+  "zh": "明逸新东亚公寓",
+  "ja": "ミョンイルシンドンアアパート"
+ },
+ "명일역": {
+  "en": "Myeongil Station",
+  "zh": "明逸站",
+  "ja": "ミョンイル駅"
+ },
+ "명지고후문": {
+  "en": "Myongji High School Back Gate",
+  "zh": "明知高中后门",
+  "ja": "ミョンジ高校裏門"
+ },
+ "명지대사거리.국민은행앞": {
+  "en": "Myongji University Sageori, KB Kookmin Bank",
+  "zh": "明知大学十字路口·国民银行前",
+  "ja": "ミョンジ大学十字路、国民銀行前"
+ },
+ "명지대학교교회": {
+  "en": "Myongji University Church",
+  "zh": "明知大学教会",
+  "ja": "ミョンジ大学教会"
+ },
+ "명지대후문(세븐일레븐)": {
+  "en": "Myongji University Back Gate (7-Eleven)",
+  "zh": "明知大学后门(7-Eleven)",
+  "ja": "ミョンジ大学裏門(セブンイレブン)"
+ },
+ "명지병원.달빛마을3단지": {
+  "en": "Myongji Hospital, Dalbit Village Complex 3",
+  "zh": "明知医院·月光村3区",
+  "ja": "ミョンジ病院、タルビッ村3団地"
+ },
+ "명지병원.은빛마을5단지": {
+  "en": "Myongji Hospital, Eunbit Village Complex 5",
+  "zh": "明知医院·银光村5区",
+  "ja": "ミョンジ病院、ウンビッ村5団地"
+ },
+ "명지해드는터아파트": {
+  "en": "Myongji Haedeuneunteo Apt.",
+  "zh": "明知Haedeuneunteo公寓",
+  "ja": "ミョンジヘドゥヌントアパート"
+ },
+ "명진아트빌라": {
+  "en": "Myeongjin Art Villa",
+  "zh": "明进Art别墅",
+  "ja": "ミョンジンアートヴィラ"
+ },
+ "명창빌딩": {
+  "en": "Myeongchang Building",
+  "zh": "明昌大厦",
+  "ja": "ミョンチャンビル"
+ }
+}

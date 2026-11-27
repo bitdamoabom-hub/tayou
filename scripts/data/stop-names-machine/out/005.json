@@ -1,0 +1,502 @@
+{
+ "고려대사범대학부속고등학교후문": {
+  "en": "Korea Univ. Sabeomdae Attached High School Back Gate",
+  "zh": "高丽大学师范大学附属高中后门",
+  "ja": "高麗大学師範大学附属高等学校裏門"
+ },
+ "고려대아이스링크": {
+  "en": "Korea Univ. Ice Rink",
+  "zh": "高丽大学滑冰场",
+  "ja": "高麗大学アイスリンク"
+ },
+ "고려대안암학사": {
+  "en": "Korea Univ. Anam Dormitory",
+  "zh": "高丽大学安岩学舍",
+  "ja": "高麗大学アナム学舎"
+ },
+ "고려대역.숭례초교": {
+  "en": "Korea Univ. Station, Sungnye Elementary School",
+  "zh": "高丽大站·崇礼小学",
+  "ja": "高麗大駅、スンネ小学校"
+ },
+ "고려대역3번출구": {
+  "en": "Korea Univ. Station Exit 3",
+  "zh": "高丽大站3号出口",
+  "ja": "高麗大駅3番出口"
+ },
+ "고려대이공대": {
+  "en": "Korea Univ. Science & Engineering Campus",
+  "zh": "高丽大学理工大",
+  "ja": "高麗大学理工大"
+ },
+ "고려분재연구원.금륜사앞": {
+  "en": "Goryeo Bonsai Institute, Geumnyunsa Temple",
+  "zh": "高丽盆栽研究院·金轮寺前",
+  "ja": "コリョ盆栽研究院、クムニュンサ前"
+ },
+ "고려슈퍼": {
+  "en": "Goryeo Supermarket",
+  "zh": "高丽超市",
+  "ja": "コリョ・スーパー"
+ },
+ "고려아파트": {
+  "en": "Goryeo Apt.",
+  "zh": "高丽公寓",
+  "ja": "コリョアパート"
+ },
+ "고명중고교": {
+  "en": "Gomyeong Middle & High School",
+  "zh": "高明初高中",
+  "ja": "コミョン中・高等学校"
+ },
+ "고분다리": {
+  "en": "Gobundari",
+  "zh": "弯桥",
+  "ja": "コブンダリ"
+ },
+ "고양경찰서.토당청소년수련관(중)": {
+  "en": "Goyang Police Station, Todang Youth Center (Median)",
+  "zh": "高阳警察署·土堂青少年修炼馆(中央车道)",
+  "ja": "コヤン警察署、トダン青少年修練館(中央車線)"
+ },
+ "고양경찰서앞.고양어린이박물관": {
+  "en": "Goyang Police Station, Goyang Children's Museum",
+  "zh": "高阳警察署前·高阳儿童博物馆",
+  "ja": "コヤン警察署前、コヤン子ども博物館"
+ },
+ "고양동사거리": {
+  "en": "Goyang-dong Sageori",
+  "zh": "高阳洞十字路口",
+  "ja": "コヤンドン十字路"
+ },
+ "고양동산초등학교.창릉동행정복지센터": {
+  "en": "Goyang Dongsan Elementary School, Changneung-dong Administrative Welfare Center",
+  "zh": "高阳东山小学·昌陵洞行政福利中心",
+  "ja": "コヤン・トンサン小学校、チャンヌンドン行政福祉センター"
+ },
+ "고양동시장": {
+  "en": "Goyang-dong Market",
+  "zh": "高阳洞市场",
+  "ja": "コヤンドン市場"
+ },
+ "고양동현대아파트": {
+  "en": "Goyang-dong Hyundai Apt.",
+  "zh": "高阳洞现代公寓",
+  "ja": "コヤンドン・ヒュンダイアパート"
+ },
+ "고양송암고등학교": {
+  "en": "Goyang Songam High School",
+  "zh": "高阳松岩高中",
+  "ja": "コヤン・ソンアム高等学校"
+ },
+ "고양시청": {
+  "en": "Goyang City Hall",
+  "zh": "高阳市厅",
+  "ja": "コヤン市庁"
+ },
+ "고양시청.덕양구보건소": {
+  "en": "Goyang City Hall, Deogyang-gu Public Health Center",
+  "zh": "高阳市厅·德阳区保健所",
+  "ja": "コヤン市庁、トギャン区保健所"
+ },
+ "고양어울림누리.달빛마을1단지": {
+  "en": "Goyang Eoullim Nuri, Dalbit Village Complex 1",
+  "zh": "高阳Eoullim Nuri·月光村1区",
+  "ja": "コヤン・オウルリムヌリ、タルビッ村1団地"
+ },
+ "고양예고입구": {
+  "en": "Goyang Arts High School Entrance",
+  "zh": "高阳艺术高中入口",
+  "ja": "コヤン芸術高校入口"
+ },
+ "고양외고.고양제일중학교": {
+  "en": "Goyang Foreign Language High School, Goyang Jeil Middle School",
+  "zh": "高阳外国语高中·高阳第一初中",
+  "ja": "コヤン外国語高校、コヤン・チェイル中学校"
+ },
+ "고양일고.고양우방유쉘아파트": {
+  "en": "Goyang Il High School, Goyang Woobang Ushell Apt.",
+  "zh": "高阳一高·高阳友邦Ushell公寓",
+  "ja": "コヤン一高、コヤン・ウバン・ユシェルアパート"
+ },
+ "고양중학교": {
+  "en": "Goyang Middle School",
+  "zh": "高阳初中",
+  "ja": "コヤン中学校"
+ },
+ "고양현대아파트": {
+  "en": "Goyang Hyundai Apt.",
+  "zh": "高阳现代公寓",
+  "ja": "コヤン・ヒュンダイアパート"
+ },
+ "고원약국": {
+  "en": "Gowon Pharmacy",
+  "zh": "高原药店",
+  "ja": "コウォン薬局"
+ },
+ "고은초교삼거리": {
+  "en": "Goeun Elementary School Samgeori",
+  "zh": "高恩小学三岔路口",
+  "ja": "コウン小学校三叉路"
+ },
+ "고척1동주민센터.한효아파트": {
+  "en": "Gocheok 1-dong Community Service Center, Hanhyo Apt.",
+  "zh": "高尺1洞居民中心·韩孝公寓",
+  "ja": "コチョク1ドン住民センター、ハニョアパート"
+ },
+ "고척2동주민센터.고척지구대": {
+  "en": "Gocheok 2-dong Community Service Center, Gocheok Police Substation",
+  "zh": "高尺2洞居民中心·高尺派出所",
+  "ja": "コチョク2ドン住民センター、コチョク地区隊"
+ },
+ "고척고교.한일유앤아이.삼익아파트": {
+  "en": "Gocheok High School, Hanil U&I, Samick Apt.",
+  "zh": "高尺高中·韩一U&I·三益公寓",
+  "ja": "コチョク高校、ハニル・ユーアンドアイ、サミクアパート"
+ },
+ "고척공구상가": {
+  "en": "Gocheok Tool Shopping Center",
+  "zh": "高尺工具商业街",
+  "ja": "コチョク工具商店街"
+ },
+ "고척사거리.고척파크푸르지오": {
+  "en": "Gocheok Sageori, Gocheok Park Prugio",
+  "zh": "高尺十字路口·高尺Park Prugio",
+  "ja": "コチョク十字路、コチョク・パーク・プルジオ"
+ },
+ "고척스카이돔.동양미래대.성심병원": {
+  "en": "Gocheok Sky Dome, Dongyang Mirae University, Sungsim Hospital",
+  "zh": "高尺天空巨蛋·东洋未来大学·圣心医院",
+  "ja": "コチョク・スカイドーム、トンヤン未来大学、ソンシム病院"
+ },
+ "고척초등학교": {
+  "en": "Gocheok Elementary School",
+  "zh": "高尺小学",
+  "ja": "コチョク小学校"
+ },
+ "고촌고등학교": {
+  "en": "Gochon High School",
+  "zh": "高村高中",
+  "ja": "コチョン高等学校"
+ },
+ "고촌근린공원": {
+  "en": "Gochon Neighborhood Park",
+  "zh": "高村近邻公园",
+  "ja": "コチョン近隣公園"
+ },
+ "고촌농협.로컬푸드": {
+  "en": "Gochon NongHyup, Local Food",
+  "zh": "高村农协·本地食品",
+  "ja": "コチョン農協、ローカルフード"
+ },
+ "고촌센트럴자이": {
+  "en": "Gochon Central Xi",
+  "zh": "高村Central Xi",
+  "ja": "コチョン・セントラル・ジャイ"
+ },
+ "고촌역": {
+  "en": "Gochon Station",
+  "zh": "高村站",
+  "ja": "コチョン駅"
+ },
+ "고추말": {
+  "en": "Gochumal",
+  "zh": "辣椒村",
+  "ja": "コチュマル"
+ },
+ "골마을근린공원.노원구립점프": {
+  "en": "Golmaeul Neighborhood Park, Nowon-gu Jump",
+  "zh": "谷村近邻公园·芦原区立Jump",
+  "ja": "コルマウル近隣公園、ノウォン区立ジャンプ"
+ },
+ "골목시장": {
+  "en": "Golmok Market",
+  "zh": "胡同市场",
+  "ja": "路地市場"
+ },
+ "골프장": {
+  "en": "Golf Course",
+  "zh": "高尔夫球场",
+  "ja": "ゴルフ場"
+ },
+ "곰달래아파트": {
+  "en": "Gomdallae Apt.",
+  "zh": "高达来公寓",
+  "ja": "コムダルレアパート"
+ },
+ "곰달래약국": {
+  "en": "Gomdallae Pharmacy",
+  "zh": "高达来药店",
+  "ja": "コムダルレ薬局"
+ },
+ "공구상가": {
+  "en": "Tool Shopping Center",
+  "zh": "工具商业街",
+  "ja": "工具商店街"
+ },
+ "공구상가.부천천문과학관": {
+  "en": "Tool Shopping Center, Bucheon Astronomy Science Center",
+  "zh": "工具商业街·富川天文科学馆",
+  "ja": "工具商店街、プチョン天文科学館"
+ },
+ "공군부대제2정문.면회실": {
+  "en": "Air Force Base Gate 2, Visitor Room",
+  "zh": "空军部队第2正门·会客室",
+  "ja": "空軍部隊第2正門、面会室"
+ },
+ "공군아파트": {
+  "en": "Air Force Apt.",
+  "zh": "空军公寓",
+  "ja": "空軍アパート"
+ },
+ "공단본부.샤니": {
+  "en": "Industrial Complex HQ, Shany",
+  "zh": "工业园区总部·Shany",
+  "ja": "工業団地本部、シャニ"
+ },
+ "공단오거리.공단주유소": {
+  "en": "Gongdan Ogeori, Gongdan Gas Station",
+  "zh": "工团五岔路口·工团加油站",
+  "ja": "コンダン五叉路、コンダン・ガソリンスタンド"
+ },
+ "공덕동성당": {
+  "en": "Gongdeok-dong Catholic Church",
+  "zh": "孔德洞天主教堂",
+  "ja": "コンドクドン・カトリック教会"
+ },
+ "공덕동주민센터": {
+  "en": "Gongdeok-dong Community Service Center",
+  "zh": "孔德洞居民中心",
+  "ja": "コンドクドン住民センター"
+ },
+ "공덕삼성3차아파트후문": {
+  "en": "Gongdeok Samsung 3 Apt. Back Gate",
+  "zh": "孔德三星3期公寓后门",
+  "ja": "コンドク・サムスン3次アパート裏門"
+ },
+ "공덕역3번출구": {
+  "en": "Gongdeok Station Exit 3",
+  "zh": "孔德站3号出口",
+  "ja": "コンドク駅3番出口"
+ },
+ "공덕역입구": {
+  "en": "Gongdeok Station Entrance",
+  "zh": "孔德站入口",
+  "ja": "コンドク駅入口"
+ },
+ "공덕전철역": {
+  "en": "Gongdeok Subway Station",
+  "zh": "孔德地铁站",
+  "ja": "コンドク電鉄駅"
+ },
+ "공릉동동신아파트앞": {
+  "en": "Gongneung-dong Dongshin Apt.",
+  "zh": "孔陵洞东新公寓前",
+  "ja": "コンヌンドン・トンシンアパート前"
+ },
+ "공릉해링턴플레이스": {
+  "en": "Gongneung Harrington Place",
+  "zh": "孔陵Harrington Place",
+  "ja": "コンヌン・ハリントンプレイス"
+ },
+ "공소청.서초경찰서": {
+  "en": "Public Prosecution Service, Seocho Police Station",
+  "zh": "公诉厅·瑞草警察署",
+  "ja": "公訴庁、ソチョ警察署"
+ },
+ "공소청·서울중앙지방공소청": {
+  "en": "Public Prosecution Service, Seoul Central District Public Prosecution Office",
+  "zh": "公诉厅·首尔中央地方公诉厅",
+  "ja": "公訴庁、ソウル中央地方公訴庁"
+ },
+ "공영주차장": {
+  "en": "Public Parking Lot",
+  "zh": "公营停车场",
+  "ja": "公営駐車場"
+ },
+ "공작기계회관": {
+  "en": "Machine Tool Hall",
+  "zh": "工作机械会馆",
+  "ja": "工作機械会館"
+ },
+ "공작세탁소": {
+  "en": "Gongjak Laundry",
+  "zh": "孔雀洗衣店",
+  "ja": "コンジャク・クリーニング"
+ },
+ "공진초등학교": {
+  "en": "Gongjin Elementary School",
+  "zh": "公进小学",
+  "ja": "コンジン小学校"
+ },
+ "공판장": {
+  "en": "Joint Market",
+  "zh": "共贩场",
+  "ja": "共販場"
+ },
+ "공항동(미정차)": {
+  "en": "Gonghang-dong (No Stop)",
+  "zh": "空港洞(不停车)",
+  "ja": "コンハンドン(停車なし)"
+ },
+ "공항동성당": {
+  "en": "Gonghang-dong Catholic Church",
+  "zh": "空港洞天主教堂",
+  "ja": "コンハンドン・カトリック教会"
+ },
+ "공항중학교.송정역": {
+  "en": "Gonghang Middle School, Songjeong Station",
+  "zh": "空港初中·松亭站",
+  "ja": "コンハン中学校、ソンジョン駅"
+ },
+ "공항중학교.신성교회": {
+  "en": "Gonghang Middle School, Sinseong Church",
+  "zh": "空港初中·新星教会",
+  "ja": "コンハン中学校、シンソン教会"
+ },
+ "과림SK대광주유소": {
+  "en": "Gwarim SK Daegwang Gas Station",
+  "zh": "果林SK大光加油站",
+  "ja": "クァリムSKテグァン・ガソリンスタンド"
+ },
+ "과림예비군훈련장": {
+  "en": "Gwarim Reserve Forces Training Center",
+  "zh": "果林预备军训练场",
+  "ja": "クァリム予備軍訓練場"
+ },
+ "과천고등학교": {
+  "en": "Gwacheon High School",
+  "zh": "果川高中",
+  "ja": "クァチョン高等学校"
+ },
+ "과천동행정복지센터": {
+  "en": "Gwacheon-dong Administrative Welfare Center",
+  "zh": "果川洞行政福利中心",
+  "ja": "クァチョンドン行政福祉センター"
+ },
+ "과천린파밀리에": {
+  "en": "Gwacheon Lin Pamillie",
+  "zh": "果川Lin Pamillie",
+  "ja": "クァチョン・リン・パミリエ"
+ },
+ "과천역1번출구.부림동주민센터": {
+  "en": "Gwacheon Station Exit 1, Burim-dong Community Service Center",
+  "zh": "果川站1号出口·富林洞居民中心",
+  "ja": "クァチョン駅1番出口、プリムドン住民センター"
+ },
+ "과천역3번출구.부림동주민센터": {
+  "en": "Gwacheon Station Exit 3, Burim-dong Community Service Center",
+  "zh": "果川站3号出口·富林洞居民中心",
+  "ja": "クァチョン駅3番出口、プリムドン住民センター"
+ },
+ "과천위버필드": {
+  "en": "Gwacheon Weaverfield",
+  "zh": "果川Weaverfield",
+  "ja": "クァチョン・ウィーバーフィールド"
+ },
+ "과천위버필드.래미안슈르": {
+  "en": "Gwacheon Weaverfield, Raemian Sure",
+  "zh": "果川Weaverfield·来美安Sure",
+  "ja": "クァチョン・ウィーバーフィールド、レミアン・シュール"
+ },
+ "과천자이정문": {
+  "en": "Gwacheon Xi Main Gate",
+  "zh": "果川Xi正门",
+  "ja": "クァチョン・ジャイ正門"
+ },
+ "과천중앙공원.KT과천지사": {
+  "en": "Gwacheon Central Park, KT Gwacheon Branch",
+  "zh": "果川中央公园·KT果川分公司",
+  "ja": "クァチョン中央公園、KTクァチョン支社"
+ },
+ "과천지식정보타운": {
+  "en": "Gwacheon Knowledge & Information Town",
+  "zh": "果川知识信息城",
+  "ja": "クァチョン知識情報タウン"
+ },
+ "과천진입(미정차)": {
+  "en": "Gwacheon Entry (No Stop)",
+  "zh": "果川进入(不停车)",
+  "ja": "クァチョン進入(停車なし)"
+ },
+ "관문체육공원.과천성당": {
+  "en": "Gwanmun Sports Park, Gwacheon Catholic Church",
+  "zh": "关门体育公园·果川天主教堂",
+  "ja": "クァンムン体育公園、クァチョン・カトリック教会"
+ },
+ "관사.일신건영.새마을금고": {
+  "en": "Official Residence, Ilshin Construction, MG Saemaeul Geumgo",
+  "zh": "官舍·日新建营·新村金库",
+  "ja": "官舎、イルシン建営、セマウル金庫"
+ },
+ "관산동.벽제시장": {
+  "en": "Gwansan-dong, Byeokje Market",
+  "zh": "官山洞·碧蹄市场",
+  "ja": "クァンサンドン、ピョクチェ市場"
+ },
+ "관산삼거리": {
+  "en": "Gwansan Samgeori",
+  "zh": "官山三岔路口",
+  "ja": "クァンサン三叉路"
+ },
+ "관산주공아파트.관산동행정복지센터": {
+  "en": "Gwansan Jugong Apt., Gwansan-dong Administrative Welfare Center",
+  "zh": "官山住公公寓·官山洞行政福利中心",
+  "ja": "クァンサン住公アパート、クァンサンドン行政福祉センター"
+ },
+ "관세농원": {
+  "en": "Gwanse Farm",
+  "zh": "冠世农园",
+  "ja": "クァンセ農園"
+ },
+ "관악드림타운2단지": {
+  "en": "Gwanak Dream Town Complex 2",
+  "zh": "冠岳Dream Town 2区",
+  "ja": "クァナク・ドリームタウン2団地"
+ },
+ "관악로입구": {
+  "en": "Gwanak-ro Entrance",
+  "zh": "冠岳路入口",
+  "ja": "クァナクロ入口"
+ },
+ "관악세무서": {
+  "en": "Gwanak Tax Office",
+  "zh": "冠岳税务署",
+  "ja": "クァナク税務署"
+ },
+ "관악센트씨엘정문": {
+  "en": "Gwanak Centcial Main Gate",
+  "zh": "冠岳Centcial正门",
+  "ja": "クァナク・セントシエル正門"
+ },
+ "관악센트씨엘후문": {
+  "en": "Gwanak Centcial Back Gate",
+  "zh": "冠岳Centcial后门",
+  "ja": "クァナク・セントシエル裏門"
+ },
+ "관악역": {
+  "en": "Gwanak Station",
+  "zh": "冠岳站",
+  "ja": "クァナク駅"
+ },
+ "관악우방아파트": {
+  "en": "Gwanak Woobang Apt.",
+  "zh": "冠岳友邦公寓",
+  "ja": "クァナク・ウバンアパート"
+ },
+ "관악우체국": {
+  "en": "Gwanak Post Office",
+  "zh": "冠岳邮局",
+  "ja": "クァナク郵便局"
+ },
+ "관악프라자": {
+  "en": "Gwanak Plaza",
+  "zh": "冠岳广场",
+  "ja": "クァナク・プラザ"
+ },
+ "관양시장.관양중학교": {
+  "en": "Gwanyang Market, Gwanyang Middle School",
+  "zh": "冠阳市场·冠阳初中",
+  "ja": "クァニャン市場、クァニャン中学校"
+ }
+}

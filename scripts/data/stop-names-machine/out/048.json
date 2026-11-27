@@ -1,0 +1,502 @@
+{
+ "홍은초등학교.간호대입구": {
+  "en": "Hongeun Elementary School, Nursing College Entrance",
+  "zh": "弘恩小学·护理大学入口",
+  "ja": "ホンウン小学校、看護大学入口"
+ },
+ "홍제2동주민센터": {
+  "en": "Hongje 2-dong Community Service Center",
+  "zh": "弘济2洞居民中心",
+  "ja": "ホンジェ2ドン住民センター"
+ },
+ "홍제역1번출구": {
+  "en": "Hongje Station Exit 1",
+  "zh": "弘济站1号出口",
+  "ja": "ホンジェ駅1番出口"
+ },
+ "홍제역3번출구": {
+  "en": "Hongje Station Exit 3",
+  "zh": "弘济站3号出口",
+  "ja": "ホンジェ駅3番出口"
+ },
+ "홍제역해링턴플레이스": {
+  "en": "Hongje Station Harrington Place",
+  "zh": "弘济站Harrington Place",
+  "ja": "ホンジェ駅ハリントンプレイス"
+ },
+ "홍제천입구": {
+  "en": "Hongjecheon Stream Entrance",
+  "zh": "弘济川入口",
+  "ja": "ホンジェチョン入口"
+ },
+ "홍제초등학교": {
+  "en": "Hongje Elementary School",
+  "zh": "弘济小学",
+  "ja": "ホンジェ小学校"
+ },
+ "홍제폭포.동신병원": {
+  "en": "Hongje Falls, Dongsin Hospital",
+  "zh": "弘济瀑布·东新医院",
+  "ja": "ホンジェ滝、トンシン病院"
+ },
+ "홍지문35통": {
+  "en": "Hongjimun 35-tong",
+  "zh": "弘智门35统",
+  "ja": "ホンジムン35トン"
+ },
+ "홍지파크": {
+  "en": "Hongji Park",
+  "zh": "弘智Park",
+  "ja": "ホンジパーク"
+ },
+ "화계유치원": {
+  "en": "Hwagye Kindergarten",
+  "zh": "华溪幼儿园",
+  "ja": "ファゲ幼稚園"
+ },
+ "화곡6동주민센터": {
+  "en": "Hwagok 6-dong Community Service Center",
+  "zh": "禾谷6洞居民中心",
+  "ja": "ファゴク6ドン住民センター"
+ },
+ "화곡보람2차아파트": {
+  "en": "Hwagok Boram 2nd Apt.",
+  "zh": "禾谷宝蓝2期公寓",
+  "ja": "ファゴク・ポラム2次アパート"
+ },
+ "화곡보람3차아파트": {
+  "en": "Hwagok Boram 3rd Apt.",
+  "zh": "禾谷宝蓝3期公寓",
+  "ja": "ファゴク・ポラム3次アパート"
+ },
+ "화곡역7번출구A": {
+  "en": "Hwagok Station Exit 7 A",
+  "zh": "禾谷站7号出口A",
+  "ja": "ファゴク駅7番出口A"
+ },
+ "화곡역7번출구B": {
+  "en": "Hwagok Station Exit 7 B",
+  "zh": "禾谷站7号出口B",
+  "ja": "ファゴク駅7番出口B"
+ },
+ "화곡유치원": {
+  "en": "Hwagok Kindergarten",
+  "zh": "禾谷幼儿园",
+  "ja": "ファゴク幼稚園"
+ },
+ "화곡입구": {
+  "en": "Hwagok Entrance",
+  "zh": "禾谷入口",
+  "ja": "ファゴク入口"
+ },
+ "화곡전화국": {
+  "en": "Hwagok Telephone Office",
+  "zh": "禾谷电话局",
+  "ja": "ファゴク電話局"
+ },
+ "화곡중.고등학교": {
+  "en": "Hwagok Middle & High School",
+  "zh": "禾谷初中·高中",
+  "ja": "ファゴク中学校・高等学校"
+ },
+ "화곡중앙하이츠빌라": {
+  "en": "Hwagok Jungang Heights Villa",
+  "zh": "禾谷中央Heights别墅",
+  "ja": "ファゴク・チュンアンハイツヴィラ"
+ },
+ "화곡초교": {
+  "en": "Hwagok Elementary School",
+  "zh": "禾谷小学",
+  "ja": "ファゴク小学校"
+ },
+ "화곡탑건진선미아파트": {
+  "en": "Hwagok Top Geonjinseonmi Apt.",
+  "zh": "禾谷塔建真善美公寓",
+  "ja": "ファゴク・タプコン・チンソンミアパート"
+ },
+ "화단삼거리": {
+  "en": "Hwadan Samgeori",
+  "zh": "花坛三岔路口",
+  "ja": "ファダン三叉路"
+ },
+ "화단앞": {
+  "en": "Flower Bed",
+  "zh": "花坛前",
+  "ja": "花壇前"
+ },
+ "화도교(중)": {
+  "en": "Hwadogyo Bridge (Median)",
+  "zh": "和道桥(中央车道)",
+  "ja": "ファド橋(中央車線)"
+ },
+ "화랑교차로": {
+  "en": "Hwarang Intersection",
+  "zh": "花郎交叉路口",
+  "ja": "ファラン交差点"
+ },
+ "화성프라자.카페거리": {
+  "en": "Hwaseong Plaza, Cafe Street",
+  "zh": "华城Plaza·咖啡街",
+  "ja": "ファソン・プラザ、カフェ通り"
+ },
+ "화양동현대아파트": {
+  "en": "Hwayang-dong Hyundai Apt.",
+  "zh": "华阳洞现代公寓",
+  "ja": "ファヤンドン・ヒュンダイアパート"
+ },
+ "화양사거리.SKV1센터": {
+  "en": "Hwayang Sageori, SK V1 Center",
+  "zh": "华阳十字路口·SK V1中心",
+  "ja": "ファヤン十字路、SK V1センター"
+ },
+ "화전동행정복지센터": {
+  "en": "Hwajeon-dong Administrative Welfare Center",
+  "zh": "花田洞行政福利中心",
+  "ja": "ファジョンドン行政福祉センター"
+ },
+ "화전사거리": {
+  "en": "Hwajeon Sageori",
+  "zh": "花田十字路口",
+  "ja": "ファジョン十字路"
+ },
+ "화전사단앞": {
+  "en": "Hwajeon Army Division",
+  "zh": "花田师团前",
+  "ja": "ファジョン師団前"
+ },
+ "화전파출소(중)": {
+  "en": "Hwajeon Police Box (Median)",
+  "zh": "花田派出所(中央车道)",
+  "ja": "ファジョン派出所(中央車線)"
+ },
+ "화접초등학교.별내고등학교": {
+  "en": "Hwajeop Elementary School, Byeollae High School",
+  "zh": "花蝶小学·别内高中",
+  "ja": "ファジョプ小学校、ピョルレ高等学校"
+ },
+ "화정1동행정복지센터": {
+  "en": "Hwajeong 1-dong Administrative Welfare Center",
+  "zh": "花井1洞行政福利中心",
+  "ja": "ファジョン1ドン行政福祉センター"
+ },
+ "화정동단독주택단지": {
+  "en": "Hwajeong-dong Detached Housing Complex",
+  "zh": "花井洞独立住宅区",
+  "ja": "ファジョンドン一戸建て住宅団地"
+ },
+ "화정역.덕양구청": {
+  "en": "Hwajeong Station, Deogyang-gu Office",
+  "zh": "花井站·德阳区厅",
+  "ja": "ファジョン駅、トギャン区庁"
+ },
+ "화정역.롯데마트": {
+  "en": "Hwajeong Station, Lotte Mart",
+  "zh": "花井站·乐天玛特",
+  "ja": "ファジョン駅、ロッテマート"
+ },
+ "화정역3호선": {
+  "en": "Hwajeong Station Line 3",
+  "zh": "花井站3号线",
+  "ja": "ファジョン駅3号線"
+ },
+ "화정역4번출구": {
+  "en": "Hwajeong Station Exit 4",
+  "zh": "花井站4号出口",
+  "ja": "ファジョン駅4番出口"
+ },
+ "화평교회": {
+  "en": "Hwapyeong Church",
+  "zh": "和平教会",
+  "ja": "ファピョン教会"
+ },
+ "화훼단지": {
+  "en": "Flower Complex",
+  "zh": "花卉园区",
+  "ja": "花卉団地"
+ },
+ "화훼단지.당미교": {
+  "en": "Flower Complex, Dangmigyo Bridge",
+  "zh": "花卉园区·堂尾桥",
+  "ja": "花卉団地、タンミ橋"
+ },
+ "환경관리사업소.구리시곤충생태관": {
+  "en": "Environmental Management Office, Guri Insect Ecology Museum",
+  "zh": "环境管理事业所·九里市昆虫生态馆",
+  "ja": "環境管理事業所、クリ市昆虫生態館"
+ },
+ "환일고등학교": {
+  "en": "Hwanil High School",
+  "zh": "焕一高中",
+  "ja": "ファニル高等学校"
+ },
+ "황골마을": {
+  "en": "Hwanggol Village",
+  "zh": "黄谷村",
+  "ja": "ファンゴル村"
+ },
+ "황룡초교": {
+  "en": "Hwangnyong Elementary School",
+  "zh": "黄龙小学",
+  "ja": "ファンニョン小学校"
+ },
+ "황산": {
+  "en": "Hwangsan",
+  "zh": "黄山",
+  "ja": "ファンサン"
+ },
+ "황산사거리.미사센텀비즈": {
+  "en": "Hwangsan Sageori, Misa Centum Biz",
+  "zh": "黄山十字路口·渼沙Centum Biz",
+  "ja": "ファンサン十字路、ミサ・センタムビズ"
+ },
+ "황산사거리.미사센텀비즈(중)": {
+  "en": "Hwangsan Sageori, Misa Centum Biz (Median)",
+  "zh": "黄山十字路口·渼沙Centum Biz(中央车道)",
+  "ja": "ファンサン十字路、ミサ・センタムビズ(中央車線)"
+ },
+ "황산사거리.하남수산물시장": {
+  "en": "Hwangsan Sageori, Hanam Fish Market",
+  "zh": "黄山十字路口·河南水产品市场",
+  "ja": "ファンサン十字路、ハナム水産物市場"
+ },
+ "황산사거리.하남수산물시장(중)": {
+  "en": "Hwangsan Sageori, Hanam Fish Market (Median)",
+  "zh": "黄山十字路口·河南水产品市场(中央车道)",
+  "ja": "ファンサン十字路、ハナム水産物市場(中央車線)"
+ },
+ "황실자이아파트": {
+  "en": "Hwangsil Xi Apt.",
+  "zh": "皇室Xi公寓",
+  "ja": "ファンシル・ジャイアパート"
+ },
+ "황학정앞": {
+  "en": "Hwanghakjeong Pavilion",
+  "zh": "黄鹤亭前",
+  "ja": "ファンハクチョン前"
+ },
+ "회기역": {
+  "en": "Hoegi Station",
+  "zh": "回基站",
+  "ja": "フェギ駅"
+ },
+ "횡성한우": {
+  "en": "Hoengseong Hanwoo",
+  "zh": "横城韩牛",
+  "ja": "フェンソン韓牛"
+ },
+ "효문중학교": {
+  "en": "Hyomun Middle School",
+  "zh": "孝文初中",
+  "ja": "ヒョムン中学校"
+ },
+ "효사정앞": {
+  "en": "Hyosajeong Pavilion",
+  "zh": "孝思亭前",
+  "ja": "ヒョサジョン前"
+ },
+ "효성고등학교": {
+  "en": "Hyosung High School",
+  "zh": "晓星高中",
+  "ja": "ヒョソン高等学校"
+ },
+ "효성빌라": {
+  "en": "Hyosung Villa",
+  "zh": "晓星别墅",
+  "ja": "ヒョソンヴィラ"
+ },
+ "효성아파트": {
+  "en": "Hyosung Apt.",
+  "zh": "晓星公寓",
+  "ja": "ヒョソンアパート"
+ },
+ "효성약국": {
+  "en": "Hyosung Pharmacy",
+  "zh": "晓星药店",
+  "ja": "ヒョソン薬局"
+ },
+ "효성해링턴코트.별내커뮤니티센터": {
+  "en": "Hyosung Harrington Court, Byeollae Community Center",
+  "zh": "晓星Harrington Court·别内社区中心",
+  "ja": "ヒョソン・ハリントンコート、ピョルレ・コミュニティセンター"
+ },
+ "효자2통": {
+  "en": "Hyoja 2-tong",
+  "zh": "孝子2统",
+  "ja": "ヒョジャ2トン"
+ },
+ "효자비": {
+  "en": "Hyojabi Monument",
+  "zh": "孝子碑",
+  "ja": "孝子碑"
+ },
+ "효자치안센터": {
+  "en": "Hyoja Police Box",
+  "zh": "孝子治安中心",
+  "ja": "ヒョジャ治安センター"
+ },
+ "효제초교.연동교회.김마리아활동터": {
+  "en": "Hyoje Elementary School, Yeondong Church, Kim Maria Activity Site",
+  "zh": "孝悌小学·莲洞教会·金玛利亚活动旧址",
+  "ja": "ヒョジェ小学校、ヨンドン教会、金マリア活動跡"
+ },
+ "효주파크빌": {
+  "en": "Hyoju Parkvill",
+  "zh": "孝珠Parkvill",
+  "ja": "ヒョジュ・パークビル"
+ },
+ "효창공원역": {
+  "en": "Hyochang Park Station",
+  "zh": "孝昌公园站",
+  "ja": "ヒョチャン公園駅"
+ },
+ "효창공원후문": {
+  "en": "Hyochang Park Back Gate",
+  "zh": "孝昌公园后门",
+  "ja": "ヒョチャン公園裏門"
+ },
+ "후곡건영동부아파트": {
+  "en": "Hugok Gunyoung Dongbu Apt.",
+  "zh": "后谷建荣东部公寓",
+  "ja": "フゴク・コニョン・トンブアパート"
+ },
+ "후곡롯데아파트": {
+  "en": "Hugok Lotte Apt.",
+  "zh": "后谷乐天公寓",
+  "ja": "フゴク・ロッテアパート"
+ },
+ "후곡마을7.8단지": {
+  "en": "Hugok Village Complex 7 & 8",
+  "zh": "后谷村7·8区",
+  "ja": "フゴク村7・8団地"
+ },
+ "후곡한양아파트": {
+  "en": "Hugok Hanyang Apt.",
+  "zh": "后谷汉阳公寓",
+  "ja": "フゴク・ハニャンアパート"
+ },
+ "후동입구": {
+  "en": "Hudong Entrance",
+  "zh": "后洞入口",
+  "ja": "フドン入口"
+ },
+ "후암동종점": {
+  "en": "Huam-dong Terminal",
+  "zh": "厚岩洞终点站",
+  "ja": "フアムドン終点"
+ },
+ "후암동주민센터앞": {
+  "en": "Huam-dong Community Service Center",
+  "zh": "厚岩洞居民中心前",
+  "ja": "フアムドン住民センター前"
+ },
+ "훼릭스": {
+  "en": "Felix",
+  "zh": "Felix",
+  "ja": "フェリックス"
+ },
+ "휘경여중고.휘경리오포레아파트": {
+  "en": "Hwikyung Girls' Middle & High School, Hwigyeong Rio Foret Apt.",
+  "zh": "徽庆女子中学·徽庆Rio Foret公寓",
+  "ja": "フィギョン女子中・高等学校、フィギョン・リオフォレアパート"
+ },
+ "흑석고등학교.큰별어린이집": {
+  "en": "Heukseok High School, Keunbyeol Daycare Center",
+  "zh": "黑石高中·大星幼儿园",
+  "ja": "フクソク高等学校、クンビョル保育園"
+ },
+ "흑석고등학교.푸르지오상가": {
+  "en": "Heukseok High School, Prugio Shopping Center",
+  "zh": "黑石高中·Prugio商业街",
+  "ja": "フクソク高等学校、プルジオ商店街"
+ },
+ "흑석동": {
+  "en": "Heukseok-dong",
+  "zh": "黑石洞",
+  "ja": "フクソクトン"
+ },
+ "흑석동주민센터": {
+  "en": "Heukseok-dong Community Service Center",
+  "zh": "黑石洞居民中心",
+  "ja": "フクソクトン住民センター"
+ },
+ "흑석역.명수현대아파트": {
+  "en": "Heukseok Station, Myeongsu Hyundai Apt.",
+  "zh": "黑石站·明水现代公寓",
+  "ja": "フクソク駅、ミョンス・ヒュンダイアパート"
+ },
+ "흑석자이.유앤미아파트": {
+  "en": "Heukseok Xi, U&Me Apt.",
+  "zh": "黑石Xi·U&Me公寓",
+  "ja": "フクソク・ジャイ、ユーアンドミーアパート"
+ },
+ "흑석자이.흑석한강센트레빌2차": {
+  "en": "Heukseok Xi, Heukseok Hangang Centreville 2nd",
+  "zh": "黑石Xi·黑石汉江Centreville 2期",
+  "ja": "フクソク・ジャイ、フクソク・ハンガン・セントレビル2次"
+ },
+ "흑석한강센트레빌1차": {
+  "en": "Heukseok Hangang Centreville 1st",
+  "zh": "黑石汉江Centreville 1期",
+  "ja": "フクソク・ハンガン・セントレビル1次"
+ },
+ "흑석한강센트레빌2차.흑석자이": {
+  "en": "Heukseok Hangang Centreville 2nd, Heukseok Xi",
+  "zh": "黑石汉江Centreville 2期·黑石Xi",
+  "ja": "フクソク・ハンガン・セントレビル2次、フクソク・ジャイ"
+ },
+ "흑석한강푸르지오": {
+  "en": "Heukseok Hangang Prugio",
+  "zh": "黑石汉江Prugio",
+  "ja": "フクソク・ハンガン・プルジオ"
+ },
+ "흥도동행정복지센터": {
+  "en": "Heungdo-dong Administrative Welfare Center",
+  "zh": "兴道洞行政福利中心",
+  "ja": "フンドドン行政福祉センター"
+ },
+ "흥도초등학교": {
+  "en": "Heungdo Elementary School",
+  "zh": "兴道小学",
+  "ja": "フンド小学校"
+ },
+ "흥화브라운빌아파트.초안아파트": {
+  "en": "Heunghwa Brownvill Apt., Choan Apt.",
+  "zh": "兴和Brownvill公寓·草安公寓",
+  "ja": "フンファ・ブラウンビルアパート、チョアンアパート"
+ },
+ "희성교회": {
+  "en": "Huiseong Church",
+  "zh": "熙成教会",
+  "ja": "フィソン教会"
+ },
+ "흰돌5단지.서안아파트": {
+  "en": "Huindol Complex 5, Seoan Apt.",
+  "zh": "白石5区·西安公寓",
+  "ja": "フィンドル5団地、ソアンアパート"
+ },
+ "흰돌마을.서안아파트": {
+  "en": "Huindol Village, Seoan Apt.",
+  "zh": "白石村·西安公寓",
+  "ja": "フィンドル村、ソアンアパート"
+ },
+ "흰돌마을(중)": {
+  "en": "Huindol Village (Median)",
+  "zh": "白石村(中央车道)",
+  "ja": "フィンドル村(中央車線)"
+ },
+ "힐스테이트": {
+  "en": "Hillstate",
+  "zh": "Hillstate",
+  "ja": "ヒルステート"
+ },
+ "힐스테이트.e편한세상": {
+  "en": "Hillstate, e-Pyeonhansesang",
+  "zh": "Hillstate·e便韩世上",
+  "ja": "ヒルステート、eピョンハンセサン"
+ },
+ "힐스테이트116동앞": {
+  "en": "Hillstate Bldg. 116",
+  "zh": "Hillstate 116栋前",
+  "ja": "ヒルステート116棟前"
+ }
+}

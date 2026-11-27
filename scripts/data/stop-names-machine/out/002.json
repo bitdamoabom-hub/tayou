@@ -1,0 +1,502 @@
+{
+ "SK허브수.구로우성APT": {
+  "en": "SK Hub Su, Guro Woosung Apt.",
+  "zh": "SK Hub Su·九老宇成公寓",
+  "ja": "SKハブス、クロ・ウソンアパート"
+ },
+ "SK허브수.한신아파트": {
+  "en": "SK Hub Su, Hanshin Apt.",
+  "zh": "SK Hub Su·韩信公寓",
+  "ja": "SKハブス、ハンシンアパート"
+ },
+ "SM빌라": {
+  "en": "SM Villa",
+  "zh": "SM别墅",
+  "ja": "SMヴィラ"
+ },
+ "S마트": {
+  "en": "S Mart",
+  "zh": "S超市",
+  "ja": "Sマート"
+ },
+ "가구단지": {
+  "en": "Furniture Complex",
+  "zh": "家具园区",
+  "ja": "家具団地"
+ },
+ "가든아파트.수사연구소": {
+  "en": "Garden Apt., Criminal Investigation Research Institute",
+  "zh": "Garden公寓·搜查研究所",
+  "ja": "ガーデンアパート、捜査研究所"
+ },
+ "가든파이브웍스동": {
+  "en": "Garden 5 Works",
+  "zh": "Garden 5 Works栋",
+  "ja": "ガーデンファイブ・ワークス棟"
+ },
+ "가든파이프툴동": {
+  "en": "Garden 5 Tool",
+  "zh": "Garden 5 Tool栋",
+  "ja": "ガーデンファイブ・ツール棟"
+ },
+ "가든호텔.삼성프라자": {
+  "en": "Garden Hotel, Samsung Plaza",
+  "zh": "花园酒店·三星广场",
+  "ja": "ガーデンホテル、サムスンプラザ"
+ },
+ "가라뫼.소만마을1단지": {
+  "en": "Garamoe, Soman Village Complex 1",
+  "zh": "加罗梅·素满村1区",
+  "ja": "カラメ、ソマン村1団地"
+ },
+ "가라뫼.한전앞": {
+  "en": "Garamoe, KEPCO",
+  "zh": "加罗梅·韩电前",
+  "ja": "カラメ、韓電前"
+ },
+ "가락고등학교": {
+  "en": "Garak High School",
+  "zh": "可乐高中",
+  "ja": "カラク高等学校"
+ },
+ "가락골": {
+  "en": "Garakgol",
+  "zh": "可乐谷",
+  "ja": "カラクコル"
+ },
+ "가락동": {
+  "en": "Garak-dong",
+  "zh": "可乐洞",
+  "ja": "カラクドン"
+ },
+ "가락동부센트레빌아파트": {
+  "en": "Garak Dongbu Centreville Apt.",
+  "zh": "可乐东部Centreville公寓",
+  "ja": "カラク・トンブ・センターレビルアパート"
+ },
+ "가락삼익맨숀": {
+  "en": "Garak Samick Mansion",
+  "zh": "可乐三益公寓",
+  "ja": "カラク・サミクマンション"
+ },
+ "가락시장?헬리오시티": {
+  "en": "Garak Market, Helio City",
+  "zh": "可乐市场·Helio City",
+  "ja": "カラク市場、ヘリオシティ"
+ },
+ "가락시장역.올림픽훼밀리타운": {
+  "en": "Garak Market Station, Olympic Family Town",
+  "zh": "可乐市场站·奥林匹克家庭城",
+  "ja": "カラク市場駅、オリンピックファミリータウン"
+ },
+ "가락중학교": {
+  "en": "Garak Middle School",
+  "zh": "可乐初中",
+  "ja": "カラク中学校"
+ },
+ "가락중학교.래미안송파파인탑": {
+  "en": "Garak Middle School, Raemian Songpa Pine Top",
+  "zh": "可乐初中·来美安松坡Pine Top",
+  "ja": "カラク中学校、レミアン・ソンパ・パインタップ"
+ },
+ "가래여울": {
+  "en": "Garaeyeoul",
+  "zh": "加来滩",
+  "ja": "カレヨウル"
+ },
+ "가리대.소하3단지.소하상업지구": {
+  "en": "Garidae, Soha Complex 3, Soha Commercial District",
+  "zh": "加里大·所下3区·所下商业区",
+  "ja": "カリデ、ソハ3団地、ソハ商業地区"
+ },
+ "가리대사거리.소하상업지구": {
+  "en": "Garidae Sageori, Soha Commercial District",
+  "zh": "加里大十字路口·所下商业区",
+  "ja": "カリデ十字路、ソハ商業地区"
+ },
+ "가림중학교": {
+  "en": "Garim Middle School",
+  "zh": "佳林初中",
+  "ja": "カリム中学校"
+ },
+ "가림초등학교.자동차경매장": {
+  "en": "Garim Elementary School, Car Auction Center",
+  "zh": "佳林小学·汽车拍卖场",
+  "ja": "カリム小学校、自動車競売場"
+ },
+ "가무나리입구": {
+  "en": "Gamunari Entrance",
+  "zh": "加无那里入口",
+  "ja": "カムナリ入口"
+ },
+ "가산동우체국": {
+  "en": "Gasan-dong Post Office",
+  "zh": "加山洞邮局",
+  "ja": "カサンドン郵便局"
+ },
+ "가산동주민센터": {
+  "en": "Gasan-dong Community Service Center",
+  "zh": "加山洞居民中心",
+  "ja": "カサンドン住民センター"
+ },
+ "가산디지털단지역": {
+  "en": "Gasan Digital Complex Station",
+  "zh": "加山数码园区站",
+  "ja": "カサンデジタル団地駅"
+ },
+ "가산디지털단지역(미정차)": {
+  "en": "Gasan Digital Complex Station (No Stop)",
+  "zh": "加山数码园区站(不停车)",
+  "ja": "カサンデジタル団地駅(停車なし)"
+ },
+ "가산디지털단지역3번출구": {
+  "en": "Gasan Digital Complex Station Exit 3",
+  "zh": "加山数码园区站3号出口",
+  "ja": "カサンデジタル団地駅3番出口"
+ },
+ "가산로데오거리": {
+  "en": "Gasan Rodeo Street",
+  "zh": "加山罗德奥街",
+  "ja": "カサン・ロデオ通り"
+ },
+ "가산빌라": {
+  "en": "Gasan Villa",
+  "zh": "加山别墅",
+  "ja": "カサンヴィラ"
+ },
+ "가산아스크타워": {
+  "en": "Gasan ASK Tower",
+  "zh": "加山ASK大厦",
+  "ja": "カサン・アスクタワー"
+ },
+ "가산초교": {
+  "en": "Gasan Elementary School",
+  "zh": "加山小学",
+  "ja": "カサン小学校"
+ },
+ "가산테라타워": {
+  "en": "Gasan Terra Tower",
+  "zh": "加山Terra大厦",
+  "ja": "カサン・テラタワー"
+ },
+ "가산한화비즈메트로2차": {
+  "en": "Gasan Hanwha Biz Metro 2",
+  "zh": "加山韩华Biz Metro 2期",
+  "ja": "カサン・ハンファ・ビズメトロ2次"
+ },
+ "가시골": {
+  "en": "Gasigol",
+  "zh": "加时谷",
+  "ja": "カシコル"
+ },
+ "가야랑앞": {
+  "en": "Gayarang",
+  "zh": "伽倻廊前",
+  "ja": "カヤラン前"
+ },
+ "가양3동공영주차장": {
+  "en": "Gayang 3-dong Public Parking Lot",
+  "zh": "加阳3洞公营停车场",
+  "ja": "カヤン3ドン公営駐車場"
+ },
+ "가양동문화공원": {
+  "en": "Gayang-dong Culture Park",
+  "zh": "加阳洞文化公园",
+  "ja": "カヤンドン文化公園"
+ },
+ "가양역": {
+  "en": "Gayang Station",
+  "zh": "加阳站",
+  "ja": "カヤン駅"
+ },
+ "가양한강타운아파트": {
+  "en": "Gayang Hangang Town Apt.",
+  "zh": "加阳汉江城公寓",
+  "ja": "カヤン・ハンガンタウンアパート"
+ },
+ "가오리": {
+  "en": "Gaori",
+  "zh": "加五里",
+  "ja": "カオリ"
+ },
+ "가운지구입구": {
+  "en": "Gaun District Entrance",
+  "zh": "加云地区入口",
+  "ja": "カウン地区入口"
+ },
+ "가운휴먼시아.다산효성해링턴타워.새마을금고다산본점(중)": {
+  "en": "Gaun Humansia, Dasan Hyosung Harrington Tower, MG Saemaeul Geumgo Dasan Main Branch (Median)",
+  "zh": "加云Humansia·茶山晓星Harrington Tower·新村金库茶山总店(中央车道)",
+  "ja": "カウン・ヒューマンシア、タサン・ヒョソン・ハリントンタワー、セマウル金庫タサン本店(中央車線)"
+ },
+ "가장동": {
+  "en": "Gajang-dong",
+  "zh": "加庄洞",
+  "ja": "カジャンドン"
+ },
+ "가족생활동": {
+  "en": "Family Life Building",
+  "zh": "家庭生活栋",
+  "ja": "家族生活棟"
+ },
+ "가좌역3번출구": {
+  "en": "Gajwa Station Exit 3",
+  "zh": "加佐站3号出口",
+  "ja": "カジャ駅3番出口"
+ },
+ "가천대": {
+  "en": "Gachon University",
+  "zh": "嘉泉大学",
+  "ja": "カチョン大学"
+ },
+ "가천대역.가천대학교": {
+  "en": "Gachon Univ. Station, Gachon University",
+  "zh": "嘉泉大站·嘉泉大学",
+  "ja": "カチョン大駅、カチョン大学"
+ },
+ "가톨릭대학교입구.보람쉬움아파트": {
+  "en": "Catholic University Entrance, Boram Swium Apt.",
+  "zh": "天主教大学入口·宝蓝Swium公寓",
+  "ja": "カトリック大学入口、ポラム・スィウムアパート"
+ },
+ "가회동주민센터": {
+  "en": "Gahoe-dong Community Service Center",
+  "zh": "嘉会洞居民中心",
+  "ja": "カフェドン住民センター"
+ },
+ "간대어린이공원": {
+  "en": "Gandae Children's Park",
+  "zh": "干大儿童公园",
+  "ja": "カンデ児童公園"
+ },
+ "간호대입구올해피장애인복지센터": {
+  "en": "Nursing College Entrance, All Happy Welfare Center for the Disabled",
+  "zh": "护理大学入口·All Happy残疾人福利中心",
+  "ja": "看護大入口、オールハッピー障害者福祉センター"
+ },
+ "간호대정문": {
+  "en": "Nursing College Main Gate",
+  "zh": "护理大学正门",
+  "ja": "看護大正門"
+ },
+ "갈매1.2단지.이스트힐정문": {
+  "en": "Galmae Complex 1 & 2, East Hill Main Gate",
+  "zh": "葛梅1·2区·East Hill正门",
+  "ja": "カルメ1・2団地、イーストヒル正門"
+ },
+ "갈매1주택단지": {
+  "en": "Galmae Housing Complex 1",
+  "zh": "葛梅1住宅区",
+  "ja": "カルメ1住宅団地"
+ },
+ "갈매2단지.이스트힐후문": {
+  "en": "Galmae Complex 2, East Hill Back Gate",
+  "zh": "葛梅2区·East Hill后门",
+  "ja": "カルメ2団地、イーストヒル裏門"
+ },
+ "갈매고등학교": {
+  "en": "Galmae High School",
+  "zh": "葛梅高中",
+  "ja": "カルメ高等学校"
+ },
+ "갈매고등학교.도당굿전수관": {
+  "en": "Galmae High School, Dodanggut Training Center",
+  "zh": "葛梅高中·都堂巫祭传授馆",
+  "ja": "カルメ高等学校、トダンクッ伝授館"
+ },
+ "갈매고입구.푸르지오후문": {
+  "en": "Galmae High School Entrance, Prugio Back Gate",
+  "zh": "葛梅高中入口·Prugio后门",
+  "ja": "カルメ高入口、プルジオ裏門"
+ },
+ "갈매교차로": {
+  "en": "Galmae Intersection",
+  "zh": "葛梅交叉路口",
+  "ja": "カルメ交差点"
+ },
+ "갈매더샵아파트": {
+  "en": "Galmae The Sharp Apt.",
+  "zh": "葛梅The Sharp公寓",
+  "ja": "カルメ・ザ・シャープアパート"
+ },
+ "갈매더샵아파트.갈매6단지": {
+  "en": "Galmae The Sharp Apt., Galmae Complex 6",
+  "zh": "葛梅The Sharp公寓·葛梅6区",
+  "ja": "カルメ・ザ・シャープアパート、カルメ6団地"
+ },
+ "갈매더샵후문": {
+  "en": "Galmae The Sharp Back Gate",
+  "zh": "葛梅The Sharp后门",
+  "ja": "カルメ・ザ・シャープ裏門"
+ },
+ "갈매동행정복지센터.새마을금고앞": {
+  "en": "Galmae-dong Administrative Welfare Center, MG Saemaeul Geumgo",
+  "zh": "葛梅洞行政福利中心·新村金库前",
+  "ja": "カルメドン行政福祉センター、セマウル金庫前"
+ },
+ "갈매멀티스포츠센터.단독2단지앞": {
+  "en": "Galmae Multi Sports Center, Detached Housing Complex 2",
+  "zh": "葛梅综合体育中心·独栋住宅2区前",
+  "ja": "カルメ・マルチスポーツセンター、戸建て2団地前"
+ },
+ "갈매술막사거리": {
+  "en": "Galmae Sulmak Sageori",
+  "zh": "葛梅酒幕十字路口",
+  "ja": "カルメ・スルマク十字路"
+ },
+ "갈매스타힐스후문": {
+  "en": "Galmae Star Hills Back Gate",
+  "zh": "葛梅Star Hills后门",
+  "ja": "カルメ・スターヒルズ裏門"
+ },
+ "갈매아이파크상가앞": {
+  "en": "Galmae I-Park Shopping Center",
+  "zh": "葛梅I-Park商业街前",
+  "ja": "カルメ・アイパーク商店街前"
+ },
+ "갈매역": {
+  "en": "Galmae Station",
+  "zh": "葛梅站",
+  "ja": "カルメ駅"
+ },
+ "갈매역.아이파크": {
+  "en": "Galmae Station, I-Park",
+  "zh": "葛梅站·I-Park",
+  "ja": "カルメ駅、アイパーク"
+ },
+ "갈매역(종점)": {
+  "en": "Galmae Station (Terminal)",
+  "zh": "葛梅站(终点站)",
+  "ja": "カルメ駅(終点)"
+ },
+ "갈매와이시티.갈매초교": {
+  "en": "Galmae Y-City, Galmae Elementary School",
+  "zh": "葛梅Y-City·葛梅小学",
+  "ja": "カルメ・ワイシティ、カルメ小学校"
+ },
+ "갈매중학교": {
+  "en": "Galmae Middle School",
+  "zh": "葛梅初中",
+  "ja": "カルメ中学校"
+ },
+ "갈매중학교.갈매스타힐스정문": {
+  "en": "Galmae Middle School, Galmae Star Hills Main Gate",
+  "zh": "葛梅初中·葛梅Star Hills正门",
+  "ja": "カルメ中学校、カルメ・スターヒルズ正門"
+ },
+ "갈매초등학교": {
+  "en": "Galmae Elementary School",
+  "zh": "葛梅小学",
+  "ja": "カルメ小学校"
+ },
+ "갈매푸르지오.갈매더샵후문": {
+  "en": "Galmae Prugio, Galmae The Sharp Back Gate",
+  "zh": "葛梅Prugio·葛梅The Sharp后门",
+  "ja": "カルメ・プルジオ、カルメ・ザ・シャープ裏門"
+ },
+ "갈매협동마을": {
+  "en": "Galmae Hyeopdong Village",
+  "zh": "葛梅协同村",
+  "ja": "カルメ協同村"
+ },
+ "갈미경로당": {
+  "en": "Galmi Senior Center",
+  "zh": "葛尾敬老堂",
+  "ja": "カルミ敬老堂"
+ },
+ "갈미공터앞": {
+  "en": "Galmi Vacant Lot",
+  "zh": "葛尾空地前",
+  "ja": "カルミ空き地前"
+ },
+ "갈미삼거리": {
+  "en": "Galmi Samgeori",
+  "zh": "葛尾三岔路口",
+  "ja": "カルミ三叉路"
+ },
+ "갈산초등학교": {
+  "en": "Galsan Elementary School",
+  "zh": "葛山小学",
+  "ja": "カルサン小学校"
+ },
+ "갈현초교.로데오거리": {
+  "en": "Galhyeon Elementary School, Rodeo Street",
+  "zh": "葛岘小学·罗德奥街",
+  "ja": "カルヒョン小学校、ロデオ通り"
+ },
+ "감리신학대학교": {
+  "en": "Methodist Theological University",
+  "zh": "监理会神学大学",
+  "ja": "監理教神学大学"
+ },
+ "감북동교회": {
+  "en": "Gambuk-dong Church",
+  "zh": "甘北洞教会",
+  "ja": "カムブクドン教会"
+ },
+ "감북동우체국삼거리": {
+  "en": "Gambuk-dong Post Office Samgeori",
+  "zh": "甘北洞邮局三岔路口",
+  "ja": "カムブクドン郵便局三叉路"
+ },
+ "감북동행정복지센터": {
+  "en": "Gambuk-dong Administrative Welfare Center",
+  "zh": "甘北洞行政福利中心",
+  "ja": "カムブクドン行政福祉センター"
+ },
+ "감사원": {
+  "en": "Board of Audit and Inspection",
+  "zh": "监察院",
+  "ja": "監査院"
+ },
+ "감일공공복합청사.감일고.감일스타힐스": {
+  "en": "Gamil Public Complex Office, Gamil High School, Gamil Star Hills",
+  "zh": "甘一公共综合厅舍·甘一高中·甘一Star Hills",
+  "ja": "カミル公共複合庁舎、カミル高等学校、カミル・スターヒルズ"
+ },
+ "감일교차로": {
+  "en": "Gamil Intersection",
+  "zh": "甘一交叉路口",
+  "ja": "カミル交差点"
+ },
+ "감일금강펜테리움센트럴파크": {
+  "en": "Gamil Geumgang Penterium Central Park",
+  "zh": "甘一金刚Penterium Central Park",
+  "ja": "カミル・クムガン・ペンテリウム・セントラルパーク"
+ },
+ "감일남로입구": {
+  "en": "Gamilnam-ro Entrance",
+  "zh": "甘一南路入口",
+  "ja": "カミルナムロ入口"
+ },
+ "감일복지관.스윗시티8단지.포엠포레": {
+  "en": "Gamil Welfare Center, Sweet City Complex 8, Poem Foret",
+  "zh": "甘一福利馆·Sweet City 8区·Poem Foret",
+  "ja": "カミル福祉館、スウィートシティ8団地、ポエムフォレ"
+ },
+ "감일수자인.금강펜테리움정문.푸르지오마크베르": {
+  "en": "Gamil Sujain, Geumgang Penterium Main Gate, Prugio Markver",
+  "zh": "甘一Sujain·金刚Penterium正门·Prugio Markver",
+  "ja": "カミル・スジャイン、クムガン・ペンテリウム正門、プルジオ・マークベル"
+ },
+ "감일스윗시티10단지": {
+  "en": "Gamil Sweet City Complex 10",
+  "zh": "甘一Sweet City 10区",
+  "ja": "カミル・スウィートシティ10団地"
+ },
+ "감일스윗시티10단지.한라비발디2차": {
+  "en": "Gamil Sweet City Complex 10, Halla Vivaldi 2",
+  "zh": "甘一Sweet City 10区·汉拿Vivaldi 2期",
+  "ja": "カミル・スウィートシティ10団地、ハンラ・ビバルディ2次"
+ },
+ "감일스윗시티1단지.단독주택1단지": {
+  "en": "Gamil Sweet City Complex 1, Detached Housing Complex 1",
+  "zh": "甘一Sweet City 1区·独栋住宅1区",
+  "ja": "カミル・スウィートシティ1団地、戸建て住宅1団地"
+ },
+ "감일스윗시티1단지.단독주택2.4단지": {
+  "en": "Gamil Sweet City Complex 1, Detached Housing Complex 2 & 4",
+  "zh": "甘一Sweet City 1区·独栋住宅2·4区",
+  "ja": "カミル・スウィートシティ1団地、戸建て住宅2・4団地"
+ }
+}

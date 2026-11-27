@@ -1,0 +1,502 @@
+{
+ "극동상가": {
+  "en": "Kukdong Shopping Center",
+  "zh": "极东商业街",
+  "ja": "ククトン商店街"
+ },
+ "극동아파트110동": {
+  "en": "Kukdong Apt. Bldg. 110",
+  "zh": "极东公寓110栋",
+  "ja": "ククトンアパート110棟"
+ },
+ "극동아파트112동": {
+  "en": "Kukdong Apt. Bldg. 112",
+  "zh": "极东公寓112栋",
+  "ja": "ククトンアパート112棟"
+ },
+ "극동아파트119동": {
+  "en": "Kukdong Apt. Bldg. 119",
+  "zh": "极东公寓119栋",
+  "ja": "ククトンアパート119棟"
+ },
+ "극동아파트4동": {
+  "en": "Kukdong Apt. Bldg. 4",
+  "zh": "极东公寓4栋",
+  "ja": "ククトンアパート4棟"
+ },
+ "극동아파트5동": {
+  "en": "Kukdong Apt. Bldg. 5",
+  "zh": "极东公寓5栋",
+  "ja": "ククトンアパート5棟"
+ },
+ "극동아파트7동": {
+  "en": "Kukdong Apt. Bldg. 7",
+  "zh": "极东公寓7栋",
+  "ja": "ククトンアパート7棟"
+ },
+ "극동아파트상가": {
+  "en": "Kukdong Apt. Shopping Center",
+  "zh": "极东公寓商业街",
+  "ja": "ククトンアパート商店街"
+ },
+ "극동아파트앞": {
+  "en": "Kukdong Apt.",
+  "zh": "极东公寓前",
+  "ja": "ククトンアパート前"
+ },
+ "극동아파트입구": {
+  "en": "Kukdong Apt. Entrance",
+  "zh": "极东公寓入口",
+  "ja": "ククトンアパート入口"
+ },
+ "극동아파트정문": {
+  "en": "Kukdong Apt. Main Gate",
+  "zh": "极东公寓正门",
+  "ja": "ククトンアパート正門"
+ },
+ "극동아파트후문": {
+  "en": "Kukdong Apt. Back Gate",
+  "zh": "极东公寓后门",
+  "ja": "ククトンアパート裏門"
+ },
+ "극락정사": {
+  "en": "Geungnakjeongsa Temple",
+  "zh": "极乐精舍",
+  "ja": "ククラクチョンサ"
+ },
+ "근로복지공단.서울남부지사": {
+  "en": "Korea Workers' Compensation & Welfare Service, Seoul Nambu Branch",
+  "zh": "劳动福利公团·首尔南部分社",
+  "ja": "勤労福祉公団、ソウル南部支社"
+ },
+ "근로복지공단인천병원": {
+  "en": "Korea Workers' Compensation & Welfare Service Incheon Hospital",
+  "zh": "劳动福利公团仁川医院",
+  "ja": "勤労福祉公団インチョン病院"
+ },
+ "글샘공원.송파파크하비오푸르지오": {
+  "en": "Geulsaem Park, Songpa Park Habio Prugio",
+  "zh": "文泉公园·松坡Park Habio Prugio",
+  "ja": "クルセム公園、ソンパ・パーク・ハビオ・プルジオ"
+ },
+ "금강골드": {
+  "en": "Geumgang Gold",
+  "zh": "金刚Gold",
+  "ja": "クムガン・ゴールド"
+ },
+ "금강마을": {
+  "en": "Geumgang Village",
+  "zh": "金刚村",
+  "ja": "クムガン村"
+ },
+ "금강빌라.인왕중학교": {
+  "en": "Geumgang Villa, Inwang Middle School",
+  "zh": "金刚别墅·仁王初中",
+  "ja": "クムガンヴィラ、イヌァン中学校"
+ },
+ "금강산병원.전자공단": {
+  "en": "Geumgangsan Hospital, Electronics Industrial Complex",
+  "zh": "金刚山医院·电子工业园区",
+  "ja": "クムガンサン病院、電子工業団地"
+ },
+ "금강수목원아파트정문": {
+  "en": "Geumgang Arboretum Apt. Main Gate",
+  "zh": "金刚树木园公寓正门",
+  "ja": "クムガン樹木園アパート正門"
+ },
+ "금강수목원아파트정문.동도아트빌": {
+  "en": "Geumgang Arboretum Apt. Main Gate, Dongdo Artville",
+  "zh": "金刚树木园公寓正门·东道Artville",
+  "ja": "クムガン樹木園アパート正門、トンド・アートビル"
+ },
+ "금강슈퍼": {
+  "en": "Geumgang Supermarket",
+  "zh": "金刚超市",
+  "ja": "クムガン・スーパー"
+ },
+ "금강펜테리움1차": {
+  "en": "Geumgang Penterium 1",
+  "zh": "金刚Penterium 1期",
+  "ja": "クムガン・ペンテリウム1次"
+ },
+ "금강펜테리움2차.근린공원": {
+  "en": "Geumgang Penterium 2, Neighborhood Park",
+  "zh": "金刚Penterium 2期·近邻公园",
+  "ja": "クムガン・ペンテリウム2次、近隣公園"
+ },
+ "금강펜테리움2차.반도유보라.신안인스빌": {
+  "en": "Geumgang Penterium 2, Bando Ubora, Shinan Insville",
+  "zh": "金刚Penterium 2期·半岛Ubora·新安Insville",
+  "ja": "クムガン・ペンテリウム2次、パンド・ユボラ、シナン・インスビル"
+ },
+ "금강펜테리움정문.푸르지오마크베르.감일수자인": {
+  "en": "Geumgang Penterium Main Gate, Prugio Markver, Gamil Sujain",
+  "zh": "金刚Penterium正门·Prugio Markver·甘一Sujain",
+  "ja": "クムガン・ペンテリウム正門、プルジオ・マークベル、カミル・スジャイン"
+ },
+ "금계초등학교.이마트": {
+  "en": "Geumgye Elementary School, E-Mart",
+  "zh": "金溪小学·易买得",
+  "ja": "クムゲ小学校、イーマート"
+ },
+ "금광시장": {
+  "en": "Geumgwang Market",
+  "zh": "金光市场",
+  "ja": "クムグァン市場"
+ },
+ "금광포란재.백운한비치아파트": {
+  "en": "Geumgwang Poranjae, Baegun Hanbichi Apt.",
+  "zh": "金光抱卵斋·白云Hanbichi公寓",
+  "ja": "クムグァン・ポランジェ、ペグン・ハンビチアパート"
+ },
+ "금봉어린이집.또또와마트": {
+  "en": "Geumbong Daycare Center, Ttottowa Mart",
+  "zh": "金凤幼儿园·Ttottowa超市",
+  "ja": "クムボン保育園、トトワマート"
+ },
+ "금북초등학교.e편한세상금호105동": {
+  "en": "Geumbuk Elementary School, e-Pyunhansesang Geumho Bldg. 105",
+  "zh": "锦北小学·e-Pyunhansesang金湖105栋",
+  "ja": "クムブク小学校、イーピョンハンセサン・クモ105棟"
+ },
+ "금북초등학교입구": {
+  "en": "Geumbuk Elementary School Entrance",
+  "zh": "锦北小学入口",
+  "ja": "クムブク小学校入口"
+ },
+ "금빛공원": {
+  "en": "Geumbit Park",
+  "zh": "金光公园",
+  "ja": "クムビッ公園"
+ },
+ "금옥초등학교.금호대우아파트": {
+  "en": "Geumok Elementary School, Geumho Daewoo Apt.",
+  "zh": "金玉小学·金湖大宇公寓",
+  "ja": "クモク小学校、クモ・テウアパート"
+ },
+ "금원빌라": {
+  "en": "Geumwon Villa",
+  "zh": "金园别墅",
+  "ja": "クムォンヴィラ"
+ },
+ "금융연수원": {
+  "en": "Korea Banking Institute",
+  "zh": "金融研修院",
+  "ja": "金融研修院"
+ },
+ "금천고등학교": {
+  "en": "Geumcheon High School",
+  "zh": "衿川高中",
+  "ja": "クムチョン高等学校"
+ },
+ "금천교(미정차)": {
+  "en": "Geumcheongyo Bridge (No Stop)",
+  "zh": "衿川桥(不停车)",
+  "ja": "クムチョン橋(停車なし)"
+ },
+ "금천문화원.국립전통예술중고": {
+  "en": "Geumcheon Cultural Center, National Traditional Arts Middle & High School",
+  "zh": "衿川文化院·国立传统艺术初高中",
+  "ja": "クムチョン文化院、国立伝統芸術中・高等学校"
+ },
+ "금천육교앞": {
+  "en": "Geumcheon Pedestrian Overpass",
+  "zh": "衿川天桥前",
+  "ja": "クムチョン歩道橋前"
+ },
+ "금천패션아울렛사거리": {
+  "en": "Geumcheon Fashion Outlet Sageori",
+  "zh": "衿川时装奥特莱斯十字路口",
+  "ja": "クムチョン・ファッションアウトレット十字路"
+ },
+ "금천폭포공원": {
+  "en": "Geumcheon Waterfall Park",
+  "zh": "衿川瀑布公园",
+  "ja": "クムチョン滝公園"
+ },
+ "금천현대아파트.청소년문화의집": {
+  "en": "Geumcheon Hyundai Apt., Youth Culture House",
+  "zh": "衿川现代公寓·青少年文化之家",
+  "ja": "クムチョン・ヒュンダイアパート、青少年文化の家"
+ },
+ "금호.현대아파트": {
+  "en": "Kumho, Hyundai Apt.",
+  "zh": "金湖·现代公寓",
+  "ja": "クモ、ヒュンダイアパート"
+ },
+ "금호119안전센터": {
+  "en": "Geumho 119 Safety Center",
+  "zh": "金湖119安全中心",
+  "ja": "クモ119安全センター"
+ },
+ "금호1가동주민센터": {
+  "en": "Geumho 1-ga-dong Community Service Center",
+  "zh": "金湖1街洞居民中心",
+  "ja": "クモ1ガドン住民センター"
+ },
+ "금호4가동주민센터.대도빌딩": {
+  "en": "Geumho 4-ga-dong Community Service Center, Daedo Building",
+  "zh": "金湖4街洞居民中心·大道大厦",
+  "ja": "クモ4ガドン住民センター、テドビル"
+ },
+ "금호APT": {
+  "en": "Kumho Apt.",
+  "zh": "金湖公寓",
+  "ja": "クモアパート"
+ },
+ "금호고등학교앞": {
+  "en": "Geumho High School",
+  "zh": "金湖高中前",
+  "ja": "クモ高等学校前"
+ },
+ "금호공원": {
+  "en": "Geumho Park",
+  "zh": "金湖公园",
+  "ja": "クモ公園"
+ },
+ "금호베스트빌아파트노인정앞": {
+  "en": "Geumho Bestville Apt. Senior Center",
+  "zh": "金湖Bestville公寓老人亭前",
+  "ja": "クモ・ベストビルアパート老人亭前"
+ },
+ "금호산입구": {
+  "en": "Geumhosan Entrance",
+  "zh": "金湖山入口",
+  "ja": "クモサン入口"
+ },
+ "금호삼성래미안": {
+  "en": "Geumho Samsung Raemian",
+  "zh": "金湖三星来美安",
+  "ja": "クモ・サムスン・レミアン"
+ },
+ "금호어린이집": {
+  "en": "Geumho Daycare Center",
+  "zh": "金湖幼儿园",
+  "ja": "クモ保育園"
+ },
+ "금호역.3호선": {
+  "en": "Geumho Station, Line 3",
+  "zh": "金湖站·3号线",
+  "ja": "クモ駅、3号線"
+ },
+ "금호역.두산상가경비실": {
+  "en": "Geumho Station, Doosan Shopping Center Security Office",
+  "zh": "金湖站·斗山商业街警卫室",
+  "ja": "クモ駅、トゥサン商店街警備室"
+ },
+ "금호정형외과": {
+  "en": "Geumho Orthopedic Clinic",
+  "zh": "金湖骨科",
+  "ja": "クモ整形外科"
+ },
+ "금호초등학교": {
+  "en": "Geumho Elementary School",
+  "zh": "金湖小学",
+  "ja": "クモ小学校"
+ },
+ "금호타운": {
+  "en": "Geumho Town",
+  "zh": "金湖城",
+  "ja": "クモタウン"
+ },
+ "금호태영아파트": {
+  "en": "Geumho Taeyoung Apt.",
+  "zh": "金湖泰荣公寓",
+  "ja": "クモ・テヨンアパート"
+ },
+ "금화장오거리": {
+  "en": "Geumhwajang Ogeori",
+  "zh": "金华庄五岔路口",
+  "ja": "クムファジャン五叉路"
+ },
+ "기도원입구": {
+  "en": "Prayer House Entrance",
+  "zh": "祈祷院入口",
+  "ja": "祈祷院入口"
+ },
+ "기산아파트.2단지후문": {
+  "en": "Kisan Apt., Complex 2 Back Gate",
+  "zh": "箕山公寓·2区后门",
+  "ja": "キサンアパート、2団地裏門"
+ },
+ "기숙사삼거리": {
+  "en": "Dormitory Samgeori",
+  "zh": "宿舍三岔路口",
+  "ja": "寄宿舎三叉路"
+ },
+ "기아교차로": {
+  "en": "Kia Intersection",
+  "zh": "起亚交叉路口",
+  "ja": "キア交差点"
+ },
+ "기아대교앞교차로(미정차)": {
+  "en": "Kia Bridge Intersection (No Stop)",
+  "zh": "起亚大桥前交叉路口(不停车)",
+  "ja": "キア大橋前交差点(停車なし)"
+ },
+ "기아사거리": {
+  "en": "Kia Sageori",
+  "zh": "起亚十字路口",
+  "ja": "キア十字路"
+ },
+ "기아생활관": {
+  "en": "Kia Dormitory",
+  "zh": "起亚生活馆",
+  "ja": "キア生活館"
+ },
+ "기아자동차": {
+  "en": "Kia Motors",
+  "zh": "起亚汽车",
+  "ja": "キア自動車"
+ },
+ "기아자동차고객센터(마을)": {
+  "en": "Kia Motors Customer Center (Village Bus)",
+  "zh": "起亚汽车客户中心(小区巴士)",
+  "ja": "キア自動車顧客センター(マウルバス)"
+ },
+ "기아자동차남문.광명역세권1단지후문": {
+  "en": "Kia Motors South Gate, Gwangmyeong Station Area Complex 1 Back Gate",
+  "zh": "起亚汽车南门·光明站商圈1区后门",
+  "ja": "キア自動車南門、クァンミョン駅勢圏1団地裏門"
+ },
+ "기아자동차서비스센터": {
+  "en": "Kia Motors Service Center",
+  "zh": "起亚汽车服务中心",
+  "ja": "キア自動車サービスセンター"
+ },
+ "기아자동차정문": {
+  "en": "Kia Motors Main Gate",
+  "zh": "起亚汽车正门",
+  "ja": "キア自動車正門"
+ },
+ "기아자동차중문": {
+  "en": "Kia Motors Middle Gate",
+  "zh": "起亚汽车中门",
+  "ja": "キア自動車中門"
+ },
+ "기아자동차출하사무소": {
+  "en": "Kia Motors Shipping Office",
+  "zh": "起亚汽车出货事务所",
+  "ja": "キア自動車出荷事務所"
+ },
+ "기아자동차출하장": {
+  "en": "Kia Motors Shipping Yard",
+  "zh": "起亚汽车出货场",
+  "ja": "キア自動車出荷場"
+ },
+ "기아자동차후문.한소망교회": {
+  "en": "Kia Motors Back Gate, Hansomang Church",
+  "zh": "起亚汽车后门·韩所望教会",
+  "ja": "キア自動車裏門、ハンソマン教会"
+ },
+ "기업성장센터": {
+  "en": "Business Growth Center",
+  "zh": "企业成长中心",
+  "ja": "企業成長センター"
+ },
+ "기업은행": {
+  "en": "IBK Industrial Bank",
+  "zh": "企业银行",
+  "ja": "IBK企業銀行"
+ },
+ "기업은행.신촌연세병원": {
+  "en": "IBK Industrial Bank, Sinchon Yonsei Hospital",
+  "zh": "企业银行·新村延世医院",
+  "ja": "IBK企業銀行、シンチョン・ヨンセ病院"
+ },
+ "기원정사입구": {
+  "en": "Giwonjeongsa Temple Entrance",
+  "zh": "祇园精舍入口",
+  "ja": "キウォンチョンサ入口"
+ },
+ "기형도문학관.황용사": {
+  "en": "Gi Hyeong-do Literary Museum, Hwangyongsa Temple",
+  "zh": "奇亨度文学馆·黄龙寺",
+  "ja": "キ・ヒョンド文学館、ファンヨンサ"
+ },
+ "긴고랑입구": {
+  "en": "Gingorang Entrance",
+  "zh": "长沟入口",
+  "ja": "キンゴラン入口"
+ },
+ "긴고랑종점": {
+  "en": "Gingorang Terminal",
+  "zh": "长沟终点站",
+  "ja": "キンゴラン終点"
+ },
+ "긴고랑주차장": {
+  "en": "Gingorang Parking Lot",
+  "zh": "长沟停车场",
+  "ja": "キンゴラン駐車場"
+ },
+ "길동LG자이아파트": {
+  "en": "Gil-dong LG Xi Apt.",
+  "zh": "吉洞LG Xi公寓",
+  "ja": "キルドンLGジャイアパート"
+ },
+ "길동사거리": {
+  "en": "Gil-dong Sageori",
+  "zh": "吉洞十字路口",
+  "ja": "キルドン十字路"
+ },
+ "길동우성아파트.은평교회맞은편": {
+  "en": "Gil-dong Woosung Apt., Opposite Eunpyeong Church",
+  "zh": "吉洞宇成公寓·恩平教会对面",
+  "ja": "キルドン・ウソンアパート、ウンピョン教会向かい"
+ },
+ "길동은평교회": {
+  "en": "Gil-dong Eunpyeong Church",
+  "zh": "吉洞恩平教会",
+  "ja": "キルドン・ウンピョン教会"
+ },
+ "길동초등학교": {
+  "en": "Gildong Elementary School",
+  "zh": "吉洞小学",
+  "ja": "キルドン小学校"
+ },
+ "길마어린이공원": {
+  "en": "Gilma Children's Park",
+  "zh": "吉马儿童公园",
+  "ja": "キルマ児童公園"
+ },
+ "길상마트": {
+  "en": "Gilsang Mart",
+  "zh": "吉祥超市",
+  "ja": "キルサン・マート"
+ },
+ "길상사": {
+  "en": "Gilsangsa Temple",
+  "zh": "吉祥寺",
+  "ja": "キルサンサ"
+ },
+ "길음1동주민센터.길음중앙새마을금고앞": {
+  "en": "Gireum 1-dong Community Service Center, Gireum Jungang MG Saemaeul Geumgo",
+  "zh": "吉音1洞居民中心·吉音中央新村金库前",
+  "ja": "キルム1ドン住民センター、キルム中央セマウル金庫前"
+ },
+ "길음시장입구": {
+  "en": "Gireum Market Entrance",
+  "zh": "吉音市场入口",
+  "ja": "キルム市場入口"
+ },
+ "길음역": {
+  "en": "Gireum Station",
+  "zh": "吉音站",
+  "ja": "キルム駅"
+ },
+ "길음역7번출구": {
+  "en": "Gireum Station Exit 7",
+  "zh": "吉音站7号出口",
+  "ja": "キルム駅7番出口"
+ },
+ "길음역출구": {
+  "en": "Gireum Station Exit",
+  "zh": "吉音站出口",
+  "ja": "キルム駅出口"
+ },
+ "길천사우나": {
+  "en": "Gilcheon Sauna",
+  "zh": "吉川桑拿",
+  "ja": "キルチョン・サウナ"
+ }
+}

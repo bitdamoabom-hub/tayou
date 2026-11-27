@@ -1,0 +1,502 @@
+{
+ "보광초등학교후문앞": {
+  "en": "Bogwang Elementary School Back Gate",
+  "zh": "普光小学后门前",
+  "ja": "ポグァン小学校裏門前"
+ },
+ "보라매공영주차장": {
+  "en": "Boramae Public Parking Lot",
+  "zh": "波拉美公营停车场",
+  "ja": "ポラメ公営駐車場"
+ },
+ "보라매공원역1번출구": {
+  "en": "Boramae Park Station Exit 1",
+  "zh": "波拉美公园站1号出口",
+  "ja": "ポラメ公園駅1番出口"
+ },
+ "보라매공원역2번출구": {
+  "en": "Boramae Park Station Exit 2",
+  "zh": "波拉美公园站2号出口",
+  "ja": "ポラメ公園駅2番出口"
+ },
+ "보라매공원정문": {
+  "en": "Boramae Park Main Gate",
+  "zh": "波拉美公园正门",
+  "ja": "ポラメ公園正門"
+ },
+ "보라매노인복지회관": {
+  "en": "Boramae Senior Welfare Center",
+  "zh": "波拉美老人福利会馆",
+  "ja": "ポラメ老人福祉会館"
+ },
+ "보라매병원.전문건설회관": {
+  "en": "Boramae Medical Center, Construction Association Hall",
+  "zh": "波拉美医院·专门建设会馆",
+  "ja": "ポラメ病院、専門建設会館"
+ },
+ "보라매삼성쉐르빌": {
+  "en": "Boramae Samsung Cherevill",
+  "zh": "波拉美三星Cherevill",
+  "ja": "ポラメサムスンシェルビル"
+ },
+ "보라매어린이집.문창중학교": {
+  "en": "Boramae Daycare Center, Munchang Middle School",
+  "zh": "波拉美幼儿园·文昌初中",
+  "ja": "ポラメ保育園、ムンチャン中学校"
+ },
+ "보라매역5번출구": {
+  "en": "Boramae Station Exit 5",
+  "zh": "波拉美站5号出口",
+  "ja": "ポラメ駅5番出口"
+ },
+ "보라매파크뷰아파트": {
+  "en": "Boramae Park View Apt.",
+  "zh": "波拉美Park View公寓",
+  "ja": "ポラメパークビューアパート"
+ },
+ "보람1차후문": {
+  "en": "Boram Phase 1 Back Gate",
+  "zh": "宝蓝1期后门",
+  "ja": "ポラム1次裏門"
+ },
+ "보람빌딩": {
+  "en": "Boram Building",
+  "zh": "宝蓝大厦",
+  "ja": "ポラムビル"
+ },
+ "보람사거리": {
+  "en": "Boram Sageori",
+  "zh": "宝蓝十字路口",
+  "ja": "ポラム十字路"
+ },
+ "보람아파트": {
+  "en": "Boram Apt.",
+  "zh": "宝蓝公寓",
+  "ja": "ポラムアパート"
+ },
+ "보람아파트상가": {
+  "en": "Boram Apt. Shopping Center",
+  "zh": "宝蓝公寓商业街",
+  "ja": "ポラムアパート商店街"
+ },
+ "보람아파트앞": {
+  "en": "Boram Apt.",
+  "zh": "宝蓝公寓前",
+  "ja": "ポラムアパート前"
+ },
+ "보람아파트정문": {
+  "en": "Boram Apt. Main Gate",
+  "zh": "宝蓝公寓正门",
+  "ja": "ポラムアパート正門"
+ },
+ "보람할인마트": {
+  "en": "Boram Discount Mart",
+  "zh": "宝蓝折扣超市",
+  "ja": "ポラム割引マート"
+ },
+ "보름초등학교": {
+  "en": "Boreum Elementary School",
+  "zh": "满月小学",
+  "ja": "ポルム小学校"
+ },
+ "보름초등학교.캐슬앤파밀리에2단지": {
+  "en": "Boreum Elementary School, Castle & Familie Complex 2",
+  "zh": "满月小学·Castle & Familie 2区",
+  "ja": "ポルム小学校、キャッスル&パミリエ2団地"
+ },
+ "보명사.법화사": {
+  "en": "Bomyeongsa Temple, Beophwasa Temple",
+  "zh": "普明寺·法华寺",
+  "ja": "ポミョン寺、ポプファ寺"
+ },
+ "보문사": {
+  "en": "Bomunsa Temple",
+  "zh": "普门寺",
+  "ja": "ポムン寺"
+ },
+ "보통골동양공업사": {
+  "en": "Botonggol Dongyang Auto Repair",
+  "zh": "普通谷东洋工业社",
+  "ja": "ポトンゴル・トンヤン工業社"
+ },
+ "복사골마을": {
+  "en": "Boksagol Village",
+  "zh": "桃花谷村",
+  "ja": "ポクサゴル村"
+ },
+ "복사골문화센터.반달마을": {
+  "en": "Boksagol Cultural Center, Bandal Village",
+  "zh": "桃花谷文化中心·半月村",
+  "ja": "ポクサゴル文化センター、パンダル村"
+ },
+ "복사골문화센터.부천시청소년센터": {
+  "en": "Boksagol Cultural Center, Bucheon Youth Center",
+  "zh": "桃花谷文化中心·富川市青少年中心",
+  "ja": "ポクサゴル文化センター、プチョン市青少年センター"
+ },
+ "복우물.웃말입구": {
+  "en": "Bogumul, Unmal Entrance",
+  "zh": "福井·上村入口",
+  "ja": "ポグムル、ウンマル入口"
+ },
+ "복정고등학교.복정지구": {
+  "en": "Bokjeong High School, Bokjeong District",
+  "zh": "福井高中·福井地区",
+  "ja": "ポクチョン高等学校、ポクチョン地区"
+ },
+ "복정동행정복지센터": {
+  "en": "Bokjeong-dong Administrative Welfare Center",
+  "zh": "福井洞行政福利中心",
+  "ja": "ポクチョンドン行政福祉センター"
+ },
+ "복정초등학교": {
+  "en": "Bokjeong Elementary School",
+  "zh": "福井小学",
+  "ja": "ポクチョン小学校"
+ },
+ "복정파출소.복정캠퍼스맛집거리": {
+  "en": "Bokjeong Police Box, Bokjeong Campus Food Street",
+  "zh": "福井派出所·福井校园美食街",
+  "ja": "ポクチョン派出所、ポクチョンキャンパスグルメ通り"
+ },
+ "복지관운동장": {
+  "en": "Welfare Center Sports Ground",
+  "zh": "福利馆运动场",
+  "ja": "福祉館運動場"
+ },
+ "본교회앞": {
+  "en": "Bon Church",
+  "zh": "本教会前",
+  "ja": "ポン教会前"
+ },
+ "본동사무소": {
+  "en": "Bon-dong Office",
+  "zh": "本洞事务所",
+  "ja": "ポンドン事務所"
+ },
+ "본동시장": {
+  "en": "Bondong Market",
+  "zh": "本洞市场",
+  "ja": "ポンドン市場"
+ },
+ "본동시장.새마을금고본점": {
+  "en": "Bondong Market, Saemaeul Geumgo Main Branch",
+  "zh": "本洞市场·新村金库总店",
+  "ja": "ポンドン市場、セマウル金庫本店"
+ },
+ "본동초등학교": {
+  "en": "Bondong Elementary School",
+  "zh": "本洞小学",
+  "ja": "ポンドン小学校"
+ },
+ "본마을노인복지센터": {
+  "en": "Bon Village Senior Welfare Center",
+  "zh": "本村老人福利中心",
+  "ja": "ポン村老人福祉センター"
+ },
+ "본원정사": {
+  "en": "Bonwonjeongsa Temple",
+  "zh": "本愿精舍",
+  "ja": "ポヌォンジョンサ"
+ },
+ "본하이츠빌.삼부빌딩": {
+  "en": "Bon Heightsville, Sambu Building",
+  "zh": "本Heightsville·三富大厦",
+  "ja": "ポンハイツビル、サンブビル"
+ },
+ "볼링장": {
+  "en": "Bowling Alley",
+  "zh": "保龄球馆",
+  "ja": "ボウリング場"
+ },
+ "봄담한방병원": {
+  "en": "Bomdam Korean Medicine Hospital",
+  "zh": "Bomdam韩方医院",
+  "ja": "ポムダム韓方病院"
+ },
+ "봉영여중.목동고입구": {
+  "en": "Bongyeong Girls' Middle School, Mokdong High School Entrance",
+  "zh": "奉永女中·木洞高中入口",
+  "ja": "ポンヨン女子中学校、モクトン高校入口"
+ },
+ "봉오고가교(미정차)": {
+  "en": "Bongo Overpass (No Stop)",
+  "zh": "凤梧高架桥(不停车)",
+  "ja": "ポンオ高架橋(停車なし)"
+ },
+ "봉원사입구": {
+  "en": "Bongwonsa Temple Entrance",
+  "zh": "奉元寺入口",
+  "ja": "ポンウォン寺入口"
+ },
+ "봉은사역.삼성래미안아파트": {
+  "en": "Bongeunsa Station, Samsung Raemian Apt.",
+  "zh": "奉恩寺站·三星来美安公寓",
+  "ja": "ポンウンサ駅、サムスンレミアンアパート"
+ },
+ "봉은사역.코엑스인터컨티넨탈": {
+  "en": "Bongeunsa Station, InterContinental Seoul COEX",
+  "zh": "奉恩寺站·COEX洲际酒店",
+  "ja": "ポンウンサ駅、インターコンチネンタルソウルCOEX"
+ },
+ "봉제산정상": {
+  "en": "Bongjesan Summit",
+  "zh": "凤济山顶",
+  "ja": "ポンジェサン山頂"
+ },
+ "봉천고개.현대아파트": {
+  "en": "Bongcheon Pass, Hyundai Apt.",
+  "zh": "奉天岭·现代公寓",
+  "ja": "ポンチョン峠、ヒョンデアパート"
+ },
+ "봉천역4번출구": {
+  "en": "Bongcheon Station Exit 4",
+  "zh": "奉天站4号出口",
+  "ja": "ポンチョン駅4番出口"
+ },
+ "봉천역6번출구": {
+  "en": "Bongcheon Station Exit 6",
+  "zh": "奉天站6号出口",
+  "ja": "ポンチョン駅6番出口"
+ },
+ "부강아파트": {
+  "en": "Bugang Apt.",
+  "zh": "富江公寓",
+  "ja": "プガンアパート"
+ },
+ "부강탕": {
+  "en": "Bugang Bathhouse",
+  "zh": "富江澡堂",
+  "ja": "プガン湯"
+ },
+ "부개6단지후문.웅진플레이": {
+  "en": "Bugae Complex 6 Back Gate, Woongjin Play",
+  "zh": "富开6区后门·熊津Play",
+  "ja": "プゲ6団地裏門、ウンジンプレイ"
+ },
+ "부개역": {
+  "en": "Bugae Station",
+  "zh": "富开站",
+  "ja": "プゲ駅"
+ },
+ "부개역.상동차고지": {
+  "en": "Bugae Station, Sang-dong Garage",
+  "zh": "富开站·上洞车库",
+  "ja": "プゲ駅、サンドン車庫"
+ },
+ "부개역코오롱하늘채": {
+  "en": "Bugae Station Kolon Haneulchae",
+  "zh": "富开站可隆Haneulchae",
+  "ja": "プゲ駅コーロンハヌルチェ"
+ },
+ "부대앞": {
+  "en": "Military Base",
+  "zh": "部队前",
+  "ja": "部隊前"
+ },
+ "부대앞.백운아파트": {
+  "en": "Military Base, Baegun Apt.",
+  "zh": "部队前·白云公寓",
+  "ja": "部隊前、ペグンアパート"
+ },
+ "부대앞.아시아나항공": {
+  "en": "Military Base, Asiana Airlines",
+  "zh": "部队前·韩亚航空",
+  "ja": "部隊前、アシアナ航空"
+ },
+ "부림마을": {
+  "en": "Burim Village",
+  "zh": "富林村",
+  "ja": "プリム村"
+ },
+ "부림마을.인덕원동행정복지센터": {
+  "en": "Burim Village, Indeogwon-dong Administrative Welfare Center",
+  "zh": "富林村·仁德院洞行政福利中心",
+  "ja": "プリム村、インドグォンドン行政福祉センター"
+ },
+ "부림약품.동원아이팜": {
+  "en": "Burim Pharmaceutical, Dongwon I-Pharm",
+  "zh": "富林药品·东远I-Pharm",
+  "ja": "プリム薬品、トンウォンアイファーム"
+ },
+ "부부슈퍼": {
+  "en": "Bubu Super",
+  "zh": "夫妇超市",
+  "ja": "プブスーパー"
+ },
+ "부영6단지.금교초등학교": {
+  "en": "Booyoung Complex 6, Geumgyo Elementary School",
+  "zh": "富荣6区·金桥小学",
+  "ja": "プヨン6団地、クムギョ小学校"
+ },
+ "부영7단지.도농초.플루리움2단지": {
+  "en": "Booyoung Complex 7, Donong Elementary School, Plurium Complex 2",
+  "zh": "富荣7区·陶农小学·Plurium 2区",
+  "ja": "プヨン7団地、トノン小学校、プルリウム2団地"
+ },
+ "부영7단지.도농초등학교": {
+  "en": "Booyoung Complex 7, Donong Elementary School",
+  "zh": "富荣7区·陶农小学",
+  "ja": "プヨン7団地、トノン小学校"
+ },
+ "부영아파트": {
+  "en": "Booyoung Apt.",
+  "zh": "富荣公寓",
+  "ja": "プヨンアパート"
+ },
+ "부인중학교": {
+  "en": "Buin Middle School",
+  "zh": "富仁初中",
+  "ja": "プイン中学校"
+ },
+ "부인초교": {
+  "en": "Buin Elementary School",
+  "zh": "富仁小学",
+  "ja": "プイン小学校"
+ },
+ "부천IC": {
+  "en": "Bucheon IC",
+  "zh": "富川IC",
+  "ja": "プチョンIC"
+ },
+ "부천고용복지플러스센터": {
+  "en": "Bucheon Employment Welfare Plus Center",
+  "zh": "富川就业福利Plus中心",
+  "ja": "プチョン雇用福祉プラスセンター"
+ },
+ "부천남부생태공원": {
+  "en": "Bucheon Southern Ecological Park",
+  "zh": "富川南部生态公园",
+  "ja": "プチョン南部生態公園"
+ },
+ "부천남부생태공원입구": {
+  "en": "Bucheon Southern Ecological Park Entrance",
+  "zh": "富川南部生态公园入口",
+  "ja": "プチョン南部生態公園入口"
+ },
+ "부천남부생태공원후문": {
+  "en": "Bucheon Southern Ecological Park Back Gate",
+  "zh": "富川南部生态公园后门",
+  "ja": "プチョン南部生態公園裏門"
+ },
+ "부천농협": {
+  "en": "Bucheon NongHyup",
+  "zh": "富川农协",
+  "ja": "プチョン農協"
+ },
+ "부천대입구": {
+  "en": "Bucheon University Entrance",
+  "zh": "富川大学入口",
+  "ja": "プチョン大学入口"
+ },
+ "부천대학교소사캠퍼스": {
+  "en": "Bucheon University Sosa Campus",
+  "zh": "富川大学素砂校区",
+  "ja": "プチョン大学ソサキャンパス"
+ },
+ "부천로지스틱스파크": {
+  "en": "Bucheon Logistics Park",
+  "zh": "富川物流园",
+  "ja": "プチョンロジスティクスパーク"
+ },
+ "부천백만송이장미원입구": {
+  "en": "Bucheon Million Rose Garden Entrance",
+  "zh": "富川百万朵玫瑰园入口",
+  "ja": "プチョン百万本バラ園入口"
+ },
+ "부천범박힐스테이트1.3단지": {
+  "en": "Bucheon Beombak Hillstate Complex 1, 3",
+  "zh": "富川范朴Hillstate 1·3区",
+  "ja": "プチョンポムバクヒルステート1・3団地"
+ },
+ "부천범박힐스테이트5.6단지": {
+  "en": "Bucheon Beombak Hillstate Complex 5, 6",
+  "zh": "富川范朴Hillstate 5·6区",
+  "ja": "プチョンポムバクヒルステート5・6団地"
+ },
+ "부천보건소.건영아파트": {
+  "en": "Bucheon Public Health Center, Geonyoung Apt.",
+  "zh": "富川保健所·建英公寓",
+  "ja": "プチョン保健所、コニョンアパート"
+ },
+ "부천북고.도당고": {
+  "en": "Bucheon Buk High School, Dodang High School",
+  "zh": "富川北高中·陶塘高中",
+  "ja": "プチョン北高校、トダン高校"
+ },
+ "부천북초.원미1동행정복지센터": {
+  "en": "Bucheon Buk Elementary School, Wonmi 1-dong Administrative Welfare Center",
+  "zh": "富川北小学·远美1洞行政福利中心",
+  "ja": "プチョン北小学校、ウォンミ1ドン行政福祉センター"
+ },
+ "부천북초등학교.원미동우체국": {
+  "en": "Bucheon Buk Elementary School, Wonmi-dong Post Office",
+  "zh": "富川北小学·远美洞邮局",
+  "ja": "プチョン北小学校、ウォンミドン郵便局"
+ },
+ "부천상록학교": {
+  "en": "Bucheon Sangnok School",
+  "zh": "富川常绿学校",
+  "ja": "プチョンサンノク学校"
+ },
+ "부천상상거리": {
+  "en": "Bucheon Sangsang Street",
+  "zh": "富川想象街",
+  "ja": "プチョン想像通り"
+ },
+ "부천세무서": {
+  "en": "Bucheon Tax Office",
+  "zh": "富川税务署",
+  "ja": "プチョン税務署"
+ },
+ "부천소사푸르지오": {
+  "en": "Bucheon Sosa Prugio",
+  "zh": "富川素砂Prugio",
+  "ja": "プチョンソサプルジオ"
+ },
+ "부천시계": {
+  "en": "Bucheon City Boundary",
+  "zh": "富川市界",
+  "ja": "プチョン市境"
+ },
+ "부천시청.센트럴파크푸르지오": {
+  "en": "Bucheon City Hall, Central Park Prugio",
+  "zh": "富川市厅·Central Park Prugio",
+  "ja": "プチョン市庁、セントラルパークプルジオ"
+ },
+ "부천시청.중동힐스테이트": {
+  "en": "Bucheon City Hall, Jung-dong Hillstate",
+  "zh": "富川市厅·中洞Hillstate",
+  "ja": "プチョン市庁、チュンドンヒルステート"
+ },
+ "부천시청.중앙공원.부천아트센터": {
+  "en": "Bucheon City Hall, Central Park, Bucheon Arts Center",
+  "zh": "富川市厅·中央公园·富川艺术中心",
+  "ja": "プチョン市庁、中央公園、プチョンアートセンター"
+ },
+ "부천시청역2번출구.현대백화점.이마트": {
+  "en": "Bucheon City Hall Station Exit 2, Hyundai Department Store, Emart",
+  "zh": "富川市厅站2号出口·现代百货·易买得",
+  "ja": "プチョン市庁駅2番出口、ヒョンデ百貨店、イーマート"
+ },
+ "부천시청역3번출구.경기예고.현대백화점": {
+  "en": "Bucheon City Hall Station Exit 3, Gyeonggi Arts High School, Hyundai Department Store",
+  "zh": "富川市厅站3号出口·京畿艺高·现代百货",
+  "ja": "プチョン市庁駅3番出口、キョンギ芸術高校、ヒョンデ百貨店"
+ },
+ "부천시청역4번출구.현대백화점.경기예고": {
+  "en": "Bucheon City Hall Station Exit 4, Hyundai Department Store, Gyeonggi Arts High School",
+  "zh": "富川市厅站4号出口·现代百货·京畿艺高",
+  "ja": "プチョン市庁駅4番出口、ヒョンデ百貨店、キョンギ芸術高校"
+ },
+ "부천역.국민은행": {
+  "en": "Bucheon Station, KB Kookmin Bank",
+  "zh": "富川站·国民银行",
+  "ja": "プチョン駅、国民銀行"
+ },
+ "부천역.심곡2동행정복지센터": {
+  "en": "Bucheon Station, Simgok 2-dong Administrative Welfare Center",
+  "zh": "富川站·深谷2洞行政福利中心",
+  "ja": "プチョン駅、シムゴク2ドン行政福祉センター"
+ }
+}

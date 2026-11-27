@@ -1,0 +1,502 @@
+{
+ "(구)법화사": {
+  "en": "(Former) Beophwasa Temple",
+  "zh": "(旧)法华寺",
+  "ja": "(旧)ポプァサ"
+ },
+ "(임시)밤골.산울림청소년센터": {
+  "en": "(Temporary) Bamgol, Sanullim Youth Center",
+  "zh": "(临时)栗谷·山鸣青少年中心",
+  "ja": "(臨時)パムコル、サヌリム青少年センター"
+ },
+ "(임시)서울시립고양병원입구": {
+  "en": "(Temporary) Seoul Metropolitan Goyang Hospital Entrance",
+  "zh": "(临时)首尔市立高阳医院入口",
+  "ja": "(臨時)ソウル市立コヤン病院入口"
+ },
+ "(임시)철산교": {
+  "en": "(Temporary) Cheolsangyo Bridge",
+  "zh": "(临时)铁山桥",
+  "ja": "(臨時)チョルサン橋"
+ },
+ "10단지": {
+  "en": "Complex 10",
+  "zh": "10区",
+  "ja": "10団地"
+ },
+ "123전자타운.2001아울렛": {
+  "en": "123 Electronics Town, 2001 Outlet",
+  "zh": "123电子城·2001奥特莱斯",
+  "ja": "123電子タウン、2001アウトレット"
+ },
+ "12번지건영아파트": {
+  "en": "12-beonji Kunyoung Apt.",
+  "zh": "12番地建荣公寓",
+  "ja": "12番地コニョンアパート"
+ },
+ "14단지상가": {
+  "en": "Complex 14 Shopping Center",
+  "zh": "14区商业街",
+  "ja": "14団地商店街"
+ },
+ "16단지.삼송초교": {
+  "en": "Complex 16, Samsong Elementary School",
+  "zh": "16区·三松小学",
+  "ja": "16団地、サムソン小学校"
+ },
+ "1단지.2단지.6단지.7단지": {
+  "en": "Complex 1, Complex 2, Complex 6, Complex 7",
+  "zh": "1区·2区·6区·7区",
+  "ja": "1団地、2団地、6団地、7団地"
+ },
+ "2.8공원": {
+  "en": "2.8 Park",
+  "zh": "2·8公园",
+  "ja": "2・8公園"
+ },
+ "201동.동신교회": {
+  "en": "Bldg. 201, Dongsin Church",
+  "zh": "201栋·东新教会",
+  "ja": "201棟、トンシン教会"
+ },
+ "202번종점": {
+  "en": "Bus 202 Terminal",
+  "zh": "202路终点站",
+  "ja": "202番終点"
+ },
+ "203동앞": {
+  "en": "Bldg. 203",
+  "zh": "203栋前",
+  "ja": "203棟前"
+ },
+ "2단지종합상가": {
+  "en": "Complex 2 Shopping Center",
+  "zh": "2区综合商业街",
+  "ja": "2団地総合商店街"
+ },
+ "2호선교대역7번출구": {
+  "en": "Line 2 Gyodae Station Exit 7",
+  "zh": "2号线教大站7号出口",
+  "ja": "2号線キョデ駅7番出口"
+ },
+ "3단지종합상가": {
+  "en": "Complex 3 Shopping Center",
+  "zh": "3区综合商业街",
+  "ja": "3団地総合商店街"
+ },
+ "3호선독립문역": {
+  "en": "Line 3 Dongnimmun Station",
+  "zh": "3号线独立门站",
+  "ja": "3号線トンニムムン駅"
+ },
+ "4.5단지": {
+  "en": "Complex 4 & 5",
+  "zh": "4·5区",
+  "ja": "4・5団地"
+ },
+ "600주년기념관": {
+  "en": "600th Anniversary Memorial Hall",
+  "zh": "600周年纪念馆",
+  "ja": "600周年記念館"
+ },
+ "63빌딩.한강유람선": {
+  "en": "63 Building, Hangang River Cruise",
+  "zh": "63大厦·汉江游览船",
+  "ja": "63ビル、ハンガン遊覧船"
+ },
+ "6번지입구": {
+  "en": "6-beonji Entrance",
+  "zh": "6番地入口",
+  "ja": "6番地入口"
+ },
+ "72보병사단": {
+  "en": "72nd Infantry Division",
+  "zh": "第72步兵师",
+  "ja": "第72歩兵師団"
+ },
+ "7호선수락산역": {
+  "en": "Line 7 Suraksan Station",
+  "zh": "7号线水落山站",
+  "ja": "7号線スラクサン駅"
+ },
+ "7호선신대방삼거리역2번출구.국민은행": {
+  "en": "Line 7 Sindaebang Samgeori Station Exit 2, KB Kookmin Bank",
+  "zh": "7号线新大方三岔路口站2号出口·国民银行",
+  "ja": "7号線シンデバンサムゴリ駅2番出口、KB国民銀行"
+ },
+ "8.9단지": {
+  "en": "Complex 8 & 9",
+  "zh": "8·9区",
+  "ja": "8・9団地"
+ },
+ "8번지슈퍼": {
+  "en": "8-beonji Supermarket",
+  "zh": "8番地超市",
+  "ja": "8番地スーパー"
+ },
+ "8번지입구": {
+  "en": "8-beonji Entrance",
+  "zh": "8番地入口",
+  "ja": "8番地入口"
+ },
+ "9호선중앙보훈병원역1번출구": {
+  "en": "Line 9 VHS Medical Center Station Exit 1",
+  "zh": "9号线中央报勋医院站1号出口",
+  "ja": "9号線中央報勲病院駅1番出口"
+ },
+ "BK국제관": {
+  "en": "BK International Hall",
+  "zh": "BK国际馆",
+  "ja": "BK国際館"
+ },
+ "BYC하이시티": {
+  "en": "BYC Hicity",
+  "zh": "BYC Hicity",
+  "ja": "BYCハイシティ"
+ },
+ "CGV신촌아트레온": {
+  "en": "CGV Sinchon Artreon",
+  "zh": "CGV新村Artreon",
+  "ja": "CGVシンチョン・アートレオン"
+ },
+ "CU중곡긴고랑점앞": {
+  "en": "CU Junggok Gingorang Store",
+  "zh": "CU中谷长沟店前",
+  "ja": "CUチュンゴク・キンゴラン店前"
+ },
+ "DMC두산위브더퍼스트": {
+  "en": "DMC Doosan We've The First",
+  "zh": "DMC斗山We've The First",
+  "ja": "DMCトゥサンウィーブ・ザ・ファースト"
+ },
+ "DMC디에트르한강": {
+  "en": "DMC Dietre Hangang",
+  "zh": "DMC Dietre汉江",
+  "ja": "DMCディエトル・ハンガン"
+ },
+ "DMC디에트르한강.삼정그린코아더베스트": {
+  "en": "DMC Dietre Hangang, Samjung Greencore The Best",
+  "zh": "DMC Dietre汉江·三正Greencore The Best",
+  "ja": "DMCディエトル・ハンガン、サムジョン・グリーンコア・ザ・ベスト"
+ },
+ "DMC래미안e편한세상.요진아파트": {
+  "en": "DMC Raemian e-Pyunhansesang, Yojin Apt.",
+  "zh": "DMC来美安e-Pyunhansesang·耀进公寓",
+  "ja": "DMCレミアン・イーピョンハンセサン、ヨジンアパート"
+ },
+ "DMC래미안e편한세상2.4단지": {
+  "en": "DMC Raemian e-Pyunhansesang Complex 2 & 4",
+  "zh": "DMC来美安e-Pyunhansesang 2·4区",
+  "ja": "DMCレミアン・イーピョンハンセサン2・4団地"
+ },
+ "DMC리슈빌.DMC호반2.3단지": {
+  "en": "DMC Richeville, DMC Hoban Complex 2 & 3",
+  "zh": "DMC Richeville·DMC湖畔2·3区",
+  "ja": "DMCリシュビル、DMCホバン2・3団地"
+ },
+ "DMC빌": {
+  "en": "DMC Ville",
+  "zh": "DMC Ville",
+  "ja": "DMCビル"
+ },
+ "DMC자이더리버": {
+  "en": "DMC Xi The River",
+  "zh": "DMC Xi The River",
+  "ja": "DMCジャイ・ザ・リバー"
+ },
+ "DMC자이더포레리버뷰": {
+  "en": "DMC Xi The Foret Riverview",
+  "zh": "DMC Xi The Foret Riverview",
+  "ja": "DMCジャイ・ザ・フォレ・リバービュー"
+ },
+ "DMC파크뷰자이": {
+  "en": "DMC Parkview Xi",
+  "zh": "DMC Parkview Xi",
+  "ja": "DMCパークビュー・ジャイ"
+ },
+ "DMC플렉스데시앙": {
+  "en": "DMC Flex Desian",
+  "zh": "DMC Flex Desian",
+  "ja": "DMCフレックス・デシアン"
+ },
+ "DMC한강숲중흥S클래스.덕은한강중학교": {
+  "en": "DMC Hangang Soop Jungheung S-Class, Deogeun Hangang Middle School",
+  "zh": "DMC汉江林中兴S-Class·德隐汉江初中",
+  "ja": "DMCハンガンスプ・チュンフンSクラス、トグン・ハンガン中学校"
+ },
+ "DMC한강자이더헤리티지": {
+  "en": "DMC Hangang Xi The Heritage",
+  "zh": "DMC汉江Xi The Heritage",
+  "ja": "DMCハンガン・ジャイ・ザ・ヘリテージ"
+ },
+ "DMC한강자이더헤리티지.DMC한강호반써밋": {
+  "en": "DMC Hangang Xi The Heritage, DMC Hangang Hoban Summit",
+  "zh": "DMC汉江Xi The Heritage·DMC汉江湖畔Summit",
+  "ja": "DMCハンガン・ジャイ・ザ・ヘリテージ、DMCハンガン・ホバンサミット"
+ },
+ "DMC한강호반써밋.DMC한강자이더헤리티지": {
+  "en": "DMC Hangang Hoban Summit, DMC Hangang Xi The Heritage",
+  "zh": "DMC汉江湖畔Summit·DMC汉江Xi The Heritage",
+  "ja": "DMCハンガン・ホバンサミット、DMCハンガン・ジャイ・ザ・ヘリテージ"
+ },
+ "DMC해링턴플레이스": {
+  "en": "DMC Harrington Place",
+  "zh": "DMC Harrington Place",
+  "ja": "DMCハリントンプレイス"
+ },
+ "e편한세상.유승한내들센트럴": {
+  "en": "e-Pyunhansesang, Yuseung Hannaedeul Central",
+  "zh": "e-Pyunhansesang·裕昇Hannaedeul Central",
+  "ja": "イーピョンハンセサン、ユスン・ハンネドゥル・セントラル"
+ },
+ "e편한세상.힐스테이트": {
+  "en": "e-Pyunhansesang, Hillstate",
+  "zh": "e-Pyunhansesang·Hillstate",
+  "ja": "イーピョンハンセサン、ヒルステート"
+ },
+ "e편한세상.힐스테이트정문.다산유치원": {
+  "en": "e-Pyunhansesang, Hillstate Main Gate, Dasan Kindergarten",
+  "zh": "e-Pyunhansesang·Hillstate正门·茶山幼儿园",
+  "ja": "イーピョンハンセサン、ヒルステート正門、タサン幼稚園"
+ },
+ "e편한세상감일.제일풍경채": {
+  "en": "e-Pyunhansesang Gamil, Jeil Poonggyeongchae",
+  "zh": "e-Pyunhansesang甘一·第一风景彩",
+  "ja": "イーピョンハンセサン・カミル、チェイル・プンギョンチェ"
+ },
+ "e편한세상금호109동": {
+  "en": "e-Pyunhansesang Geumho Bldg. 109",
+  "zh": "e-Pyunhansesang金湖109栋",
+  "ja": "イーピョンハンセサン・クモ109棟"
+ },
+ "e편한세상금호117동": {
+  "en": "e-Pyunhansesang Geumho Bldg. 117",
+  "zh": "e-Pyunhansesang金湖117栋",
+  "ja": "イーピョンハンセサン・クモ117棟"
+ },
+ "e편한세상다산정문": {
+  "en": "e-Pyunhansesang Dasan Main Gate",
+  "zh": "e-Pyunhansesang茶山正门",
+  "ja": "イーピョンハンセサン・タサン正門"
+ },
+ "e편한세상문래에듀플라츠": {
+  "en": "e-Pyunhansesang Mullae Edu Platz",
+  "zh": "e-Pyunhansesang文来Edu Platz",
+  "ja": "イーピョンハンセサン・ムルレ・エデュプラッツ"
+ },
+ "e편한세상자이": {
+  "en": "e-Pyunhansesang Xi",
+  "zh": "e-Pyunhansesang Xi",
+  "ja": "イーピョンハンセサン・ジャイ"
+ },
+ "e편한세상정문": {
+  "en": "e-Pyunhansesang Main Gate",
+  "zh": "e-Pyunhansesang正门",
+  "ja": "イーピョンハンセサン正門"
+ },
+ "GIDC지식산업센터": {
+  "en": "GIDC Knowledge Industry Center",
+  "zh": "GIDC知识产业中心",
+  "ja": "GIDC知識産業センター"
+ },
+ "GS25.한신아파트": {
+  "en": "GS25, Hanshin Apt.",
+  "zh": "GS25·韩信公寓",
+  "ja": "GS25、ハンシンアパート"
+ },
+ "GS25장위제일점": {
+  "en": "GS25 Jangwi Jeil Store",
+  "zh": "GS25长位第一店",
+  "ja": "GS25チャンウィ・チェイル店"
+ },
+ "GS주유소": {
+  "en": "GS Gas Station",
+  "zh": "GS加油站",
+  "ja": "GSガソリンスタンド"
+ },
+ "GS편의점": {
+  "en": "GS Convenience Store",
+  "zh": "GS便利店",
+  "ja": "GSコンビニ"
+ },
+ "GS편의점.소망유통": {
+  "en": "GS Convenience Store, Somang Distribution",
+  "zh": "GS便利店·所望流通",
+  "ja": "GSコンビニ、ソマン流通"
+ },
+ "GS편의점.제일영광교회": {
+  "en": "GS Convenience Store, Jeil Yeonggwang Church",
+  "zh": "GS便利店·第一荣光教会",
+  "ja": "GSコンビニ、チェイル・ヨングァン教会"
+ },
+ "GS홈쇼핑앞": {
+  "en": "GS Home Shopping",
+  "zh": "GS家庭购物前",
+  "ja": "GSホームショッピング前"
+ },
+ "GS화곡개나리점": {
+  "en": "GS Hwagok Gaenari Store",
+  "zh": "GS禾谷连翘店",
+  "ja": "GSファゴク・ケナリ店"
+ },
+ "G캐슬아파트": {
+  "en": "G Castle Apt.",
+  "zh": "G Castle公寓",
+  "ja": "Gキャッスルアパート"
+ },
+ "HCN서초방송": {
+  "en": "HCN Seocho Broadcasting",
+  "zh": "HCN瑞草广播",
+  "ja": "HCNソチョ放送"
+ },
+ "IBK기업은행면목동지점": {
+  "en": "IBK Industrial Bank Myeonmok-dong Branch",
+  "zh": "IBK企业银行面牧洞支行",
+  "ja": "IBK企業銀行ミョンモクドン支店"
+ },
+ "JNK디지털타워": {
+  "en": "JNK Digital Tower",
+  "zh": "JNK数码大厦",
+  "ja": "JNKデジタルタワー"
+ },
+ "KBS미디어센터": {
+  "en": "KBS Media Center",
+  "zh": "KBS媒体中心",
+  "ja": "KBSメディアセンター"
+ },
+ "KCC웰츠밸리": {
+  "en": "KCC Welltz Valley",
+  "zh": "KCC Welltz Valley",
+  "ja": "KCCウェルツバレー"
+ },
+ "KEB하나은행": {
+  "en": "KEB Hana Bank",
+  "zh": "KEB韩亚银行",
+  "ja": "KEBハナ銀行"
+ },
+ "KEB하나은행.오렌지마트": {
+  "en": "KEB Hana Bank, Orange Mart",
+  "zh": "KEB韩亚银行·橙子超市",
+  "ja": "KEBハナ銀行、オレンジマート"
+ },
+ "KTX광명역3번출구": {
+  "en": "KTX Gwangmyeong Station Exit 3",
+  "zh": "KTX光明站3号出口",
+  "ja": "KTXクァンミョン駅3番出口"
+ },
+ "KTX광명역5번출구": {
+  "en": "KTX Gwangmyeong Station Exit 5",
+  "zh": "KTX光明站5号出口",
+  "ja": "KTXクァンミョン駅5番出口"
+ },
+ "KTX광명역6번출구": {
+  "en": "KTX Gwangmyeong Station Exit 6",
+  "zh": "KTX光明站6号出口",
+  "ja": "KTXクァンミョン駅6番出口"
+ },
+ "KTX광명역7번출구": {
+  "en": "KTX Gwangmyeong Station Exit 7",
+  "zh": "KTX光明站7号出口",
+  "ja": "KTXクァンミョン駅7番出口"
+ },
+ "KTX광명역8번출구": {
+  "en": "KTX Gwangmyeong Station Exit 8",
+  "zh": "KTX光明站8号出口",
+  "ja": "KTXクァンミョン駅8番出口"
+ },
+ "KT공항지사(미정차)": {
+  "en": "KT Airport Branch (No Stop)",
+  "zh": "KT机场分公司(不停车)",
+  "ja": "KT空港支社(停車なし)"
+ },
+ "KT동작전화국": {
+  "en": "KT Dongjak Telephone Office",
+  "zh": "KT铜雀电话局",
+  "ja": "KTトンジャク電話局"
+ },
+ "KT부천지사": {
+  "en": "KT Bucheon Branch",
+  "zh": "KT富川分公司",
+  "ja": "KTプチョン支社"
+ },
+ "KT북부천지사.365안전교육장": {
+  "en": "KT Bukbucheon Branch, 365 Safety Education Center",
+  "zh": "KT北富川分公司·365安全教育场",
+  "ja": "KTプクプチョン支社、365安全教育場"
+ },
+ "LG물류센터": {
+  "en": "LG Logistics Center",
+  "zh": "LG物流中心",
+  "ja": "LG物流センター"
+ },
+ "LG아파트상가": {
+  "en": "LG Apt. Shopping Center",
+  "zh": "LG公寓商业街",
+  "ja": "LGアパート商店街"
+ },
+ "LG주유소": {
+  "en": "LG Gas Station",
+  "zh": "LG加油站",
+  "ja": "LGガソリンスタンド"
+ },
+ "LH2단지후문": {
+  "en": "LH Complex 2 Back Gate",
+  "zh": "LH2区后门",
+  "ja": "LH2団地裏門"
+ },
+ "LH3.호반써밋서초파크": {
+  "en": "LH 3, Hoban Summit Seocho Park",
+  "zh": "LH3·湖畔Summit瑞草Park",
+  "ja": "LH3、ホバンサミット・ソチョパーク"
+ },
+ "LH수서.디아크리온강남아파트": {
+  "en": "LH Suseo, Diacrion Gangnam Apt.",
+  "zh": "LH水西·Diacrion江南公寓",
+  "ja": "LHスソ、ディアクリオン・カンナムアパート"
+ },
+ "LH옥길8단지": {
+  "en": "LH Okgil Complex 8",
+  "zh": "LH玉吉8区",
+  "ja": "LHオッキル8団地"
+ },
+ "LH이-편한세상": {
+  "en": "LH e-Pyunhansesang",
+  "zh": "LH e-Pyunhansesang",
+  "ja": "LHイーピョンハンセサン"
+ },
+ "LH이편한세상": {
+  "en": "LH e-Pyunhansesang",
+  "zh": "LH e-Pyunhansesang",
+  "ja": "LHイーピョンハンセサン"
+ },
+ "NC백화점앞": {
+  "en": "NC Department Store",
+  "zh": "NC百货店前",
+  "ja": "NC百貨店前"
+ },
+ "RSM타워.르노코리아서부사업소": {
+  "en": "RSM Tower, Renault Korea Western Office",
+  "zh": "RSM大厦·雷诺韩国西部营业所",
+  "ja": "RSMタワー、ルノーコリア西部事業所"
+ },
+ "SH스카이": {
+  "en": "SH Sky",
+  "zh": "SH Sky",
+  "ja": "SHスカイ"
+ },
+ "SK뷰아파트": {
+  "en": "SK VIEW Apt.",
+  "zh": "SK VIEW公寓",
+  "ja": "SKビューアパート"
+ },
+ "SK브로드밴드강서방송": {
+  "en": "SK Broadband Gangseo Broadcasting",
+  "zh": "SK宽带江西广播",
+  "ja": "SKブロードバンド・カンソ放送"
+ },
+ "SK지식산업센터": {
+  "en": "SK Knowledge Industry Center",
+  "zh": "SK知识产业中心",
+  "ja": "SK知識産業センター"
+ }
+}

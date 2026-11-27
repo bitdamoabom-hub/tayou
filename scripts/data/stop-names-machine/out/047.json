@@ -1,0 +1,502 @@
+{
+ "향동4교": {
+  "en": "Hyangdong 4-gyo Bridge",
+  "zh": "香洞4桥",
+  "ja": "ヒャンドン4橋"
+ },
+ "향동DMC중흥S클래스.하우스디": {
+  "en": "Hyang-dong DMC Jungheung S-Class, Haus D",
+  "zh": "香洞DMC中兴S-Class·Haus D",
+  "ja": "ヒャンドンDMCチュンフンSクラス、ハウスディ"
+ },
+ "향동DMC하우스디.중흥S클래스": {
+  "en": "Hyang-dong DMC Haus D, Jungheung S-Class",
+  "zh": "香洞DMC Haus D·中兴S-Class",
+  "ja": "ヒャンドンDMCハウスディ、チュンフンSクラス"
+ },
+ "향동꽃내음1길입구": {
+  "en": "Hyangdong Kkonnaeeum 1-gil Entrance",
+  "zh": "香洞花香1街入口",
+  "ja": "ヒャンドン・コンネウム1ギル入口"
+ },
+ "향동베스트프라자": {
+  "en": "Hyang-dong Best Plaza",
+  "zh": "香洞Best Plaza",
+  "ja": "ヒャンドン・ベストプラザ"
+ },
+ "향동성당": {
+  "en": "Hyang-dong Catholic Church",
+  "zh": "香洞天主教堂",
+  "ja": "ヒャンドン・カトリック教会"
+ },
+ "향동숲내초등학교.DMC호반4단지": {
+  "en": "Hyangdong Sumnae Elementary School, DMC Hoban Complex 4",
+  "zh": "香洞林内小学·DMC湖畔4区",
+  "ja": "ヒャンドン・スムネ小学校、DMCホバン4団地"
+ },
+ "향동스타벅스": {
+  "en": "Hyang-dong Starbucks",
+  "zh": "香洞星巴克",
+  "ja": "ヒャンドン・スターバックス"
+ },
+ "향동초등학교.향동중학교": {
+  "en": "Hyangdong Elementary School, Hyangdong Middle School",
+  "zh": "香洞小学·香洞初中",
+  "ja": "ヒャンドン小学校、ヒャンドン中学校"
+ },
+ "허리나은병원": {
+  "en": "Heorinaeun Hospital",
+  "zh": "腰康医院",
+  "ja": "ホリナウン病院"
+ },
+ "헌법재판소.안국역": {
+  "en": "Constitutional Court, Anguk Station",
+  "zh": "宪法法院·安国站",
+  "ja": "憲法裁判所、アングク駅"
+ },
+ "헌인릉.꽃시장": {
+  "en": "Heonilleung Royal Tombs, Flower Market",
+  "zh": "献仁陵·花卉市场",
+  "ja": "ホニルルン、花市場"
+ },
+ "현대2.3차아파트": {
+  "en": "Hyundai 2nd & 3rd Apt.",
+  "zh": "现代2·3期公寓",
+  "ja": "ヒュンダイ2・3次アパート"
+ },
+ "현대2차APT": {
+  "en": "Hyundai 2nd Apt.",
+  "zh": "现代2期公寓",
+  "ja": "ヒュンダイ2次アパート"
+ },
+ "현대2차아파트": {
+  "en": "Hyundai 2nd Apt.",
+  "zh": "现代2期公寓",
+  "ja": "ヒュンダイ2次アパート"
+ },
+ "현대3.5차아파트": {
+  "en": "Hyundai 3rd & 5th Apt.",
+  "zh": "现代3·5期公寓",
+  "ja": "ヒュンダイ3・5次アパート"
+ },
+ "현대3차.성원아파트": {
+  "en": "Hyundai 3rd, Seongwon Apt.",
+  "zh": "现代3期·星原公寓",
+  "ja": "ヒュンダイ3次、ソンウォンアパート"
+ },
+ "현대3차유원아파트": {
+  "en": "Hyundai 3rd Yuwon Apt.",
+  "zh": "现代3期裕元公寓",
+  "ja": "ヒュンダイ3次ユウォンアパート"
+ },
+ "현대4차아파트": {
+  "en": "Hyundai 4th Apt.",
+  "zh": "现代4期公寓",
+  "ja": "ヒュンダイ4次アパート"
+ },
+ "현대APT후문": {
+  "en": "Hyundai Apt. Back Gate",
+  "zh": "现代公寓后门",
+  "ja": "ヒュンダイアパート裏門"
+ },
+ "현대IPARK정문": {
+  "en": "Hyundai I-Park Main Gate",
+  "zh": "现代I-Park正门",
+  "ja": "ヒュンダイ・アイパーク正門"
+ },
+ "현대IPARK후문": {
+  "en": "Hyundai I-Park Back Gate",
+  "zh": "现代I-Park后门",
+  "ja": "ヒュンダイ・アイパーク裏門"
+ },
+ "현대공업사앞": {
+  "en": "Hyundai Auto Repair",
+  "zh": "现代工业社前",
+  "ja": "ヒュンダイ工業社前"
+ },
+ "현대그리너리캠퍼스": {
+  "en": "Hyundai Greenery Campus",
+  "zh": "现代Greenery Campus",
+  "ja": "ヒュンダイ・グリーナリーキャンパス"
+ },
+ "현대그린마트": {
+  "en": "Hyundai Green Mart",
+  "zh": "现代Green超市",
+  "ja": "ヒュンダイ・グリーンマート"
+ },
+ "현대그린아파트": {
+  "en": "Hyundai Green Apt.",
+  "zh": "现代Green公寓",
+  "ja": "ヒュンダイ・グリーンアパート"
+ },
+ "현대렉시온오피스텔.파이낸셜뉴스": {
+  "en": "Hyundai Lexion Officetel, The Financial News",
+  "zh": "现代Lexion商住两用楼·金融新闻",
+  "ja": "ヒュンダイ・レクシオン・オフィステル、ファイナンシャルニュース"
+ },
+ "현대미도아파트": {
+  "en": "Hyundai Mido Apt.",
+  "zh": "现代美都公寓",
+  "ja": "ヒュンダイ・ミドアパート"
+ },
+ "현대백화점.E마트.빅토리아호텔": {
+  "en": "Hyundai Department Store, E-mart, Victoria Hotel",
+  "zh": "现代百货店·易买得·维多利亚酒店",
+  "ja": "現代百貨店、イーマート、ビクトリアホテル"
+ },
+ "현대백화점별관주차장": {
+  "en": "Hyundai Department Store Annex Parking",
+  "zh": "现代百货店别馆停车场",
+  "ja": "現代百貨店別館駐車場"
+ },
+ "현대별장맨션타운4차.덕성교회": {
+  "en": "Hyundai Byeoljang Mansion Town 4th, Deokseong Church",
+  "zh": "现代别墅大厦Town 4期·德成教会",
+  "ja": "ヒュンダイ別荘マンションタウン4次、トクソン教会"
+ },
+ "현대빌라": {
+  "en": "Hyundai Villa",
+  "zh": "现代别墅",
+  "ja": "ヒュンダイヴィラ"
+ },
+ "현대사거리": {
+  "en": "Hyundai Sageori",
+  "zh": "现代十字路口",
+  "ja": "ヒュンダイ十字路"
+ },
+ "현대상선.구일중학교": {
+  "en": "Hyundai Merchant Marine, Guil Middle School",
+  "zh": "现代商船·九一初中",
+  "ja": "現代商船、クイル中学校"
+ },
+ "현대아울렛": {
+  "en": "Hyundai Outlet",
+  "zh": "现代奥特莱斯",
+  "ja": "現代アウトレット"
+ },
+ "현대아이파크": {
+  "en": "Hyundai I-Park",
+  "zh": "现代I-Park",
+  "ja": "ヒュンダイ・アイパーク"
+ },
+ "현대아이파크1차": {
+  "en": "Hyundai I-Park 1st",
+  "zh": "现代I-Park 1期",
+  "ja": "ヒュンダイ・アイパーク1次"
+ },
+ "현대아이파크1차후문": {
+  "en": "Hyundai I-Park 1st Back Gate",
+  "zh": "现代I-Park 1期后门",
+  "ja": "ヒュンダイ・アイパーク1次裏門"
+ },
+ "현대아이파크2차": {
+  "en": "Hyundai I-Park 2nd",
+  "zh": "现代I-Park 2期",
+  "ja": "ヒュンダイ・アイパーク2次"
+ },
+ "현대아파트.월드메르디앙아파트": {
+  "en": "Hyundai Apt., World Meridian Apt.",
+  "zh": "现代公寓·World Meridian公寓",
+  "ja": "ヒュンダイアパート、ワールドメルディアンアパート"
+ },
+ "현대아파트.중원도서관": {
+  "en": "Hyundai Apt., Jungwon Library",
+  "zh": "现代公寓·中原图书馆",
+  "ja": "ヒュンダイアパート、チュンウォン図書館"
+ },
+ "현대아파트.한국상담대학원대학교": {
+  "en": "Hyundai Apt., Korea Counseling Graduate University",
+  "zh": "现代公寓·韩国咨询研究生院大学",
+  "ja": "ヒュンダイアパート、韓国相談大学院大学"
+ },
+ "현대아파트106동": {
+  "en": "Hyundai Apt. Bldg. 106",
+  "zh": "现代公寓106栋",
+  "ja": "ヒュンダイアパート106棟"
+ },
+ "현대아파트109동": {
+  "en": "Hyundai Apt. Bldg. 109",
+  "zh": "现代公寓109栋",
+  "ja": "ヒュンダイアパート109棟"
+ },
+ "현대아파트109동앞": {
+  "en": "Hyundai Apt. Bldg. 109",
+  "zh": "现代公寓109栋前",
+  "ja": "ヒュンダイアパート109棟前"
+ },
+ "현대아파트입구": {
+  "en": "Hyundai Apt. Entrance",
+  "zh": "现代公寓入口",
+  "ja": "ヒュンダイアパート入口"
+ },
+ "현대우성아파트": {
+  "en": "Hyundai Woosung Apt.",
+  "zh": "现代宇成公寓",
+  "ja": "ヒュンダイ・ウソンアパート"
+ },
+ "현대캐피탈": {
+  "en": "Hyundai Capital",
+  "zh": "现代资本",
+  "ja": "現代キャピタル"
+ },
+ "현대테라타워DMC": {
+  "en": "Hyundai Terra Tower DMC",
+  "zh": "现代Terra Tower DMC",
+  "ja": "ヒュンダイ・テラタワーDMC"
+ },
+ "현대프리미엄아울렛": {
+  "en": "Hyundai Premium Outlet",
+  "zh": "现代名品奥特莱斯",
+  "ja": "現代プレミアムアウトレット"
+ },
+ "현대프리미엄아울렛.다산e편한세상더퍼스트": {
+  "en": "Hyundai Premium Outlet, Dasan e-Pyeonhansesang The First",
+  "zh": "现代名品奥特莱斯·茶山e便韩世上The First",
+  "ja": "現代プレミアムアウトレット、タサン・eピョンハンセサン・ザ・ファースト"
+ },
+ "현대한의원": {
+  "en": "Hyundai Korean Medicine Clinic",
+  "zh": "现代韩医院",
+  "ja": "ヒュンダイ韓医院"
+ },
+ "현대홈마트": {
+  "en": "Hyundai Home Mart",
+  "zh": "现代Home超市",
+  "ja": "ヒュンダイ・ホームマート"
+ },
+ "현대홈타운": {
+  "en": "Hyundai Hometown",
+  "zh": "现代Hometown",
+  "ja": "ヒュンダイ・ホームタウン"
+ },
+ "현대힐스테이트1차정문": {
+  "en": "Hyundai Hillstate 1st Main Gate",
+  "zh": "现代Hillstate 1期正门",
+  "ja": "ヒュンダイ・ヒルステート1次正門"
+ },
+ "현대힐스테이트1차후문": {
+  "en": "Hyundai Hillstate 1st Back Gate",
+  "zh": "现代Hillstate 1期后门",
+  "ja": "ヒュンダイ・ヒルステート1次裏門"
+ },
+ "현암싸릿골": {
+  "en": "Hyeonam Ssaritgol",
+  "zh": "玄岩胡枝谷",
+  "ja": "ヒョナム・サリッコル"
+ },
+ "현진빌라.고마트": {
+  "en": "Hyeonjin Villa, Go Mart",
+  "zh": "玄进别墅·Go超市",
+  "ja": "ヒョンジンヴィラ、ゴーマート"
+ },
+ "현천2경로당": {
+  "en": "Hyeoncheon 2 Senior Center",
+  "zh": "玄川2敬老堂",
+  "ja": "ヒョンチョン2敬老堂"
+ },
+ "현천동": {
+  "en": "Hyeoncheon-dong",
+  "zh": "玄川洞",
+  "ja": "ヒョンチョンドン"
+ },
+ "현천동난점": {
+  "en": "Hyeoncheon-dong Nanjeom",
+  "zh": "玄川洞兰店",
+  "ja": "ヒョンチョンドン・ナンジョム"
+ },
+ "현천동마트": {
+  "en": "Hyeoncheon-dong Mart",
+  "zh": "玄川洞超市",
+  "ja": "ヒョンチョンドン・マート"
+ },
+ "현천동일신농장": {
+  "en": "Hyeoncheon-dong Ilsin Farm",
+  "zh": "玄川洞日新农场",
+  "ja": "ヒョンチョンドン・イルシン農場"
+ },
+ "현충근린공원(마을)": {
+  "en": "Hyeonchung Neighborhood Park (Village Bus)",
+  "zh": "显忠近邻公园(小区巴士)",
+  "ja": "ヒョンチュン近隣公園(マウルバス)"
+ },
+ "협동마을": {
+  "en": "Hyeopdong Village",
+  "zh": "协同村",
+  "ja": "ヒョプトン村"
+ },
+ "형제슈퍼": {
+  "en": "Hyeongje Supermarket",
+  "zh": "兄弟超市",
+  "ja": "ヒョンジェスーパー"
+ },
+ "형제식당": {
+  "en": "Hyeongje Restaurant",
+  "zh": "兄弟食堂",
+  "ja": "ヒョンジェ食堂"
+ },
+ "혜성세탁소": {
+  "en": "Hyeseong Laundry",
+  "zh": "慧星洗衣店",
+  "ja": "ヘソン・クリーニング"
+ },
+ "혜화역1번출구": {
+  "en": "Hyehwa Station Exit 1",
+  "zh": "惠化站1号出口",
+  "ja": "ヘファ駅1番出口"
+ },
+ "혜화역4번출구": {
+  "en": "Hyehwa Station Exit 4",
+  "zh": "惠化站4号出口",
+  "ja": "ヘファ駅4番出口"
+ },
+ "혜화우체국": {
+  "en": "Hyehwa Post Office",
+  "zh": "惠化邮局",
+  "ja": "ヘファ郵便局"
+ },
+ "혜화초등학교": {
+  "en": "Hyehwa Elementary School",
+  "zh": "惠化小学",
+  "ja": "ヘファ小学校"
+ },
+ "호남고속터미널": {
+  "en": "Honam Express Bus Terminal",
+  "zh": "湖南高速巴士客运站",
+  "ja": "湖南高速ターミナル"
+ },
+ "호박골다리": {
+  "en": "Hobakgol Bridge",
+  "zh": "南瓜谷桥",
+  "ja": "ホバッコル橋"
+ },
+ "호반베르디움.자이": {
+  "en": "Hoban Verdium, Xi",
+  "zh": "湖畔Verdium·Xi",
+  "ja": "ホバン・ベルディウム、ジャイ"
+ },
+ "호반써밋서초파크뷰": {
+  "en": "Hoban Summit Seocho Park View",
+  "zh": "湖畔Summit瑞草Park View",
+  "ja": "ホバンサミット・ソチョ・パークビュー"
+ },
+ "호봉골": {
+  "en": "Hobonggol",
+  "zh": "虎峰谷",
+  "ja": "ホボンコル"
+ },
+ "호수마을(중)": {
+  "en": "Hosu Village (Median)",
+  "zh": "湖水村(中央车道)",
+  "ja": "ホス村(中央車線)"
+ },
+ "호암교수회관": {
+  "en": "Hoam Faculty House",
+  "zh": "湖岩教授会馆",
+  "ja": "湖巌教授会館"
+ },
+ "호압사입구": {
+  "en": "Hoapsa Temple Entrance",
+  "zh": "虎压寺入口",
+  "ja": "ホアプサ入口"
+ },
+ "호원고교.호암초교": {
+  "en": "Howon High School, Hoam Elementary School",
+  "zh": "虎院高中·虎岩小学",
+  "ja": "ホウォン高等学校、ホアム小学校"
+ },
+ "홀트학교": {
+  "en": "Holt School",
+  "zh": "霍特学校",
+  "ja": "ホルト学校"
+ },
+ "홈빌라트": {
+  "en": "Home Villart",
+  "zh": "Home Villart",
+  "ja": "ホームビラート"
+ },
+ "홈플러스(미정차)": {
+  "en": "Homeplus (No Stop)",
+  "zh": "Homeplus(不停车)",
+  "ja": "ホームプラス(停車なし)"
+ },
+ "홍남교.백련시장입구": {
+  "en": "Hongnamgyo Bridge, Baengnyeon Market Entrance",
+  "zh": "弘南桥·白莲市场入口",
+  "ja": "ホンナム橋、ペンニョン市場入口"
+ },
+ "홍대입구역사거리(미정차)": {
+  "en": "Hongik Univ. Station Sageori (No Stop)",
+  "zh": "弘大入口站十字路口(不停车)",
+  "ja": "弘大入口駅十字路(停車なし)"
+ },
+ "홍대정문": {
+  "en": "Hongik University Main Gate",
+  "zh": "弘益大学正门",
+  "ja": "弘益大学正門"
+ },
+ "홍대후문": {
+  "en": "Hongik University Back Gate",
+  "zh": "弘益大学后门",
+  "ja": "弘益大学裏門"
+ },
+ "홍연2교.두산아파트앞": {
+  "en": "Hongyeon 2-gyo Bridge, Doosan Apt.",
+  "zh": "弘延2桥·斗山公寓前",
+  "ja": "ホンヨン2橋、トゥサンアパート前"
+ },
+ "홍연2교.현대교통종점": {
+  "en": "Hongyeon 2-gyo Bridge, Hyundai Transport Terminal",
+  "zh": "弘延2桥·现代交通终点站",
+  "ja": "ホンヨン2橋、ヒュンダイ交通終点"
+ },
+ "홍은2동어린이집앞": {
+  "en": "Hongeun 2-dong Daycare Center",
+  "zh": "弘恩2洞幼儿园前",
+  "ja": "ホンウン2ドン保育園前"
+ },
+ "홍은2동주민센터": {
+  "en": "Hongeun 2-dong Community Service Center",
+  "zh": "弘恩2洞居民中心",
+  "ja": "ホンウン2ドン住民センター"
+ },
+ "홍은동국민주택": {
+  "en": "Hongeun-dong Public Housing",
+  "zh": "弘恩洞国民住宅",
+  "ja": "ホンウンドン国民住宅"
+ },
+ "홍은사거리": {
+  "en": "Hongeun Sageori",
+  "zh": "弘恩十字路口",
+  "ja": "ホンウン十字路"
+ },
+ "홍은사회복지관별관": {
+  "en": "Hongeun Community Welfare Center Annex",
+  "zh": "弘恩社会福利馆别馆",
+  "ja": "ホンウン社会福祉館別館"
+ },
+ "홍은성당": {
+  "en": "Hongeun Catholic Church",
+  "zh": "弘恩天主教堂",
+  "ja": "ホンウン・カトリック教会"
+ },
+ "홍은유원아파트": {
+  "en": "Hongeun Yuwon Apt.",
+  "zh": "弘恩裕元公寓",
+  "ja": "ホンウン・ユウォンアパート"
+ },
+ "홍은유원아파트입구": {
+  "en": "Hongeun Yuwon Apt. Entrance",
+  "zh": "弘恩裕元公寓入口",
+  "ja": "ホンウン・ユウォンアパート入口"
+ },
+ "홍은중학교": {
+  "en": "Hongeun Middle School",
+  "zh": "弘恩初中",
+  "ja": "ホンウン中学校"
+ },
+ "홍은초등학교": {
+  "en": "Hongeun Elementary School",
+  "zh": "弘恩小学",
+  "ja": "ホンウン小学校"
+ }
+}

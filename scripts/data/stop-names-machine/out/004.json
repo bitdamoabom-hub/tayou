@@ -1,0 +1,502 @@
+{
+ "개포4단지6단지": {
+  "en": "Gaepo Complex 4, Complex 6",
+  "zh": "开浦4区·6区",
+  "ja": "ケポ4団地・6団地"
+ },
+ "개포4단지7단지": {
+  "en": "Gaepo Complex 4, Complex 7",
+  "zh": "开浦4区·7区",
+  "ja": "ケポ4団地・7団地"
+ },
+ "개포4복합문화센터.달터공원": {
+  "en": "Gaepo 4 Cultural Complex, Dalteo Park",
+  "zh": "开浦4综合文化中心·达特公园",
+  "ja": "ケポ4複合文化センター、タルト公園"
+ },
+ "개포동": {
+  "en": "Gaepo-dong",
+  "zh": "开浦洞",
+  "ja": "ケポドン"
+ },
+ "갯마을": {
+  "en": "Gaet Village",
+  "zh": "海滨村",
+  "ja": "ケッ村"
+ },
+ "거산아파트": {
+  "en": "Geosan Apt.",
+  "zh": "巨山公寓",
+  "ja": "コサンアパート"
+ },
+ "거성빌라": {
+  "en": "Geoseong Villa",
+  "zh": "巨星别墅",
+  "ja": "コソンヴィラ"
+ },
+ "거성슈퍼": {
+  "en": "Geoseong Supermarket",
+  "zh": "巨星超市",
+  "ja": "コソン・スーパー"
+ },
+ "거성아파트": {
+  "en": "Geoseong Apt.",
+  "zh": "巨星公寓",
+  "ja": "コソンアパート"
+ },
+ "거성파스텔아파트": {
+  "en": "Geoseong Pastel Apt.",
+  "zh": "巨星Pastel公寓",
+  "ja": "コソン・パステルアパート"
+ },
+ "거성푸르뫼아파트입구": {
+  "en": "Geoseong Purumoe Apt. Entrance",
+  "zh": "巨星Purumoe公寓入口",
+  "ja": "コソン・プルメアパート入口"
+ },
+ "건강약국": {
+  "en": "Geongang Pharmacy",
+  "zh": "健康药店",
+  "ja": "コンガン薬局"
+ },
+ "건국대입구": {
+  "en": "Konkuk Univ. Entrance",
+  "zh": "建国大学入口",
+  "ja": "コングク大入口"
+ },
+ "건대입구역": {
+  "en": "Konkuk Univ. Station",
+  "zh": "建大入口站",
+  "ja": "コンデ入口駅"
+ },
+ "건민약국앞": {
+  "en": "Geonmin Pharmacy",
+  "zh": "健民药店前",
+  "ja": "コンミン薬局前"
+ },
+ "건설환경종합연구소": {
+  "en": "Construction & Environment Research Institute",
+  "zh": "建设环境综合研究所",
+  "ja": "建設環境総合研究所"
+ },
+ "건영아파트후문": {
+  "en": "Kunyoung Apt. Back Gate",
+  "zh": "建荣公寓后门",
+  "ja": "コニョンアパート裏門"
+ },
+ "걷고싶은거리입구": {
+  "en": "Walkable Street Entrance",
+  "zh": "漫步街入口",
+  "ja": "歩きたい通り入口"
+ },
+ "검배사거리": {
+  "en": "Geombae Sageori",
+  "zh": "检培十字路口",
+  "ja": "コムベ十字路"
+ },
+ "겸재정선미술관입구": {
+  "en": "Gyeomjae Jeong Seon Art Museum Entrance",
+  "zh": "谦斋郑敾美术馆入口",
+  "ja": "キョムジェ・チョンソン美術館入口"
+ },
+ "경기과천교육도서관.과천역6출구": {
+  "en": "Gyeonggi Gwacheon Education Library, Gwacheon Station Exit 6",
+  "zh": "京畿果川教育图书馆·果川站6号出口",
+  "ja": "キョンギ・クァチョン教育図書館、クァチョン駅6番出口"
+ },
+ "경기과천교육도서관.과천역7출구": {
+  "en": "Gyeonggi Gwacheon Education Library, Gwacheon Station Exit 7",
+  "zh": "京畿果川教育图书馆·果川站7号出口",
+  "ja": "キョンギ・クァチョン教育図書館、クァチョン駅7番出口"
+ },
+ "경기국제통상고.포도마을뉴서울.중앙공원": {
+  "en": "Gyeonggi International Trade High School, Podo Village New Seoul, Central Park",
+  "zh": "京畿国际通商高中·葡萄村New Seoul·中央公园",
+  "ja": "キョンギ国際通商高等学校、ポド村ニューソウル、中央公園"
+ },
+ "경기대사회교육원": {
+  "en": "Kyonggi Univ. Lifelong Education Center",
+  "zh": "京畿大学社会教育院",
+  "ja": "キョンギ大社会教育院"
+ },
+ "경기대후문": {
+  "en": "Kyonggi Univ. Back Gate",
+  "zh": "京畿大学后门",
+  "ja": "キョンギ大裏門"
+ },
+ "경기인력개발원": {
+  "en": "Gyeonggi Human Resources Development Institute",
+  "zh": "京畿人力开发院",
+  "ja": "キョンギ人材開発院"
+ },
+ "경기주택도시공사.보아주택": {
+  "en": "Gyeonggi Housing & Urban Development Corp., Boa Housing",
+  "zh": "京畿住宅都市公社·宝雅住宅",
+  "ja": "キョンギ住宅都市公社、ボア住宅"
+ },
+ "경기축산": {
+  "en": "Gyeonggi Livestock",
+  "zh": "京畿畜产",
+  "ja": "キョンギ畜産"
+ },
+ "경기푸른미래관": {
+  "en": "Gyeonggi Green Future Center",
+  "zh": "京畿绿色未来馆",
+  "ja": "キョンギ・プルン未来館"
+ },
+ "경기항공고등학교": {
+  "en": "Gyeonggi Aviation High School",
+  "zh": "京畿航空高中",
+  "ja": "キョンギ航空高等学校"
+ },
+ "경남1차.중앙하이츠아파트": {
+  "en": "Kyungnam 1, Jungang Heights Apt.",
+  "zh": "庆南1期·中央Heights公寓",
+  "ja": "キョンナム1次、チュンアン・ハイツアパート"
+ },
+ "경남아너스빌": {
+  "en": "Kyungnam Honorsville",
+  "zh": "庆南Honorsville",
+  "ja": "キョンナム・アナスビル"
+ },
+ "경남아너스빌.더힐포레": {
+  "en": "Kyungnam Honorsville, The Hill Foret",
+  "zh": "庆南Honorsville·The Hill Foret",
+  "ja": "キョンナム・アナスビル、ザ・ヒル・フォレ"
+ },
+ "경남아너스빌.서북병원": {
+  "en": "Kyungnam Honorsville, Seobuk Hospital",
+  "zh": "庆南Honorsville·西北医院",
+  "ja": "キョンナム・アナスビル、ソブク病院"
+ },
+ "경남아너스빌.탄현역": {
+  "en": "Kyungnam Honorsville, Tanhyeon Station",
+  "zh": "庆南Honorsville·炭岘站",
+  "ja": "キョンナム・アナスビル、タンヒョン駅"
+ },
+ "경남아너스빌정문": {
+  "en": "Kyungnam Honorsville Main Gate",
+  "zh": "庆南Honorsville正门",
+  "ja": "キョンナム・アナスビル正門"
+ },
+ "경남아파트.북아현119안전센터": {
+  "en": "Kyungnam Apt., Bugahyeon 119 Safety Center",
+  "zh": "庆南公寓·北阿岘119安全中心",
+  "ja": "キョンナムアパート、プガヒョン119安全センター"
+ },
+ "경남아파트.중앙하이츠아파트": {
+  "en": "Kyungnam Apt., Jungang Heights Apt.",
+  "zh": "庆南公寓·中央Heights公寓",
+  "ja": "キョンナムアパート、チュンアン・ハイツアパート"
+ },
+ "경남아파트앞": {
+  "en": "Kyungnam Apt.",
+  "zh": "庆南公寓前",
+  "ja": "キョンナムアパート前"
+ },
+ "경동고앞": {
+  "en": "Kyungdong High School",
+  "zh": "京东高中前",
+  "ja": "キョンドン高等学校前"
+ },
+ "경동아파트": {
+  "en": "Kyungdong Apt.",
+  "zh": "京东公寓",
+  "ja": "キョンドンアパート"
+ },
+ "경동초등학교입구": {
+  "en": "Kyungdong Elementary School Entrance",
+  "zh": "京东小学入口",
+  "ja": "キョンドン小学校入口"
+ },
+ "경복궁역": {
+  "en": "Gyeongbokgung Station",
+  "zh": "景福宫站",
+  "ja": "キョンボックン駅"
+ },
+ "경복궁역7번출구": {
+  "en": "Gyeongbokgung Station Exit 7",
+  "zh": "景福宫站7号出口",
+  "ja": "キョンボックン駅7番出口"
+ },
+ "경복아파트사거리.트레블로지강남역삼서울": {
+  "en": "Gyeongbok Apt. Sageori, Travelodge Gangnam Yeoksam Seoul",
+  "zh": "景福公寓十字路口·Travelodge江南驿三首尔",
+  "ja": "キョンボクアパート十字路、トラベロッジ・カンナム・ヨクサム・ソウル"
+ },
+ "경부고속터미널": {
+  "en": "Gyeongbu Express Bus Terminal",
+  "zh": "京釜高速客运站",
+  "ja": "キョンブ高速ターミナル"
+ },
+ "경서농협앞": {
+  "en": "Gyeongseo NongHyup",
+  "zh": "京西农协前",
+  "ja": "キョンソ農協前"
+ },
+ "경성고교입구": {
+  "en": "Kyungsung High School Entrance",
+  "zh": "京城高中入口",
+  "ja": "キョンソン高等学校入口"
+ },
+ "경성의원.새마을금고앞": {
+  "en": "Gyeongseong Clinic, MG Saemaeul Geumgo",
+  "zh": "京城诊所·新村金库前",
+  "ja": "キョンソン医院、セマウル金庫前"
+ },
+ "경성중고.홍익디자인고": {
+  "en": "Kyungsung Middle & High School, Hongik Design High School",
+  "zh": "京城初高中·弘益设计高中",
+  "ja": "キョンソン中・高等学校、ホンイク・デザイン高等学校"
+ },
+ "경성중고사거리": {
+  "en": "Kyungsung Middle & High School Sageori",
+  "zh": "京城初高中十字路口",
+  "ja": "キョンソン中・高等学校十字路"
+ },
+ "경성중고후문": {
+  "en": "Kyungsung Middle & High School Back Gate",
+  "zh": "京城初高中后门",
+  "ja": "キョンソン中・高等学校裏門"
+ },
+ "경수중학교입구": {
+  "en": "Gyeongsu Middle School Entrance",
+  "zh": "京水初中入口",
+  "ja": "キョンス中学校入口"
+ },
+ "경원중학교": {
+  "en": "Gyeongwon Middle School",
+  "zh": "京元初中",
+  "ja": "キョンウォン中学校"
+ },
+ "경은학교앞": {
+  "en": "Gyeongeun School",
+  "zh": "敬恩学校前",
+  "ja": "キョンウン学校前"
+ },
+ "경의선숲길공원입구": {
+  "en": "Gyeongui Line Forest Park Entrance",
+  "zh": "京义线林荫公园入口",
+  "ja": "キョンウィ線スプキル公園入口"
+ },
+ "경의선책거리.산울림소극장": {
+  "en": "Gyeongui Line Book Street, Sanwoollim Theater",
+  "zh": "京义线书街·山鸣小剧场",
+  "ja": "キョンウィ線本の通り、サヌリム小劇場"
+ },
+ "경인교육대후문": {
+  "en": "Gyeongin National Univ. of Education Back Gate",
+  "zh": "京仁教育大学后门",
+  "ja": "キョンイン教育大裏門"
+ },
+ "경일중고등학교": {
+  "en": "Gyeongil Middle & High School",
+  "zh": "京一初高中",
+  "ja": "キョンイル中・高等学校"
+ },
+ "경진빌라": {
+  "en": "Gyeongjin Villa",
+  "zh": "京进别墅",
+  "ja": "キョンジンヴィラ"
+ },
+ "경찰서앞교차로(미정차)": {
+  "en": "Police Station Intersection (No Stop)",
+  "zh": "警察署前交叉路口(不停车)",
+  "ja": "警察署前交差点(停車なし)"
+ },
+ "경천교회": {
+  "en": "Gyeongcheon Church",
+  "zh": "敬天教会",
+  "ja": "キョンチョン教会"
+ },
+ "경향파크아파트": {
+  "en": "Kyunghyang Park Apt.",
+  "zh": "京乡Park公寓",
+  "ja": "キョンヒャン・パークアパート"
+ },
+ "경희궁자이2.3단지": {
+  "en": "Gyeonghuigung Xi Complex 2 & 3",
+  "zh": "庆熙宫Xi 2·3区",
+  "ja": "キョンヒグン・ジャイ2・3団地"
+ },
+ "경희궁자이4단지": {
+  "en": "Gyeonghuigung Xi Complex 4",
+  "zh": "庆熙宫Xi 4区",
+  "ja": "キョンヒグン・ジャイ4団地"
+ },
+ "경희대동문": {
+  "en": "Kyung Hee Univ. East Gate",
+  "zh": "庆熙大学东门",
+  "ja": "キョンヒ大東門"
+ },
+ "경희맨션": {
+  "en": "Kyunghee Mansion",
+  "zh": "庆熙公寓",
+  "ja": "キョンヒ・マンション"
+ },
+ "계산공고앞": {
+  "en": "Gyesan Technical High School",
+  "zh": "桂山工高前",
+  "ja": "ケサン工業高校前"
+ },
+ "계수동교회": {
+  "en": "Gyesu-dong Church",
+  "zh": "桂水洞教会",
+  "ja": "ケスドン教会"
+ },
+ "계양구청": {
+  "en": "Gyeyang-gu Office",
+  "zh": "桂阳区厅",
+  "ja": "ケヤン区庁"
+ },
+ "계양산전통시장": {
+  "en": "Gyeyangsan Traditional Market",
+  "zh": "桂阳山传统市场",
+  "ja": "ケヤンサン伝統市場"
+ },
+ "계양체육관(벨로드롬경기장)": {
+  "en": "Gyeyang Gymnasium (Velodrome)",
+  "zh": "桂阳体育馆(自行车赛场)",
+  "ja": "ケヤン体育館(ベロドローム競技場)"
+ },
+ "계양체육관(아시아드양궁장)": {
+  "en": "Gyeyang Gymnasium (Asiad Archery Field)",
+  "zh": "桂阳体育馆(亚运会射箭场)",
+  "ja": "ケヤン体育館(アジア大会アーチェリー場)"
+ },
+ "계양체육관(효성해링턴플레이스)": {
+  "en": "Gyeyang Gymnasium (Hyosung Harrington Place)",
+  "zh": "桂阳体育馆(晓星Harrington Place)",
+  "ja": "ケヤン体育館(ヒョソン・ハリントンプレイス)"
+ },
+ "고강교": {
+  "en": "Gogang Bridge",
+  "zh": "古康桥",
+  "ja": "コガン橋"
+ },
+ "고강동공영차고지입구": {
+  "en": "Gogang-dong Public Garage Entrance",
+  "zh": "古康洞公营车库入口",
+  "ja": "コガンドン公営車庫入口"
+ },
+ "고강사거리": {
+  "en": "Gogang Sageori",
+  "zh": "古康十字路口",
+  "ja": "コガン十字路"
+ },
+ "고강지하차도입구(미정차)": {
+  "en": "Gogang Underpass Entrance (No Stop)",
+  "zh": "古康地下车道入口(不停车)",
+  "ja": "コガン地下車道入口(停車なし)"
+ },
+ "고강차고지(미정차)": {
+  "en": "Gogang Garage (No Stop)",
+  "zh": "古康车库(不停车)",
+  "ja": "コガン車庫(停車なし)"
+ },
+ "고강차고지입구": {
+  "en": "Gogang Garage Entrance",
+  "zh": "古康车库入口",
+  "ja": "コガン車庫入口"
+ },
+ "고강휴먼빌아파트": {
+  "en": "Gogang Humanville Apt.",
+  "zh": "古康Humanville公寓",
+  "ja": "コガン・ヒューマンビルアパート"
+ },
+ "고골입구": {
+  "en": "Gogol Entrance",
+  "zh": "高谷入口",
+  "ja": "コゴル入口"
+ },
+ "고니빌딩": {
+  "en": "Goni Building",
+  "zh": "天鹅大厦",
+  "ja": "コニビル"
+ },
+ "고대병원": {
+  "en": "Korea Univ. Hospital",
+  "zh": "高丽大学医院",
+  "ja": "高麗大学病院"
+ },
+ "고대사거리": {
+  "en": "Korea Univ. Sageori",
+  "zh": "高丽大学十字路口",
+  "ja": "高麗大学十字路"
+ },
+ "고덕1동주민센터.고덕래미안힐스테이트": {
+  "en": "Godeok 1-dong Community Service Center, Godeok Raemian Hillstate",
+  "zh": "高德1洞居民中心·高德来美安Hillstate",
+  "ja": "コドク1ドン住民センター、コドク・レミアン・ヒルステート"
+ },
+ "고덕1동주민센터.두레근린공원": {
+  "en": "Godeok 1-dong Community Service Center, Dure Neighborhood Park",
+  "zh": "高德1洞居民中心·杜莱近邻公园",
+  "ja": "コドク1ドン住民センター、トゥレ近隣公園"
+ },
+ "고덕래미안힐스테이트시니어센터": {
+  "en": "Godeok Raemian Hillstate Senior Center",
+  "zh": "高德来美安Hillstate老年中心",
+  "ja": "コドク・レミアン・ヒルステート・シニアセンター"
+ },
+ "고덕비즈밸리입구교차로": {
+  "en": "Godeok Biz Valley Entrance Intersection",
+  "zh": "高德商务谷入口交叉路口",
+  "ja": "コドク・ビズバレー入口交差点"
+ },
+ "고덕아이파크101동": {
+  "en": "Godeok I-Park Bldg. 101",
+  "zh": "高德I-Park 101栋",
+  "ja": "コドク・アイパーク101棟"
+ },
+ "고덕역1번출구": {
+  "en": "Godeok Station Exit 1",
+  "zh": "高德站1号出口",
+  "ja": "コドク駅1番出口"
+ },
+ "고덕온빛채아파트": {
+  "en": "Godeok Onbitchae Apt.",
+  "zh": "高德Onbitchae公寓",
+  "ja": "コドク・オンビッチェアパート"
+ },
+ "고덕주유소.선사초등학교": {
+  "en": "Godeok Gas Station, Seonsa Elementary School",
+  "zh": "高德加油站·先史小学",
+  "ja": "コドク・ガソリンスタンド、ソンサ小学校"
+ },
+ "고덕중학교": {
+  "en": "Godeok Middle School",
+  "zh": "高德初中",
+  "ja": "コドク中学校"
+ },
+ "고등119안전센터": {
+  "en": "Godeung 119 Safety Center",
+  "zh": "古登119安全中心",
+  "ja": "コドゥン119安全センター"
+ },
+ "고등동행정복지센터.판교밸리자이아파트": {
+  "en": "Godeung-dong Administrative Welfare Center, Pangyo Valley Xi Apt.",
+  "zh": "古登洞行政福利中心·板桥Valley Xi公寓",
+  "ja": "コドゥンドン行政福祉センター、パンギョ・バレー・ジャイアパート"
+ },
+ "고등마을아파트": {
+  "en": "Godeung Village Apt.",
+  "zh": "古登村公寓",
+  "ja": "コドゥン村アパート"
+ },
+ "고란태마을회관입구": {
+  "en": "Gorantae Village Hall Entrance",
+  "zh": "高兰泰村会馆入口",
+  "ja": "コランテ村会館入口"
+ },
+ "고려당사거리": {
+  "en": "Goryeodang Sageori",
+  "zh": "高丽堂十字路口",
+  "ja": "コリョダン十字路"
+ },
+ "고려대법과대학.한국어교육관입구": {
+  "en": "Korea Univ. College of Law, Korean Language Education Center Entrance",
+  "zh": "高丽大学法学院·韩国语教育馆入口",
+  "ja": "高麗大学法科大学、韓国語教育館入口"
+ }
+}

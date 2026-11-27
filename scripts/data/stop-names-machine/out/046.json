@@ -1,0 +1,502 @@
+{
+ "한신휴플러스6단지": {
+  "en": "Hanshin Hue Plus Complex 6",
+  "zh": "韩信Hue Plus 6区",
+  "ja": "ハンシン・ヒュープラス6団地"
+ },
+ "한신휴플러스정문": {
+  "en": "Hanshin Hue Plus Main Gate",
+  "zh": "韩信Hue Plus正门",
+  "ja": "ハンシン・ヒュープラス正門"
+ },
+ "한신휴플러스후문": {
+  "en": "Hanshin Hue Plus Back Gate",
+  "zh": "韩信Hue Plus后门",
+  "ja": "ハンシン・ヒュープラス裏門"
+ },
+ "한아름마을.반달마을": {
+  "en": "Hanareum Village, Bandal Village",
+  "zh": "一抱村·半月村",
+  "ja": "ハナルム村、パンダル村"
+ },
+ "한아름슈퍼": {
+  "en": "Hanareum Supermarket",
+  "zh": "一抱超市",
+  "ja": "ハナルムスーパー"
+ },
+ "한아름아파트.사이룩스오피스텔": {
+  "en": "Hanareum Apt., Sailux Officetel",
+  "zh": "一抱公寓·Sailux商住两用楼",
+  "ja": "ハナルムアパート、サイルックス・オフィステル"
+ },
+ "한양대구리병원.새마을금고(중)": {
+  "en": "Hanyang University Guri Hospital, MG Community Credit Cooperative (Median)",
+  "zh": "汉阳大九里医院·新村金库(中央车道)",
+  "ja": "漢陽大学クリ病院、セマウル金庫(中央車線)"
+ },
+ "한양대구리병원(중)": {
+  "en": "Hanyang University Guri Hospital (Median)",
+  "zh": "汉阳大九里医院(中央车道)",
+  "ja": "漢陽大学クリ病院(中央車線)"
+ },
+ "한양대병원후문": {
+  "en": "Hanyang University Hospital Back Gate",
+  "zh": "汉阳大医院后门",
+  "ja": "漢陽大学病院裏門"
+ },
+ "한양대역": {
+  "en": "Hanyang Univ. Station",
+  "zh": "汉阳大站",
+  "ja": "漢陽大駅"
+ },
+ "한양대학교경영대학": {
+  "en": "Hanyang University School of Business",
+  "zh": "汉阳大学经营大学",
+  "ja": "漢陽大学経営大学"
+ },
+ "한양대학교류마티스병원동관": {
+  "en": "Hanyang University Hospital for Rheumatic Diseases East Wing",
+  "zh": "汉阳大学风湿病医院东馆",
+  "ja": "漢陽大学リウマチ病院東館"
+ },
+ "한양대학교백남학술정보관": {
+  "en": "Hanyang University Paiknam Library",
+  "zh": "汉阳大学白南学术信息馆",
+  "ja": "漢陽大学白南学術情報館"
+ },
+ "한양대학교병원본관1층": {
+  "en": "Hanyang University Hospital Main Building 1F",
+  "zh": "汉阳大学医院主楼1层",
+  "ja": "漢陽大学病院本館1階"
+ },
+ "한양대학교병원응급실": {
+  "en": "Hanyang University Hospital Emergency Room",
+  "zh": "汉阳大学医院急诊室",
+  "ja": "漢陽大学病院救急室"
+ },
+ "한양대학교생활과학대학": {
+  "en": "Hanyang University College of Human Ecology",
+  "zh": "汉阳大学生活科学大学",
+  "ja": "漢陽大学生活科学大学"
+ },
+ "한양대학교정문": {
+  "en": "Hanyang University Main Gate",
+  "zh": "汉阳大学正门",
+  "ja": "漢陽大学正門"
+ },
+ "한양대학교제2의학관": {
+  "en": "Hanyang University Medical Building 2",
+  "zh": "汉阳大学第2医学馆",
+  "ja": "漢陽大学第2医学館"
+ },
+ "한양수자인1차입구": {
+  "en": "Hanyang Sujain 1st Entrance",
+  "zh": "汉阳Sujain 1期入口",
+  "ja": "ハニャン・スジャイン1次入口"
+ },
+ "한양수자인2차": {
+  "en": "Hanyang Sujain 2nd",
+  "zh": "汉阳Sujain 2期",
+  "ja": "ハニャン・スジャイン2次"
+ },
+ "한양수자인구리역": {
+  "en": "Hanyang Sujain Guri Station",
+  "zh": "汉阳Sujain九里站",
+  "ja": "ハニャン・スジャイン・クリ駅"
+ },
+ "한양슈퍼앞": {
+  "en": "Hanyang Supermarket",
+  "zh": "汉阳超市前",
+  "ja": "ハニャンスーパー前"
+ },
+ "한양아파트입구.삼덕상운": {
+  "en": "Hanyang Apt. Entrance, Samdeok Sangun",
+  "zh": "汉阳公寓入口·三德商运",
+  "ja": "ハニャンアパート入口、サムドク商運"
+ },
+ "한양종합기술연구원.생활과학대학": {
+  "en": "Hanyang Institute of Technology, College of Human Ecology",
+  "zh": "汉阳综合技术研究院·生活科学大学",
+  "ja": "漢陽総合技術研究院、生活科学大学"
+ },
+ "한영교회": {
+  "en": "Hanyoung Church",
+  "zh": "汉荣教会",
+  "ja": "ハニョン教会"
+ },
+ "한영중고.한영외고": {
+  "en": "Hanyoung Middle & High School, Hanyoung Foreign Language High School",
+  "zh": "汉荣中学·汉荣外国语高中",
+  "ja": "ハニョン中・高等学校、ハニョン外国語高等学校"
+ },
+ "한울마을3.5단지": {
+  "en": "Hanul Village Complex 3 & 5",
+  "zh": "韩蔚村3·5区",
+  "ja": "ハヌル村3・5団地"
+ },
+ "한울중학교.금강아파트": {
+  "en": "Hanul Middle School, Kumkang Apt.",
+  "zh": "韩蔚初中·金刚公寓",
+  "ja": "ハヌル中学校、クムガンアパート"
+ },
+ "한울중학교앞": {
+  "en": "Hanul Middle School",
+  "zh": "韩蔚初中前",
+  "ja": "ハヌル中学校前"
+ },
+ "한이맨션": {
+  "en": "Hani Mansion",
+  "zh": "韩一大厦",
+  "ja": "ハニマンション"
+ },
+ "한일병원": {
+  "en": "Hanil General Hospital",
+  "zh": "韩一医院",
+  "ja": "ハニル病院"
+ },
+ "한일병원입구": {
+  "en": "Hanil General Hospital Entrance",
+  "zh": "韩一医院入口",
+  "ja": "ハニル病院入口"
+ },
+ "한일아파트": {
+  "en": "Hanil Apt.",
+  "zh": "韩一公寓",
+  "ja": "ハニルアパート"
+ },
+ "한일아파트정문": {
+  "en": "Hanil Apt. Main Gate",
+  "zh": "韩一公寓正门",
+  "ja": "ハニルアパート正門"
+ },
+ "한일아파트후문": {
+  "en": "Hanil Apt. Back Gate",
+  "zh": "韩一公寓后门",
+  "ja": "ハニルアパート裏門"
+ },
+ "한일유엔아이APT.현대로얄APT": {
+  "en": "Hanil U&I Apt., Hyundai Royal Apt.",
+  "zh": "韩一U&I公寓·现代Royal公寓",
+  "ja": "ハニル・ユーエンアイアパート、ヒュンダイ・ロイヤルアパート"
+ },
+ "한일한의원": {
+  "en": "Hanil Korean Medicine Clinic",
+  "zh": "韩一韩医院",
+  "ja": "ハニル韓医院"
+ },
+ "한전입구": {
+  "en": "KEPCO Entrance",
+  "zh": "韩电入口",
+  "ja": "韓電入口"
+ },
+ "한진202동앞": {
+  "en": "Hanjin Bldg. 202",
+  "zh": "韩进202栋前",
+  "ja": "ハンジン202棟前"
+ },
+ "한진204동앞": {
+  "en": "Hanjin Bldg. 204",
+  "zh": "韩进204栋前",
+  "ja": "ハンジン204棟前"
+ },
+ "한진206동앞": {
+  "en": "Hanjin Bldg. 206",
+  "zh": "韩进206栋前",
+  "ja": "ハンジン206棟前"
+ },
+ "한진207동앞": {
+  "en": "Hanjin Bldg. 207",
+  "zh": "韩进207栋前",
+  "ja": "ハンジン207棟前"
+ },
+ "한진APT후문": {
+  "en": "Hanjin Apt. Back Gate",
+  "zh": "韩进公寓后门",
+  "ja": "ハンジンアパート裏門"
+ },
+ "한진아파트": {
+  "en": "Hanjin Apt.",
+  "zh": "韩进公寓",
+  "ja": "ハンジンアパート"
+ },
+ "한진아파트후문": {
+  "en": "Hanjin Apt. Back Gate",
+  "zh": "韩进公寓后门",
+  "ja": "ハンジンアパート裏門"
+ },
+ "한진택배": {
+  "en": "Hanjin Express",
+  "zh": "韩进快递",
+  "ja": "韓進宅配"
+ },
+ "한화비즈메트로": {
+  "en": "Hanwha Biz Metro",
+  "zh": "韩华Biz Metro",
+  "ja": "ハンファ・ビズメトロ"
+ },
+ "한화아파트": {
+  "en": "Hanwha Apt.",
+  "zh": "韩华公寓",
+  "ja": "ハンファアパート"
+ },
+ "한화오벨리스크": {
+  "en": "Hanwha Obelisk",
+  "zh": "韩华Obelisk",
+  "ja": "ハンファ・オベリスク"
+ },
+ "함지박사거리": {
+  "en": "Hamjibak Sageori",
+  "zh": "木盆十字路口",
+  "ja": "ハムジバク十字路"
+ },
+ "합정동": {
+  "en": "Hapjeong-dong",
+  "zh": "合井洞",
+  "ja": "ハプチョンドン"
+ },
+ "항공대학교": {
+  "en": "Korea Aerospace University",
+  "zh": "韩国航空大学",
+  "ja": "韓国航空大学"
+ },
+ "항공대학교동문": {
+  "en": "Korea Aerospace University East Gate",
+  "zh": "韩国航空大学东门",
+  "ja": "韓国航空大学東門"
+ },
+ "항동생활체육관": {
+  "en": "Hang-dong Community Gymnasium",
+  "zh": "航洞生活体育馆",
+  "ja": "ハンドン生活体育館"
+ },
+ "항동제일풍경채": {
+  "en": "Hang-dong Jeil Punggyeongchae",
+  "zh": "航洞第一风景彩",
+  "ja": "ハンドン・チェイルプンギョンチェ"
+ },
+ "항동중학교": {
+  "en": "Hangdong Middle School",
+  "zh": "航洞初中",
+  "ja": "ハンドン中学校"
+ },
+ "항동하버라인8단지": {
+  "en": "Hang-dong Harbor Line Complex 8",
+  "zh": "航洞Harbor Line 8区",
+  "ja": "ハンドン・ハーバーライン8団地"
+ },
+ "항아리": {
+  "en": "Hangari",
+  "zh": "缸",
+  "ja": "ハンアリ"
+ },
+ "해군호텔": {
+  "en": "Navy Hotel",
+  "zh": "海军酒店",
+  "ja": "海軍ホテル"
+ },
+ "해담는다리앞": {
+  "en": "Haedamneun Bridge",
+  "zh": "拥日桥前",
+  "ja": "ヘダムヌン橋前"
+ },
+ "해모로이연아파트": {
+  "en": "Haemoro Iyeon Apt.",
+  "zh": "Haemoro Iyeon公寓",
+  "ja": "ヘモロ・イヨンアパート"
+ },
+ "해방촌오거리": {
+  "en": "Haebangchon Ogeori",
+  "zh": "解放村五岔路口",
+  "ja": "ヘバンチョン五叉路"
+ },
+ "해방촌입구": {
+  "en": "Haebangchon Entrance",
+  "zh": "解放村入口",
+  "ja": "ヘバンチョン入口"
+ },
+ "해병대전우회": {
+  "en": "Marine Corps Veterans Association",
+  "zh": "海军陆战队战友会",
+  "ja": "海兵隊戦友会"
+ },
+ "해오름공원입구": {
+  "en": "Haeoreum Park Entrance",
+  "zh": "日出公园入口",
+  "ja": "ヘオルム公園入口"
+ },
+ "해찬아파트": {
+  "en": "Haechan Apt.",
+  "zh": "海灿公寓",
+  "ja": "ヘチャンアパート"
+ },
+ "해청빌라": {
+  "en": "Haecheong Villa",
+  "zh": "海青别墅",
+  "ja": "ヘチョンヴィラ"
+ },
+ "해태쇼핑.중산사거리": {
+  "en": "Haitai Shopping, Jungsan Sageori",
+  "zh": "海太购物·中山十字路口",
+  "ja": "ヘテショッピング、チュンサン十字路"
+ },
+ "해태타워앞": {
+  "en": "Haitai Tower",
+  "zh": "海太大厦前",
+  "ja": "ヘテタワー前"
+ },
+ "핸드픽트호텔": {
+  "en": "Hotel Handpicked",
+  "zh": "Handpicked酒店",
+  "ja": "ハンドピックトホテル"
+ },
+ "햇빛마을21단지": {
+  "en": "Haetbit Village Complex 21",
+  "zh": "阳光村21区",
+  "ja": "ヘッビッ村21団地"
+ },
+ "햇빛마을23단지": {
+  "en": "Haetbit Village Complex 23",
+  "zh": "阳光村23区",
+  "ja": "ヘッビッ村23団地"
+ },
+ "햇빛마을24단지": {
+  "en": "Haetbit Village Complex 24",
+  "zh": "阳光村24区",
+  "ja": "ヘッビッ村24団地"
+ },
+ "행당2동주민센터": {
+  "en": "Haengdang 2-dong Community Service Center",
+  "zh": "杏堂2洞居民中心",
+  "ja": "ヘンダン2ドン住民センター"
+ },
+ "행당동서울숲더샵": {
+  "en": "Haengdang-dong Seoul Forest The Sharp",
+  "zh": "杏堂洞首尔林The Sharp",
+  "ja": "ヘンダンドン・ソウルの森ザ・シャープ"
+ },
+ "행당서울숲푸르지오109동앞": {
+  "en": "Haengdang Seoul Forest Prugio Bldg. 109",
+  "zh": "杏堂首尔林Prugio 109栋前",
+  "ja": "ヘンダン・ソウルの森プルジオ109棟前"
+ },
+ "행당서울숲푸르지오상가앞": {
+  "en": "Haengdang Seoul Forest Prugio Shopping Center",
+  "zh": "杏堂首尔林Prugio商业街前",
+  "ja": "ヘンダン・ソウルの森プルジオ商店街前"
+ },
+ "행당역.대림아파트정문": {
+  "en": "Haengdang Station, Daelim Apt. Main Gate",
+  "zh": "杏堂站·大林公寓正门",
+  "ja": "ヘンダン駅、テリムアパート正門"
+ },
+ "행당푸르지오아파트": {
+  "en": "Haengdang Prugio Apt.",
+  "zh": "杏堂Prugio公寓",
+  "ja": "ヘンダン・プルジオアパート"
+ },
+ "행복마을아파트": {
+  "en": "Haengbok Village Apt.",
+  "zh": "幸福村公寓",
+  "ja": "ヘンボク村アパート"
+ },
+ "행복유치원": {
+  "en": "Haengbok Kindergarten",
+  "zh": "幸福幼儿园",
+  "ja": "ヘンボク幼稚園"
+ },
+ "행복하우스": {
+  "en": "Happy House",
+  "zh": "幸福住房",
+  "ja": "幸福住宅"
+ },
+ "행신2동행정복지센터": {
+  "en": "Haengsin 2-dong Administrative Welfare Center",
+  "zh": "幸信2洞行政福利中心",
+  "ja": "ヘンシン2ドン行政福祉センター"
+ },
+ "행신SK뷰아파트": {
+  "en": "Haengsin SK View Apt.",
+  "zh": "幸信SK View公寓",
+  "ja": "ヘンシンSKビューアパート"
+ },
+ "행신동(중)": {
+  "en": "Haengsin-dong (Median)",
+  "zh": "幸信洞(中央车道)",
+  "ja": "ヘンシンドン(中央車線)"
+ },
+ "행신동삼거리": {
+  "en": "Haengsin-dong Samgeori",
+  "zh": "幸信洞三岔路口",
+  "ja": "ヘンシンドン三叉路"
+ },
+ "행신동삼거리.무원마을10단지": {
+  "en": "Haengsin-dong Samgeori, Muwon Village Complex 10",
+  "zh": "幸信洞三岔路口·舞院村10区",
+  "ja": "ヘンシンドン三叉路、ムウォン村10団地"
+ },
+ "행신역": {
+  "en": "Haengsin Station",
+  "zh": "幸信站",
+  "ja": "ヘンシン駅"
+ },
+ "행신초등학교.더자인병원(중)": {
+  "en": "Haengsin Elementary School, The Jain Hospital (Median)",
+  "zh": "幸信小学·The Jain医院(中央车道)",
+  "ja": "ヘンシン小学校、ザ・ジャイン病院(中央車線)"
+ },
+ "행운동우성아파트109동앞": {
+  "en": "Haengun-dong Woosung Apt. Bldg. 109",
+  "zh": "幸运洞宇成公寓109栋前",
+  "ja": "ヘンウンドン・ウソンアパート109棟前"
+ },
+ "행운부동산앞": {
+  "en": "Haengun Real Estate",
+  "zh": "幸运房地产前",
+  "ja": "ヘンウン不動産前"
+ },
+ "행운슈퍼": {
+  "en": "Haengun Supermarket",
+  "zh": "幸运超市",
+  "ja": "ヘンウンスーパー"
+ },
+ "행정관": {
+  "en": "Administration Building",
+  "zh": "行政馆",
+  "ja": "行政館"
+ },
+ "행정복지센터.남양주시복지재단": {
+  "en": "Administrative Welfare Center, Namyangju Welfare Foundation",
+  "zh": "行政福利中心·南杨州市福利财团",
+  "ja": "行政福祉センター、ナムヤンジュ市福祉財団"
+ },
+ "행정복지센터.새마을금고": {
+  "en": "Administrative Welfare Center, MG Community Credit Cooperative",
+  "zh": "行政福利中心·新村金库",
+  "ja": "行政福祉センター、セマウル金庫"
+ },
+ "행정연구원건너편": {
+  "en": "Opposite Korea Institute of Public Administration",
+  "zh": "行政研究院对面",
+  "ja": "行政研究院向かい"
+ },
+ "행주고가차도": {
+  "en": "Haengju Overpass",
+  "zh": "幸州高架车道",
+  "ja": "ヘンジュ高架車道"
+ },
+ "행주산성입구.행주내동": {
+  "en": "Haengjusanseong Fortress Entrance, Haengjunae-dong",
+  "zh": "幸州山城入口·幸州内洞",
+  "ja": "ヘンジュ山城入口、ヘンジュネドン"
+ },
+ "행촌주차장": {
+  "en": "Haengchon Parking Lot",
+  "zh": "杏村停车场",
+  "ja": "ヘンチョン駐車場"
+ },
+ "향동2교": {
+  "en": "Hyangdong 2-gyo Bridge",
+  "zh": "香洞2桥",
+  "ja": "ヒャンドン2橋"
+ }
+}

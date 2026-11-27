@@ -1,0 +1,502 @@
+{
+ "성동중앙교회.벽산아파트정문": {
+  "en": "Seongdong Jungang Church, Byucksan Apt. Main Gate",
+  "zh": "城东中央教会·碧山公寓正门",
+  "ja": "ソンドン中央教会、ピョクサンアパート正門"
+ },
+ "성동초등학교": {
+  "en": "Seongdong Elementary School",
+  "zh": "城东小学",
+  "ja": "ソンドン小学校"
+ },
+ "성모병원사거리": {
+  "en": "St. Mary's Hospital Sageori",
+  "zh": "圣母医院十字路口",
+  "ja": "聖母病院十字路"
+ },
+ "성모병원앞교차로(미정차)": {
+  "en": "St. Mary's Hospital Intersection (No Stop)",
+  "zh": "圣母医院前交叉路口(不停车)",
+  "ja": "聖母病院前交差点(停車なし)"
+ },
+ "성북경찰서사거리앞": {
+  "en": "Seongbuk Police Station Sageori",
+  "zh": "城北警察署十字路口前",
+  "ja": "ソンブク警察署十字路前"
+ },
+ "성북구의회": {
+  "en": "Seongbuk-gu Council",
+  "zh": "城北区议会",
+  "ja": "ソンブク区議会"
+ },
+ "성북구청.경동고입구": {
+  "en": "Seongbuk-gu Office, Kyungdong High School Entrance",
+  "zh": "城北区厅·京东高中入口",
+  "ja": "ソンブク区庁、キョンドン高等学校入口"
+ },
+ "성북노인정입구": {
+  "en": "Seongbuk Senior Center Entrance",
+  "zh": "城北老人亭入口",
+  "ja": "ソンブク敬老亭入口"
+ },
+ "성북동성당": {
+  "en": "Seongbuk-dong Catholic Church",
+  "zh": "城北洞天主教堂",
+  "ja": "ソンブクトン・カトリック教会"
+ },
+ "성북레포츠타운": {
+  "en": "Seongbuk Leports Town",
+  "zh": "城北休闲体育城",
+  "ja": "ソンブク・レポーツタウン"
+ },
+ "성북미디어문화마루": {
+  "en": "Seongbuk Media Culture Maru",
+  "zh": "城北媒体文化厅",
+  "ja": "ソンブク・メディア文化マル"
+ },
+ "성북빌리지": {
+  "en": "Seongbuk Village",
+  "zh": "城北Village",
+  "ja": "ソンブク・ビレッジ"
+ },
+ "성북세무서앞": {
+  "en": "Seongbuk Tax Office",
+  "zh": "城北税务署前",
+  "ja": "ソンブク税務署前"
+ },
+ "성북소방서": {
+  "en": "Seongbuk Fire Station",
+  "zh": "城北消防署",
+  "ja": "ソンブク消防署"
+ },
+ "성북우체국.현대백화점": {
+  "en": "Seongbuk Post Office, Hyundai Department Store",
+  "zh": "城北邮局·现代百货",
+  "ja": "ソンブク郵便局、ヒュンダイ百貨店"
+ },
+ "성사1동행정복지센터": {
+  "en": "Seongsa 1-dong Administrative Welfare Center",
+  "zh": "星沙1洞行政福利中心",
+  "ja": "ソンサ1ドン行政福祉センター"
+ },
+ "성사2동행정복지센터": {
+  "en": "Seongsa 2-dong Administrative Welfare Center",
+  "zh": "星沙2洞行政福利中心",
+  "ja": "ソンサ2ドン行政福祉センター"
+ },
+ "성사고등학교": {
+  "en": "Seongsa High School",
+  "zh": "星沙高中",
+  "ja": "ソンサ高等学校"
+ },
+ "성산시영아파트": {
+  "en": "Seongsan Siyeong Apt.",
+  "zh": "城山市营公寓",
+  "ja": "ソンサン市営アパート"
+ },
+ "성수SKV1센터1동": {
+  "en": "Seongsu SKV1 Center Bldg. 1",
+  "zh": "圣水SKV1中心1栋",
+  "ja": "ソンスSKV1センター1棟"
+ },
+ "성수대교북단교차로": {
+  "en": "Seongsu Bridge North End Intersection",
+  "zh": "圣水大桥北端交叉路口",
+  "ja": "ソンス大橋北端交差点"
+ },
+ "성수대우프레시아1차아파트": {
+  "en": "Seongsu Daewoo Fresia 1st Apt.",
+  "zh": "圣水大宇Fresia 1期公寓",
+  "ja": "ソンス・テウ・フレシア1次アパート"
+ },
+ "성수역2번출구": {
+  "en": "Seongsu Station Exit 2",
+  "zh": "圣水站2号出口",
+  "ja": "ソンス駅2番出口"
+ },
+ "성수역3번출구": {
+  "en": "Seongsu Station Exit 3",
+  "zh": "圣水站3号出口",
+  "ja": "ソンス駅3番出口"
+ },
+ "성수역수제화거리": {
+  "en": "Seongsu Station Handmade Shoe Street",
+  "zh": "圣水站手工鞋街",
+  "ja": "ソンス駅手作り靴通り"
+ },
+ "성수이비즈센터": {
+  "en": "Seongsu e-Biz Center",
+  "zh": "圣水e-Biz中心",
+  "ja": "ソンス・イービズセンター"
+ },
+ "성수포레새마을금고본점": {
+  "en": "Seongsu Fore Saemaeul Geumgo Head Office",
+  "zh": "圣水Fore新村金库总店",
+  "ja": "ソンス・ポレ・セマウル金庫本店"
+ },
+ "성신여대입구역2번출구.돈암시장": {
+  "en": "Sungshin Women's University Station Exit 2, Donam Market",
+  "zh": "诚信女大入口站2号出口·敦岩市场",
+  "ja": "ソンシン女大入口駅2番出口、トナム市場"
+ },
+ "성신여대입구역3번출구": {
+  "en": "Sungshin Women's University Station Exit 3",
+  "zh": "诚信女大入口站3号出口",
+  "ja": "ソンシン女大入口駅3番出口"
+ },
+ "성신여대입구역3번출구.돈암시장": {
+  "en": "Sungshin Women's University Station Exit 3, Donam Market",
+  "zh": "诚信女大入口站3号出口·敦岩市场",
+  "ja": "ソンシン女大入口駅3番出口、トナム市場"
+ },
+ "성신여대정문앞": {
+  "en": "Sungshin Women's University Main Gate",
+  "zh": "诚信女子大学正门前",
+  "ja": "ソンシン女子大学正門前"
+ },
+ "성신여대평생교육원": {
+  "en": "Sungshin Women's University Lifelong Education Center",
+  "zh": "诚信女子大学终身教育院",
+  "ja": "ソンシン女子大学生涯教育院"
+ },
+ "성심사": {
+  "en": "Seongsimsa Temple",
+  "zh": "诚心寺",
+  "ja": "ソンシム寺"
+ },
+ "성심슈퍼": {
+  "en": "Seongsim Supermarket",
+  "zh": "诚心超市",
+  "ja": "ソンシムスーパー"
+ },
+ "성암문구사거리": {
+  "en": "Seongam Stationery Sageori",
+  "zh": "城岩文具十字路口",
+  "ja": "ソンアム文具十字路"
+ },
+ "성애병원": {
+  "en": "Sungae Hospital",
+  "zh": "圣爱医院",
+  "ja": "ソンエ病院"
+ },
+ "성우맨션": {
+  "en": "Seongwoo Mansion",
+  "zh": "星宇公寓",
+  "ja": "ソンウマンション"
+ },
+ "성우빌딩": {
+  "en": "Seongwoo Building",
+  "zh": "星宇大厦",
+  "ja": "ソンウビル"
+ },
+ "성우아파트": {
+  "en": "Seongwoo Apt.",
+  "zh": "星宇公寓",
+  "ja": "ソンウアパート"
+ },
+ "성원.극동아파트": {
+  "en": "Seongwon, Kukdong Apt.",
+  "zh": "成元·极东公寓",
+  "ja": "ソンウォン、ククトンアパート"
+ },
+ "성원아파트.경남아너스빌앞": {
+  "en": "Seongwon Apt., Kyungnam Honorsville",
+  "zh": "成元公寓·庆南Honorsville前",
+  "ja": "ソンウォンアパート、キョンナム・アナーズビル前"
+ },
+ "성원아파트입구": {
+  "en": "Seongwon Apt. Entrance",
+  "zh": "成元公寓入口",
+  "ja": "ソンウォンアパート入口"
+ },
+ "성원홈아파트": {
+  "en": "Seongwon Home Apt.",
+  "zh": "成元Home公寓",
+  "ja": "ソンウォン・ホームアパート"
+ },
+ "성일빌딩": {
+  "en": "Seongil Building",
+  "zh": "星一大厦",
+  "ja": "ソンイルビル"
+ },
+ "성일중고.성일정보고.동광중고": {
+  "en": "Seongil Middle & High School, Seongil Information High School, Donggwang Middle & High School",
+  "zh": "星一中学·星一信息高中·东光中学",
+  "ja": "ソンイル中学・高等学校、ソンイル情報高等学校、トングァン中学・高等学校"
+ },
+ "성자초등학교앞": {
+  "en": "Seongja Elementary School",
+  "zh": "圣慈小学前",
+  "ja": "ソンジャ小学校前"
+ },
+ "성저공원.대화동행정복지센터": {
+  "en": "Seongjeo Park, Daehwa-dong Administrative Welfare Center",
+  "zh": "城底公园·大化洞行政福利中心",
+  "ja": "ソンジョ公園、テファドン行政福祉センター"
+ },
+ "성저초등학교": {
+  "en": "Seongjeo Elementary School",
+  "zh": "城底小学",
+  "ja": "ソンジョ小学校"
+ },
+ "성주초교.부천공고": {
+  "en": "Seongju Elementary School, Bucheon Technical High School",
+  "zh": "城主小学·富川工业高中",
+  "ja": "ソンジュ小学校、プチョン工業高等学校"
+ },
+ "성지아파트": {
+  "en": "Seongji Apt.",
+  "zh": "圣地公寓",
+  "ja": "ソンジアパート"
+ },
+ "성지아파트.산성교회입구": {
+  "en": "Seongji Apt., Sanseong Church Entrance",
+  "zh": "圣地公寓·山城教会入口",
+  "ja": "ソンジアパート、サンソン教会入口"
+ },
+ "성채안로입구삼거리(마을)": {
+  "en": "Seongchaean-ro Entrance Samgeori (Village Bus)",
+  "zh": "城寨安路入口三岔路口(社区巴士)",
+  "ja": "ソンチェアンロ入口三叉路(マウルバス)"
+ },
+ "성현동주민센터": {
+  "en": "Seonghyeon-dong Community Service Center",
+  "zh": "圣贤洞居民中心",
+  "ja": "ソンヒョンドン住民センター"
+ },
+ "성호시장": {
+  "en": "Seongho Market",
+  "zh": "星湖市场",
+  "ja": "ソンホ市場"
+ },
+ "성호시장입구.단대리약국": {
+  "en": "Seongho Market Entrance, Dandaeri Pharmacy",
+  "zh": "星湖市场入口·丹大里药店",
+  "ja": "ソンホ市場入口、タンデリ薬局"
+ },
+ "성화단지앞": {
+  "en": "Seonghwa Complex",
+  "zh": "星化园区前",
+  "ja": "ソンファ団地前"
+ },
+ "성황당": {
+  "en": "Seonghwangdang Shrine",
+  "zh": "城隍堂",
+  "ja": "ソンファンダン"
+ },
+ "세검정교회": {
+  "en": "Segeomjeong Church",
+  "zh": "洗剑亭教会",
+  "ja": "セゴムジョン教会"
+ },
+ "세검초등학교": {
+  "en": "Segeom Elementary School",
+  "zh": "洗剑小学",
+  "ja": "セゴム小学校"
+ },
+ "세계문화유산정릉": {
+  "en": "World Cultural Heritage Jeongneung",
+  "zh": "世界文化遗产贞陵",
+  "ja": "世界文化遺産チョンヌン"
+ },
+ "세계사이버대학입구.시내산기도원": {
+  "en": "World Cyber College Entrance, Sinai Prayer House",
+  "zh": "世界网络大学入口·西奈山祈祷院",
+  "ja": "世界サイバー大学入口、シナイ山祈祷院"
+ },
+ "세무서앞": {
+  "en": "Tax Office",
+  "zh": "税务署前",
+  "ja": "税務署前"
+ },
+ "세븐마트": {
+  "en": "Seven Mart",
+  "zh": "Seven超市",
+  "ja": "セブンマート"
+ },
+ "세븐일레븐": {
+  "en": "7-Eleven",
+  "zh": "7-ELEVEN便利店",
+  "ja": "セブンイレブン"
+ },
+ "세븐일레븐강서메인점": {
+  "en": "7-Eleven Gangseo Main",
+  "zh": "7-ELEVEN江西主店",
+  "ja": "セブンイレブン・カンソメイン店"
+ },
+ "세븐일레븐구의중앙로점앞": {
+  "en": "7-Eleven Guui Jungang-ro",
+  "zh": "7-ELEVEN九宜中央路店前",
+  "ja": "セブンイレブン・クイ中央路店前"
+ },
+ "세븐일레븐편의점": {
+  "en": "7-Eleven Convenience Store",
+  "zh": "7-ELEVEN便利店",
+  "ja": "セブンイレブン"
+ },
+ "세빛섬": {
+  "en": "Some Sevit",
+  "zh": "三光岛",
+  "ja": "セビッソム"
+ },
+ "세수동": {
+  "en": "Sesu-dong",
+  "zh": "世秀洞",
+  "ja": "セスドン"
+ },
+ "세양청마루아파트": {
+  "en": "Seyang Cheongmaru Apt.",
+  "zh": "世阳青马楼公寓",
+  "ja": "セヤン・チョンマルアパート"
+ },
+ "세원마을입구": {
+  "en": "Sewon Village Entrance",
+  "zh": "世元村入口",
+  "ja": "セウォン村入口"
+ },
+ "세이브마트": {
+  "en": "Save Mart",
+  "zh": "Save超市",
+  "ja": "セーブマート"
+ },
+ "세이지움태릉입구역아파트": {
+  "en": "Sageium Taereung Station Apt.",
+  "zh": "Sageium泰陵入口站公寓",
+  "ja": "セイジウム・テルン入口駅アパート"
+ },
+ "세종고등학교": {
+  "en": "Sejong High School",
+  "zh": "世宗高中",
+  "ja": "セジョン高等学校"
+ },
+ "세종대학교": {
+  "en": "Sejong University",
+  "zh": "世宗大学",
+  "ja": "セジョン大学"
+ },
+ "세종명가빌라": {
+  "en": "Sejong Myeongga Villa",
+  "zh": "世宗名家别墅",
+  "ja": "セジョン・ミョンガヴィラ"
+ },
+ "세진아파트": {
+  "en": "Sejin Apt.",
+  "zh": "世进公寓",
+  "ja": "セジンアパート"
+ },
+ "세창짜임아파트": {
+  "en": "Sechang Jjaim Apt.",
+  "zh": "世昌Jjaim公寓",
+  "ja": "セチャン・チャイムアパート"
+ },
+ "세풍운수종점": {
+  "en": "Sepung Transportation Terminal",
+  "zh": "世丰运输终点站",
+  "ja": "セプン運輸終点"
+ },
+ "센츄리아파트": {
+  "en": "Century Apt.",
+  "zh": "世纪公寓",
+  "ja": "センチュリーアパート"
+ },
+ "센타빌딩": {
+  "en": "Center Building",
+  "zh": "中心大厦",
+  "ja": "センタービル"
+ },
+ "센트럴.한화아파트": {
+  "en": "Central, Hanwha Apt.",
+  "zh": "Central·韩华公寓",
+  "ja": "セントラル、ハンファアパート"
+ },
+ "센트럴풍경채.동일하이빌.강동리엔9단지": {
+  "en": "Central Punggyeongchae, Dongil Highvill, Gangdong Rien Complex 9",
+  "zh": "Central风景彩·东一Highvill·江东Rien 9区",
+  "ja": "セントラル・プンギョンチェ、トンイル・ハイビル、カンドン・リエン9団地"
+ },
+ "센트럴힐": {
+  "en": "Central Hill",
+  "zh": "Central Hill",
+  "ja": "セントラルヒル"
+ },
+ "센트리버.스타힐스.더샵리버포레": {
+  "en": "Cent River, Star Hills, The Sharp River Fore",
+  "zh": "Cent River·Star Hills·The Sharp River Fore",
+  "ja": "セントリバー、スターヒルズ、ザ・シャープ・リバーフォレ"
+ },
+ "센트리뷰.브리즈힐": {
+  "en": "Centreview, Breeze Hill",
+  "zh": "Centreview·Breeze Hill",
+  "ja": "セントリビュー、ブリーズヒル"
+ },
+ "소공동웨스틴조선호텔": {
+  "en": "Sogong-dong The Westin Chosun Hotel",
+  "zh": "小公洞威斯汀朝鲜酒店",
+  "ja": "ソゴンドン・ウェスティン朝鮮ホテル"
+ },
+ "소공동주민센터.삼성본관": {
+  "en": "Sogong-dong Community Service Center, Samsung Main Building",
+  "zh": "小公洞居民中心·三星本馆",
+  "ja": "ソゴンドン住民センター、サムスン本館"
+ },
+ "소공원": {
+  "en": "Small Park",
+  "zh": "小公园",
+  "ja": "小公園"
+ },
+ "소래습지생태공원(미정차)": {
+  "en": "Sorae Wetland Ecological Park (No Stop)",
+  "zh": "苏莱湿地生态公园(不停车)",
+  "ja": "ソレ湿地生態公園(停車なし)"
+ },
+ "소래중고등학교입구": {
+  "en": "Sorae Middle & High School Entrance",
+  "zh": "苏莱中学入口",
+  "ja": "ソレ中学・高等学校入口"
+ },
+ "소래포구입구(논현푸르지오A)": {
+  "en": "Soraepogu Entrance (Nonhyeon Prugio A)",
+  "zh": "苏莱浦口入口(论岘Prugio A)",
+  "ja": "ソレポグ入口(ノニョン・プルジオA)"
+ },
+ "소만마을(중)": {
+  "en": "Soman Village (Median)",
+  "zh": "素蔓村(中央车道)",
+  "ja": "ソマン村(中央車線)"
+ },
+ "소만마을7단지정문": {
+  "en": "Soman Village Complex 7 Main Gate",
+  "zh": "素蔓村7区正门",
+  "ja": "ソマン村7団地正門"
+ },
+ "소만초등학교.소만마을8단지": {
+  "en": "Soman Elementary School, Soman Village Complex 8",
+  "zh": "素蔓小学·素蔓村8区",
+  "ja": "ソマン小学校、ソマン村8団地"
+ },
+ "소망유통": {
+  "en": "Somang Distribution",
+  "zh": "所望流通",
+  "ja": "ソマン流通"
+ },
+ "소명지하차도입구": {
+  "en": "Somyeong Underpass Entrance",
+  "zh": "昭明地下车道入口",
+  "ja": "ソミョン地下車道入口"
+ },
+ "소사고등학교.풍림아파트": {
+  "en": "Sosa High School, Poonglim Apt.",
+  "zh": "素砂高中·丰林公寓",
+  "ja": "ソサ高等学校、プンリムアパート"
+ },
+ "소사구청": {
+  "en": "Sosa-gu Office",
+  "zh": "素砂区厅",
+  "ja": "ソサ区庁"
+ },
+ "소사구청.소사푸르지오": {
+  "en": "Sosa-gu Office, Sosa Prugio",
+  "zh": "素砂区厅·素砂Prugio",
+  "ja": "ソサ区庁、ソサ・プルジオ"
+ }
+}

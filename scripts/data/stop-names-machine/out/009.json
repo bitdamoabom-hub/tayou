@@ -1,0 +1,502 @@
+{
+ "길훈아파트": {
+  "en": "Gilhun Apt.",
+  "zh": "吉薰公寓",
+  "ja": "キルフンアパート"
+ },
+ "김수영문학관": {
+  "en": "Kim Su-young Literary Museum",
+  "zh": "金洙暎文学馆",
+  "ja": "キム・スヨン文学館"
+ },
+ "김포공항국내선(10번홈)": {
+  "en": "Gimpo Airport Domestic Terminal (Platform 10)",
+  "zh": "金浦机场国内线(10号站台)",
+  "ja": "キンポ空港国内線(10番乗り場)"
+ },
+ "김포공항국내선(2번홈)": {
+  "en": "Gimpo Airport Domestic Terminal (Platform 2)",
+  "zh": "金浦机场国内线(2号站台)",
+  "ja": "キンポ空港国内線(2番乗り場)"
+ },
+ "김포공항국내선(3번홈)": {
+  "en": "Gimpo Airport Domestic Terminal (Platform 3)",
+  "zh": "金浦机场国内线(3号站台)",
+  "ja": "キンポ空港国内線(3番乗り場)"
+ },
+ "김포공항국내선(4번홈)": {
+  "en": "Gimpo Airport Domestic Terminal (Platform 4)",
+  "zh": "金浦机场国内线(4号站台)",
+  "ja": "キンポ空港国内線(4番乗り場)"
+ },
+ "김포공항국내선(5번홈)": {
+  "en": "Gimpo Airport Domestic Terminal (Platform 5)",
+  "zh": "金浦机场国内线(5号站台)",
+  "ja": "キンポ空港国内線(5番乗り場)"
+ },
+ "김포공항국내선(6번홈)": {
+  "en": "Gimpo Airport Domestic Terminal (Platform 6)",
+  "zh": "金浦机场国内线(6号站台)",
+  "ja": "キンポ空港国内線(6番乗り場)"
+ },
+ "김포공항국내선(7번홈)": {
+  "en": "Gimpo Airport Domestic Terminal (Platform 7)",
+  "zh": "金浦机场国内线(7号站台)",
+  "ja": "キンポ空港国内線(7番乗り場)"
+ },
+ "김포공항국내선(9번홈)": {
+  "en": "Gimpo Airport Domestic Terminal (Platform 9)",
+  "zh": "金浦机场国内线(9号站台)",
+  "ja": "キンポ空港国内線(9番乗り場)"
+ },
+ "김포공항입구(미정차)": {
+  "en": "Gimpo Airport Entrance (No Stop)",
+  "zh": "金浦机场入口(不停车)",
+  "ja": "キンポ空港入口(停車なし)"
+ },
+ "김포아라뱃길입구": {
+  "en": "Gimpo Ara Waterway Entrance",
+  "zh": "金浦Ara运河入口",
+  "ja": "キンポ・アラベッキル入口"
+ },
+ "김한욱치과의원.대륙서점": {
+  "en": "Kim Han-uk Dental Clinic, Daeryuk Bookstore",
+  "zh": "金汉旭牙科诊所·大陆书店",
+  "ja": "キム・ハヌク歯科医院、テリュク書店"
+ },
+ "까치산시장": {
+  "en": "Kkachisan Market",
+  "zh": "喜鹊山市场",
+  "ja": "カチサン市場"
+ },
+ "까치산역1번출구": {
+  "en": "Kkachisan Station Exit 1",
+  "zh": "喜鹊山站1号出口",
+  "ja": "カチサン駅1番出口"
+ },
+ "까치울마을": {
+  "en": "Kkachiul Village",
+  "zh": "喜鹊蔚村",
+  "ja": "カチウル村"
+ },
+ "까치울역4번출구.까치울전원마을3.4단지": {
+  "en": "Kkachiul Station Exit 4, Kkachiul Rural Village Complex 3 & 4",
+  "zh": "喜鹊蔚站4号出口·喜鹊蔚田园村3·4区",
+  "ja": "カチウル駅4番出口、カチウル田園村3・4団地"
+ },
+ "까치울역5번출구.까치울전원마을3.4단지": {
+  "en": "Kkachiul Station Exit 5, Kkachiul Rural Village Complex 3 & 4",
+  "zh": "喜鹊蔚站5号出口·喜鹊蔚田园村3·4区",
+  "ja": "カチウル駅5番出口、カチウル田園村3・4団地"
+ },
+ "까치울전원마을1.2단지": {
+  "en": "Kkachiul Rural Village Complex 1 & 2",
+  "zh": "喜鹊蔚田园村1·2区",
+  "ja": "カチウル田園村1・2団地"
+ },
+ "까치주유소삼거리": {
+  "en": "Kkachi Gas Station Samgeori",
+  "zh": "喜鹊加油站三岔路口",
+  "ja": "カチ・ガソリンスタンド三叉路"
+ },
+ "꽃동네": {
+  "en": "Kkotdongne",
+  "zh": "花村",
+  "ja": "コッドンネ"
+ },
+ "꽃향기공원": {
+  "en": "Kkothyanggi Park",
+  "zh": "花香公园",
+  "ja": "花の香り公園"
+ },
+ "꿈나래어린이집": {
+  "en": "Kkumnarae Daycare Center",
+  "zh": "梦之翼幼儿园",
+  "ja": "クムナレ保育園"
+ },
+ "꿈동산.사랑마을": {
+  "en": "Kkumdongsan, Sarang Village",
+  "zh": "梦之丘·爱心村",
+  "ja": "クムドンサン、サラン村"
+ },
+ "꿈마을": {
+  "en": "Kkum Village",
+  "zh": "梦想村",
+  "ja": "クム村"
+ },
+ "꿈마을아파트": {
+  "en": "Kkum Village Apt.",
+  "zh": "梦想村公寓",
+  "ja": "クム村アパート"
+ },
+ "꿈에그린아파트": {
+  "en": "Dream & Green Apt.",
+  "zh": "Dream & Green公寓",
+  "ja": "クメグリンアパート"
+ },
+ "꿈의숲SK뷰아파트": {
+  "en": "Dream Forest SK VIEW Apt.",
+  "zh": "梦之林SK VIEW公寓",
+  "ja": "夢の森SKビューアパート"
+ },
+ "꿈의숲대명루첸아파트": {
+  "en": "Dream Forest Daemyung Luchen Apt.",
+  "zh": "梦之林大明Luchen公寓",
+  "ja": "夢の森テミョン・ルチェンアパート"
+ },
+ "꿈의숲동문앞": {
+  "en": "Dream Forest East Gate",
+  "zh": "梦之林东门前",
+  "ja": "夢の森東門前"
+ },
+ "꿈의숲코오롱하늘채아파트": {
+  "en": "Dream Forest Kolon Haneulchae Apt.",
+  "zh": "梦之林Kolon Haneulchae公寓",
+  "ja": "夢の森コーロン・ハヌルチェアパート"
+ },
+ "꿈의숲해링턴105동.강북50플러스센터": {
+  "en": "Dream Forest Harrington Bldg. 105, Gangbuk 50 Plus Center",
+  "zh": "梦之林Harrington 105栋·江北50Plus中心",
+  "ja": "夢の森ハリントン105棟、カンブク50プラスセンター"
+ },
+ "꿈의숲해링턴아파트101동앞": {
+  "en": "Dream Forest Harrington Apt. Bldg. 101",
+  "zh": "梦之林Harrington公寓101栋前",
+  "ja": "夢の森ハリントンアパート101棟前"
+ },
+ "꿈의숲해링턴아파트108동앞": {
+  "en": "Dream Forest Harrington Apt. Bldg. 108",
+  "zh": "梦之林Harrington公寓108栋前",
+  "ja": "夢の森ハリントンアパート108棟前"
+ },
+ "나약국": {
+  "en": "Na Pharmacy",
+  "zh": "罗药店",
+  "ja": "ナ薬局"
+ },
+ "나이스신용정보.(구)한국예술원": {
+  "en": "NICE Credit Information, (Former) Korea Arts Institute",
+  "zh": "NICE信用信息·(旧)韩国艺术院",
+  "ja": "NICE信用情報、(旧)韓国芸術院"
+ },
+ "나이아가라.골든서울호텔": {
+  "en": "Niagara, Golden Seoul Hotel",
+  "zh": "尼亚加拉·Golden Seoul酒店",
+  "ja": "ナイアガラ、ゴールデンソウルホテル"
+ },
+ "낙산공원": {
+  "en": "Naksan Park",
+  "zh": "骆山公园",
+  "ja": "ナクサン公園"
+ },
+ "낙산삼거리": {
+  "en": "Naksan Samgeori",
+  "zh": "骆山三岔路口",
+  "ja": "ナクサン三叉路"
+ },
+ "낙성대공원.다시가는캠퍼스": {
+  "en": "Nakseongdae Park, Dasi Ganeun Campus",
+  "zh": "落星垈公园·再访校园",
+  "ja": "ナクソンデ公園、タシガヌン・キャンパス"
+ },
+ "낙성대역": {
+  "en": "Nakseongdae Station",
+  "zh": "落星垈站",
+  "ja": "ナクソンデ駅"
+ },
+ "낙성대현대아파트": {
+  "en": "Nakseongdae Hyundai Apt.",
+  "zh": "落星垈现代公寓",
+  "ja": "ナクソンデ・ヒュンダイアパート"
+ },
+ "낙원상가": {
+  "en": "Nakwon Arcade",
+  "zh": "乐园商街",
+  "ja": "ナグォン商街"
+ },
+ "낙원할인마트": {
+  "en": "Nagwon Discount Mart",
+  "zh": "乐园折扣超市",
+  "ja": "ナグォン割引マート"
+ },
+ "난곡중학교": {
+  "en": "Nangok Middle School",
+  "zh": "兰谷初中",
+  "ja": "ナンゴク中学校"
+ },
+ "난곡터널": {
+  "en": "Nangok Tunnel",
+  "zh": "兰谷隧道",
+  "ja": "ナンゴク・トンネル"
+ },
+ "난우초등학교": {
+  "en": "Nanu Elementary School",
+  "zh": "兰友小学",
+  "ja": "ナヌ小学校"
+ },
+ "난지천공원.박정희대통령기념관": {
+  "en": "Nanjicheon Park, Park Chung Hee Presidential Library",
+  "zh": "兰芝川公园·朴正熙总统纪念馆",
+  "ja": "ナンジチョン公園、パク・チョンヒ大統領記念館"
+ },
+ "난향동공영차고지": {
+  "en": "Nanhyang-dong Public Garage",
+  "zh": "兰香洞公营车库",
+  "ja": "ナニャンドン公営車庫"
+ },
+ "남가좌동아이파크정문": {
+  "en": "Namgajwa-dong I-Park Main Gate",
+  "zh": "南加佐洞I-Park正门",
+  "ja": "ナムガジャドン・アイパーク正門"
+ },
+ "남가좌동아이파크후문": {
+  "en": "Namgajwa-dong I-Park Back Gate",
+  "zh": "南加佐洞I-Park后门",
+  "ja": "ナムガジャドン・アイパーク裏門"
+ },
+ "남경장": {
+  "en": "Namgyeongjang",
+  "zh": "南京庄",
+  "ja": "ナムギョンジャン"
+ },
+ "남대문로3가(미정차)": {
+  "en": "Namdaemun-ro 3-ga (No Stop)",
+  "zh": "南大门路3街(不停车)",
+  "ja": "ナムデムンロ3ガ(停車なし)"
+ },
+ "남대문시장": {
+  "en": "Namdaemun Market",
+  "zh": "南大门市场",
+  "ja": "ナムデムン市場"
+ },
+ "남문교회": {
+  "en": "Nammun Church",
+  "zh": "南门教会",
+  "ja": "ナムムン教会"
+ },
+ "남문시장.청춘삘딩": {
+  "en": "Nammun Market, Cheongchun Building",
+  "zh": "南门市场·青春大厦",
+  "ja": "ナムムン市場、チョンチュンビル"
+ },
+ "남문시장입구.청춘삘딩": {
+  "en": "Nammun Market Entrance, Cheongchun Building",
+  "zh": "南门市场入口·青春大厦",
+  "ja": "ナムムン市場入口、チョンチュンビル"
+ },
+ "남부교회": {
+  "en": "Nambu Church",
+  "zh": "南部教会",
+  "ja": "ナンブ教会"
+ },
+ "남부시장": {
+  "en": "Nambu Market",
+  "zh": "南部市场",
+  "ja": "ナンブ市場"
+ },
+ "남부종합상가": {
+  "en": "Nambu Shopping Center",
+  "zh": "南部综合商业街",
+  "ja": "ナンブ総合商店街"
+ },
+ "남부주유소": {
+  "en": "Nambu Gas Station",
+  "zh": "南部加油站",
+  "ja": "ナンブ・ガソリンスタンド"
+ },
+ "남부주유소(마을)": {
+  "en": "Nambu Gas Station (Village Bus)",
+  "zh": "南部加油站(小区巴士)",
+  "ja": "ナンブ・ガソリンスタンド(マウルバス)"
+ },
+ "남산골한옥마을": {
+  "en": "Namsangol Hanok Village",
+  "zh": "南山谷韩屋村",
+  "ja": "ナムサンゴル韓屋村"
+ },
+ "남산교회입구": {
+  "en": "Namsan Church Entrance",
+  "zh": "南山教会入口",
+  "ja": "ナムサン教会入口"
+ },
+ "남산그랜드하얏트호텔": {
+  "en": "Namsan Grand Hyatt Hotel",
+  "zh": "南山君悦酒店",
+  "ja": "ナムサン・グランドハイアットホテル"
+ },
+ "남산도서관": {
+  "en": "Namsan Library",
+  "zh": "南山图书馆",
+  "ja": "ナムサン図書館"
+ },
+ "남산밀레니엄힐튼호텔": {
+  "en": "Namsan Millennium Hilton Hotel",
+  "zh": "南山千禧希尔顿酒店",
+  "ja": "ナムサン・ミレニアムヒルトンホテル"
+ },
+ "남산오르미": {
+  "en": "Namsan Oreumi",
+  "zh": "南山Oreumi",
+  "ja": "ナムサン・オルミ"
+ },
+ "남산케이블카": {
+  "en": "Namsan Cable Car",
+  "zh": "南山缆车",
+  "ja": "ナムサン・ケーブルカー"
+ },
+ "남서울화훼단지": {
+  "en": "Nam Seoul Flower Complex",
+  "zh": "南首尔花卉园区",
+  "ja": "南ソウル花卉団地"
+ },
+ "남성아파트": {
+  "en": "Namseong Apt.",
+  "zh": "南星公寓",
+  "ja": "ナムソンアパート"
+ },
+ "남성역.남성역골목시장": {
+  "en": "Namseong Station, Namseong Station Golmok Market",
+  "zh": "南城站·南城站胡同市场",
+  "ja": "ナムソン駅、ナムソン駅路地市場"
+ },
+ "남성초등학교.사당청소년센터": {
+  "en": "Namseong Elementary School, Sadang Youth Center",
+  "zh": "南星小学·舍堂青少年中心",
+  "ja": "ナムソン小学校、サダン青少年センター"
+ },
+ "남양빌라": {
+  "en": "Namyang Villa",
+  "zh": "南阳别墅",
+  "ja": "ナミャンヴィラ"
+ },
+ "남양시장": {
+  "en": "Namyang Market",
+  "zh": "南阳市场",
+  "ja": "ナミャン市場"
+ },
+ "남양시장.하이스트빌": {
+  "en": "Namyang Market, Highstville",
+  "zh": "南阳市场·Highstville",
+  "ja": "ナミャン市場、ハイストビル"
+ },
+ "남양아파트": {
+  "en": "Namyang Apt.",
+  "zh": "南阳公寓",
+  "ja": "ナミャンアパート"
+ },
+ "남양주남부경찰서.남양주제2청사.보건소.교육지원청": {
+  "en": "Namyangju Nambu Police Station, Namyangju 2nd Government Building, Public Health Center, Office of Education",
+  "zh": "南杨州南部警察署·南杨州第2厅舍·保健所·教育支援厅",
+  "ja": "ナミャンジュ南部警察署、ナミャンジュ第2庁舎、保健所、教育支援庁"
+ },
+ "남위례역": {
+  "en": "Namwirye Station",
+  "zh": "南慰礼站",
+  "ja": "ナムウィレ駅"
+ },
+ "남위례역.복정지구": {
+  "en": "Namwirye Station, Bokjeong District",
+  "zh": "南慰礼站·福井地区",
+  "ja": "ナムウィレ駅、ポクチョン地区"
+ },
+ "남위례역.성남여성인력개발센터": {
+  "en": "Namwirye Station, Seongnam Women's Resources Development Center",
+  "zh": "南慰礼站·城南女性人力开发中心",
+  "ja": "ナムウィレ駅、ソンナム女性人材開発センター"
+ },
+ "남위례역.창곡교차로": {
+  "en": "Namwirye Station, Changgok Intersection",
+  "zh": "南慰礼站·仓谷交叉路口",
+  "ja": "ナムウィレ駅、チャンゴク交差点"
+ },
+ "남태령고개": {
+  "en": "Namtaeryeong Pass",
+  "zh": "南泰岭",
+  "ja": "ナムテリョン峠"
+ },
+ "남한산성공원입구": {
+  "en": "Namhansanseong Park Entrance",
+  "zh": "南汉山城公园入口",
+  "ja": "ナムハンサンソン公園入口"
+ },
+ "남한산성공원입구.양지파출소": {
+  "en": "Namhansanseong Park Entrance, Yangji Police Box",
+  "zh": "南汉山城公园入口·阳地派出所",
+  "ja": "ナムハンサンソン公園入口、ヤンジ派出所"
+ },
+ "남한산성입구역.법원검찰청": {
+  "en": "Namhansanseong Station, Court & Prosecutors' Office",
+  "zh": "南汉山城入口站·法院检察厅",
+  "ja": "ナムハンサンソン入口駅、裁判所・検察庁"
+ },
+ "남현동(미정차)": {
+  "en": "Namhyeon-dong (No Stop)",
+  "zh": "南岘洞(不停车)",
+  "ja": "ナミョンドン(停車なし)"
+ },
+ "내각삼거리.자연사박물관": {
+  "en": "Naegak Samgeori, Natural History Museum",
+  "zh": "内阁三岔路口·自然史博物馆",
+  "ja": "ネガク三叉路、自然史博物館"
+ },
+ "내발산복합복지센터": {
+  "en": "Naebalsan Welfare Complex",
+  "zh": "内钵山综合福利中心",
+  "ja": "ネバルサン複合福祉センター"
+ },
+ "내방역.제일병원": {
+  "en": "Naebang Station, Jeil Hospital",
+  "zh": "内方站·第一医院",
+  "ja": "ネバン駅、チェイル病院"
+ },
+ "내방역8번출구": {
+  "en": "Naebang Station Exit 8",
+  "zh": "内方站8号出口",
+  "ja": "ネバン駅8番出口"
+ },
+ "내촌사거리": {
+  "en": "Naechon Sageori",
+  "zh": "内村十字路口",
+  "ja": "ネチョン十字路"
+ },
+ "넉바위마을": {
+  "en": "Neokbawi Village",
+  "zh": "宽岩村",
+  "ja": "ノクパウィ村"
+ },
+ "넓은들공원": {
+  "en": "Neolbeundeul Park",
+  "zh": "宽野公园",
+  "ja": "ノルブンドゥル公園"
+ },
+ "넓은마당": {
+  "en": "Neolbeun Madang",
+  "zh": "宽广场",
+  "ja": "ノルブン・マダン"
+ },
+ "노동부남부지청": {
+  "en": "Ministry of Employment and Labor Nambu Branch",
+  "zh": "劳动部南部分厅",
+  "ja": "労働部南部支庁"
+ },
+ "노들역.노량진교회": {
+  "en": "Nodeul Station, Noryangjin Church",
+  "zh": "鹭得站·鹭梁津教会",
+  "ja": "ノドゥル駅、ノリャンジン教会"
+ },
+ "노들역5번출구": {
+  "en": "Nodeul Station Exit 5",
+  "zh": "鹭得站5号出口",
+  "ja": "ノドゥル駅5番出口"
+ },
+ "노들역5번출구앞": {
+  "en": "Nodeul Station Exit 5",
+  "zh": "鹭得站5号出口前",
+  "ja": "ノドゥル駅5番出口前"
+ },
+ "노량진수산시장": {
+  "en": "Noryangjin Fish Market",
+  "zh": "鹭梁津水产市场",
+  "ja": "ノリャンジン水産市場"
+ }
+}

@@ -1,0 +1,502 @@
+{
+ "정의여중고입구": {
+  "en": "Jeongui Girls' Middle & High School Entrance",
+  "zh": "正义女子中学入口",
+  "ja": "チョンウィ女子中・高等学校入口"
+ },
+ "정자동다리.일영유원지": {
+  "en": "Jeongja-dong Bridge, Ilyeong Resort",
+  "zh": "亭子洞桥·日迎游园地",
+  "ja": "チョンジャドン橋、イリョン遊園地"
+ },
+ "제2파워플랜트": {
+  "en": "2nd Power Plant",
+  "zh": "第2发电厂",
+  "ja": "第2パワープラント"
+ },
+ "제3697공병부대": {
+  "en": "3697th Engineer Unit",
+  "zh": "第3697工兵部队",
+  "ja": "第3697工兵部隊"
+ },
+ "제3법학관": {
+  "en": "Law Building 3",
+  "zh": "第3法学馆",
+  "ja": "第3法学館"
+ },
+ "제약회관": {
+  "en": "Pharmaceutical Center",
+  "zh": "制药会馆",
+  "ja": "製薬会館"
+ },
+ "제이디팰리시티": {
+  "en": "JD Palicity",
+  "zh": "JD Palicity",
+  "ja": "ジェイディ・パリシティ"
+ },
+ "제일감리교회": {
+  "en": "Jeil Methodist Church",
+  "zh": "第一监理教会",
+  "ja": "チェイル監理教会"
+ },
+ "제일교회": {
+  "en": "Jeil Church",
+  "zh": "第一教会",
+  "ja": "チェイル教会"
+ },
+ "제일교회입구": {
+  "en": "Jeil Church Entrance",
+  "zh": "第一教会入口",
+  "ja": "チェイル教会入口"
+ },
+ "제일기획": {
+  "en": "Cheil Worldwide",
+  "zh": "第一企划",
+  "ja": "第一企画"
+ },
+ "제일성민교회": {
+  "en": "Jeil Seongmin Church",
+  "zh": "第一圣民教会",
+  "ja": "チェイルソンミン教会"
+ },
+ "제일슈퍼": {
+  "en": "Jeil Supermarket",
+  "zh": "第一超市",
+  "ja": "チェイルスーパー"
+ },
+ "제일아파트.현대아파트.중원도서관": {
+  "en": "Jeil Apt., Hyundai Apt., Jungwon Library",
+  "zh": "第一公寓·现代公寓·中原图书馆",
+  "ja": "チェイルアパート、ヒュンダイアパート、チュンウォン図書館"
+ },
+ "제일은행앞": {
+  "en": "Jeil Bank",
+  "zh": "第一银行前",
+  "ja": "第一銀行前"
+ },
+ "제일풍경채아파트": {
+  "en": "Jeil Punggyeongchae Apt.",
+  "zh": "第一风景彩公寓",
+  "ja": "チェイル・プンギョンチェアパート"
+ },
+ "제일풍경채제이드카운티.데시앙": {
+  "en": "Jeil Punggyeongchae Jade County, Desian",
+  "zh": "第一风景彩Jade County·Desian",
+  "ja": "チェイル・プンギョンチェ・ジェイドカウンティ、デシアン"
+ },
+ "제중요양병원": {
+  "en": "Jejung Nursing Hospital",
+  "zh": "济众疗养医院",
+  "ja": "チェジュン療養病院"
+ },
+ "조마루사거리": {
+  "en": "Jomaru Sageori",
+  "zh": "朝马路十字路口",
+  "ja": "チョマル十字路"
+ },
+ "조선일보": {
+  "en": "Chosun Ilbo",
+  "zh": "朝鲜日报",
+  "ja": "朝鮮日報"
+ },
+ "조원경로당": {
+  "en": "Jowon Senior Center",
+  "zh": "枣园敬老堂",
+  "ja": "チョウォン敬老堂"
+ },
+ "조원힐스테이트뉴포레아파트": {
+  "en": "Jowon Hillstate New Foret Apt.",
+  "zh": "枣园Hillstate New Foret公寓",
+  "ja": "チョウォン・ヒルステート・ニューフォレアパート"
+ },
+ "종각.공평유적전시관": {
+  "en": "Jonggak, Gongpyeong Historic Site Museum",
+  "zh": "钟阁·公平遗址展示馆",
+  "ja": "チョンガク、コンピョン遺跡展示館"
+ },
+ "종각역": {
+  "en": "Jonggak Station",
+  "zh": "钟阁站",
+  "ja": "チョンガク駅"
+ },
+ "종각역.YMCA": {
+  "en": "Jonggak Station, YMCA",
+  "zh": "钟阁站·YMCA",
+  "ja": "チョンガク駅、YMCA"
+ },
+ "종근당": {
+  "en": "Chong Kun Dang",
+  "zh": "钟根堂",
+  "ja": "チョングンダン"
+ },
+ "종근당후문": {
+  "en": "Chong Kun Dang Back Gate",
+  "zh": "钟根堂后门",
+  "ja": "チョングンダン裏門"
+ },
+ "종로1.2.3.4가동주민센터": {
+  "en": "Jongno 1, 2, 3, 4-ga-dong Community Service Center",
+  "zh": "钟路1·2·3·4街洞居民中心",
+  "ja": "チョンノ1・2・3・4ガドン住民センター"
+ },
+ "종로1가.종각역": {
+  "en": "Jongno 1-ga, Jonggak Station",
+  "zh": "钟路1街·钟阁站",
+  "ja": "チョンノ1ガ、チョンガク駅"
+ },
+ "종로2가.탑골공원": {
+  "en": "Jongno 2-ga, Tapgol Park",
+  "zh": "钟路2街·塔谷公园",
+  "ja": "チョンノ2ガ、タプコル公園"
+ },
+ "종로3가": {
+  "en": "Jongno 3-ga",
+  "zh": "钟路3街",
+  "ja": "チョンノ3ガ"
+ },
+ "종로3가역.탑골공원": {
+  "en": "Jongno 3-ga Station, Tapgol Park",
+  "zh": "钟路3街站·塔谷公园",
+  "ja": "チョンノ3ガ駅、タプコル公園"
+ },
+ "종로3가역11번출구": {
+  "en": "Jongno 3-ga Station Exit 11",
+  "zh": "钟路3街站11号出口",
+  "ja": "チョンノ3ガ駅11番出口"
+ },
+ "종로3가역9번출구": {
+  "en": "Jongno 3-ga Station Exit 9",
+  "zh": "钟路3街站9号出口",
+  "ja": "チョンノ3ガ駅9番出口"
+ },
+ "종로4가": {
+  "en": "Jongno 4-ga",
+  "zh": "钟路4街",
+  "ja": "チョンノ4ガ"
+ },
+ "종로4가.종묘공원": {
+  "en": "Jongno 4-ga, Jongmyo Park",
+  "zh": "钟路4街·宗庙公园",
+  "ja": "チョンノ4ガ、チョンミョ公園"
+ },
+ "종로5가역.광장시장": {
+  "en": "Jongno 5-ga Station, Gwangjang Market",
+  "zh": "钟路5街站·广藏市场",
+  "ja": "チョンノ5ガ駅、クァンジャン市場"
+ },
+ "종로5가역.중부교육지원청": {
+  "en": "Jongno 5-ga Station, Jungbu District Office of Education",
+  "zh": "钟路5街站·中部教育支援厅",
+  "ja": "チョンノ5ガ駅、中部教育支援庁"
+ },
+ "종로5가입구": {
+  "en": "Jongno 5-ga Entrance",
+  "zh": "钟路5街入口",
+  "ja": "チョンノ5ガ入口"
+ },
+ "종로도서관": {
+  "en": "Jongno Public Library",
+  "zh": "钟路图书馆",
+  "ja": "チョンノ図書館"
+ },
+ "종로문화체육센터": {
+  "en": "Jongno Culture & Sports Center",
+  "zh": "钟路文化体育中心",
+  "ja": "チョンノ文化体育センター"
+ },
+ "종로사우나": {
+  "en": "Jongno Sauna",
+  "zh": "钟路桑拿",
+  "ja": "チョンノサウナ"
+ },
+ "종로센트레빌아파트": {
+  "en": "Jongno Centreville Apt.",
+  "zh": "钟路Centreville公寓",
+  "ja": "チョンノ・セントレビルアパート"
+ },
+ "종로센트레빌후문.e편한세상보문아파트": {
+  "en": "Jongno Centreville Back Gate, e-Pyeonhansesang Bomun Apt.",
+  "zh": "钟路Centreville后门·e便韩世上普门公寓",
+  "ja": "チョンノ・セントレビル裏門、eピョンハンセサン・ポムンアパート"
+ },
+ "종로약국앞": {
+  "en": "Jongno Pharmacy",
+  "zh": "钟路药店前",
+  "ja": "チョンノ薬局前"
+ },
+ "종묘.세운상가": {
+  "en": "Jongmyo Shrine, Sewoon Shopping Center",
+  "zh": "宗庙·世运商街",
+  "ja": "チョンミョ、セウン商店街"
+ },
+ "종암교통정보센터": {
+  "en": "Jongam Traffic Information Center",
+  "zh": "钟岩交通信息中心",
+  "ja": "チョンアム交通情報センター"
+ },
+ "종암래미안": {
+  "en": "Jongam Raemian",
+  "zh": "钟岩来美安",
+  "ja": "チョンアム・レミアン"
+ },
+ "종암사거리입구": {
+  "en": "Jongam Sageori Entrance",
+  "zh": "钟岩十字路口入口",
+  "ja": "チョンアム十字路入口"
+ },
+ "종암아이파크1차정문": {
+  "en": "Jongam I-Park 1st Main Gate",
+  "zh": "钟岩I-Park 1期正门",
+  "ja": "チョンアム・アイパーク1次正門"
+ },
+ "종암아이파크1차후문": {
+  "en": "Jongam I-Park 1st Back Gate",
+  "zh": "钟岩I-Park 1期后门",
+  "ja": "チョンアム・アイパーク1次裏門"
+ },
+ "종암아이파크2차정문": {
+  "en": "Jongam I-Park 2nd Main Gate",
+  "zh": "钟岩I-Park 2期正门",
+  "ja": "チョンアム・アイパーク2次正門"
+ },
+ "종암아이파크2차후문": {
+  "en": "Jongam I-Park 2nd Back Gate",
+  "zh": "钟岩I-Park 2期后门",
+  "ja": "チョンアム・アイパーク2次裏門"
+ },
+ "종암중학교": {
+  "en": "Jongam Middle School",
+  "zh": "钟岩初中",
+  "ja": "チョンアム中学校"
+ },
+ "종합운동장": {
+  "en": "Sports Complex",
+  "zh": "综合运动场",
+  "ja": "総合運動場"
+ },
+ "종합운동장사거리(미정차)": {
+  "en": "Sports Complex Sageori (No Stop)",
+  "zh": "综合运动场十字路口(不停车)",
+  "ja": "総合運動場十字路(停車なし)"
+ },
+ "종합운동장수영장.비산동교회": {
+  "en": "Sports Complex Swimming Pool, Bisan-dong Church",
+  "zh": "综合运动场游泳池·飞山洞教会",
+  "ja": "総合運動場プール、ピサンドン教会"
+ },
+ "종합운동장정문": {
+  "en": "Sports Complex Main Gate",
+  "zh": "综合运动场正门",
+  "ja": "総合運動場正門"
+ },
+ "주공1.2단지한진아파트": {
+  "en": "Jugong Complex 1 & 2 Hanjin Apt.",
+  "zh": "住公1·2区韩进公寓",
+  "ja": "住公1・2団地ハンジンアパート"
+ },
+ "주공11단지.노원성당": {
+  "en": "Jugong Complex 11, Nowon Catholic Church",
+  "zh": "住公11区·芦原天主教堂",
+  "ja": "住公11団地、ノウォン・カトリック教会"
+ },
+ "주공2.3단지.농협.새마을금고": {
+  "en": "Jugong Complex 2 & 3, Nonghyup, MG Community Credit Cooperative",
+  "zh": "住公2·3区·农协·新村金库",
+  "ja": "住公2・3団地、農協、セマウル金庫"
+ },
+ "주공3.4단지": {
+  "en": "Jugong Complex 3 & 4",
+  "zh": "住公3·4区",
+  "ja": "住公3・4団地"
+ },
+ "주공3단지정문": {
+  "en": "Jugong Complex 3 Main Gate",
+  "zh": "住公3区正门",
+  "ja": "住公3団地正門"
+ },
+ "주공4단지후문": {
+  "en": "Jugong Complex 4 Back Gate",
+  "zh": "住公4区后门",
+  "ja": "住公4団地裏門"
+ },
+ "주공5단지": {
+  "en": "Jugong Complex 5",
+  "zh": "住公5区",
+  "ja": "住公5団地"
+ },
+ "주공6단지후문": {
+  "en": "Jugong Complex 6 Back Gate",
+  "zh": "住公6区后门",
+  "ja": "住公6団地裏門"
+ },
+ "주공아파트.남도학숙": {
+  "en": "Jugong Apt., Namdo Haksuk",
+  "zh": "住公公寓·南道学宿",
+  "ja": "住公アパート、ナムド学宿"
+ },
+ "주교동.원릉방앗간": {
+  "en": "Jugyo-dong, Wolleung Mill",
+  "zh": "舟桥洞·元陵磨坊",
+  "ja": "チュギョドン、ウォルルン精米所"
+ },
+ "주암1통": {
+  "en": "Juam 1-tong",
+  "zh": "注岩1统",
+  "ja": "チュアム1トン"
+ },
+ "주암동": {
+  "en": "Juam-dong",
+  "zh": "注岩洞",
+  "ja": "チュアムドン"
+ },
+ "주엽역(중)": {
+  "en": "Juyeop Station (Median)",
+  "zh": "注叶站(中央车道)",
+  "ja": "チュヨプ駅(中央車線)"
+ },
+ "주영렉스빌": {
+  "en": "Juyeong Lexvill",
+  "zh": "周荣Lexvill",
+  "ja": "チュヨン・レックスビル"
+ },
+ "주원교회": {
+  "en": "Juwon Church",
+  "zh": "主元教会",
+  "ja": "チュウォン教会"
+ },
+ "주유소앞": {
+  "en": "Gas Station",
+  "zh": "加油站前",
+  "ja": "ガソリンスタンド前"
+ },
+ "주을곡.남재공원": {
+  "en": "Jueulgok, Namjae Park",
+  "zh": "酒乙谷·南在公园",
+  "ja": "チュウルゴク、ナムジェ公園"
+ },
+ "주택가": {
+  "en": "Residential Area",
+  "zh": "住宅区",
+  "ja": "住宅街"
+ },
+ "죽림정사": {
+  "en": "Jungnimjeongsa Temple",
+  "zh": "竹林精舍",
+  "ja": "チュンニムジョンサ"
+ },
+ "죽림정사앞": {
+  "en": "Jungnimjeongsa Temple",
+  "zh": "竹林精舍前",
+  "ja": "チュンニムジョンサ前"
+ },
+ "중4동행정복지센터.고용노동지청": {
+  "en": "Jung 4-dong Administrative Welfare Center, Employment and Labor Office",
+  "zh": "中4洞行政福利中心·雇佣劳动支厅",
+  "ja": "チュン4ドン行政福祉センター、雇用労働支庁"
+ },
+ "중계그린아파트": {
+  "en": "Junggye Green Apt.",
+  "zh": "中溪Green公寓",
+  "ja": "チュンゲ・グリーンアパート"
+ },
+ "중계센트럴파크아파트": {
+  "en": "Junggye Central Park Apt.",
+  "zh": "中溪Central Park公寓",
+  "ja": "チュンゲ・セントラルパークアパート"
+ },
+ "중곡119안전센터": {
+  "en": "Junggok 119 Safety Center",
+  "zh": "中谷119安全中心",
+  "ja": "チュンゴク119安全センター"
+ },
+ "중곡4동경로당입구앞": {
+  "en": "Junggok 4-dong Senior Center Entrance",
+  "zh": "中谷4洞敬老堂入口前",
+  "ja": "チュンゴク4ドン敬老堂入口前"
+ },
+ "중곡4동어린이집입구": {
+  "en": "Junggok 4-dong Daycare Center Entrance",
+  "zh": "中谷4洞幼儿园入口",
+  "ja": "チュンゴク4ドン保育園入口"
+ },
+ "중곡4동파출소": {
+  "en": "Junggok 4-dong Police Box",
+  "zh": "中谷4洞派出所",
+  "ja": "チュンゴク4ドン派出所"
+ },
+ "중곡아파트.기점": {
+  "en": "Junggok Apt., Starting Point",
+  "zh": "中谷公寓·起点站",
+  "ja": "チュンゴクアパート、起点"
+ },
+ "중곡아파트.종점": {
+  "en": "Junggok Apt., Terminal",
+  "zh": "中谷公寓·终点站",
+  "ja": "チュンゴクアパート、終点"
+ },
+ "중구청소년센터.남산타운2상가": {
+  "en": "Jung-gu Youth Center, Namsan Town Shopping Center 2",
+  "zh": "中区青少年中心·南山Town 2商业街",
+  "ja": "チュン区青少年センター、ナムサンタウン2商店街"
+ },
+ "중대부속초등학교": {
+  "en": "Chung-Ang University Elementary School",
+  "zh": "中央大附属小学",
+  "ja": "中央大学附属小学校"
+ },
+ "중대후문입구": {
+  "en": "Chung-Ang University Back Gate Entrance",
+  "zh": "中央大后门入口",
+  "ja": "中央大学裏門入口"
+ },
+ "중동고등학교": {
+  "en": "Joongdong High School",
+  "zh": "中东高中",
+  "ja": "チュンドン高等学校"
+ },
+ "중동시장.상동시장": {
+  "en": "Jung-dong Market, Sang-dong Market",
+  "zh": "中洞市场·上洞市场",
+  "ja": "チュンドン市場、サンドン市場"
+ },
+ "중동역.부천여고": {
+  "en": "Jung-dong Station, Bucheon Girls' High School",
+  "zh": "中洞站·富川女子高中",
+  "ja": "チュンドン駅、プチョン女子高等学校"
+ },
+ "중동행정복지센터.시민회관": {
+  "en": "Jung-dong Administrative Welfare Center, Civic Hall",
+  "zh": "中洞行政福利中心·市民会馆",
+  "ja": "チュンドン行政福祉センター、市民会館"
+ },
+ "중랑숲금호어울림아파트": {
+  "en": "Jungnang Forest Kumho Eoullim Apt.",
+  "zh": "中浪林锦湖Eoullim公寓",
+  "ja": "チュンナンスプ・クムホオウルリムアパート"
+ },
+ "중랑초교정문.면목2동치안센터": {
+  "en": "Jungnang Elementary School Main Gate, Myeonmok 2-dong Police Box",
+  "zh": "中浪小学正门·面牧2洞治安中心",
+  "ja": "チュンナン小学校正門、ミョンモク2ドン治安センター"
+ },
+ "중문마을": {
+  "en": "Jungmun Village",
+  "zh": "中门村",
+  "ja": "チュンムン村"
+ },
+ "중부대학교입구": {
+  "en": "Joongbu University Entrance",
+  "zh": "中部大学入口",
+  "ja": "中部大学入口"
+ },
+ "중부여성발전센터": {
+  "en": "Jungbu Women's Development Center",
+  "zh": "中部女性发展中心",
+  "ja": "中部女性発展センター"
+ },
+ "중산1단지": {
+  "en": "Jungsan Complex 1",
+  "zh": "中山1区",
+  "ja": "チュンサン1団地"
+ }
+}
