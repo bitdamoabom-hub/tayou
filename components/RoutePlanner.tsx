@@ -147,7 +147,7 @@ export default function RoutePlanner() {
   );
 }
 
-type Ride = { board: TransferNext; path: Path; color?: string };
+type Ride = { board: TransferNext; path: Path; color?: string; routes?: { routeId: string; routeName: string }[] };
 type Shell = { rides: Ride[]; open: boolean; onToggle: () => void; from: LatLng; to: LatLng };
 
 /** A card that opens to its way on the map, with a link to each ride's live arrivals. */

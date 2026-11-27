@@ -709,7 +709,7 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 ### 3-50. 길찾기 · 관광지 검색 · 노선 보기 전체 · 진접선 (2026-11-27, 배포)
 자세히: `docs/changes-2026-11-27.md`
 - 길찾기 `/route`: 내 위치 → 검색한 장소. 1단계 바로 가는 버스·지하철(`/api/route/direct`), 2단계 1~2번 갈아타기(`/api/route/transfer`, 버스 노선 파일 `lib/transit-graph.json` + 지하철 그래프로 서버 메모리 RAPTOR, 배차 간격 절반 대기). DB 045(배차 간격·첫차·막차)
-- 카드를 누르면 카카오 지도에 길(`components/RouteMap.tsx`), 예상시간: 고속도로 60km/h·걷기 4.5km/h×1.2·같은 역 환승 2분
+- 카드를 누르면 카카오 지도에 길(`components/RouteMap.tsx`; 버스는 노선 모양 `/line`을 탄 구간만 잘라 실제 길로 `lib/route-line.ts`, 못 자르면 직선), 예상시간: 고속도로 60km/h·걷기 4.5km/h×1.2·같은 역 환승 2분
 - 목적지 검색에 서울 관광 명소 515곳(5개 언어, DB 046 `attractions`, `npm run import-attractions`), 어느 언어로 써도 앱 언어 이름으로. 공공누리 조건 확인 남음
 - 지하철 노선 보기: 노선 전체, 내 역으로 스크롤, 방향 버튼 고정. 4호선 진접선 3역은 서울 피드에 없어 고정 목록(`JINJEOP`, TAGO 시간표)
 - 지하철 보호 한도 9만 → 50만 (`938f1de`, Worker 배포)
@@ -1374,6 +1374,7 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 | `2026-11-24-android-widget-lockscreen.md` | 안드로이드 위젯·잠금화면 실시간 알림 9단계 | 1~8 만듦, 9단계 폰 확인 남음 (3-45) |
 | `2026-11-27-transfer-routing.md` | 길찾기 2단계 갈아타기 | 만듦 (3-50) |
 | `2026-11-27-attraction-search.md` | 길찾기 관광지 검색 | 만듦 (3-50) |
+| `2026-11-27-route-map-road.md` | 길찾기 지도 버스 구간 실제 길로 | 만듦 (3-50) |
 
 ### 12-3. 화면 시안 `docs/design/` (브라우저로 여는 HTML)
 
