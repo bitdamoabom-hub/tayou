@@ -1,0 +1,65 @@
+// 길찾기 관광지 검색: 서울시 관광 명소 데이터 다루기 (lib/attractions.ts). Plan: docs/superpowers/plans/2026-11-27-attraction-search.md
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { geocodeQueries, likePattern, mergePlaces, pickName, placeCode, toRows, type Place, type RawAttraction } from '../lib/attractions.ts';
+
+const raw = (lang: string, prefix: string, name: string, addr: string): RawAttraction => ({
+  POST_URL: `https://x.visitseoul.net/attractions/63SkyPicnic/${prefix}P5pejiz?utm_source=seoulopendata`, LANG_CODE_ID: lang, POST_SJ: ` ${name} `,
+  ADDRESS: ` ${addr} `, NEW_ADDRESS: '', CMMN_USE_TIME: '10:00-22:00\r\n', CMMN_RSTDE: '', SUBWAY_INFO: '', TAG: '',
+});
+const five = [raw('ko', 'KO', '63 스카이피크닉', '서울 영등포구 여의도동 60'), raw('en', 'EN', '63 Sky Picnic', '50 63-ro, Yeongdeungpo-gu, Seoul'),
+  raw('ja', 'JP', '63スカイピクニック', 'ソウル市'), raw('zh-CN', 'CN', '63天空野餐', '首尔市'), raw('zh-TW', 'TC', '63天空野餐繁', '首爾特別市')];
+
+test('placeCode: language prefix off, query off', () => {
+  assert.equal(placeCode('https://korean.visitseoul.net/attractions/63SkyPicnic/KOP5pejiz?utm_source=x'), 'P5pejiz');
+  assert.equal(placeCode('https://english.visitseoul.net/attractions/63SkyPicnic/ENP5pejiz'), 'P5pejiz');
+});
+
+test('toRows: one place, five languages, trimmed', () => {
+  const m = toRows(five);
+  assert.equal(m.size, 1);
+  const rows = m.get('P5pejiz')!;
+  assert.equal(rows.length, 5);
+  assert.equal(rows[0].name, '63 스카이피크닉');
+  assert.equal(rows[0].useTime, '10:00-22:00');
+  assert.equal(rows[0].url, 'https://x.visitseoul.net/attractions/63SkyPicnic/KOP5pejiz');
+});
+
+test('geocodeQueries: Seoul Korean address first, then ko name, then en name', () => {
+  assert.deepEqual(geocodeQueries(toRows(five).get('P5pejiz')!), [
+    { kind: 'address', q: '서울 영등포구 여의도동 60' }, { kind: 'keyword', q: '63 스카이피크닉' }, { kind: 'keyword', q: '63 Sky Picnic' }]);
+  // no Korean row, but the English row carries a Korean address
+  const noKo = toRows([raw('en', 'EN', 'Euljiro Luggage', '서울 중구 을지로3가 347-3')]).get('P5pejiz')!;
+  assert.deepEqual(geocodeQueries(noKo), [{ kind: 'address', q: '서울 중구 을지로3가 347-3' }, { kind: 'keyword', q: 'Euljiro Luggage' }]);
+});
+
+test('pickName: zh shows zh-CN, falls back to zh-TW, en, ko', () => {
+  const r = (lang: string) => ({ lang });
+  assert.equal(pickName([r('ko'), r('en'), r('zh-TW'), r('zh-CN')], 'zh').lang, 'zh-CN');
+  assert.equal(pickName([r('ko'), r('en'), r('zh-TW')], 'zh').lang, 'zh-TW');
+  assert.equal(pickName([r('ko'), r('en')], 'ja').lang, 'en');
+  assert.equal(pickName([r('ko')], 'en').lang, 'ko');
+  assert.equal(pickName([r('ja')], 'ko').lang, 'ja');
+});
+
+test('likePattern escapes wildcards', () => {
+  assert.equal(likePattern('63%_\\'), '%63\\%\\_\\\\%');
+  assert.equal(likePattern(' 경복궁 '), '%경복궁%');
+});
+
+test('mergePlaces: attractions first, same place from Kakao once, Kakao failing alone still answers', () => {
+  const p = (id: string, name: string, lng: number): Place => ({ id, name, addr: '', cat: '', lng, lat: 37.5796, dist: null });
+  const att = p('att:1', '경복궁', 126.977);
+  const out = mergePlaces([att], [p('k1', '경복궁', 126.9775), p('k2', '경복궁 주차장', 126.9772), p('k3', '경복궁', 127.1)]);
+  assert.deepEqual(out!.map(x => x.id), ['att:1', 'k2', 'k3']); // the 경복궁 ~45 m away is the same place; one 11 km away is not
+  assert.equal(mergePlaces([], null), null);
+  assert.deepEqual(mergePlaces([att], null)!.map(x => x.id), ['att:1']);
+  assert.deepEqual(mergePlaces([], []), []);
+});
+
+test('mergePlaces: an attraction shown in Japanese still swallows Kakao\'s Korean-named copy, and ko stays out of the answer', () => {
+  const att = { id: 'att:1', name: 'キョンボックン(景福宮)', ko: '경복궁', addr: '', cat: '', lng: 126.977, lat: 37.5796, dist: null };
+  const out = mergePlaces([att], [{ id: 'k1', name: '경복궁', addr: '', cat: '', lng: 126.9775, lat: 37.5796, dist: null }])!;
+  assert.deepEqual(out.map(x => x.id), ['att:1']);
+  assert.equal('ko' in out[0], false);
+});

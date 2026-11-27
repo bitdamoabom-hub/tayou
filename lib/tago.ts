@@ -24,6 +24,13 @@ export function parseRouteList(json: unknown, cityCode: number) {
   }));
 }
 
+/** A first/last bus time as "HHMM": TAGO gives "0420" or 2240, Seoul's route list 14 digits ("20261127233000"). null when blank or not a time. */
+export function parseHhmm(v: unknown): string | null {
+  const s = String(v ?? '').trim();
+  const hhmm = /^\d{14}$/.test(s) ? s.slice(8, 12) : /^\d{3,4}$/.test(s) ? s.padStart(4, '0') : null;
+  return hhmm && Number(hhmm.slice(0, 2)) < 24 && Number(hhmm.slice(2)) < 60 ? hhmm : null;
+}
+
 export function parseTagoRouteStops(json: unknown): { seq: number; stationId: number }[] {
   return (tagoItems(json) ?? []).map(r => ({ seq: Number(r.nodeord), stationId: gg(r.nodeid) })).filter(s => s.seq > 0 && s.stationId > 0);
 }

@@ -1,8 +1,10 @@
 // Load every bus route and its stops into bus_routes / bus_route_stops. Re-run by hand about monthly (re-runnable).
 // Gyeonggi from TAGO (~2,200 calls, tago_route), Seoul's route list in one call, Seoul-only routes' stops (~590 calls, seoul_route).
+// Also each route's headway and first/last bus (길찾기 2단계): Seoul's list has them, Gyeonggi one getRouteInfoIem per route (~1,620 calls).
+// Then run npm run build-transit-graph to rebuild lib/transit-graph.json from these tables.
 // Usage: npm run import-bus-routes
 import { countCall, getSql } from '../lib/db.ts';
-import { TAGO, tagoItems, parseRouteList, parseTagoRouteStops } from '../lib/tago.ts';
+import { TAGO, tagoItems, parseHhmm, parseRouteList, parseTagoRouteStops } from '../lib/tago.ts';
 
 const KEY = process.env.DATA_GO_KR_SERVICE_KEY!; // already URL-encoded: append raw
 const SEOUL = 'http://ws.bus.go.kr/api/rest/busRouteInfo';
@@ -32,15 +34,18 @@ async function flushCalls() {
   for (const api of Object.keys(calls) as (keyof typeof calls)[]) if (calls[api]) { await countCall(sql, api, calls[api]); calls[api] = 0; }
 }
 
-type Route = { routeId: number; cityCode: number | null; routeNo: string; routeTp: string | null; startNode: string | null; endNode: string | null };
+type Service = { termMin: number | null; firstTm: string | null; lastTm: string | null };
+type Route = { routeId: number; cityCode: number | null; routeNo: string; routeTp: string | null; startNode: string | null; endNode: string | null } & Partial<Service>;
+const minutes = (v: unknown) => (Number(v) > 0 && Number(v) < 600 ? Math.round(Number(v)) : null);
 
 async function save(r: Route, stops: { seq: number; stationId: number }[]) {
   await sql.begin(async tx => {
     await tx`
-      insert into bus_routes (route_id, city_code, route_no, route_tp, start_node, end_node, fetched_on)
-      values (${r.routeId}, ${r.cityCode}, ${r.routeNo}, ${r.routeTp}, ${r.startNode}, ${r.endNode}, ${today}::date)
+      insert into bus_routes (route_id, city_code, route_no, route_tp, start_node, end_node, term_min, first_tm, last_tm, fetched_on)
+      values (${r.routeId}, ${r.cityCode}, ${r.routeNo}, ${r.routeTp}, ${r.startNode}, ${r.endNode}, ${r.termMin ?? null}, ${r.firstTm ?? null}, ${r.lastTm ?? null}, ${today}::date)
       on conflict (route_id) do update set city_code = excluded.city_code, route_no = excluded.route_no, route_tp = excluded.route_tp,
-        start_node = excluded.start_node, end_node = excluded.end_node, fetched_on = excluded.fetched_on`;
+        start_node = excluded.start_node, end_node = excluded.end_node, term_min = excluded.term_min, first_tm = excluded.first_tm,
+        last_tm = excluded.last_tm, fetched_on = excluded.fetched_on`;
     await tx`delete from bus_route_stops where route_id = ${r.routeId}`;
     if (stops.length) await tx`
       insert into bus_route_stops (route_id, seq, station_id)
@@ -66,8 +71,13 @@ for (const c of cities) {
     if (page * 3000 >= Number(j.response.body.totalCount ?? 0)) break;
   }
   await each(routes, async r => {
-    const stops = parseTagoRouteStops(await tago('getRouteAcctoThrghSttnList', `cityCode=${cityCode}&routeId=GGB${r.routeId}&numOfRows=500&pageNo=1`));
-    await save(r, stops);
+    const [stopsJson, infoJson] = await Promise.all([
+      tago('getRouteAcctoThrghSttnList', `cityCode=${cityCode}&routeId=GGB${r.routeId}&numOfRows=500&pageNo=1`),
+      tago('getRouteInfoIem', `cityCode=${cityCode}&routeId=GGB${r.routeId}`),
+    ]);
+    const info = tagoItems(infoJson)?.[0];
+    await save({ ...r, termMin: minutes(info?.intervaltime), firstTm: parseHhmm(info?.startvehicletime), lastTm: parseHhmm(info?.endvehicletime) },
+      parseTagoRouteStops(stopsJson));
     ggIds.add(r.routeId);
   });
   await flushCalls();
@@ -77,14 +87,22 @@ for (const c of cities) {
 // Seoul: the route list marks what getArrInfoByRouteAll serves; routes TAGO doesn't know get their stops from Seoul.
 const list = seoulItems(await seoul('getBusRouteList', 'strSrch='));
 const seoulOnly = list.filter(r => !ggIds.has(Number(r.busRouteId)));
+const seoulService = (r: any): Service => ({ termMin: minutes(r.term), firstTm: parseHhmm(r.firstBusTm), lastTm: parseHhmm(r.lastBusTm) });
 await each(seoulOnly, async r => {
   const stops = seoulItems(await seoul('getStaionByRoute', `busRouteId=${r.busRouteId}`))
     .map(s => ({ seq: Number(s.seq), stationId: Number(s.station) })).filter(s => s.seq > 0 && s.stationId > 0);
   await save({ routeId: Number(r.busRouteId), cityCode: null, routeNo: String(r.busRouteNm), routeTp: r.routeType ? String(r.routeType) : null,
-    startNode: r.stStationNm || null, endNode: r.edStationNm || null }, stops);
+    startNode: r.stStationNm || null, endNode: r.edStationNm || null, ...seoulService(r) }, stops);
 });
 const inSeoul = list.map(r => Number(r.busRouteId));
 await sql`update bus_routes set in_seoul = (route_id = any(${inSeoul}::bigint[]))`;
+// Gyeonggi routes through Seoul: Seoul's headway and times win (the arrivals they're checked against come from Seoul too).
+const svc = list.map(seoulService);
+await sql`
+  update bus_routes b set term_min = coalesce(v.term, b.term_min), first_tm = coalesce(v.first, b.first_tm), last_tm = coalesce(v.last, b.last_tm)
+  from unnest(${inSeoul}::bigint[], ${svc.map(x => x.termMin)}::smallint[], ${svc.map(x => x.firstTm)}::text[], ${svc.map(x => x.lastTm)}::text[])
+    as v(id, term, first, last)
+  where b.route_id = v.id`;
 await sql`delete from bus_routes where fetched_on < ${today}::date`; // routes gone since the last full run
 await flushCalls();
 console.log(`끝: 경기 ${ggIds.size}개, 서울 목록 ${list.length}개 (서울 전용 ${seoulOnly.length}개)`);

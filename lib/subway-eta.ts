@@ -12,7 +12,7 @@ const MAX_STEPS = 40;
 
 const index = new WeakMap<Graph, Map<string, string[]>>();
 /** Station ids of a line by graph name or API name ("서울역" or "서울"). */
-function idsOf(g: Graph, line: string, name: string): string[] {
+export function idsOf(g: Graph, line: string, name: string): string[] {
   let m = index.get(g);
   if (!m) {
     m = new Map();
@@ -26,7 +26,7 @@ function idsOf(g: Graph, line: string, name: string): string[] {
 }
 
 /** Shortest way (ids) from one of `from` to one of `to`, going updn; null when none within MAX_STEPS. */
-function way(g: Graph, from: string[], to: string[], updn: string): string[] | null {
+export function way(g: Graph, from: string[], to: string[], updn: string): string[] | null {
   const goal = new Set(to), seen = new Set<string>();
   let level = from.map(id => [id]);
   for (let step = 0; step <= MAX_STEPS && level.length; step++) {

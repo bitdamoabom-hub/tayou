@@ -41,7 +41,7 @@ import { agoText, KINDS, myPlaces, reportShort } from '@/lib/community.ts';
 import { minText } from './MyBusHero.tsx';
 import { hm } from './HomeNow.tsx';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
-import { Bus, MapPin, Megaphone, TrainFront, TriangleAlert } from 'lucide-react';
+import { Bus, MapPin, Megaphone, Search, TrainFront, TriangleAlert } from 'lucide-react';
 
 const REFRESH_MS = 30_000;
 
@@ -263,6 +263,7 @@ export default function HomePicker() {
         )}
       </HomeHero>
       <div className="hh-over">
+      <Link className="card rp-home" href="/route"><Search size={18} aria-hidden /><span>{t('route.homeAsk')}</span></Link>
       {me && <FavRow bus={busFavs ?? []} subway={subFavs ?? []} onEdit={() => setEditFavs(true)} />}
       {me && busFavs && subFavs && <MyRoadNews places={myPlaces(busFavs, subFavs, alerts, subAlerts)} />}
       {nowCard}

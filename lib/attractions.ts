@@ -1,0 +1,59 @@
+// 길찾기 관광지 검색 (2026-11-27, user): 서울시 관광 명소 (열린데이터 TbVwAttractions, 비짓서울) in five languages, given
+// coordinates once by scripts/import-attractions.ts and searched by /api/places beside Kakao, which finds nothing for 景福宫.
+// Plan: docs/superpowers/plans/2026-11-27-attraction-search.md
+import { distM } from './geo.ts';
+import type { Lang } from './i18n/index.ts';
+
+/** A destination in the 길찾기 search list: a Kakao place or an attraction (id 'att:'+code). */
+export type Place = { id: string; name: string; addr: string; cat: string; lng: number; lat: number; dist: number | null };
+
+export type RawAttraction = { POST_URL: string; LANG_CODE_ID: string; POST_SJ: string; ADDRESS: string; NEW_ADDRESS: string;
+  CMMN_USE_TIME: string; CMMN_RSTDE: string; SUBWAY_INFO: string; TAG: string };
+export type AttractionRow = { code: string; lang: string; name: string; addr: string; useTime: string; closed: string; subwayInfo: string; tags: string; url: string };
+
+const SAME_PLACE_M = 300;
+
+/** One place's key in every language: the URL's last part without its language prefix (KOP5pejiz, ENP5pejiz → P5pejiz). */
+export const placeCode = (postUrl: string) => postUrl.split('?')[0].split('/').pop()!.slice(2);
+
+export function toRows(raw: RawAttraction[]): Map<string, AttractionRow[]> {
+  const out = new Map<string, AttractionRow[]>();
+  for (const r of raw) {
+    const code = placeCode(r.POST_URL);
+    const row: AttractionRow = { code, lang: r.LANG_CODE_ID, name: (r.POST_SJ ?? '').trim(), addr: (r.ADDRESS ?? '').trim(), useTime: (r.CMMN_USE_TIME ?? '').trim(),
+      closed: (r.CMMN_RSTDE ?? '').trim(), subwayInfo: (r.SUBWAY_INFO ?? '').trim(), tags: (r.TAG ?? '').trim(), url: r.POST_URL.split('?')[0] };
+    (out.get(code) ?? out.set(code, []).get(code)!).push(row);
+  }
+  return out;
+}
+
+/** Kakao lookups to try in order: a Seoul address in Korean (any language's row may carry one), then the Korean and English names. */
+export function geocodeQueries(rows: AttractionRow[]): { kind: 'address' | 'keyword'; q: string }[] {
+  const addr = rows.map(r => r.addr).find(a => a.startsWith('서울') && /[가-힣]/.test(a));
+  const name = (lang: string) => rows.find(r => r.lang === lang)?.name;
+  return [
+    ...(addr ? [{ kind: 'address' as const, q: addr }] : []),
+    ...[name('ko'), name('en')].filter((q): q is string => !!q).map(q => ({ kind: 'keyword' as const, q })),
+  ];
+}
+
+const ORDER: Record<Lang, string[]> = { ko: ['ko', 'en'], en: ['en', 'ko'], ja: ['ja', 'en', 'ko'], zh: ['zh-CN', 'zh-TW', 'en', 'ko'] };
+
+/** The row to show in the app's language: then English, then Korean, then whatever there is. */
+export function pickName<T extends { lang: string }>(rows: T[], lang: Lang): T {
+  for (const l of ORDER[lang]) { const r = rows.find(x => x.lang === l); if (r) return r; }
+  return rows[0];
+}
+
+/** A LIKE pattern matching q anywhere, with its own % _ \ taken literally. */
+export const likePattern = (q: string) => `%${q.trim().replace(/[\\%_]/g, c => `\\${c}`)}%`;
+
+const norm = (s: string) => s.replace(/\s+/g, '');
+
+/** Attractions first; a Kakao result named like the attraction (shown name or Korean name) within 300 m is the same place.
+ *  null only when Kakao failed and no attraction matched. */
+export function mergePlaces(attr: (Place & { ko?: string })[], kakao: Place[] | null): Place[] | null {
+  if (!kakao && !attr.length) return null;
+  const dup = (k: Place) => attr.some(a => (norm(a.name) === norm(k.name) || (a.ko && norm(a.ko) === norm(k.name))) && distM(a, k) <= SAME_PLACE_M);
+  return [...attr.map(({ ko: _, ...a }) => a), ...(kakao ?? []).filter(k => !dup(k))];
+}
