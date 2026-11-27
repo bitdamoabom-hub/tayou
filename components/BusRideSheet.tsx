@@ -19,7 +19,8 @@ import { rideDests } from '@/lib/routine-transfer.ts';
 import { ridePick, routineStops } from '@/lib/routine-reverse.ts';
 
 export type BusRide = { routeId: string; routeName: string; plate: string; destName: string; before: 0 | 1 | 2 };
-export type BusRideFor = { routeId: string; routeName: string; stationId: string; staOrder: number | null; plate?: string | null };
+/** destName: the stop to get off at, picked for me when it is ahead (길찾기 knows it). */
+export type BusRideFor = { routeId: string; routeName: string; stationId: string; staOrder: number | null; plate?: string | null; destName?: string };
 
 /** The bus I'm on now: null = none, undefined = logged out (or failed: no 탔어요 then). */
 export const loadBusRide = (): Promise<BusRide | null | undefined> =>
@@ -74,7 +75,7 @@ export default function BusRideSheet({ bus, onClose, onSaved }: Props) {
   const at = alertStopName(ahead, destIdx, before);
 
   useEffect(() => { // nothing picked yet: my routine's stop, the first one still ahead (nearest first: round routes count past the turnaround)
-    const seq = ridePick(ahead, mine, mineAt);
+    const seq = (bus.destName ? ahead.find(s => s.name === bus.destName)?.seq : undefined) ?? ridePick(ahead, mine, mineAt);
     if (dest === null && seq !== undefined) pick(seq, !q.trim()); // a search I already typed stays
   }, [ahead.length, routine.join()]); // eslint-disable-line react-hooks/exhaustive-deps -- once the stops and my routines are in
 

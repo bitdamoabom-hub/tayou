@@ -263,7 +263,7 @@ export default function HomePicker() {
         )}
       </HomeHero>
       <div className="hh-over">
-      <Link className="card rp-home" href="/route"><Search size={18} aria-hidden /><span>{t('route.homeAsk')}</span></Link>
+      <Link className="card rp-home" href="/map?go=1"><Search size={18} aria-hidden /><span>{t('route.homeAsk')}</span></Link>
       {me && <FavRow bus={busFavs ?? []} subway={subFavs ?? []} onEdit={() => setEditFavs(true)} />}
       {me && busFavs && subFavs && <MyRoadNews places={myPlaces(busFavs, subFavs, alerts, subAlerts)} />}
       {nowCard}

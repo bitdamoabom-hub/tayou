@@ -5,7 +5,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import StationSheet, { type Station } from './StationSheet.tsx';
-import SearchSuggest from './SearchSuggest.tsx';
+import SearchSuggest, { type Suggestion } from './SearchSuggest.tsx';
+import TripSheet, { boardHref } from './TripSheet.tsx';
+import BusRideSheet, { loadBusRide, type BusRideFor } from './BusRideSheet.tsx';
+import { requestLogin } from '@/lib/fav-store.ts';
+import type { Place } from '@/lib/attractions.ts';
+import type { TripOption } from '@/lib/trip-options.ts';
 import { loadKakao } from '@/lib/kakao.ts';
 import { kakaoView, START, type MapView } from '@/lib/map-view.ts';
 import { RADIUS_OPTIONS, byDistance, distM, formatDist, pickRadius, planLoad, sideOf, snapNear, type LatLng } from '@/lib/geo.ts';
@@ -13,7 +18,7 @@ import { readMode, saveMode, type Mode } from '@/lib/mode.ts';
 import { type SubwayStation } from '@/lib/subway.ts';
 import { lineName, stationLabel, stationName } from '@/lib/station-names.ts';
 
-import { Bus, Map as MapIcon, TrainFront } from 'lucide-react';
+import { Bus, Map as MapIcon, MapPin, TrainFront, X } from 'lucide-react';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
 import type { Key } from '@/lib/i18n/index.ts';
 
@@ -22,6 +27,7 @@ const LOAD_FAIL: Key = 'bus.map.loadFail'; // toasts hold dictionary keys
 const SUB_FAIL: Key = 'bus.map.subFail';
 const SUB_RADIUS_M = 3000; // keep in sync with WIDE in app/api/subway/stations/route.ts
 const LIST_N = 30;         // the list shown when no map can load
+const PLACES_N = 3;        // 길찾기: places on top of the search list
 
 type Found = Station & { dist_m?: number };
 type Engine = 'kakao' | 'osm' | 'list';
@@ -60,6 +66,13 @@ export default function BusMap() {
   const [listStops, setListStops] = useState<(Station & { dist: number })[] | null>(null);
   const [subList, setSubList] = useState<(SubwayStation & { dist: number })[] | null>(null);
   const openStation = (name: string) => router.push(`/subway?station=${encodeURIComponent(name)}`);
+  // 길찾기 (2026-11-27, user): a place picked from the search turns the tab into directions (components/TripSheet.tsx) on this same map.
+  const [places, setPlaces] = useState<Place[] | null>(null);
+  const [dest, setDest] = useState<Place | null>(null);
+  const [me, setMe] = useState<LatLng | null>(null); // myPos as state: TripSheet starts from it
+  const [geoOff, setGeoOff] = useState(false);
+  const [rideFor, setRideFor] = useState<BusRideFor | null>(null);
+  const destRef = useRef<Place | null>(null); // dest for callbacks (locate) made before it changed
   const key = process.env.NEXT_PUBLIC_KAKAO_JS_KEY;
 
   const origin = () => myPos.current ?? START;
@@ -123,15 +136,14 @@ export default function BusMap() {
   }
 
   function locate() {
-    const fallback = () => { setToast('bus.map.noLoc'); drawCircle(); refresh(); };
+    const fallback = () => { setGeoOff(true); setToast('bus.map.noLoc'); if (!destRef.current) { drawCircle(); refresh(); } };
     if (!navigator.geolocation) return fallback();
     navigator.geolocation.getCurrentPosition(
       pos => {
         const p = myPos.current = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        setMe(p); setGeoOff(false);
         view.current?.setMe(p);
-        drawCircle();
-        view.current?.center(p);
-        refresh();
+        if (!destRef.current) { drawCircle(); view.current?.center(p); refresh(); } // 길찾기 showing: only my dot moves
       },
       fallback,
       { enableHighAccuracy: true, timeout: 8000 },
@@ -184,8 +196,11 @@ export default function BusMap() {
     setFind(f);
     if (f) { // search only: my position is just for "nearest first"
       input.current?.focus();
-      navigator.geolocation?.getCurrentPosition(p => { myPos.current = { lat: p.coords.latitude, lng: p.coords.longitude }; }, () => {}, { timeout: 8000 });
-    } else openMap();
+      navigator.geolocation?.getCurrentPosition(p => { setMe(myPos.current = { lat: p.coords.latitude, lng: p.coords.longitude }); }, () => setGeoOff(true), { timeout: 8000 });
+    } else {
+      openMap();
+      if (new URLSearchParams(location.search).has('go')) { history.replaceState(null, '', '/map'); input.current?.focus(); } // 홈 "어디 가세요?"
+    }
     return () => { run.current++; inflight.current?.abort(); view.current?.detach(); view.current = null; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once per visit
 
@@ -219,6 +234,45 @@ export default function BusMap() {
     return () => clearTimeout(t);
   }, [q, mode]);
 
+  // 길찾기 places beside the stop search: Kakao + 서울 관광 명소 (/api/places), the closest few on top of the list.
+  useEffect(() => {
+    const text = q.trim();
+    if (text.length < 2 || dest) return setPlaces(null);
+    const c = new AbortController();
+    const id = setTimeout(() => {
+      const n = myPos.current;
+      fetch(`/api/places?q=${encodeURIComponent(text)}&lang=${lang}${n ? `&near=${n.lng.toFixed(6)},${n.lat.toFixed(6)}` : ''}`, { signal: c.signal })
+        .then(r => (r.ok ? r.json() : null)).then(d => setPlaces(d?.places?.slice(0, PLACES_N) ?? []), () => {});
+    }, 300);
+    return () => { clearTimeout(id); c.abort(); };
+  }, [q, lang, dest]);
+
+  /** Directions to p on this map. */
+  function goTo(p: Place) {
+    if (findRef.current) showMap();
+    destRef.current = p;
+    setDest(p);
+    setQ(''); setResults(null); setSubResults(null); setPlaces(null);
+    setSelected(null); view.current?.setHighlight(null);
+    input.current?.blur();
+  }
+
+  /** Back to the stops around me: TripSheet takes its way off as it goes; the stops and the circle come back. */
+  function endTrip() {
+    destRef.current = null;
+    setDest(null);
+    drawCircle();
+    refresh();
+  }
+
+  /** 탔어요 from a way's steps: a bus opens its ride sheet with my stop to get off picked; a subway train is picked on the station screen. */
+  async function rideOn(o: TripOption) {
+    const r = o.rides[0], b = r.board;
+    if (b.kind !== 'bus') return router.push(boardHref(b));
+    if ((await loadBusRide()) === undefined) return requestLogin(t('subway.login.ride'));
+    setRideFor({ routeId: b.routeId, routeName: b.routeName, stationId: b.stationId, staOrder: null, destName: r.off.name });
+  }
+
   function pick(s: Station) {
     setQ(''); setResults(null);
     view.current?.center(s);
@@ -231,15 +285,25 @@ export default function BusMap() {
     view.current?.setHighlight(null);
   }
 
-  const searchedOrSearching = !!(results || subResults || searching);
+  const searchedOrSearching = !!(results || subResults || searching || places);
+  /** Places (길찾기) on top of the stop or station results. */
+  const withPlaces = (items: Suggestion[] | null): Suggestion[] | null =>
+    !places?.length ? items : [...places.map(p => ({ key: `place-${p.id}`, title: p.name, icon: <MapPin aria-hidden />,
+      meta: [t('route.goHere'), p.cat, p.dist != null ? formatDist(p.dist) : null].filter(Boolean).join(' · ') })), ...(items ?? [])];
   return (
     <>
       <div ref={el} className="map" />
       {!find && !mapReady && <div className="map-loading" role="status"><span className="spinner" />{t('bus.map.loading')}</div>}
       <div className="searchbar">
-        <SearchSuggest inputRef={input} value={q} onChange={setQ} onClear={() => setQ('')} searching={searching}
+        {dest ? (
+          <div className="card ts-ends">
+            <span className="ts-from"><i className="live-dot" />{t('route.myPlace')}</span>
+            <span className="ts-to"><MapPin size={15} aria-hidden /><b>{dest.name}</b></span>
+            <button className="ts-x" onClick={endTrip} aria-label={t('route.end')}><X size={18} aria-hidden /></button>
+          </div>
+        ) : <SearchSuggest inputRef={input} value={q} onChange={setQ} onClear={() => setQ('')} searching={searching}
           placeholder={t(mode === 'subway' ? 'bus.map.phSubway' : 'bus.map.phBus')} ariaLabel={t(mode === 'subway' ? 'bus.map.searchSubway' : 'bus.map.searchBus')}
-          items={mode === 'subway'
+          items={withPlaces(mode === 'subway'
             ? subResults && subResults.map(s => ({ key: s.name, title: stationName(s.name, lang), icon: <TrainFront aria-hidden />,
                 meta: [lang === 'ko' ? null : s.name, s.lines.map(l => lineName(l, lang)).join(', '), s.realtime ? null : t('bus.map.timetable')].filter(Boolean).join(' · ') }))
             : results && results.map(s => {
@@ -247,9 +311,14 @@ export default function BusMap() {
                 return { key: `${s.region}-${s.id}`, title: s.name, icon: <Bus aria-hidden />,
                   meta: [s.toward ? t('bus.dir', { dir: s.toward }) : side && t('bus.map.sideStop', { side }), t(s.region === 'seoul' ? 'bus.seoul' : 'bus.gyeonggi'), s.mobile_no?.trim(), s.dist_m != null ? formatDist(s.dist_m) : null]
                     .filter(Boolean).join(' · ') };
-              })}
-          onPick={i => { if (mode === 'subway') { if (subResults?.[i]) openStation(subResults[i].name); } else if (results?.[i]) pick(results[i]); }} />
-        {!searchedOrSearching && (
+              }))}
+          onPick={i => {
+            const np = places?.length ?? 0;
+            if (i < np) return goTo(places![i]);
+            i -= np;
+            if (mode === 'subway') { if (subResults?.[i]) openStation(subResults[i].name); } else if (results?.[i]) pick(results[i]);
+          }} />}
+        {!dest && !searchedOrSearching && (
           <div className="radius-chips">
             <span className="mode-chips" role="group" aria-label={t('bus.map.show')}>
               <button aria-pressed={mode === 'bus'} onClick={() => setMode('bus')}><Bus size={16} aria-hidden /> {t('bus.map.bus')}</button>
@@ -264,13 +333,13 @@ export default function BusMap() {
             )}
           </div>
         )}
-        {find && !searchedOrSearching && (
+        {!dest && find && !searchedOrSearching && (
           <div className="card map-find">
             <p className="muted">{t(mode === 'subway' ? 'bus.map.findSubway' : 'bus.map.findBus')}</p>
             <button className="btn" onClick={showMap}><MapIcon size={16} aria-hidden /> {t('bus.map.showMap')}</button>
           </div>
         )}
-        {engine === 'list' && !find && !searchedOrSearching && (
+        {!dest && engine === 'list' && !find && !searchedOrSearching && (
           <div className="results map-list">
             <p className="muted" style={{ padding: '12px 14px', margin: 0 }}>{t(mode === 'subway' ? 'bus.map.listSubway' : 'bus.map.listBus')}</p>
             {mode === 'bus' && listStops?.map(s => (
@@ -289,8 +358,8 @@ export default function BusMap() {
         )}
       </div>
       {toast && <div className="toast" role="status">{t(toast)}</div>}
-      {!find && <button className="fab" onClick={locate} aria-label={t('bus.map.locate')}>◎</button>}
-      {mode === 'subway' && nearest && engine !== 'list' && !find && (
+      {!find && !dest && <button className="fab" onClick={locate} aria-label={t('bus.map.locate')}>◎</button>}
+      {mode === 'subway' && nearest && engine !== 'list' && !find && !dest && (
         <button className="map-card" onClick={() => openStation(nearest.name)}>
           {/* without my location the distance is from the map's center, not from me: don't show it as mine */}
           <span className="muted">{t(myPos.current ? 'bus.map.nearest' : 'bus.map.nearestCenter')}</span>
@@ -298,7 +367,13 @@ export default function BusMap() {
           <span className="go">{t('bus.map.seeArrivals')}</span>
         </button>
       )}
-      {selected && <StationSheet station={selected} onClose={closeSheet} />}
+      {selected && !dest && <StationSheet station={selected} onClose={closeSheet} />}
+      {dest && (me ? <TripSheet from={me} to={dest} view={engine ? view.current : null} onPickPlace={goTo} onRide={rideOn} />
+        : <section className="ts" aria-label={t('route.title')}><div className="ts-body">
+          {geoOff ? <p className="muted rp-msg">{t('route.fromOff')}</p>
+            : <button className="btn" onClick={locate}><MapPin size={16} aria-hidden /> {t('route.fromAsk')}</button>}
+        </div></section>)}
+      {rideFor && <BusRideSheet bus={rideFor} onClose={() => setRideFor(null)} onSaved={() => setRideFor(null)} />}
     </>
   );
 

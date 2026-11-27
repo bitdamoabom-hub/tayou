@@ -1,5 +1,6 @@
-import RoutePlanner from '@/components/RoutePlanner.tsx';
+import { redirect } from 'next/navigation';
 
+// 길찾기 moved into the 지도 tab (2026-11-27): old links land on its search.
 export default function RoutePage() {
-  return <RoutePlanner />;
+  redirect('/map?go=1');
 }

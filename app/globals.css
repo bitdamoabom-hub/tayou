@@ -1604,31 +1604,23 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .toilet-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; color: var(--sub); font-size: 12px; }
 .toilets-src { color: var(--sub); font-size: 11px; }
 
-/* 길찾기 (components/RoutePlanner.tsx) */
+/* 길찾기 (components/TripSheet.tsx, 홈 입구 줄) */
 .rp-home { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 700; text-decoration: none; }
 .rp-home svg { color: var(--accent); flex: none; }
-.rp-ends .rp-from { display: flex; align-items: center; gap: 6px; font-size: 14px; } .rp-ends .rp-from .link-btn { padding: 0; color: var(--accent); font-weight: 700; }
-.rp-to { position: relative; } .rp-to .rb-xsearch { padding-right: 44px; }
-.rp-clear { position: absolute; right: 4px; top: 12px; width: 44px; height: 44px; border: 0; background: none; color: var(--sub); display: grid; place-items: center; }
-.rp-addr { margin: 8px 0 0; }
 .rp-msg { padding: 12px 4px; }
-.rp-places { list-style: none; padding: 4px 0; } .rp-places li + li { border-top: 1px solid var(--line); }
-.rp-places button { width: 100%; text-align: left; border: 0; background: none; color: var(--text); padding: 10px 16px; font-size: 15px; line-height: 1.45; }
-.rp-opt { display: block; color: var(--text); text-decoration: none; }
-.rp-opt p { margin: 6px 0 0; }
-.rp-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; } .rp-head > svg { color: var(--sub); flex: none; }
 .rp-routes { display: inline-flex; gap: 4px; flex-wrap: wrap; }
 .rp-routes i, .rp-line { font-style: normal; font-weight: 800; font-size: 13px; padding: 2px 8px; border-radius: 9px; color: #fff; background: var(--c-bus); }
-.rp-total { margin-left: auto; font-size: 17px; }
 .rp-sep { color: var(--faint); font-weight: 700; }
-.rp-ride { font-size: 14px; }
 .rp-note { padding: 4px; }
-.rp-card { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.rp-map { position: relative; height: 260px; margin-top: 12px; border-radius: 12px; overflow: hidden; background: var(--line); }
 .rp-live { display: flex; align-items: center; gap: 6px; margin-top: 10px; color: var(--accent); font-size: 14px; font-weight: 700; text-decoration: none; }
 .rp-live svg:last-child { margin-left: auto; }
 .rp-dot { width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; background: #fff; border: 4px solid; }
 /* 길찾기 on the 지도 tab (components/TripSheet.tsx): a sheet over the lower half of the map */
+.ts-ends { position: relative; display: flex; flex-direction: column; gap: 0; padding: 4px 44px 4px 14px; }
+.ts-ends > span { display: flex; align-items: center; gap: 8px; min-height: 38px; }
+.ts-from { color: var(--accent); font-weight: 700; font-size: 14px; border-bottom: 1px solid var(--line); }
+.ts-to b { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ts-to svg { color: var(--danger); flex: none; }
+.ts-ends .ts-x { top: 50%; transform: translateY(-50%); width: 44px; height: 44px; }
 .ts { position: absolute; left: 0; right: 0; bottom: 0; height: 50%; z-index: 11; display: flex; flex-direction: column;
   background: var(--bg); border-radius: 22px 22px 0 0; box-shadow: 0 -6px 24px rgb(var(--shadow-rgb) / calc(.5 * var(--shadow-k))); }
 .ts-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 14px 18px; display: flex; flex-direction: column; gap: 10px; }

@@ -1,7 +1,7 @@
 'use client';
 // 길찾기 (2026-11-27, user): ways from my location to a place — straight (/api/route/direct) and with changes (/api/route/transfer),
 // each boarding stop's live arrivals every 30 s while visible, ranked soonest there first (lib/trip-options.ts). Moved out of
-// components/RoutePlanner.tsx so the 지도 tab's sheet (components/TripSheet.tsx) uses the same.
+// components/RoutePlanner.tsx (gone) for the 지도 tab's sheet, components/TripSheet.tsx.
 import { useEffect, useMemo, useState } from 'react';
 import { useNow } from './use-now.ts';
 import { pollVisible } from './poll.ts';
