@@ -8,6 +8,35 @@ import type { Lang } from './i18n/index.ts';
 const NAMES: Record<string, string[]> = names;
 const COL = { en: 0, zh: 1, ja: 2 } as const;
 
+// Search by a foreign name ("Myeongdong", "明洞", "ソウル駅", "incheon airport"): words without punctuation, "station/站/駅" dropped.
+const words = (s: string): string[] => {
+  const w = s.normalize('NFKC').toLowerCase().replace(/['’.\-–—]/g, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  if (w.length > 1 && /^(station|stn)$/.test(w[w.length - 1])) w.pop();
+  if (w.length) w[w.length - 1] = w[w.length - 1].replace(/(.{2,}?)(站|駅|역)$/u, '$1');
+  return w;
+};
+// Names tourists use that aren't in the table's spelling.
+const ALIASES: Record<string, string> = { hongdae: '홍대입구', 弘大: '홍대입구', 弘大入口: '홍대입구' };
+let INDEX: { key: string; w: string[][] }[] | null = null;
+
+/** Station keys (matchKey form, Korean) whose en/zh/ja name matches q, best first: whole name, then words in order, any order, inside. */
+export function stationKeysFor(q: string, limit = 20): string[] {
+  const qw = words(q), qc = qw.join('');
+  if (!qc) return [];
+  INDEX ??= Object.entries(NAMES).map(([key, n]) => ({ key, w: n.filter(Boolean).map(words) }));
+  const score = (w: string[]): number => {
+    const c = w.join('');
+    if (c === qc) return 0;
+    if (qw.every(x => w.some(y => y.startsWith(x)))) return w[0].startsWith(qw[0]) ? 1 : 2;
+    return qc.length >= 2 && c.includes(qc) ? 3 : 9;
+  };
+  const hits = INDEX.map(e => ({ key: e.key, s: Math.min(...e.w.map(score)) })).filter(h => h.s < 9)
+    .sort((a, b) => a.s - b.s || a.key.length - b.key.length)
+    .filter((h, _, all) => h.s <= all[0].s + 1); // "Seoul Station" is 서울역: not every name with "Seoul" in it
+  const alias = ALIASES[qc];
+  return [...new Set([...(alias ? [alias] : []), ...hits.map(h => h.key)])].slice(0, limit);
+}
+
 /** A bare station name ("강남", a train's destination): the translation, else the English one, else the Korean. */
 export function stationName(name: string, lang: Lang): string {
   if (lang === 'ko') return name;
