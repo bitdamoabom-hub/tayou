@@ -18,6 +18,7 @@ import { RADIUS_OPTIONS, byDistance, distM, formatDist, pickRadius, planLoad, si
 import { readMode, saveMode, type Mode } from '@/lib/mode.ts';
 import { type SubwayStation } from '@/lib/subway.ts';
 import { lineName, stationLabel, stationName } from '@/lib/station-names.ts';
+import { langQ, stopKo, stopTitle, stopToward } from '@/lib/stop-names.ts';
 
 import { Bus, Map as MapIcon, MapPin, TrainFront, X } from 'lucide-react';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
@@ -125,7 +126,7 @@ export default function BusMap() {
     inflight.current?.abort();
     const ac = (inflight.current = new AbortController());
     try {
-      const res = await fetch(`/api/stations?near=${o.lng},${o.lat}&r=${r}${plan.min ? `&min=${plan.min}` : ''}`, { signal: ac.signal });
+      const res = await fetch(`/api/stations?near=${o.lng},${o.lat}&r=${r}${plan.min ? `&min=${plan.min}` : ''}${langQ(lang)}`, { signal: ac.signal });
       if (!res.ok) throw new Error(String(res.status));
       const { stations } = await res.json();
       held.current = plan.min ? [...held.current, ...stations] : stations;
@@ -178,7 +179,7 @@ export default function BusMap() {
     if (used !== 'kakao') setMapReady(true);
     view.current = v;
     setEngine(used);
-    locate(); // the first load waits for the location (or its failure), so there's no wasted query around 수원역
+    locate(); // the first load waits for the location (or its failure), so there's no wasted query around 서울역
   }
 
   function showMap() {
@@ -229,7 +230,7 @@ export default function BusMap() {
     const t = setTimeout(async () => {
       const c = myPos.current ?? view.current?.getCenter() ?? START;
       const n = snapNear(c);
-      const r = await fetch(`/api/stations/search?q=${encodeURIComponent(text)}&near=${n.lng},${n.lat}`).then(r => r.json()).catch(() => null);
+      const r = await fetch(`/api/stations/search?q=${encodeURIComponent(text)}&near=${n.lng},${n.lat}${langQ(lang)}`).then(r => r.json()).catch(() => null);
       setResults((r?.stations ?? []).map((s: Found) => ({ ...s, dist_m: distM(c, s) })));
       setSearching(false);
     }, 300);
@@ -312,8 +313,8 @@ export default function BusMap() {
                 meta: [lang === 'ko' ? null : s.name, s.lines.map(l => lineName(l, lang)).join(', '), s.realtime ? null : t('bus.map.timetable')].filter(Boolean).join(' · ') }))
             : results && results.map(s => {
                 const side = sideOf(s, results.filter(o => o.name === s.name), t); // same-name stops: which one is which
-                return { key: `${s.region}-${s.id}`, title: s.name, icon: <Bus aria-hidden />,
-                  meta: [s.toward ? t('bus.dir', { dir: s.toward }) : side && t('bus.map.sideStop', { side }), t(s.region === 'seoul' ? 'bus.seoul' : 'bus.gyeonggi'), s.mobile_no?.trim(), s.dist_m != null ? formatDist(s.dist_m) : null]
+                return { key: `${s.region}-${s.id}`, title: stopTitle(s), icon: <Bus aria-hidden />,
+                  meta: [stopKo(s), s.toward ? t('bus.dir', { dir: stopToward(s)! }) : side && t('bus.map.sideStop', { side }), t(s.region === 'seoul' ? 'bus.seoul' : 'bus.gyeonggi'), s.mobile_no?.trim(), s.dist_m != null ? formatDist(s.dist_m) : null]
                     .filter(Boolean).join(' · ') };
               }))}
           onPick={i => {
@@ -348,8 +349,8 @@ export default function BusMap() {
             <p className="muted" style={{ padding: '12px 14px', margin: 0 }}>{t(mode === 'subway' ? 'bus.map.listSubway' : 'bus.map.listBus')}</p>
             {mode === 'bus' && listStops?.map(s => (
               <button key={`${s.region}-${s.id}`} onClick={() => setSelected(s)}>
-                <div>{s.name}</div>
-                <div className="muted">{[s.toward && t('bus.dir', { dir: s.toward }), s.mobile_no?.trim(), formatDist(s.dist)].filter(Boolean).join(' · ')}</div>
+                <div>{stopTitle(s)}</div>
+                <div className="muted">{[stopKo(s), s.toward && t('bus.dir', { dir: stopToward(s)! }), s.mobile_no?.trim(), formatDist(s.dist)].filter(Boolean).join(' · ')}</div>
               </button>
             ))}
             {mode === 'subway' && subList?.map(s => (

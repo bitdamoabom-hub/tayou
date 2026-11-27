@@ -14,9 +14,11 @@ import { useNow } from '@/lib/use-now.ts';
 import { Bell, Megaphone } from 'lucide-react';
 import { useT } from '@/lib/i18n/client.tsx';
 import type { Key, Tr } from '@/lib/i18n/index.ts';
+import { stopKo, stopTitle, stopToward } from '@/lib/stop-names.ts';
 
 export type Station = { region: 'gg' | 'seoul'; id: string; name: string; mobile_no: string | null; lng: number; lat: number;
-  heading?: number | null; toward?: string | null }; // which way buses leave (map lists only)
+  heading?: number | null; toward?: string | null; // which way buses leave (map lists only)
+  name_t?: string | null; toward_t?: string | null }; // in the screen's language, when the list was asked with &lang= (lib/stop-names.ts)
 
 const mins = (t: Tr, sec: number) => (sec < 60 ? t('bus.soon') : t('bus.min', { n: Math.round(sec / 60) }));
 const order = (a: Arrival) => a.predictTimeSec1 ?? Infinity;
@@ -50,7 +52,7 @@ export default function StationSheet({ station, onClose }: { station: Station; o
   }, [station.region, station.id]);
 
   return (
-    <Sheet label={t('bus.sheet.label', { name: station.name })} onClose={onClose} full={!!form || !!bus}>
+    <Sheet label={t('bus.sheet.label', { name: stopTitle(station) })} onClose={onClose} full={!!form || !!bus}>
       {form ? (
         <AlertForm station={station} arrival={form} onCancel={() => setForm(null)} onSaved={() => { setForm(null); setBus(null); setSaved(true); }} />
       ) : bus ? (
@@ -60,9 +62,9 @@ export default function StationSheet({ station, onClose }: { station: Station; o
         <>
           <div className="sheet-head">
             <div className="grow">
-              <h2>{station.name}</h2>
+              <h2>{stopTitle(station)}</h2>
               <div className="muted">
-                {station.toward ? `${t('bus.dir', { dir: station.toward })} · ` : ''}{t(station.region === 'seoul' ? 'bus.seoul' : 'bus.gyeonggi')}{station.mobile_no ? ` · ${t('bus.sheet.stopNo', { no: station.mobile_no.trim() })}` : ''}
+                {stopKo(station) ? `${stopKo(station)} · ` : ''}{station.toward ? `${t('bus.dir', { dir: stopToward(station)! })} · ` : ''}{t(station.region === 'seoul' ? 'bus.seoul' : 'bus.gyeonggi')}{station.mobile_no ? ` · ${t('bus.sheet.stopNo', { no: station.mobile_no.trim() })}` : ''}
               </div>
             </div>
             <button className="star" aria-pressed={fav} onClick={() => { toggleFavorite(station); buzz(); }}>{t(fav ? 'bus.sheet.saved' : 'bus.sheet.fav')}</button>

@@ -4,6 +4,7 @@
 // Korea extract without military sites (osm.kr) on R2.
 import { CIRCLE, DEST_HTML, ME_HTML, PAD, PICK_HTML, PLACE_ZOOM, START, WALK_COLOR, busColor, dotHtml, placePin, stationPin, tripPad, tripPoints, type MapView, type MapStop } from './map-view.ts';
 import { tripLines } from './route-line.ts';
+import { stopTitle, stopToward } from './stop-names.ts';
 import type { Lang, Tr } from './i18n/index.ts';
 import type { LatLng } from './geo.ts';
 
@@ -90,7 +91,7 @@ export async function osmView(parent: HTMLElement, t: Tr, lang: Lang): Promise<M
       clearPins();
       stops = list; onStop = onPick;
       set('stops', list.map((s, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [s.lng, s.lat] },
-        properties: { i, label: s.toward ? `${s.name}\n${t('bus.dir', { dir: s.toward })}` : s.name } })));
+        properties: { i, label: s.toward ? `${stopTitle(s)}\n${t('bus.dir', { dir: stopToward(s)! })}` : stopTitle(s) } })));
     },
     showStations(list, onPick) {
       set('stops', []);

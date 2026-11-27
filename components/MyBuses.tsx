@@ -19,7 +19,8 @@ import { useWeather } from '@/lib/use-weather.ts';
 import { weatherText } from '@/lib/weather.ts';
 import { sceneAt, skyWeather, type Scene } from '@/lib/sky-scene.ts';
 import { skySvg } from '@/lib/sky-svg.ts';
-import { useT } from '@/lib/i18n/client.tsx';
+import { useLang, useT } from '@/lib/i18n/client.tsx';
+import { langQ, stopKo, stopTitle, stopToward } from '@/lib/stop-names.ts';
 import type { Key, Tr } from '@/lib/i18n/index.ts';
 
 const REFRESH_MS = 30_000; // same as the station sheet; only the selected stop is polled (daily API quota)
@@ -65,6 +66,7 @@ const order = (a: Arrival) => a.predictTimeSec1 ?? Infinity;
 
 export default function MyBuses() {
   const t = useT();
+  const lang = useLang();
   const favorites = useFavorites();
   const [selKey, setSelKey] = useState<string | null>(null);
   // /buses?stop=gg:200000078 (a home favorite card): open that stop.
@@ -95,9 +97,9 @@ export default function MyBuses() {
     const p = geo.pos;
     if (!p) return;
     const q = snapNear(p);
-    fetch(`/api/stations?near=${q.lng},${q.lat}&r=1000`).then(r => r.json())
+    fetch(`/api/stations?near=${q.lng},${q.lat}&r=1000${langQ(lang)}`).then(r => r.json())
       .then(d => setNear(byDistance(p, (d.stations ?? []) as Station[]).slice(0, NEAR_COUNT)), () => setNear([]));
-  }, [geo.pos]);
+  }, [geo.pos, lang]);
 
   // Alerts being watched right now: they decide which stop opens first (until the user picks one) and which bus is "내 버스".
   const watching = me ? alerts.filter(a => statusOf(a, me.pausedUntil) === 'watching') : [];
@@ -204,8 +206,8 @@ export default function MyBuses() {
           </form>
         ) : (
           <div className="sub-stn">
-            <h1 className="ellipsis">{sel ? `${sel.alias ? `${sel.alias} · ` : ''}${sel.name}` : t('bus.my.title')}</h1>
-            {sel && <small>{[sel.mobile_no?.trim(), sel.toward && t('bus.dir', { dir: sel.toward })].filter(Boolean).join(' · ')}</small>}
+            <h1 className="ellipsis">{sel ? `${sel.alias ? `${sel.alias} · ` : ''}${stopTitle(sel)}` : t('bus.my.title')}</h1>
+            {sel && <small>{[stopKo(sel), sel.mobile_no?.trim(), sel.toward && t('bus.dir', { dir: stopToward(sel)! })].filter(Boolean).join(' · ')}</small>}
           </div>
         )}
         {sel && (
@@ -229,10 +231,10 @@ export default function MyBuses() {
           {nearMode && near?.slice(1).map(s => {
             const k = `near:${s.region}:${s.id}`;
             const same = near.filter(o => o.name === s.name);
-            const side = (same.length > 1 && s.toward ? t('bus.dir', { dir: s.toward }) : sideOf(s, same, t)) ?? s.mobile_no?.trim();
+            const side = (same.length > 1 && s.toward ? t('bus.dir', { dir: stopToward(s)! }) : sideOf(s, same, t)) ?? s.mobile_no?.trim();
             return (
               <button key={k} aria-pressed={key === k} onClick={() => choose(k)}>
-                {s.name}<small>{side ? `${side} · ` : ''}{formatDist(s.dist)}</small>
+                {stopTitle(s)}<small>{side ? `${side} · ` : ''}{formatDist(s.dist)}</small>
               </button>
             );
           })}

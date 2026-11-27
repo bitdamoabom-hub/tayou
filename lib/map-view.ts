@@ -5,10 +5,11 @@ import type { SubwayStation } from './subway.ts';
 import type { LatLng } from './geo.ts';
 import type { Lang, Tr } from './i18n/index.ts';
 import { stationLabel, stationShort } from './station-names.ts';
+import { stopTitle, stopToward } from './stop-names.ts';
 import { tripLines, type MapTrip } from './route-line.ts';
 import type { NearPlace } from './attractions.ts';
 
-export type MapStop = LatLng & { name: string; heading?: number | null; toward?: string | null };
+export type MapStop = LatLng & { name: string; heading?: number | null; toward?: string | null; name_t?: string | null; toward_t?: string | null };
 
 export interface MapView {
   /** Bus stops (replaces the last set, hides subway pins). */
@@ -35,7 +36,7 @@ export interface MapView {
   detach(): void;
 }
 
-export const START = { lat: 37.2667, lng: 127.0011 }; // 수원역 (spec: used when location is denied)
+export const START = { lat: 37.5547, lng: 126.9707 }; // 서울역 (used when location is denied; was 수원역 until 11-28)
 export const PAD = { top: 150, right: 60, bottom: 170, left: 60 };
 export const ME_HTML = '<div style="width:16px;height:16px;border-radius:50%;background:#1f7aec;border:3px solid #fff;box-shadow:0 0 0 2px rgba(31,122,236,.35)"></div>';
 export const PICK_HTML = '<div style="width:22px;height:22px;margin-bottom:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#e5484d;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)"></div>';
@@ -111,7 +112,7 @@ export function kakaoView(kakao: any, parent: HTMLElement, onReady: () => void, 
       clearPins();
       cluster.clear();
       cluster.addMarkers(stops.map(st => {
-        const mk = new kakao.maps.Marker({ position: ll(st), title: st.toward ? `${st.name} · ${t('bus.dir', { dir: st.toward })}` : st.name, image: image(st.heading) });
+        const mk = new kakao.maps.Marker({ position: ll(st), title: st.toward ? `${stopTitle(st)} · ${t('bus.dir', { dir: stopToward(st)! })}` : stopTitle(st), image: image(st.heading) });
         kakao.maps.event.addListener(mk, 'click', () => onPick(st));
         return mk;
       }));

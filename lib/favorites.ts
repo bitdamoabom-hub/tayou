@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react';
 import type { Station } from '@/components/StationSheet.tsx';
 import { createFavStore, notify, requestLogin, type LoadState } from './fav-store.ts';
 import { MAX_FAVORITES, localMoveDone } from './favorites-input.ts';
+import { stopTitle } from './stop-names.ts';
 
 export { MAX_FAVORITES };
 const LOCAL_KEY = 'tayou.favorites'; // the old device-only list
@@ -12,7 +13,7 @@ const LOCAL_KEY = 'tayou.favorites'; // the old device-only list
 export type Favorite = Station & { alias?: string; walkMin?: number; pinned?: number };
 
 export const sameStop = (a: Pick<Station, 'region' | 'id'>, b: Pick<Station, 'region' | 'id'>) => a.region === b.region && a.id === b.id;
-export const favLabel = (f: Favorite) => f.alias || f.name;
+export const favLabel = (f: Favorite) => f.alias || stopTitle(f);
 
 const toBody = (f: Favorite) => ({ region: f.region, id: f.id, alias: f.alias ?? null, walkMin: f.walkMin ?? null, pinnedRoute: f.pinned ?? null });
 

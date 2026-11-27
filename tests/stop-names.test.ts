@@ -1,0 +1,61 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { cleanName, koKey, namesFor, nameLang, pickSeoulNames, stopKo, stopTitle, stopToward, type SeoulRow } from '../lib/stop-names.ts';
+
+const row = (ko: string, en: string, zh: string, ja: string, note = ''): SeoulRow => ({ gu: '종로구', id: '01-001', ko, en, zh, ja, note });
+
+test('cleanName: tidies, drops broken or Korean values', () => {
+  assert.equal(cleanName('Jongno 2(i)-ga Sageori'), 'Jongno 2-ga Sageori');
+  assert.equal(cleanName('Jongno 4-ga.Jongmyo Shrine\n '), 'Jongno 4-ga.Jongmyo Shrine');
+  assert.equal(cleanName('江南'), '江南');
+  assert.equal(cleanName('中部市？'), null);
+  assert.equal(cleanName('명동'), null);
+  assert.equal(cleanName('  '), null);
+});
+
+test('koKey: spacing and separators do not matter', () => {
+  assert.equal(koKey('광진구청.구의역3번출구'), koKey('광진구청 · 구의역3번출구'));
+});
+
+test('pickSeoulNames: majority value, 미번역 dropped, swapped zh/ja put right', () => {
+  const m = pickSeoulNames([
+    row('동대문역.흥인지문', 'Dongdaemun Station, Heunginjimun Gate', '东大门站·兴仁之门', 'トンデムン駅、フンインジムン'),
+    row('동대문역.흥인지문', 'Dongdaemun Station(Heunginjimun)', '东大门站·兴仁之门', 'トンデムン駅、フンインジムン'),
+    row('동대문역.흥인지문', 'Dongdaemun Station, Heunginjimun Gate', '东大门站·兴仁之门', 'トンデムン駅、フンインジムン'),
+    row('서울역11번출구', 'Huam Samgeori', '厚岩三岔路口', 'フアム三叉路', '미번역'),
+    row('공덕역6번출구', 'Gongdeok Station Exit 6', 'コンドク駅6番出口', '孔德站6号出口', '지하철역 주변 정류소'),
+  ]);
+  assert.equal(m.get(koKey('동대문역.흥인지문'))?.en, 'Dongdaemun Station, Heunginjimun Gate');
+  assert.equal(m.has(koKey('서울역11번출구')), false);
+  assert.deepEqual(m.get(koKey('공덕역6번출구')), { en: 'Gongdeok Station Exit 6', zh: '孔德站6号出口', ja: 'コンドク駅6番出口' });
+});
+
+test('namesFor: 엑셀 first, machine fills the gaps, src says which', () => {
+  const xlsx = pickSeoulNames([row('세곡동주민센터', '', '细谷洞居民中心', 'セゴクドン住民センター')]);
+  const machine = { 세곡동주민센터: { en: 'Segok-dong Community Service Center', zh: 'x', ja: 'y' }, 샛말: { en: 'Saenmal', zh: '新村', ja: 'セッマル' } };
+  assert.deepEqual(namesFor('세곡동주민센터', xlsx, machine), {
+    en: 'Segok-dong Community Service Center', zh: '细谷洞居民中心', ja: 'セゴクドン住民センター',
+    src: { en: 'machine', zh: 'seoul-xlsx', ja: 'seoul-xlsx' },
+  });
+  assert.equal(namesFor('샛말', xlsx, machine)?.src?.en, 'machine');
+  assert.equal(namesFor('없는정류장', xlsx, machine), null);
+});
+
+test('stopTitle/stopKo/stopToward: translation big with Korean under it, else Korean alone', () => {
+  const en = { name: '신사역6번출구', name_t: 'Sinsa Station Exit 6', toward: '신사역', toward_t: 'Sinsa Station' };
+  assert.equal(stopTitle(en), 'Sinsa Station Exit 6');
+  assert.equal(stopKo(en), '신사역6번출구');
+  assert.equal(stopToward(en), 'Sinsa Station');
+  const ko = { name: '샛말', toward: '세곡동' };
+  assert.equal(stopTitle(ko), '샛말');
+  assert.equal(stopKo(ko), null);
+  assert.equal(stopToward({ ...ko, toward_t: null }), '세곡동');
+  assert.equal(stopToward({ name: '샛말' }), null);
+});
+
+test('nameLang: only languages with translations', () => {
+  assert.equal(nameLang('en'), 'en');
+  assert.equal(nameLang('ko'), null);
+  assert.equal(nameLang("en' or 1=1"), null);
+  assert.equal(nameLang(null), null);
+});
