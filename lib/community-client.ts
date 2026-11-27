@@ -5,6 +5,7 @@ import { myPlaces, type MyPlace } from './community.ts';
 import { useFavorites } from './favorites.ts';
 import { useSubwayFavorites } from './subway-favorites.ts';
 import { loadAlerts, loadMe, loadSubwayAlerts, type AlertItem, type SubwayAlertItem } from './alerts-client.ts';
+import type { Key } from './i18n/index.ts';
 
 export type CommunityMe = { handle: string | null; banned: boolean; blocked: string[]; latestReplyAt: string | null; admin: boolean;
   unread?: number }; // 받은 알림 not seen yet: the 알림 tab dot
@@ -21,6 +22,11 @@ export function useCommunityMe() {
   useEffect(() => { loadCommunityMe().then(setMe); }, []);
   return { me, reload: () => loadCommunityMe(true).then(setMe) };
 }
+
+// A notice for the 동네 tab to show when it opens next (글 지우기 → back to the tab). Module state: client navigations keep it.
+let notice: Key | null = null;
+export const setTownNotice = (k: Key) => { notice = k; };
+export const takeTownNotice = () => { const k = notice; notice = null; return k; };
 
 /** When I last opened the 동네 tab (or a post of mine): newer replies than this put a dot on the tab. */
 export const TOWN_SEEN_KEY = 'town-seen';

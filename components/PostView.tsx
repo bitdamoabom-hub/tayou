@@ -5,12 +5,12 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { agoText, BOARD, COMMENT_MAX, kindEmoji, kindLabel, photoUrl, spotPast, type PostRow } from '@/lib/community.ts';
-import { loadCommunityMe, markTownSeen } from '@/lib/community-client.ts';
+import { loadCommunityMe, markTownSeen, setTownNotice } from '@/lib/community-client.ts';
 import { requestLogin } from '@/lib/fav-store.ts';
 import { buzz } from '@/lib/haptics.ts';
 import { postTag } from './PostList.tsx';
 import { useT } from '@/lib/i18n/client.tsx';
-import Sheet from './Sheet.tsx';
+import Sheet, { leaveSheet } from './Sheet.tsx';
 import DeleteSheet from './DeleteSheet.tsx';
 import { Bus, MapPin, Megaphone, ThumbsUp, TrainFront } from 'lucide-react';
 
@@ -82,8 +82,9 @@ export default function PostView({ id }: { id: string }) {
     setDelBusy(true);
     const url = t.type === 'post' ? `/api/community/posts/${t.id}` : `/api/community/comments/${t.id}`;
     const ok = await call(url, 'DELETE');
+    if (ok && t.type === 'post') { setTownNotice('town.deleted'); return leaveSheet(() => router.replace('/town')); } // no way back to a deleted post
     setDelBusy(false); setDeleting(null);
-    if (ok) { if (t.type === 'post') router.push('/town'); else load(); }
+    if (ok) load();
   }
 
   const back = <div className="cm-top"><Link href="/town">‹ {tr('tab.town')}</Link></div>;

@@ -153,6 +153,15 @@ export default function Sheet({ label, onClose, full = false, children }: Props)
   );
 }
 
+/** Navigate away from an action inside an open sheet (saved, deleted): call it instead of closing the sheet and then router.push.
+ *  Closing first schedules the history.back() above, and that back cancels the push still in flight (11-28: 글 지우기 stayed on the
+ *  post). Here the sheet's entry goes first; the popstate closes the sheet, then `go` runs. */
+export function leaveSheet(go: () => void) {
+  if (!history.state?.sheet) return go();
+  addEventListener('popstate', () => setTimeout(go, 0), { once: true });
+  history.back();
+}
+
 /** Full height = from the sheet's bottom edge to TOP_GAP below the top of the screen. Layout offsets, so the
  * slide-in transform doesn't count. */
 const maxH = (s: HTMLElement) => s.offsetTop + s.offsetHeight - TOP_GAP;

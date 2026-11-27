@@ -9,7 +9,7 @@ import Link from 'next/link';
 import { agoText, CATEGORIES, dongPlace, groupByPlace, kindEmoji, kindLabel, liveCount, photoUrl, readLayers, TOWN_LAYERS, TOWN_RADII,
   TOWN_RADIUS, type MyPlace, type PostRow, type ReportGroup, type ReportRow, type SpotPin, type StoryPin, type TownLayers,
   type TownPin } from '@/lib/community.ts';
-import { markTownSeen, useCommunityMe, useMyPlaces } from '@/lib/community-client.ts';
+import { markTownSeen, takeTownNotice, useCommunityMe, useMyPlaces } from '@/lib/community-client.ts';
 import { requestLogin } from '@/lib/fav-store.ts';
 import { KAKAO_KEY, loadKakao } from '@/lib/kakao.ts';
 import { distM, formatDist, snapNear, type LatLng } from '@/lib/geo.ts';
@@ -66,6 +66,8 @@ export default function TownPage() {
   const [writing, setWriting] = useState(false);
   const [stop, setStop] = useState<Station | null>(null);
   const seq = useRef(0); // only the latest load lands (a slow 내 주변 answer can't overwrite one place's list)
+  const fresh = useRef(0); // the post I just wrote: opened on the map when the reload brings it
+  const [toast, setToast] = useState<Key | null>(null);
 
   function locate(again = false) {
     if (!navigator.geolocation) return setPos(false);
@@ -79,7 +81,13 @@ export default function TownPage() {
       setLayers(readLayers(localStorage.getItem(LAYERS_KEY)));
     } catch { /* private mode */ }
     locate();
+    const n = takeTownNotice(); if (n) setToast(n);
   }, []);
+  useEffect(() => {
+    if (!toast) return;
+    const id = setTimeout(() => setToast(null), 4000);
+    return () => clearTimeout(id);
+  }, [toast]);
   useEffect(() => { if (pos === false) { setScope('mine'); setDong(null); } }, [pos]);
   useEffect(() => { // the map and my 동네's name (Kakao's address lookup; the location goes nowhere else)
     if (!pos) return;
@@ -115,6 +123,11 @@ export default function TownPage() {
     if (!d) return setError(true);
     setError(false);
     if (d.pins && !before) { setPins(d.pins); setSpots(d.spots ?? []); setStories(d.stories ?? []); setIncidents(d.incidents ?? []); } // one place's list keeps the markers
+    if (fresh.current && !before) { // just wrote: its marker's card if it has one, else the list (newest first) pulled up
+      const id = fresh.current, k = d.stories?.some((s: StoryPin) => s.id === id) ? `story:${id}` : d.spots?.some((s: SpotPin) => s.id === id) ? `spot:${id}` : null;
+      fresh.current = 0;
+      if (k) pickMarker(k); else setUp(true);
+    }
     const groups = groupByPlace(d.reports as (ReportRow & { place: string; placeName: string })[]);
     setFeed(f => (before && f ? { groups: f.groups, posts: [...f.posts, ...d.posts], more: d.more } : { groups, posts: d.posts, more: d.more }));
   }
@@ -291,12 +304,13 @@ export default function TownPage() {
           ))}
         </TownSheet>
 
+        {toast && <div className="toast" role="status">{t(toast)}</div>}
         <button className="tw-fab" onClick={write}><PenLine size={18} aria-hidden /> {t('town.write')}</button>
       </div>
 
       {writing && (
         <WriteSheet places={writePlaces} place={pick ?? pin?.key ?? null} category={CATEGORIES[cat] ? cat : undefined} kakao={kakao ?? false} me={pos || null}
-          onClose={() => setWriting(false)} onSaved={id => { setWriting(false); router.push(`/town/${id}`); }} />
+          onClose={() => setWriting(false)} onSaved={id => { setWriting(false); setToast('town.posted'); fresh.current = id; load(); }} />
       )}
       {stop && <StationSheet station={stop} onClose={() => setStop(null)} />}
     </div>

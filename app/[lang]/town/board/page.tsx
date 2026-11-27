@@ -10,6 +10,7 @@ import { useCommunityMe } from '@/lib/community-client.ts';
 import { requestLogin } from '@/lib/fav-store.ts';
 import PostList from '@/components/PostList.tsx';
 import WriteSheet from '@/components/WriteSheet.tsx';
+import { leaveSheet } from '@/components/Sheet.tsx';
 import { rich, useT } from '@/lib/i18n/client.tsx';
 
 export default function BoardPage() {
@@ -36,7 +37,7 @@ export default function BoardPage() {
       {writing && (
         // the name is only shown: the server stores BOARD.name for board posts
         <WriteSheet board places={[{ key: BOARD.key, name: t('town.board.name'), mode: 'dong' }]} place={BOARD.key} category="question"
-          onClose={() => setWriting(false)} onSaved={id => { setWriting(false); router.push(`/town/${id}`); }} />
+          onClose={() => setWriting(false)} onSaved={id => leaveSheet(() => router.push(`/town/${id}`))} />
       )}
     </div>
   );
