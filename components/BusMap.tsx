@@ -7,7 +7,8 @@ import { useRouter } from 'next/navigation';
 import StationSheet, { type Station } from './StationSheet.tsx';
 import SearchSuggest, { type Suggestion } from './SearchSuggest.tsx';
 import TripSheet, { boardHref } from './TripSheet.tsx';
-import BusRideSheet, { loadBusRide, type BusRideFor } from './BusRideSheet.tsx';
+import BusRideSheet, { type BusRideFor } from './BusRideSheet.tsx';
+import { loadMe } from '@/lib/alerts-client.ts';
 import { requestLogin } from '@/lib/fav-store.ts';
 import type { Place } from '@/lib/attractions.ts';
 import type { TripOption } from '@/lib/trip-options.ts';
@@ -271,7 +272,8 @@ export default function BusMap() {
   async function rideOn(o: TripOption) {
     const r = o.rides[0], b = r.board;
     if (b.kind !== 'bus') return router.push(boardHref(b));
-    if ((await loadBusRide()) === undefined) return requestLogin(t('route.loginRide'));
+    // /api/me, not the ride API: it also drops a session whose account is gone, which the ride and push APIs would take and then fail on
+    if (!(await loadMe().catch(() => null))) return requestLogin(t('route.loginRide'));
     setRideFor({ routeId: b.routeId, routeName: b.routeName, stationId: b.stationId, staOrder: null, destName: r.off.name });
   }
 

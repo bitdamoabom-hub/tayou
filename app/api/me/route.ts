@@ -11,7 +11,7 @@ export async function GET() {
   if (!uid) return Response.json({ user: null });
   const sql = getSql();
   const [u] = await sql`select nickname, email, paused_until::text, subway_notice, handle, pass_on::text from users where id = ${uid}`;
-  if (!u) return Response.json({ user: null });
+  if (!u) { await clearSession(); return Response.json({ user: null }); } // account gone (deleted, DB reset): drop the cookie, or other APIs still take it
   const { plan, until } = await planOf(sql, uid);
   const left = await alertsLeft(sql, uid, plan);
   return Response.json({ user: { nickname: u.nickname, email: u.email, pausedUntil: u.paused_until, subwayNotice: u.subway_notice, plan, planUntil: until, handle: u.handle, left,
