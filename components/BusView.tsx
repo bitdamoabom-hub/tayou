@@ -11,6 +11,7 @@ import { requestLogin } from '@/lib/fav-store.ts';
 import { usePlace } from './PlaceTicker.tsx';
 import ReportSheet from './ReportSheet.tsx';
 import RideAsk, { rememberRide } from './RideAsk.tsx';
+import { loadMe } from '@/lib/alerts-client.ts';
 import BusRideSheet, { BusRideBanner, cancelBusRide, loadBusRide, type BusRide } from './BusRideSheet.tsx';
 import LateRideButton from './LateRideButton.tsx';
 import { Bell, Bus, Map as MapIcon, Megaphone } from 'lucide-react';
@@ -65,7 +66,8 @@ export default function BusView({ target, onBack, onAlert }: Props) {
   const [reporting, setReporting] = useState(false);
   const placeKey = target.region ? `bus_stop:${target.region}:${target.stationId}` : null;
   const place = usePlace(placeKey);
-  useEffect(() => { loadBusRide().then(setRide); }, []);
+  // Logged in per /api/me first: it also drops a session whose account is gone, which the ride API would take and then fail on (11-27)
+  useEffect(() => { loadMe().then(u => (u ? loadBusRide().then(setRide) : setRide(undefined)), () => loadBusRide().then(setRide)); }, []);
 
   useEffect(() => { setStopsError(null); once<RouteStop[]>(`${base}/stops`).then(setStops, e => setStopsError(e.message)); }, [base, tick]);
 
