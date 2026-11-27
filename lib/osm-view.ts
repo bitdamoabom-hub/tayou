@@ -2,7 +2,7 @@
 // so MapLibre (~1MB) is downloaded only then. Same MapView as Kakao (lib/map-view.ts).
 // shortcut: OpenFreeMap is a free public tile host with no SLA and planet-wide OSM data; for regular use, self-host a
 // Korea extract without military sites (osm.kr) on R2.
-import { CIRCLE, ME_HTML, PAD, PICK_HTML, START, WALK_COLOR, busColor, dotHtml, placePin, stationPin, tripPad, tripPoints, type MapView, type MapStop } from './map-view.ts';
+import { CIRCLE, DEST_HTML, ME_HTML, PAD, PICK_HTML, PLACE_ZOOM, START, WALK_COLOR, busColor, dotHtml, placePin, stationPin, tripPad, tripPoints, type MapView, type MapStop } from './map-view.ts';
 import { tripLines } from './route-line.ts';
 import type { Lang, Tr } from './i18n/index.ts';
 import type { LatLng } from './geo.ts';
@@ -70,6 +70,13 @@ export async function osmView(parent: HTMLElement, t: Tr, lang: Lang): Promise<M
   const clearPins = () => { pins.forEach(p => p.remove()); pins = []; };
   let tripPins: InstanceType<typeof ml.Marker>[] = [], placePins: InstanceType<typeof ml.Marker>[] = [];
   const drop = (xs: InstanceType<typeof ml.Marker>[]) => { xs.forEach(m => m.remove()); return [] as InstanceType<typeof ml.Marker>[]; };
+  const placesShown = () => placePins.forEach(m => { m.getElement().style.visibility = map.getZoom() >= PLACE_ZOOM ? '' : 'hidden'; });
+  map.on('zoom', placesShown);
+  const frameTo = (points: LatLng[]) => {
+    const b = new ml.LngLatBounds();
+    points.forEach(p => b.extend([p.lng, p.lat]));
+    map.fitBounds(b, { padding: tripPad(parent), maxZoom: ZOOM, duration: 0 });
+  };
 
   map.on('click', 'stop', e => { const i = e.features?.[0]?.properties?.i; if (i !== undefined) onStop(stops[i]); });
   map.on('click', 'stop-groups', e => map.easeTo({ center: (e.features![0].geometry as any).coordinates, zoom: map.getZoom() + 2 }));
@@ -111,15 +118,16 @@ export async function osmView(parent: HTMLElement, t: Tr, lang: Lang): Promise<M
         properties: { walk: l.walk, color: l.walk ? WALK_COLOR : l.color ?? bus } })));
       for (const r of tr.rides) for (const p of [r.path[0], r.path[r.path.length - 1]])
         tripPins.push(new ml.Marker({ element: html(dotHtml(r.color ?? bus)) }).setLngLat(p).addTo(map));
-      tripPins.push(new ml.Marker({ element: html(PICK_HTML), anchor: 'bottom' }).setLngLat([tr.to.lng, tr.to.lat]).addTo(map));
-      const b = new ml.LngLatBounds();
-      tripPoints(tr).forEach(p => b.extend([p.lng, p.lat]));
-      map.fitBounds(b, { padding: tripPad(parent), maxZoom: ZOOM, duration: 0 });
+      tripPins.push(new ml.Marker({ element: html(DEST_HTML), anchor: 'bottom' }).setLngLat([tr.to.lng, tr.to.lat]).addTo(map));
+      frameTo(tripPoints(tr));
+      placesShown();
     },
     showPlaces(list, onPick, picked) {
       placePins = drop(placePins);
       placePins = list.map(p => new ml.Marker({ element: placePin(p, p.code === picked, onPick) }).setLngLat([p.lng, p.lat]).addTo(map));
+      placesShown();
     },
+    frame: frameTo,
     detach() { map.remove(); box.remove(); },
   };
 }

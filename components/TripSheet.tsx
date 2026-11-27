@@ -42,7 +42,6 @@ export default function TripSheet({ from, to, view, onPickPlace, onRide }: Props
   const trip = useTrip(from, to);
   const [sel, setSel] = useState<string | null>(null); // the way opened to its steps
   const [places, setPlaces] = useState<NearPlace[]>([]);
-  const [showPlaces, setShowPlaces] = useState(true);
   const [picked, setPicked] = useState<NearPlace | null>(null);
   useEffect(() => setSel(null), [to.id]);
 
@@ -67,17 +66,17 @@ export default function TripSheet({ from, to, view, onPickPlace, onRide }: Props
       .then(r => (r.ok ? r.json() : null)).then(d => d && setPlaces(d.places ?? []), () => {});
     return () => c.abort();
   }, [to.lng, to.lat, lang]);
-  useEffect(() => { view?.showPlaces(showPlaces ? places : [], setPicked, picked?.code ?? null); }, [view, places, showPlaces, picked]);
+  useEffect(() => { view?.showPlaces(places, setPicked, picked?.code ?? null); }, [view, places, picked]);
   useEffect(() => () => { view?.showTrip(null); view?.showPlaces([], () => {}); }, [view]); // leaving 길찾기: take it all off
 
   return (
     <section className="ts" aria-label={t('route.title')}>
-      {places.length > 0 && (
-        <button className="ts-chip" aria-pressed={showPlaces} onClick={() => { setShowPlaces(v => !v); setPicked(null); }}>
+      {view && places.length > 0 && ( // the list engine has no map to show them on
+        <button className="ts-chip" onClick={() => view?.frame([to, ...places])}>
           <Landmark size={15} aria-hidden /> {t('route.near', { n: places.length })}
         </button>
       )}
-      {picked && showPlaces && (
+      {picked && (
         <div className="ts-place card">
           <button className="ts-x" onClick={() => setPicked(null)} aria-label={t('common.close')}><X size={16} aria-hidden /></button>
           <b>{picked.name}</b>

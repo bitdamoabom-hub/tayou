@@ -26,8 +26,11 @@ export interface MapView {
   /** 길찾기: a way (walking dashed, rides in colour, get-on/off dots, the destination pin), framed above the sheet; stops and the
    *  radius circle are taken off while it shows (the screen redraws them after). null = take the way off. */
   showTrip(trip: MapTrip | null): void;
-  /** 길찾기: 서울 관광 명소 near the destination (replaces the last set; [] = none), `picked` (a code) ringed. */
+  /** 길찾기: 서울 관광 명소 near the destination (replaces the last set; [] = none), `picked` (a code) ringed. Shown only zoomed in
+   *  to about a 1 km view: further out the eight of them pile onto the destination pin. */
   showPlaces(list: NearPlace[], onPick: (p: NearPlace) => void, picked?: string | null): void;
+  /** Frame these points above the 길찾기 sheet. */
+  frame(points: LatLng[]): void;
   /** Leaving the screen: take off what this screen drew. */
   detach(): void;
 }
@@ -36,6 +39,8 @@ export const START = { lat: 37.2667, lng: 127.0011 }; // 수원역 (spec: used w
 export const PAD = { top: 150, right: 60, bottom: 170, left: 60 };
 export const ME_HTML = '<div style="width:16px;height:16px;border-radius:50%;background:#1f7aec;border:3px solid #fff;box-shadow:0 0 0 2px rgba(31,122,236,.35)"></div>';
 export const PICK_HTML = '<div style="width:22px;height:22px;margin-bottom:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#e5484d;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)"></div>';
+/** The 길찾기 destination: no stop icon under it, so its tip (the rotated corner, ~6 px below the box) is on the place. */
+export const DEST_HTML = PICK_HTML.replace('margin-bottom:30px', 'margin-bottom:6px');
 export const CIRCLE = { color: '#1f7aec', line: 0.6, fill: 0.06 };
 
 export const WALK_COLOR = '#6b7280';
@@ -43,6 +48,7 @@ export const busColor = (el: Element) => getComputedStyle(el).getPropertyValue('
 export const dotHtml = (color: string) => `<div class="rp-dot" style="border-color:${color}"></div>`;
 /** Everything a way passes, to frame it. */
 export const tripPoints = (t: MapTrip): LatLng[] => [t.from, t.to, ...t.rides.flatMap(r => r.path.map(([lng, lat]) => ({ lng, lat })))];
+export const PLACE_LEVEL = 6, PLACE_ZOOM = 13.5; // Kakao level / OSM zoom at which attraction pins show (~1 km across)
 /** Map padding with a way showing: the 길찾기 sheet covers about the lower half. */
 export const tripPad = (el: HTMLElement) => ({ top: 130, right: 40, bottom: Math.round(el.clientHeight * 0.5) + 20, left: 40 });
 const LANDMARK = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V10M19 21V10M9 21v-6h6v6M2 10l10-6 10 6"/></svg>';
@@ -80,6 +86,13 @@ export function kakaoView(kakao: any, parent: HTMLElement, onReady: () => void, 
   let pins: any[] = [], me: any = null, circle: any = null, pick: any = null, trip: any[] = [], places: any[] = [];
   const off = (xs: any[]) => { xs.forEach(o => o.setMap(null)); return [] as any[]; };
   const pt = ([lng, lat]: [number, number]) => new kakao.maps.LatLng(lat, lng);
+  const placesShown = () => places.forEach(o => o.setVisible(map.getLevel() <= PLACE_LEVEL));
+  kakao.maps.event.addListener(map, 'zoom_changed', placesShown); // the kept map outlives this view: taken off in detach
+  const frameTo = (points: LatLng[]) => {
+    const b = new kakao.maps.LatLngBounds(), pad = tripPad(parent);
+    points.forEach(p => b.extend(ll(p)));
+    map.setBounds(b, pad.top, pad.right, pad.bottom, pad.left);
+  };
   if (fresh) {
     const once = () => { kakao.maps.event.removeListener(map, 'tilesloaded', once); onReady(); };
     kakao.maps.event.addListener(map, 'tilesloaded', once);
@@ -138,16 +151,17 @@ export function kakaoView(kakao: any, parent: HTMLElement, onReady: () => void, 
         strokeColor: l.walk ? WALK_COLOR : l.color ?? bus, strokeOpacity: 0.9, strokeStyle: l.walk ? 'shortdash' : 'solid' }));
       for (const r of tr.rides) for (const p of [r.path[0], r.path[r.path.length - 1]])
         trip.push(new kakao.maps.CustomOverlay({ map, position: pt(p), content: dotHtml(r.color ?? bus), zIndex: 2 }));
-      trip.push(new kakao.maps.CustomOverlay({ map, position: ll(tr.to), content: PICK_HTML, zIndex: 4, yAnchor: 1 }));
-      const b = new kakao.maps.LatLngBounds(), pad = tripPad(parent);
-      tripPoints(tr).forEach(p => b.extend(ll(p)));
-      map.setBounds(b, pad.top, pad.right, pad.bottom, pad.left);
+      trip.push(new kakao.maps.CustomOverlay({ map, position: ll(tr.to), content: DEST_HTML, zIndex: 4, yAnchor: 1 }));
+      frameTo(tripPoints(tr));
+      placesShown();
     },
     showPlaces(list, onPick, picked) {
       places = off(places);
       places = list.map(p => new kakao.maps.CustomOverlay({ map, position: ll(p), content: placePin(p, p.code === picked, onPick),
         zIndex: p.code === picked ? 5 : 3, clickable: true }));
+      placesShown();
     },
-    detach() { cluster.clear(); clearPins(); me?.setMap(null); circle?.setMap(null); pick?.setMap(null); trip = off(trip); places = off(places); },
+    frame: frameTo,
+    detach() { cluster.clear(); clearPins(); me?.setMap(null); circle?.setMap(null); pick?.setMap(null); trip = off(trip); places = off(places); kakao.maps.event.removeListener(map, 'zoom_changed', placesShown); },
   };
 }

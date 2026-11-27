@@ -36,6 +36,7 @@ const ko = {
   'route.goHere': '여기로 길찾기',
   'route.closedOn': '쉬는 날: {d}',
   'route.end': '길찾기 끝내기',
+  'route.loginRide': '탄 버스가 내릴 정류장에 가까워지면 알려 드려요',
 };
 
 export default {
@@ -79,6 +80,7 @@ export default {
     'route.goHere': 'Directions here',
     'route.closedOn': 'Closed: {d}',
     'route.end': 'End directions',
+    'route.loginRide': "Sign in and we'll tell you when your bus nears your stop",
   },
   zh: {
     'route.title': '路线',
@@ -115,6 +117,7 @@ export default {
     'route.goHere': '到这里的路线',
     'route.closedOn': '休息日：{d}',
     'route.end': '结束路线',
+    'route.loginRide': '登录后，公交快到下车站时提醒您',
   },
   ja: {
     'route.title': '経路検索',
@@ -151,5 +154,6 @@ export default {
     'route.goHere': 'ここへの行き方',
     'route.closedOn': '休み：{d}',
     'route.end': '経路案内を終える',
+    'route.loginRide': 'ログインすると、乗ったバスが降りる停留所に近づいたらお知らせします',
   },
 } satisfies Part<typeof ko>;

@@ -1641,7 +1641,6 @@ a.tw-peek { color: inherit; text-decoration: none; }
   background: var(--card); color: #7a4b12; font: inherit; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px;
   box-shadow: 0 2px 8px rgb(20 22 26 / .15); }
 :root:not([data-theme='light']) .ts-chip { color: #f0c98e; }
-.ts-chip[aria-pressed='false'] { color: var(--sub); }
 .ts-place { position: absolute; right: 12px; bottom: calc(100% + 10px); width: min(230px, calc(100% - 160px)); display: flex; flex-direction: column;
   gap: 4px; padding: 12px 14px; font-size: 13px; box-shadow: 0 4px 16px rgb(20 22 26 / .2); }
 .ts-place b { font-size: 14px; padding-right: 24px; }

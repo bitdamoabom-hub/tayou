@@ -257,11 +257,12 @@ export default function BusMap() {
     input.current?.blur();
   }
 
-  /** Back to the stops around me: TripSheet takes its way off as it goes; the stops and the circle come back. */
+  /** Back to the stops around me: TripSheet takes its way off as it goes; the stops, the circle and the map around me come back. */
   function endTrip() {
     destRef.current = null;
     setDest(null);
     drawCircle();
+    view.current?.center(origin());
     refresh();
   }
 
@@ -269,7 +270,7 @@ export default function BusMap() {
   async function rideOn(o: TripOption) {
     const r = o.rides[0], b = r.board;
     if (b.kind !== 'bus') return router.push(boardHref(b));
-    if ((await loadBusRide()) === undefined) return requestLogin(t('subway.login.ride'));
+    if ((await loadBusRide()) === undefined) return requestLogin(t('route.loginRide'));
     setRideFor({ routeId: b.routeId, routeName: b.routeName, stationId: b.stationId, staOrder: null, destName: r.off.name });
   }
 
