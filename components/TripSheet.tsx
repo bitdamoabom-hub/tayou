@@ -1,0 +1,183 @@
+'use client';
+// 길찾기 on the 지도 tab (2026-11-27, user; 시안 B+D): the ways to a place, soonest first catchable on top, drawn on the tab's one map;
+// a way opens to its steps with the live first ride and "탔어요". 서울 관광 명소 near the destination show as markers.
+// Spec: docs/superpowers/specs/2026-11-27-map-route-design.md · Plan: docs/superpowers/plans/2026-11-27-map-route.md
+import { Fragment, useEffect, useState, type CSSProperties } from 'react';
+import Link from 'next/link';
+import { Bell, ChevronLeft, ChevronRight, Footprints, Landmark, X } from 'lucide-react';
+import { useTrip } from '@/lib/use-trip.ts';
+import { fetchRoad } from '@/lib/route-line.ts';
+import { walkSec, type DirectOption } from '@/lib/direct-route.ts';
+import type { TripOption } from '@/lib/trip-options.ts';
+import type { TripLeg } from '@/lib/transit-trips.ts';
+import type { TransferNext } from '@/lib/routine-transfer.ts';
+import type { MapView } from '@/lib/map-view.ts';
+import type { LatLng } from '@/lib/geo.ts';
+import type { NearPlace, Place } from '@/lib/attractions.ts';
+import { LINES } from '@/lib/subway.ts';
+import { lineName, stationLabel } from '@/lib/station-names.ts';
+import { clock, type Lang, type Tr } from '@/lib/i18n/index.ts';
+import { useLang, useT } from '@/lib/i18n/client.tsx';
+
+type Ride = DirectOption | TripLeg;
+const mins = (s: number) => Math.max(1, Math.round(s / 60));
+export const boardHref = (b: TransferNext) => (b.kind === 'bus'
+  ? `/bus?route=${b.routeId}&name=${encodeURIComponent(b.routeName)}&s=${b.stationId}&rg=${b.region}`
+  : `/subway?station=${encodeURIComponent(b.name)}`);
+const boardName = (r: Ride, lang: Lang) => (r.board.kind === 'bus' ? r.board.stationName : stationLabel(r.board.name, lang));
+const offName = (r: Ride, lang: Lang) => (r.board.kind === 'bus' ? r.off.name : stationLabel(r.off.name, lang));
+const firstText = (t: Tr, s: number | null) => (s === null ? t('route.noLive') : s < 60 ? t('route.firstSoon') : t('route.firstIn', { n: mins(s) }));
+/** Seconds door to door: live when known, else the estimate. */
+const secsOf = (o: TripOption) => o.total ?? (o.kind === 'direct' ? o.o.walkIn + o.o.ride + o.o.walkOut : o.timing.total);
+/** [walk, ride, walk, ride, …, walk] seconds, for the bar and the steps. */
+const parts = (o: TripOption): { s: number; ride?: Ride }[] => (o.kind === 'direct'
+  ? [{ s: o.o.walkIn }, { s: o.o.ride, ride: o.o }, { s: o.o.walkOut }]
+  : [{ s: o.trip.walkIn }, ...o.trip.legs.flatMap(l => [{ s: l.ride, ride: l }, { s: l.walkAfter }])]);
+
+type Props = { from: LatLng; to: Place; view: MapView | null; onPickPlace: (p: Place) => void; onRide: (o: TripOption) => void };
+
+export default function TripSheet({ from, to, view, onPickPlace, onRide }: Props) {
+  const t = useT();
+  const lang = useLang();
+  const trip = useTrip(from, to);
+  const [sel, setSel] = useState<string | null>(null); // the way opened to its steps
+  const [places, setPlaces] = useState<NearPlace[]>([]);
+  const [showPlaces, setShowPlaces] = useState(true);
+  const [picked, setPicked] = useState<NearPlace | null>(null);
+  useEffect(() => setSel(null), [to.id]);
+
+  const open = trip.options.find(o => o.key === sel) ?? null;
+  const shown = open ?? trip.options[0] ?? null; // the way on the map: the opened one, else the first
+  // On the map: straight lines at once, the bus's road when its shape comes. Redrawn only when the way changes, not every 15 s.
+  const drawKey = `${shown?.key ?? ''}|${trip.state}|${from.lng},${from.lat}|${to.id}`;
+  useEffect(() => {
+    if (!view) return;
+    const rides = shown?.rides ?? [];
+    let alive = true;
+    view.showTrip({ from, to, rides, roads: rides.map(() => null) });
+    if (rides.some(r => !('color' in r && r.color))) Promise.all(rides.map(fetchRoad)).then(roads => { if (alive) view.showTrip({ from, to, rides, roads }); });
+    return () => { alive = false; };
+  }, [view, drawKey]); // eslint-disable-line react-hooks/exhaustive-deps -- drawKey names everything the drawing depends on
+
+  // 서울 관광 명소 within 1 km of the destination: one request per destination (CDN a day).
+  useEffect(() => {
+    setPlaces([]); setPicked(null);
+    const c = new AbortController();
+    fetch(`/api/places/near?at=${to.lng},${to.lat}&lang=${lang}`, { signal: c.signal })
+      .then(r => (r.ok ? r.json() : null)).then(d => d && setPlaces(d.places ?? []), () => {});
+    return () => c.abort();
+  }, [to.lng, to.lat, lang]);
+  useEffect(() => { view?.showPlaces(showPlaces ? places : [], setPicked, picked?.code ?? null); }, [view, places, showPlaces, picked]);
+  useEffect(() => () => { view?.showTrip(null); view?.showPlaces([], () => {}); }, [view]); // leaving 길찾기: take it all off
+
+  return (
+    <section className="ts" aria-label={t('route.title')}>
+      {places.length > 0 && (
+        <button className="ts-chip" aria-pressed={showPlaces} onClick={() => { setShowPlaces(v => !v); setPicked(null); }}>
+          <Landmark size={15} aria-hidden /> {t('route.near', { n: places.length })}
+        </button>
+      )}
+      {picked && showPlaces && (
+        <div className="ts-place card">
+          <button className="ts-x" onClick={() => setPicked(null)} aria-label={t('common.close')}><X size={16} aria-hidden /></button>
+          <b>{picked.name}</b>
+          <span className="muted">{t('route.walkFrom', { name: to.name, n: mins(walkSec(picked.dist)) })}</span>
+          {picked.useTime && <span className="ts-hours">{picked.useTime}</span>}
+          {picked.closed && <span className="ts-hours">{t('route.closedOn', { d: picked.closed })}</span>}
+          <button className="link-btn ts-go" onClick={() => onPickPlace({ id: `att:${picked.code}`, name: picked.name, addr: '', cat: t('route.attraction'),
+            lng: picked.lng, lat: picked.lat, dist: null })}>{t('route.goHere')} <ChevronRight size={14} aria-hidden /></button>
+        </div>
+      )}
+      <div className="ts-body">
+        {open ? <Steps o={open} to={to} onBack={() => setSel(null)} onRide={() => onRide(open)} />
+          : trip.state !== 'done' ? <p className="muted rp-msg" role="status">{t('route.finding')}</p>
+          : <>
+            <div className="ts-head">
+              <h2>{t('route.ways', { n: trip.options.length + (trip.walk !== null ? 1 : 0) })}</h2>
+              <span className="muted"><i className="live-dot" />{t('route.byFirst')}</span>
+            </div>
+            {trip.walk !== null && <div className="card ts-card ts-walk"><Footprints size={16} aria-hidden /><b>{t('route.walkAll', { n: mins(trip.walk) })}</b></div>}
+            {trip.options.map((o, i) => (
+              <button key={o.key} className={`card ts-card${i === 0 ? ' top' : ''}`} onClick={() => setSel(o.key)}>
+                <span className="ts-first"><span className="muted">{t('route.firstLabel')}</span><b>{firstText(t, o.first)}</b></span>
+                <span className="ts-mid">
+                  <Chips rides={o.rides} />
+                  <span className="muted">{o.kind === 'direct'
+                    ? t('route.ride', { from: boardName(o.o, lang), to: offName(o.o, lang), n: o.o.stops })
+                    : `${t('route.xfer', { n: o.trip.legs.length - 1 })} · ${t('route.walk', { n: mins(parts(o).filter(p => !p.ride).reduce((s, p) => s + p.s, 0)) })}`}</span>
+                </span>
+                <span className="ts-end"><b className={o.total === null || o.estimated ? 'muted' : undefined}>{t('route.total', { n: mins(secsOf(o)) })}</b>
+                  <span className="muted">{t('route.arrive', { time: clock(lang, Date.now() + secsOf(o) * 1000) })}</span></span>
+                <Bar o={o} />
+              </button>
+            ))}
+            {!trip.options.length && trip.walk === null && <p className="muted rp-msg" role={trip.err ? 'alert' : undefined}>{trip.err ?? t('route.none')}</p>}
+            {trip.options.length > 0 && <p className="muted rp-note">{t('route.note')}{trip.estimated && <><br />{t('route.estimated')}</>}</p>}
+          </>}
+      </div>
+    </section>
+  );
+}
+
+/** Route chips per ride: bus numbers (two at most), a subway line in its colour. */
+function Chips({ rides }: { rides: Ride[] }) {
+  const t = useT();
+  const lang = useLang();
+  return (
+    <span className="rp-routes">{rides.map((r, i) => (
+      <Fragment key={i}>
+        {i > 0 && <span className="rp-sep" aria-hidden>›</span>}
+        {r.board.kind === 'bus'
+          ? <>{(r.routes ?? []).slice(0, 2).map(x => <i key={x.routeId}>{x.routeName}</i>)}
+            {(r.routes?.length ?? 0) > 2 && <span className="muted">{t('route.more', { n: r.routes!.length - 2 })}</span>}</>
+          : <i className="rp-line" style={{ background: r.color }}>{lineName(LINES[r.board.lineId]?.name ?? '', lang)}</i>}
+      </Fragment>
+    ))}</span>
+  );
+}
+
+/** Walking grey, rides in their colour, each as long as it takes. */
+function Bar({ o }: { o: TripOption }) {
+  return (
+    <span className="ts-bar" aria-hidden>{parts(o).filter(p => p.s > 0).map((p, i) => (
+      <i key={i} style={{ flexGrow: p.s, background: p.ride ? p.ride.color ?? 'var(--c-bus)' : 'var(--dot)' }} />
+    ))}</span>
+  );
+}
+
+/** 시안 D: one way's steps, top to bottom, and 탔어요 for its first ride. */
+function Steps({ o, to, onBack, onRide }: { o: TripOption; to: Place; onBack: () => void; onRide: () => void }) {
+  const t = useT();
+  const lang = useLang();
+  const ps = parts(o), sec = secsOf(o), first = o.rides[0];
+  return (
+    <>
+      <button className="link-btn ts-back" onClick={onBack}><ChevronLeft size={16} aria-hidden /> {t('route.back')}</button>
+      <div className="ts-sum">
+        <b>{t('route.total', { n: mins(sec) })}</b>
+        <span>{t('route.arrive', { time: clock(lang, Date.now() + sec * 1000) })}</span>
+      </div>
+      <ol className="ts-steps">
+        <li className="walk"><b>{t('route.myPlace')}</b><span className="muted">{t('route.walk', { n: mins(ps[0].s) })}</span></li>
+        {o.rides.map((r, i) => (
+          <Fragment key={i}>
+            <li className="ride" style={{ '--c': r.color ?? 'var(--c-bus)' } as CSSProperties}>
+              <b>{t('route.getOn', { name: boardName(r, lang) })}</b>
+              <span className="ts-live"><Chips rides={[r]} />{i === 0 && <b className="eta">{firstText(t, o.first)}</b>}</span>
+              <span className="muted">{t('route.stopsMin', { n: r.stops, m: mins(r.ride) })}</span>
+            </li>
+            <li className="off" style={{ '--c': r.color ?? 'var(--c-bus)' } as CSSProperties}>
+              <b>{t('route.getOff', { name: offName(r, lang) })}</b>
+              <span className="muted">{t('route.walk', { n: mins(ps[2 * i + 2].s) })}</span>
+            </li>
+          </Fragment>
+        ))}
+        <li className="end"><b>{to.name}</b><span className="muted">{t('route.arrive', { time: clock(lang, Date.now() + sec * 1000) })}</span></li>
+      </ol>
+      <div className="ts-acts">
+        <button className="btn" onClick={onRide}><Bell size={18} aria-hidden /> {t('route.rideAlert')}</button>
+        <Link className="rp-live" href={boardHref(first.board)}>{t('route.live', { name: boardName(first, lang) })}<ChevronRight size={16} aria-hidden /></Link>
+      </div>
+    </>
+  );
+}

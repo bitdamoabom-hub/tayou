@@ -1628,6 +1628,50 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .rp-live { display: flex; align-items: center; gap: 6px; margin-top: 10px; color: var(--accent); font-size: 14px; font-weight: 700; text-decoration: none; }
 .rp-live svg:last-child { margin-left: auto; }
 .rp-dot { width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; background: #fff; border: 4px solid; }
+/* 길찾기 on the 지도 tab (components/TripSheet.tsx): a sheet over the lower half of the map */
+.ts { position: absolute; left: 0; right: 0; bottom: 0; height: 50%; z-index: 11; display: flex; flex-direction: column;
+  background: var(--bg); border-radius: 22px 22px 0 0; box-shadow: 0 -6px 24px rgb(var(--shadow-rgb) / calc(.5 * var(--shadow-k))); }
+.ts-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 14px 18px; display: flex; flex-direction: column; gap: 10px; }
+.ts-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.ts-head h2 { margin: 0; font-size: 18px; } .ts-head span { font-size: 12px; }
+.ts-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 12px; align-items: start; width: 100%; text-align: left;
+  font: inherit; color: var(--text); border: 2px solid transparent; cursor: pointer; }
+.ts-card.top { border-color: var(--accent); }
+.ts-walk { display: flex; align-items: center; gap: 8px; cursor: default; }
+.ts-first { display: flex; flex-direction: column; min-width: 64px; } .ts-first span { font-size: 12px; }
+.ts-first b { font-size: 20px; letter-spacing: -0.03em; line-height: 1.15; }
+.ts-card.top .ts-first b { color: var(--accent); }
+.ts-mid { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.ts-end { display: flex; flex-direction: column; align-items: flex-end; font-size: 12px; white-space: nowrap; } .ts-end b { font-size: 16px; }
+.ts-bar { grid-column: 1 / -1; display: flex; gap: 2px; height: 6px; border-radius: 3px; overflow: hidden; margin-top: 6px; }
+.ts-bar i { flex-basis: 0; min-width: 4px; }
+.ts-chip { position: absolute; left: 12px; bottom: calc(100% + 10px); height: 36px; padding: 0 12px; border-radius: 18px; border: 0;
+  background: var(--card); color: #7a4b12; font: inherit; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px;
+  box-shadow: 0 2px 8px rgb(20 22 26 / .15); }
+:root:not([data-theme='light']) .ts-chip { color: #f0c98e; }
+.ts-chip[aria-pressed='false'] { color: var(--sub); }
+.ts-place { position: absolute; right: 12px; bottom: calc(100% + 10px); width: min(230px, calc(100% - 160px)); display: flex; flex-direction: column;
+  gap: 4px; padding: 12px 14px; font-size: 13px; box-shadow: 0 4px 16px rgb(20 22 26 / .2); }
+.ts-place b { font-size: 14px; padding-right: 24px; }
+.ts-hours { white-space: pre-line; color: var(--text-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ts-x { position: absolute; right: 2px; top: 2px; width: 36px; height: 36px; border: 0; background: none; color: var(--sub); }
+.ts-go { padding: 6px 0 0; color: var(--accent); font-weight: 700; display: flex; align-items: center; gap: 2px; }
+.ts-back { align-self: flex-start; padding: 4px 0; display: flex; align-items: center; gap: 2px; }
+.ts-sum { display: flex; align-items: baseline; gap: 10px; } .ts-sum b { font-size: 26px; letter-spacing: -0.03em; } .ts-sum span { font-weight: 700; }
+.ts-steps { list-style: none; margin: 0; padding: 0; }
+.ts-steps li { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 0 0 16px 30px; font-size: 13px; }
+.ts-steps li b { font-size: 15px; }
+.ts-steps li::before { content: ''; position: absolute; left: 4px; top: 4px; width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%;
+  background: var(--bg); border: 4px solid var(--c, var(--sub)); }
+.ts-steps li::after { content: ''; position: absolute; left: 9px; top: 22px; bottom: 2px; border-left: 3px dotted var(--dot); }
+.ts-steps li.walk::before { background: var(--accent); border-color: var(--accent); }
+.ts-steps li.ride::after { border-left: 5px solid var(--c); left: 9px; }
+.ts-steps li.end::before { border-color: var(--danger, #d93a4a); } .ts-steps li.end::after { display: none; }
+.ts-live { display: flex; align-items: center; gap: 8px; background: var(--card-2); border-radius: 12px; padding: 8px 10px; align-self: flex-start; }
+.ts-acts { position: sticky; bottom: -18px; margin: 4px -14px -18px; padding: 12px 14px 16px; background: var(--bg); border-top: 1px solid var(--line);
+  display: flex; flex-direction: column; gap: 4px; }
+.ts-acts .btn { height: 52px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; }
+.ts-acts .rp-live { justify-content: center; margin-top: 4px; }
 /* 길찾기 지도: 서울 관광 명소 near the destination (lib/map-view.ts placePin) */
 .att-pin { display: flex; flex-direction: column; align-items: center; gap: 2px; border: 0; background: transparent; padding: 0; font: inherit; cursor: pointer; }
 .att-ico { width: 32px; height: 32px; box-sizing: border-box; border-radius: 50%; background: #f4e3c8; color: #7a4b12; border: 3px solid #fff;
