@@ -3,18 +3,16 @@
 // (/api/route/direct); step 2: ways with one or two changes (/api/route/transfer). Every ride's stop reads its live arrivals, so
 // each card says when the first one I can catch comes and when I'd get there. A card opens to the way on a map (RouteMap).
 // Plan: docs/superpowers/plans/2026-11-27-transfer-routing.md
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { Bus, ChevronRight, Footprints, MapPin, TrainFront, X } from 'lucide-react';
 import RouteMap from './RouteMap.tsx';
 import { useGeo } from '@/lib/use-geo.ts';
-import { useNow } from '@/lib/use-now.ts';
-import { pollVisible } from '@/lib/poll.ts';
-import { dataTime, secLeft } from '@/lib/eta.ts';
-import { snapNear, type LatLng } from '@/lib/geo.ts';
-import { nextUrl, type TransferNext } from '@/lib/routine-transfer.ts';
-import { catchSec, optionSecs, sortKey, totalSec, type DirectOption, type Path } from '@/lib/direct-route.ts';
-import { tripTiming, type TripTiming } from '@/lib/transit-route.ts';
+import { useTrip } from '@/lib/use-trip.ts';
+import type { LatLng } from '@/lib/geo.ts';
+import type { TransferNext } from '@/lib/routine-transfer.ts';
+import type { DirectOption, Path } from '@/lib/direct-route.ts';
+import type { TripTiming } from '@/lib/transit-route.ts';
 import type { Trip, TripLeg } from '@/lib/transit-trips.ts';
 import { LINES } from '@/lib/subway.ts';
 import { lineName, stationLabel, stationName } from '@/lib/station-names.ts';
@@ -22,9 +20,7 @@ import type { Tr } from '@/lib/i18n/index.ts';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
 import type { Place } from '@/lib/attractions.ts';
 
-type Result = { options: DirectOption[]; walk: number | null };
-type Live = Record<string, { data: Parameters<typeof optionSecs>[1]; at: number }>; // by arrivals URL
-const POLL_MS = 30_000, MAX_ROUTE_CHIPS = 3, MAX_LEG_CHIPS = 2;
+const MAX_ROUTE_CHIPS = 3, MAX_LEG_CHIPS = 2;
 const mins = (s: number) => Math.max(1, Math.round(s / 60));
 const ll = (p: LatLng) => `${p.lng.toFixed(6)},${p.lat.toFixed(6)}`;
 const boardHref = (b: TransferNext) => (b.kind === 'bus'
@@ -37,16 +33,13 @@ export default function RoutePlanner() {
   const t = useT();
   const lang = useLang();
   const geo = useGeo();
-  const now = useNow(15_000);
   const [q, setQ] = useState('');
   const [places, setPlaces] = useState<Place[] | null>(null);
   const [to, setTo] = useState<Place | null>(null);
-  const [res, setRes] = useState<Result | null>(null);
-  const [trips, setTrips] = useState<Trip[]>([]);
-  const [err, setErr] = useState<string | null>(null);
-  const [live, setLive] = useState<Live>({});
   const [open, setOpen] = useState<string | null>(null); // the card showing its map
-  const from = geo.pos ? snapNear(geo.pos) : null; // ~100 m: one CDN copy for the people around
+  const from = geo.pos;
+  const trip = useTrip(from, to);
+  useEffect(() => setOpen(null), [to]);
 
   // Destination search, 300 ms after typing stops.
   useEffect(() => {
@@ -60,53 +53,13 @@ export default function RoutePlanner() {
     return () => { clearTimeout(id); c.abort(); };
   }, [q, to, geo.pos, lang]);
 
-  // Straight and with changes side by side: one failing still shows the other.
-  const fromKey = from ? ll(from) : null;
-  useEffect(() => {
-    if (!fromKey || !to) return;
-    const c = new AbortController();
-    setRes(null); setTrips([]); setErr(null); setLive({}); setOpen(null);
-    const get = (path: string) => fetch(`${path}?from=${fromKey}&to=${ll(to)}`, { signal: c.signal })
-      .then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.message ?? t('err.routeFail')); return d; });
-    get('/api/route/direct').then(setRes, (e: Error) => { if (!c.signal.aborted) { setRes({ options: [], walk: null }); setErr(e.message); } });
-    get('/api/route/transfer').then(d => setTrips(d.trips ?? []), () => {});
-    return () => c.abort();
-  }, [fromKey, to, t]);
-
-  // Live arrivals: one request per boarding stop (cards and legs share them), every 30 s while visible.
-  const urls = useMemo(() => [...new Set([...(res?.options ?? []).map(o => o.board), ...trips.flatMap(x => x.legs.map(l => l.board))]
-    .map(b => nextUrl('', b)))], [res, trips]);
-  useEffect(() => {
-    if (!urls.length) return;
-    return pollVisible(async () => {
-      const got = await Promise.all(urls.map(u => fetch(u).then(r => (r.ok ? r.json() : null), () => null)));
-      const at = Date.now();
-      setLive(Object.fromEntries(urls.flatMap((u, i) => (got[i] ? [[u, { data: got[i], at: dataTime(at, got[i].age) }]] : []))));
-      return POLL_MS;
-    });
-  }, [urls]);
-
-  const cards = useMemo(() => {
-    // Bus seconds were true when fetched: count them down. Subway trains carry their own times (secondsLeft inside).
-    const secsOf = (x: Pick<DirectOption, 'board' | 'routes'>) => {
-      const l = live[nextUrl('', x.board)];
-      return l ? optionSecs(x, l.data, now).map(s => (x.board.kind === 'bus' ? secLeft(s, l.at, now) : s)) : null;
-    };
-    const shell = (key: string, rides: Ride[]) => ({ rides, open: open === key, onToggle: () => setOpen(k => (k === key ? null : key)),
-      from: geo.pos ?? from!, to: to! });
-    const direct = (res?.options ?? []).map(o => {
-      const caught = catchSec(secsOf(o) ?? [], o.walkIn);
-      return { key: sortKey(o, caught), el: <OptionCard key={o.key} {...shell(o.key, [o])} o={o} caught={caught} total={totalSec(o, caught)} /> };
-    });
-    const changes = trips.map(x => {
-      const timing = tripTiming(x.walkIn, x.legs, x.legs.map(secsOf));
-      return { key: timing.total, el: <TripCard key={x.key} {...shell(x.key, x.legs)} trip={x} timing={timing} /> };
-    });
-    return [...direct, ...changes].sort((a, b) => a.key - b.key).map(c => c.el);
-  }, [res, trips, live, now, open, geo.pos, from, to]);
+  const shell = (key: string, rides: Ride[]) => ({ rides, open: open === key, onToggle: () => setOpen(k => (k === key ? null : key)), from: from!, to: to! });
+  const cards = trip.options.map(x => (x.kind === 'direct'
+    ? <OptionCard key={x.key} {...shell(x.key, [x.o])} o={x.o} caught={x.first} total={x.total} />
+    : <TripCard key={x.key} {...shell(x.key, x.trip.legs)} trip={x.trip} timing={x.timing} />));
 
   const pick = (p: Place) => { setTo(p); setQ(p.name); setPlaces(null); };
-  const clear = () => { setTo(null); setQ(''); setRes(null); setTrips([]); setErr(null); setOpen(null); };
+  const clear = () => { setTo(null); setQ(''); };
 
   return (
     <div className="page rp">
@@ -136,12 +89,12 @@ export default function RoutePlanner() {
             </button></li>))}</ul>
       )}
 
-      {to && from && (!res ? <p className="muted rp-msg" role="status">{t('route.finding')}</p>
+      {to && from && (trip.state !== 'done' ? <p className="muted rp-msg" role="status">{t('route.finding')}</p>
         : <>
-          {res.walk !== null && <div className="card rp-opt"><div className="rp-head"><Footprints size={16} aria-hidden /><b>{t('route.walkAll', { n: mins(res.walk) })}</b></div></div>}
+          {trip.walk !== null && <div className="card rp-opt"><div className="rp-head"><Footprints size={16} aria-hidden /><b>{t('route.walkAll', { n: mins(trip.walk) })}</b></div></div>}
           {cards}
-          {!cards.length && res.walk === null && <p className="muted rp-msg" role={err ? 'alert' : undefined}>{err ?? t('route.none')}</p>}
-          {cards.length > 0 && <p className="muted rp-note">{t('route.note')}{trips.length > 0 && <><br />{t('route.estimated')}</>}</p>}
+          {!cards.length && trip.walk === null && <p className="muted rp-msg" role={trip.err ? 'alert' : undefined}>{trip.err ?? t('route.none')}</p>}
+          {cards.length > 0 && <p className="muted rp-note">{t('route.note')}{trip.estimated && <><br />{t('route.estimated')}</>}</p>}
         </>)}
     </div>
   );

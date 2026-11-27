@@ -1,0 +1,64 @@
+'use client';
+// 길찾기 (2026-11-27, user): ways from my location to a place — straight (/api/route/direct) and with changes (/api/route/transfer),
+// each boarding stop's live arrivals every 30 s while visible, ranked soonest there first (lib/trip-options.ts). Moved out of
+// components/RoutePlanner.tsx so the 지도 tab's sheet (components/TripSheet.tsx) uses the same.
+import { useEffect, useMemo, useState } from 'react';
+import { useNow } from './use-now.ts';
+import { pollVisible } from './poll.ts';
+import { dataTime, secLeft } from './eta.ts';
+import { snapNear, type LatLng } from './geo.ts';
+import { nextUrl } from './routine-transfer.ts';
+import { optionSecs, type DirectOption } from './direct-route.ts';
+import { rankOptions, type TripOption } from './trip-options.ts';
+import type { Trip } from './transit-trips.ts';
+import { useT } from './i18n/client.tsx';
+
+type Live = Record<string, { data: Parameters<typeof optionSecs>[1]; at: number }>; // by arrivals URL
+const POLL_MS = 30_000;
+const ll = (p: LatLng) => `${p.lng.toFixed(6)},${p.lat.toFixed(6)}`;
+
+export type TripState = { state: 'idle' | 'finding' | 'done'; walk: number | null; err: string | null; options: TripOption[]; estimated: boolean };
+
+/** from is snapped to ~100 m inside (one CDN copy for the people around). */
+export function useTrip(from: LatLng | null, to: LatLng | null): TripState {
+  const t = useT();
+  const now = useNow(15_000);
+  const [res, setRes] = useState<{ options: DirectOption[]; walk: number | null } | null>(null);
+  const [trips, setTrips] = useState<Trip[]>([]);
+  const [err, setErr] = useState<string | null>(null);
+  const [live, setLive] = useState<Live>({});
+  const fromKey = from ? ll(snapNear(from)) : null, toKey = to ? ll(to) : null;
+
+  // Straight and with changes side by side: one failing still shows the other. A newer destination aborts the older answers.
+  useEffect(() => {
+    setRes(null); setTrips([]); setErr(null); setLive({});
+    if (!fromKey || !toKey) return;
+    const c = new AbortController();
+    const get = (path: string) => fetch(`${path}?from=${fromKey}&to=${toKey}`, { signal: c.signal })
+      .then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.message ?? t('err.routeFail')); return d; });
+    get('/api/route/direct').then(setRes, (e: Error) => { if (!c.signal.aborted) { setRes({ options: [], walk: null }); setErr(e.message); } });
+    get('/api/route/transfer').then(d => setTrips(d.trips ?? []), () => {});
+    return () => c.abort();
+  }, [fromKey, toKey, t]);
+
+  // Live arrivals: one request per boarding stop (cards and legs share them), every 30 s while visible.
+  const urls = useMemo(() => [...new Set([...(res?.options ?? []).map(o => o.board), ...trips.flatMap(x => x.legs.map(l => l.board))]
+    .map(b => nextUrl('', b)))], [res, trips]);
+  useEffect(() => {
+    if (!urls.length) return;
+    return pollVisible(async () => {
+      const got = await Promise.all(urls.map(u => fetch(u).then(r => (r.ok ? r.json() : null), () => null)));
+      const at = Date.now();
+      setLive(Object.fromEntries(urls.flatMap((u, i) => (got[i] ? [[u, { data: got[i], at: dataTime(at, got[i].age) }]] : []))));
+      return POLL_MS;
+    });
+  }, [urls]);
+
+  const options = useMemo(() => rankOptions(res?.options ?? [], trips, x => {
+    // Bus seconds were true when fetched: count them down. Subway trains carry their own times (secondsLeft inside).
+    const l = live[nextUrl('', x.board)];
+    return l ? optionSecs(x, l.data, now).map(s => (x.board.kind === 'bus' ? secLeft(s, l.at, now) : s)) : null;
+  }), [res, trips, live, now]);
+
+  return { state: !fromKey || !toKey ? 'idle' : res ? 'done' : 'finding', walk: res?.walk ?? null, err, options, estimated: trips.length > 0 };
+}
