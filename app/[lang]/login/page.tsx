@@ -81,13 +81,14 @@ function EmailLogin({ onDone }: { onDone: (isNew: boolean) => void }) {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
+  const [pw, setPw] = useState(false); // 심사용 계정: a password instead of a mailed code
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   async function call(path: string, body: object) {
     setBusy(true); setErr(null);
     const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
-    const j = await r?.json().catch(() => null) as { ok?: boolean; error?: string; left?: number; isNew?: boolean } | null;
+    const j = await r?.json().catch(() => null) as { ok?: boolean; error?: string; left?: number; isNew?: boolean; password?: boolean } | null;
     setBusy(false);
     if (!r?.ok || !j?.ok) setErr(t(`login.email.err.${j?.error ?? 'send_failed'}` as Parameters<typeof t>[0], { left: j?.left ?? 0 }));
     return r?.ok && j?.ok ? j : null;
@@ -96,14 +97,16 @@ function EmailLogin({ onDone }: { onDone: (isNew: boolean) => void }) {
   return (
     <form className="login-email" onSubmit={async e => {
       e.preventDefault();
-      if (!sent) { if (await call('/api/auth/email/send', { email })) setSent(true); return; }
+      if (!sent) { const j = await call('/api/auth/email/send', { email }); if (j) { setPw(j.password === true); setSent(true); } return; }
       const j = await call('/api/auth/email/verify', { email, code });
       if (j) onDone(j.isNew === true);
     }}>
       <h2>{t('login.email.title')}</h2>
       <input className="rp-input" type="email" required autoComplete="email" placeholder={t('login.email.ph')} value={email} disabled={sent || busy}
         onChange={e => setEmail(e.target.value)} />
-      {sent && <>
+      {sent && pw && <input className="rp-input" type="password" autoComplete="current-password" required placeholder={t('login.email.pwPh')}
+        value={code} disabled={busy} onChange={e => setCode(e.target.value)} autoFocus />}
+      {sent && !pw && <>
         <p className="muted">{t('login.email.sent', { email })}</p>
         <input className="rp-input" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} required placeholder={t('login.email.codePh')}
           value={code} disabled={busy} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} autoFocus />

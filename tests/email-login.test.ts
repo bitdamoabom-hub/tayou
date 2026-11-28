@@ -23,3 +23,18 @@ test('codes: six digits, hashed per email', () => {
   assert.ok(sameHash(codeHash('a@b.com', '012345'), codeHash('a@b.com', '012345')));
   assert.ok(!sameHash(codeHash('a@b.com', '012345'), codeHash('c@b.com', '012345')));
 });
+
+test('review account: only the configured email, only its password, never when unset', async () => {
+  const { isReviewEmail, reviewPassOk } = await import('../lib/email-login.ts');
+  const keep = { e: process.env.REVIEW_EMAIL, p: process.env.REVIEW_PASSWORD };
+  process.env.REVIEW_EMAIL = 'Review@Example.com'; process.env.REVIEW_PASSWORD = 'correct-horse-12';
+  assert.equal(isReviewEmail('review@example.com'), true);
+  assert.equal(isReviewEmail('other@example.com'), false);
+  assert.equal(reviewPassOk('correct-horse-12'), true);
+  assert.equal(reviewPassOk('correct-horse-1'), false);
+  process.env.REVIEW_PASSWORD = 'short';
+  assert.equal(reviewPassOk('short'), false);
+  delete process.env.REVIEW_EMAIL;
+  assert.equal(isReviewEmail('review@example.com'), false);
+  Object.assign(process.env, keep.e ? { REVIEW_EMAIL: keep.e } : {}, keep.p ? { REVIEW_PASSWORD: keep.p } : {});
+});

@@ -39,3 +39,10 @@ export function sameHash(a: string, b: string): boolean {
   const x = Buffer.from(a), y = Buffer.from(b);
   return x.length === y.length && timingSafeEqual(x, y);
 }
+
+// 결제사 심사용 계정 (env REVIEW_EMAIL + REVIEW_PASSWORD): no mail is sent, the password stands in for the code. Unset = no such account.
+export const isReviewEmail = (email: string) => !!process.env.REVIEW_EMAIL && cleanEmail(process.env.REVIEW_EMAIL) === email;
+export function reviewPassOk(pass: string): boolean {
+  const p = process.env.REVIEW_PASSWORD ?? '';
+  return p.length >= 12 && sameHash(hmac(`review:${pass}`), hmac(`review:${p}`)); // hashed first: same length, so the compare leaks nothing
+}

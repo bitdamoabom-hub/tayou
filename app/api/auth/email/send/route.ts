@@ -1,5 +1,5 @@
 import { getSql } from '@/lib/db.ts';
-import { cleanEmail, codeHash, CODE_MIN, ipHash, newCode, refusal, type Counts } from '@/lib/email-login.ts';
+import { cleanEmail, codeHash, CODE_MIN, ipHash, isReviewEmail, newCode, refusal, type Counts } from '@/lib/email-login.ts';
 import { sendMail } from '@/lib/mail.ts';
 import { langOf } from '@/lib/i18n/server.ts';
 import { t } from '@/lib/i18n/index.ts';
@@ -8,6 +8,7 @@ import { t } from '@/lib/i18n/index.ts';
 export async function POST(req: Request) {
   const email = cleanEmail((await req.json().catch(() => null))?.email);
   if (!email) return Response.json({ error: 'bad_email' }, { status: 400 });
+  if (isReviewEmail(email)) return Response.json({ ok: true, password: true }); // 심사용 계정: the screen asks for its password
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown';
   const ipH = ipHash(ip);
   const sql = getSql();
