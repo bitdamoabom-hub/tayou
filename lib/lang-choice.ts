@@ -33,7 +33,8 @@ export async function chooseLang(next: Lang | 'auto', autoLang: Lang): Promise<v
   document.cookie = langCookie(next);
   const lang = next === 'auto' ? autoLang : next;
   await fetch('/api/me', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lang }) }).catch(() => null);
-  location.reload();
+  const bare = location.pathname.replace(/^\/(?:en|zh|ja)(?=\/|$)/, '') || '/'; // /en/map would stay English: the address names it
+  if (bare === location.pathname) location.reload(); else location.replace(bare + location.search);
 }
 
 /** What the browser asks for (navigator.languages), for "follow the phone". */
