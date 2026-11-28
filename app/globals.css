@@ -1216,6 +1216,7 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .pv-title { margin: 10px 0 4px; font-size: 19px; }
 .pv-at { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--sub); margin: 6px 0; }
 .pv-at a { font-weight: 700; white-space: nowrap; }
+.pv-tr { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; margin-top: 4px; font-size: 13.5px; } /* 번역 보기 (lib/translate.ts) */
 .pv-photos { display: flex; gap: 8px; margin: 10px 0; }
 .pv-photos button { padding: 0; border: 0; background: none; flex: 1; max-width: 50%; }
 .pv-photos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; display: block; background: var(--card-2); }

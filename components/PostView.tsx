@@ -9,10 +9,11 @@ import { loadCommunityMe, markTownSeen, setTownNotice } from '@/lib/community-cl
 import { requestLogin } from '@/lib/fav-store.ts';
 import { buzz } from '@/lib/haptics.ts';
 import { postTag } from './PostList.tsx';
-import { useT } from '@/lib/i18n/client.tsx';
+import { useLang, useT } from '@/lib/i18n/client.tsx';
+import { googleUrl, hasOnDevice, onDevice, within } from '@/lib/translate.ts';
 import Sheet, { leaveSheet } from './Sheet.tsx';
 import DeleteSheet from './DeleteSheet.tsx';
-import { Bus, MapPin, Megaphone, ThumbsUp, TrainFront } from 'lucide-react';
+import { Bus, Languages, MapPin, Megaphone, ThumbsUp, TrainFront } from 'lucide-react';
 
 type Post = PostRow & { hidden: boolean; mine: boolean };
 type Comment = { id: number; body: string; createdAt: string; handle: string | null; hidden: boolean; author: string; mine: boolean };
@@ -22,6 +23,7 @@ const REASONS = ['spam', 'abuse', 'privacy', 'false', 'etc'] as const; // sent t
 
 export default function PostView({ id }: { id: string }) {
   const tr = useT();
+  const lang = useLang();
   const router = useRouter();
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -33,6 +35,10 @@ export default function PostView({ id }: { id: string }) {
   const [deleting, setDeleting] = useState<Target | null>(null); // the 지우기 confirm sheet
   const [delBusy, setDelBusy] = useState(false);
   const [big, setBig] = useState<string | null>(null); // a photo shown full screen
+  const [trs, setTrs] = useState<Record<string, string> | null>(null); // 번역 보기: title, body, c<id> in the screen's language
+  const [trOn, setTrOn] = useState(false);
+  const [trBusy, setTrBusy] = useState(false);
+  const [trLink, setTrLink] = useState<string | null>(null); // on-device translation failed: Google Translate to tap
 
   async function load() {
     const r = await fetch(`/api/community/posts/${id}`).catch(() => null);
@@ -87,6 +93,25 @@ export default function PostView({ id }: { id: string }) {
     if (ok) load();
   }
 
+  /** On-device translation in place (title, body, comments), else Google Translate in a new tab. A second tap shows the original. */
+  async function translate() {
+    if (!data || trBusy) return;
+    if (trs) return setTrOn(on => !on);
+    const { post, comments } = data;
+    const src = [post.title, post.body].filter(Boolean).join('\n\n');
+    if (!hasOnDevice()) return void window.open(googleUrl(src, lang), '_blank', 'noopener'); // before any await: keeps the tap's popup permission
+    setTrBusy(true);
+    const t = await onDevice(lang);
+    const parts: [string, string][] = [['title', post.title ?? ''], ['body', post.body ?? ''], ...comments.map(c => [`c${c.id}`, c.body] as [string, string])];
+    const out = t && await within(Promise.all(parts.map(([, s]) => (s ? t.translate(s) : ''))), 15000);
+    setTrBusy(false);
+    // the tap's popup permission is gone after waiting: offer Google Translate as a link to tap instead
+    if (!out) return setTrLink(googleUrl(src, lang));
+    setTrs(Object.fromEntries(parts.map(([k], i) => [k, out[i]])));
+    setTrOn(true);
+  }
+  const shown = (k: string, s: string) => (trOn && trs?.[k]) || s;
+
   const back = <div className="cm-top"><Link href="/town">‹ {tr('tab.town')}</Link></div>;
   if (error) return <div className="page">{back}<p className="muted">{error}</p></div>;
   if (!data) return <div className="page">{back}<div className="skeleton card-skel" /></div>;
@@ -105,7 +130,7 @@ export default function PostView({ id }: { id: string }) {
           <b>{post.place.startsWith('bus_stop:') ? <Bus size={14} aria-hidden /> : post.place.startsWith('dong:') ? <MapPin size={14} aria-hidden /> : post.place === BOARD.key ? <Megaphone size={14} aria-hidden /> : <TrainFront size={14} aria-hidden />} {post.place === BOARD.key ? <Link href="/town/board">{placeName}</Link> : placeName}</b> · <span className={`cm-cat ${post.category}`}>{kindEmoji(post.category)} {kindLabel(post.category, tr)}</span>
           {' · '}{post.handle ?? tr('town.anon')} · {agoText(Date.parse(post.createdAt), now, tr)}{post.hidden ? ` · ${tr('town.hidden')}` : ''}{spotPast(post, now) ? ` · ${tr('town.past')}` : ''}
         </div>
-        {post.title && <h2 className="pv-title">{post.title}</h2>}
+        {post.title && <h2 className="pv-title">{shown('title', post.title)}</h2>}
         {post.at && (
           <div className="pv-at">
             <MapPin size={14} aria-hidden /> <span className="grow">{post.spot ?? tr('town.pv.spot')}</span>
@@ -121,7 +146,11 @@ export default function PostView({ id }: { id: string }) {
             ))}
           </div>
         )}
-        {post.body && <div className="cm-pt cm-body">{post.body}</div>}
+        {post.body && <div className="cm-pt cm-body">{shown('body', post.body)}</div>}
+        {lang !== 'ko' && (post.title || post.body) && (trLink
+          ? <a className="link-btn pv-tr" href={trLink} target="_blank" rel="noopener noreferrer"><Languages size={14} aria-hidden /> {tr('town.tr.google')}</a>
+          : <button className="link-btn pv-tr" onClick={translate} disabled={trBusy}><Languages size={14} aria-hidden /> {tr(trBusy ? 'town.tr.busy' : trOn ? 'town.tr.orig' : 'town.tr.show')}</button>
+        )}
         {tag && <div className="cm-pf"><span className="pill">{tag}</span></div>}
         <div className="rp-acts" style={{ marginTop: 14 }}>
           <button className="btn ghost" aria-pressed={data.helped} onClick={helpful}><ThumbsUp size={16} aria-hidden /> {tr('town.helpful', { n: post.helpful })}</button>
@@ -138,7 +167,7 @@ export default function PostView({ id }: { id: string }) {
             <span className="cm-av" aria-hidden>{c.mine ? '🙂' : '💬'}</span>
             <div className="grow">
               <div className="n">{c.handle ?? tr('town.anon')}{c.author === post.author ? ` · ${tr('town.pv.author')}` : ''} <span>· {agoText(Date.parse(c.createdAt), now, tr)}{c.hidden ? ` · ${tr('town.hidden')}` : ''}</span></div>
-              <div className="x">{c.body}</div>
+              <div className="x">{shown(`c${c.id}`, c.body)}</div>
             </div>
             <button className="link-btn rp-flag" aria-label={tr('town.pv.commentMore')} onClick={() => setMenu({ type: 'comment', id: c.id })}>⋯</button>
           </div>
