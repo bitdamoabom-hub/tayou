@@ -12,7 +12,7 @@ import { walkMinFromDist } from '@/lib/nearby.ts';
 import { byDistance, distM, formatDist, snapNear } from '@/lib/geo.ts';
 import { etaBand, verdict } from '@/lib/eta.ts';
 import { kindText, lineIdOf, LINES, secondsLeft, stationTitle, statusNow, statusText, trackPos, updnText, type SubwayDirection, type SubwayLine, type SubwayStation, type SubwayTrain } from '@/lib/subway.ts';
-import { lineName, stationLabel, stationName } from '@/lib/station-names.ts';
+import { lineName, stationLabel, stationName, stationShort } from '@/lib/station-names.ts';
 import { rich, useLang, useT } from '@/lib/i18n/client.tsx';
 import type { Lang, Tr } from '@/lib/i18n/index.ts';
 import StationToilets from './StationToilets.tsx';
@@ -277,7 +277,7 @@ export default function Subway() {
       <section className="card sub-board" style={{ '--lc': line!.color } as CSSProperties} aria-label={`${lineName(line!.name, lang)} ${toward}`}>
         <div className="sub-tabs" role="tablist" aria-label={tr('subway.dirs')}>
           {line!.directions.map(x => (
-            <button key={x.updn + x.heading} role="tab" aria-selected={x === d} onClick={() => pickDir(x)}><b>{lang === 'ko' ? x.heading : tr('subway.toward', { name: stationName(x.heading, lang) })}</b><span>{updnText(x.updn, tr)}</span></button>
+            <button key={x.updn + x.heading} role="tab" aria-selected={x === d} onClick={() => pickDir(x)}><b>{lang === 'ko' ? x.heading : tr('subway.toward', { name: stationShort(x.heading, lang) })}</b><span>{updnText(x.updn, tr)}</span></button>
           ))}
         </div>
         <div className="sub-bh">

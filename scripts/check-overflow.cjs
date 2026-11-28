@@ -2,10 +2,13 @@
 // Phone-width check before a deploy: opens the five tabs at 320/360/390px, light and dark, as a guest, a user with no alerts,
 // and a user with many long-named alerts, and fails if any element sticks out past the screen edge (sideways scroll on a phone).
 // 11-21: the home "내 알림" empty card grew wider than the screen and only showed up with no alerts — hence the three accounts.
+// 11-28: one pass in the widest text (each string in whichever of ko/en/zh/ja is widest: I18N_WIDEST, lib/i18n dictFor) instead of
+// four language passes; text cut short by an ellipsis or line clamp is listed too (a warning, not a failure).
 //
 //   npm run check:overflow                         starts `npm run dev` on port 3123, checks, stops it
 //   npm run check:overflow -- --url http://localhost:3000   checks a server that is already running
-//   options: --out <dir> (screenshots of failures), --only /alerts (one tab), --jobs 4 (screens checked at the same time)
+//   options: --out <dir> (screenshots of failures), --only /alerts (one tab), --jobs 4 (screens checked at the same time),
+//            --lang ko (Korean only, as before 11-28; default: wide). With --url, start that server with I18N_WIDEST=1 for wide.
 //
 // User data (/api/me, alerts, favorites, routines, notifications, community) is faked in the browser; bus/subway arrivals come
 // from the real server, so with .env.local they show real stop names. Needs Playwright (npm i -g playwright && npx playwright install chromium).
@@ -17,7 +20,8 @@ const os = require('node:os');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const PORT = 3123;
 const OUT = arg('--out', path.join(os.tmpdir(), 'tayou-overflow'));
-const TABS = arg('--only') ? [arg('--only')] : ['/', '/map', '/town', '/alerts', '/me'];
+const TABS = arg('--only') ? [arg('--only')] : ['/', '/subway', '/map', '/town', '/alerts', '/me'];
+const LANG = arg('--lang', 'wide'); // wide = the en screen with every string at its widest
 const WIDTHS = [320, 360, 390];
 const THEMES = ['light', 'dark'];
 const STATES = ['guest', 'empty', 'full'];
@@ -111,7 +115,15 @@ function findOverflow() {
     bad.push({ el, over: Math.round(over), what: `${name(el)} "${(el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 30)}"` });
   }
   const scroller = page && page.scrollWidth - page.clientWidth > 1 ? [`main.screen scrollWidth ${page.scrollWidth} > ${page.clientWidth}`] : [];
-  return [...scroller, ...bad.map(b => `${b.what} +${b.over}px`)];
+  // cut short: an ellipsis or line clamp is hiding part of the text (allowed by design, so only listed)
+  const cut = [];
+  for (const el of document.querySelectorAll('main.screen *')) {
+    const st = getComputedStyle(el);
+    const clampCut = st.webkitLineClamp !== 'none' && el.scrollHeight - el.clientHeight > 1;
+    const dotsCut = st.textOverflow === 'ellipsis' && el.scrollWidth - el.clientWidth > 1;
+    if ((clampCut || dotsCut) && el.getClientRects().length) cut.push(`${name(el)} "${(el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40)}"`);
+  }
+  return { over: [...scroller, ...bad.map(b => `${b.what} +${b.over}px`)], cut };
 }
 
 // ---- run ----------------------------------------------------------------------------------------------------------
@@ -129,7 +141,7 @@ function startDev() {
   const win = process.platform === 'win32';
   const child = spawn(win ? 'npm.cmd' : 'npm', ['run', 'dev', '--', '-p', String(PORT)], {
     stdio: 'ignore', detached: !win, shell: win,
-    env: { ...process.env, SESSION_SECRET: process.env.SESSION_SECRET || 'overflow-check-only-not-a-real-secret-0000000' },
+    env: { ...process.env, SESSION_SECRET: process.env.SESSION_SECRET || 'overflow-check-only-not-a-real-secret-0000000', ...(LANG === 'wide' && { I18N_WIDEST: '1' }) },
   });
   return () => {
     try { win ? execSync(`taskkill /pid ${child.pid} /T /F`, { stdio: 'ignore' }) : process.kill(-child.pid, 'SIGTERM'); } catch {}
@@ -152,6 +164,7 @@ function startDev() {
   await warm.close();
 
   const fails = [];
+  const cuts = new Map(); // text cut short → where first seen
   let runs = 0;
   const jobs = [];
   for (const state of STATES) for (const theme of THEMES) for (const width of WIDTHS) jobs.push({ state, theme, width });
@@ -159,6 +172,7 @@ function startDev() {
     const ctx = await browser.newContext({ viewport: { width, height: 800 }, colorScheme: theme, deviceScaleFactor: 1, hasTouch: true, isMobile: true,
       geolocation: { latitude: 37.5048, longitude: 127.0049 }, permissions: ['geolocation'] });
     await ctx.addInitScript(t => { try { localStorage.setItem('tayou.onboarded', '1'); localStorage.setItem('theme', t); } catch {} }, theme);
+    await ctx.addCookies([{ name: 'lang', value: LANG === 'wide' ? 'en' : 'ko', url: base }]);
     const page = await ctx.newPage();
     await mock(page, state);
     for (const tab of TABS) {
@@ -168,7 +182,8 @@ function startDev() {
         await page.goto(base + tab, { waitUntil: 'domcontentloaded', timeout: 120000 });
         await page.waitForSelector('.splash', { state: 'detached', timeout: 15000 }).catch(() => {});
         await page.waitForTimeout(1500);
-        const found = await page.evaluate(findOverflow);
+        const { over: found, cut } = await page.evaluate(findOverflow);
+        for (const c of cut) if (!cuts.has(c)) cuts.set(c, where);
         if (found.length) {
           const shot = path.join(OUT, `${tab === '/' ? 'home' : tab.slice(1)}-${width}-${theme}-${state}.png`);
           await page.screenshot({ path: shot, fullPage: true }).catch(() => {});
@@ -185,7 +200,8 @@ function startDev() {
   const workers = Array.from({ length: JOBS }, async () => { while (jobs.length) await one(jobs.shift()); });
   await Promise.all(workers);
   await browser.close();
-  console.log(`\n${runs}개 화면 중 ${fails.length}개 넘침${fails.length ? ` · 스크린샷: ${OUT}` : ''}`);
+  if (cuts.size) console.log(`\n잘린 글자 ${cuts.size}곳 (말줄임·줄 수 제한, 실패는 아님):\n  ${[...cuts].map(([c, w]) => `${c}  ← ${w.trim()}`).join('\n  ')}`);
+  console.log(`\n${runs}개 화면 중 ${fails.length}개 넘침 (${LANG === 'wide' ? '가장 긴 글자' : '한국어'})${fails.length ? ` · 스크린샷: ${OUT}` : ''}`);
   stop();
   process.exit(fails.length ? 1 : 0);
 })();

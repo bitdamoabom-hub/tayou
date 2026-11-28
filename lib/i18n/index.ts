@@ -36,7 +36,17 @@ export function pickLang(cookie: string | undefined | null, acceptLanguage: stri
 
 /** Korean with this language laid over it, so a missing key shows Korean, never a key name. */
 export function dictFor(lang: Lang): FullDict {
+  if (lang === 'en' && globalThis.process?.env?.I18N_WIDEST === '1') return widest(); // never set in production
   return lang === 'ko' ? { ...ko } : { ...ko, ...DICTS[lang] } as FullDict;
+}
+
+/** Rough on-screen width in ems: Hangul/CJK/kana 1, Latin about half. */
+export const textWidth = (s: string): number => [...s].reduce((a, c) => a + (c > 'ჿ' ? 1 : c === ' ' ? 0.3 : 0.55), 0);
+/** Check-only (I18N_WIDEST=1, scripts/check-overflow.cjs): each string in its widest language, so one pass covers all four. */
+export function widest(): FullDict {
+  const ds = LANGS.map(l => ({ ...ko, ...DICTS[l] }) as FullDict), out: FullDict = { ...ds[1] };
+  for (const k of Object.keys(ko)) out[k] = ds.reduce((a, d) => (textWidth(d[k]) > textWidth(a) ? d[k] : a), ko[k as Key]);
+  return out;
 }
 
 /** `{name}` filled from vars; with vars.n === 1 the `_one` form wins when the dictionary has one. */
