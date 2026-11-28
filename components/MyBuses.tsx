@@ -394,6 +394,8 @@ function BusRoad({ list, picked, name, left }: { list: Arrival[]; picked: number
   return (
     <div className="bus-road" aria-hidden="true">
       <i className="bar" />
+      <i className="flow" />{/* which way the buses run: a light sliding toward my stop, then a chevron past it */}
+      <i className="dir" style={{ left: '88%' }} />
       {Array.from({ length: ROAD_MAX }, (_, i) => <i key={i} className="st" style={{ left: roadX(i + 1) }} />)}
       <i className="st" style={{ left: '94%' }} />
       <i className="st me" style={{ left: roadX(0) }} />

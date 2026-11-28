@@ -848,7 +848,14 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .bus-road .bus b { position: absolute; bottom: calc(100% + 3px); left: 50%; transform: translateX(-50%); color: #fff; font-size: 11.5px; white-space: nowrap; }
 .bus-road .bus.off { opacity: .55; z-index: 1; }
 .bus-road .bus.off i { background: #cfd7ff; box-shadow: none; }
-@media (prefers-reduced-motion: reduce) { .bus-road .bus { transition: none; } }
+.bus-road .bus i { position: relative; }
+.bus-road .bus i::after { content: ''; position: absolute; left: calc(100% - 1px); top: 50%; transform: translateY(-50%); border-left: 6px solid #3ddcff; border-block: 5px solid transparent; }
+.bus-road .bus.off i::after { border-left-color: #cfd7ff; }
+.bus-road .flow { position: absolute; top: 0; left: 0; width: 56px; height: 4px; margin-left: -56px; border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #3ddcff); box-shadow: 0 0 8px rgb(61 220 255 / .7); animation: road-flow 2.6s linear infinite; }
+@keyframes road-flow { 0% { left: 4%; opacity: 0; } 15%, 80% { opacity: 1; } 100% { left: 82%; opacity: 0; } }
+.bus-road .dir { position: absolute; top: 2px; width: 9px; height: 9px; border: solid #cfeaf5; border-width: 3px 3px 0 0; transform: translate(-70%, -50%) rotate(45deg); }
+@media (prefers-reduced-motion: reduce) { .bus-road .bus { transition: none; } .bus-road .flow { animation: none; display: none; } }
 .sub-over .hero { border-radius: 22px; box-shadow: 0 16px 40px rgb(var(--shadow-rgb) / calc(.45 * var(--shadow-k))); }
 
 /* 알림 tab 출퇴근 루틴 (launch switch on): components/RoutineHero.tsx, RoutineSets.tsx, RoutineBuilder.tsx. Design: docs/design/alerts-routine.html (A + D) */
