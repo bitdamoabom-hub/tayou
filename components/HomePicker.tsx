@@ -30,6 +30,7 @@ import MyAlerts from './MyAlerts.tsx';
 import FavRow from './FavRow.tsx';
 import FavEditSheet from './FavEditSheet.tsx';
 import HomeIntro from './HomeIntro.tsx';
+import TourCard from './TourCard.tsx';
 import LoadError from './LoadError.tsx';
 import { NowLast, NowNotice, type NoticeNow } from './HomeNow.tsx';
 import HomeHero, { HeroVerdict, type HeroItem } from './HomeHero.tsx';
@@ -266,7 +267,7 @@ export default function HomePicker() {
         )}
       </HomeHero>
       <div className="hh-over">
-      <Link className="card rp-home" href="/map?go=1"><Search size={18} aria-hidden /><span>{t('route.homeAsk')}</span></Link>
+      {lang === 'ko' ? <Link className="card rp-home" href="/map?go=1"><Search size={18} aria-hidden /><span>{t('route.homeAsk')}</span></Link> : <TourCard />}
       {me && <FavRow bus={busFavs ?? []} subway={subFavs ?? []} onEdit={() => setEditFavs(true)} />}
       {me && busFavs && subFavs && <MyRoadNews places={myPlaces(busFavs, subFavs, alerts, subAlerts)} />}
       {nowCard}

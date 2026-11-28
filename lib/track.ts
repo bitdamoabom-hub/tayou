@@ -2,7 +2,7 @@
 // Params are kinds and flags only, never names, places or ids of people.
 export type TrackEvent =
   | 'login' | 'sign_up' | 'alert_create' | 'routine_create' | 'ride_start' | 'push_enable' | 'post_create' | 'report_create'
-  | 'pass_show' | 'pass_click' | 'install_show' | 'install_accept' | 'inapp_open';
+  | 'pass_show' | 'pass_click' | 'install_show' | 'install_accept' | 'inapp_open' | 'tour_pick';
 
 export function track(name: TrackEvent, params?: Record<string, string | number | boolean>) {
   // Something was just made: the right moment to offer 홈 화면에 추가 (components/InstallPrompt.tsx).

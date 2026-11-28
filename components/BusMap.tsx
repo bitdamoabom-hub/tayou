@@ -14,7 +14,7 @@ import type { Place } from '@/lib/attractions.ts';
 import type { TripOption } from '@/lib/trip-options.ts';
 import { loadKakao } from '@/lib/kakao.ts';
 import { kakaoView, START, type MapView } from '@/lib/map-view.ts';
-import { RADIUS_OPTIONS, byDistance, distM, formatDist, pickRadius, planLoad, sideOf, snapNear, type LatLng } from '@/lib/geo.ts';
+import { RADIUS_OPTIONS, byDistance, distM, formatDist, parseLngLat, pickRadius, planLoad, sideOf, snapNear, type LatLng } from '@/lib/geo.ts';
 import { readMode, saveMode, type Mode } from '@/lib/mode.ts';
 import { type SubwayStation } from '@/lib/subway.ts';
 import { lineName, stationLabel, stationName } from '@/lib/station-names.ts';
@@ -206,7 +206,11 @@ export default function BusMap() {
       navigator.geolocation?.getCurrentPosition(p => { setMe(myPos.current = { lat: p.coords.latitude, lng: p.coords.longitude }); }, () => setGeoOff(true), { timeout: 8000 });
     } else {
       openMap();
-      if (new URLSearchParams(location.search).has('go')) { history.replaceState(null, '', '/map'); input.current?.focus(); } // 홈 "어디 가세요?"
+      const sp = new URLSearchParams(location.search), to = parseLngLat(sp.get('to'));
+      if (to) { // 외국어 홈 명소·공항 바로가기 (lib/tour-spots.ts): directions straight there
+        history.replaceState(null, '', '/map');
+        goTo({ id: `to:${to.lng},${to.lat}`, name: (sp.get('name') ?? '').slice(0, 40), addr: '', cat: '', ...to, dist: null });
+      } else if (sp.has('go')) { history.replaceState(null, '', '/map'); input.current?.focus(); } // 홈 "어디 가세요?"
     }
     return () => { run.current++; inflight.current?.abort(); view.current?.detach(); view.current = null; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once per visit
