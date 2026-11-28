@@ -30,7 +30,6 @@ import MyAlerts from './MyAlerts.tsx';
 import FavRow from './FavRow.tsx';
 import FavEditSheet from './FavEditSheet.tsx';
 import HomeIntro from './HomeIntro.tsx';
-import TourCard from './TourCard.tsx';
 import LoadError from './LoadError.tsx';
 import { NowLast, NowNotice, type NoticeNow } from './HomeNow.tsx';
 import HomeHero, { HeroVerdict, type HeroItem } from './HomeHero.tsx';
@@ -242,12 +241,12 @@ export default function HomePicker() {
 
   const busSub = me ? t('home.pick.busSub', { f: busFavs?.length ?? 0, a: alerts.length }) : t('home.pick.nearStops');
   const subSub = subSrc === 'favorite' ? t('home.pick.favs', { n: subFavs!.length })
-    : nearStation ? t('home.pick.nearStation', { name: nearStation.name, dist: formatDist(nearStation.dist ?? 0) }) : t('home.pick.nearStations');
+    : nearStation ? t('home.pick.nearStation', { name: stopLabel(nearStation.name), dist: formatDist(nearStation.dist ?? 0) }) : t('home.pick.nearStations');
 
   return (
     <div className="page">
       <HomeHero item={hero} mode={mode} onMode={chooseMode} showSwitch={!!busStop && !!station} empty={heroEmpty} weather={weather} lastSoon={lastMin !== null}
-        sub={byRoutine && routine ? (xfer ? t('home.pick.routineXfer', { label: routineLabel(routine.label, t), off: xfer.off.name, n: xfer.walk })
+        sub={byRoutine && routine ? (xfer ? t('home.pick.routineXfer', { label: routineLabel(routine.label, t), off: stopLabel(xfer.off.name), n: xfer.walk })
           : t('home.pick.routine', { label: routineLabel(routine.label, t), start: routine.startTime, end: routine.endTime }))
           : lastMin !== null ? t('home.pick.last', { clock: clockText(last!), left: hm(lastMin, t) }) : undefined}>
         {hero?.kind === 'bus' && pick && heroBus === pick.arrival && (
@@ -267,7 +266,7 @@ export default function HomePicker() {
         )}
       </HomeHero>
       <div className="hh-over">
-      {lang === 'ko' ? <Link className="card rp-home" href="/map?go=1"><Search size={18} aria-hidden /><span>{t('route.homeAsk')}</span></Link> : <TourCard />}
+      <Link className="card rp-home" href="/map?go=1"><Search size={18} aria-hidden /><span>{t('route.homeAsk')}</span></Link>
       {me && <FavRow bus={busFavs ?? []} subway={subFavs ?? []} onEdit={() => setEditFavs(true)} />}
       {me && busFavs && subFavs && <MyRoadNews places={myPlaces(busFavs, subFavs, alerts, subAlerts)} />}
       {nowCard}

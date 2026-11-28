@@ -6,6 +6,8 @@ import { findMySeq, type RouteStop } from '@/lib/bus-position.ts';
 import { alertStopName, stopMatches } from '@/lib/bus-ride.ts';
 import { useFavorites } from '@/lib/favorites.ts';
 import { Bell, History, Route, Star } from 'lucide-react';
+import { stopLabel } from '@/lib/stop-names-client.ts';
+import { useStopNames } from '@/lib/use-stop-names.ts';
 import { once } from './BusView.tsx';
 import Sheet from './Sheet.tsx';
 import PushButton from './PushButton.tsx';
@@ -38,6 +40,7 @@ function saveLast(routeId: string, stopId: string) {
 
 export default function BusRideSheet({ bus, onClose, onSaved }: Props) {
   const t = useT();
+  useStopNames(); // redraw when the stop names file comes in
   const [stops, setStops] = useState<RouteStop[] | null | undefined>(undefined);
   const [dest, setDest] = useState<number | null>(null); // seq
   const [before, setBefore] = useState<0 | 1 | 2>(1);
@@ -71,7 +74,7 @@ export default function BusRideSheet({ bus, onClose, onSaved }: Props) {
   const mark = (s: RouteStop) => (favIds.has(s.id) ? 'fav' : routine.includes(s.seq) ? 'routine' : s.id === lastId ? 'recent' : null);
   const quick = ahead.filter((s, i) => mark(s) && ahead.findIndex(x => x.id === s.id) === i).slice(0, 3);
   const searching = !!q.trim();
-  const shown = searching ? ahead.filter(s => stopMatches(s.name, q)) : all ? ahead : ahead.slice(0, SHOW);
+  const shown = searching ? ahead.filter(s => stopMatches(s.name, q) || stopMatches(stopLabel(s.name), q)) : all ? ahead : ahead.slice(0, SHOW);
   const at = alertStopName(ahead, destIdx, before);
 
   useEffect(() => { // nothing picked yet: my routine's stop, the first one still ahead (nearest first: round routes count past the turnaround)
@@ -123,12 +126,12 @@ export default function BusRideSheet({ bus, onClose, onSaved }: Props) {
           {!searching && quick.length > 0 && (
             <div className="br-quick">
               {quick.map(s => (
-                <button key={s.seq} className="br-chip" aria-pressed={dest === s.seq} onClick={() => pick(s.seq, true)}>{mark(s) === 'fav' ? <Star size={14} aria-hidden /> : mark(s) === 'routine' ? <Route size={14} aria-hidden /> : <History size={14} aria-hidden />} {s.name} <span className="br-n">{t('bus.ride.nStops', { n: ahead.indexOf(s) + 1 })}</span></button>
+                <button key={s.seq} className="br-chip" aria-pressed={dest === s.seq} onClick={() => pick(s.seq, true)}>{mark(s) === 'fav' ? <Star size={14} aria-hidden /> : mark(s) === 'routine' ? <Route size={14} aria-hidden /> : <History size={14} aria-hidden />} {stopLabel(s.name)} <span className="br-n">{t('bus.ride.nStops', { n: ahead.indexOf(s) + 1 })}</span></button>
               ))}
             </div>
           )}
           <ol className={`br-line${searching ? ' found' : ''}`}>
-            {!searching && <li className="br-row board"><span className="br-dot" /><span className="br-name">{t('bus.ride.board', { name: stops?.find(s => s.seq === boardSeq)?.name ?? '' })}</span></li>}
+            {!searching && <li className="br-row board"><span className="br-dot" /><span className="br-name">{t('bus.ride.board', { name: stopLabel(stops?.find(s => s.seq === boardSeq)?.name ?? '') })}</span></li>}
             {shown.map(s => {
               const i = ahead.indexOf(s), m = mark(s);
               const cls = i === destIdx ? ' on' : destIdx > i ? ' past' : '';
@@ -136,7 +139,7 @@ export default function BusRideSheet({ bus, onClose, onSaved }: Props) {
                 <li key={s.seq} id={`br-${s.seq}`} className={`br-row${cls}`}>
                   <button aria-pressed={i === destIdx} onClick={() => pick(s.seq, searching)}>
                     <span className="br-dot" />
-                    <span className="br-name">{s.name}{m && <span className="br-mark">{m === 'fav' ? <Star size={13} aria-label={t('bus.my.fav')} /> : t(m === 'routine' ? 'bus.ride.routine' : 'bus.ride.recent')}</span>}
+                    <span className="br-name">{stopLabel(s.name)}{m && <span className="br-mark">{m === 'fav' ? <Star size={13} aria-label={t('bus.my.fav')} /> : t(m === 'routine' ? 'bus.ride.routine' : 'bus.ride.recent')}</span>}
                       {destIdx >= 0 && before > 0 && i === destIdx - before && <span className="br-mark bell"><Bell size={13} aria-label={t('bus.ride.alertHere')} /></span>}</span>
                     <span className="br-n">{t('bus.ride.nStops', { n: i + 1 })}</span>
                   </button>
@@ -174,7 +177,7 @@ export function BusRideBanner({ ride, onCancel }: { ride: BusRide; onCancel: () 
   const t = useT();
   return (
     <div className="card ride-banner" role="status">
-      <span className="grow">🚌 {rich(t('bus.ride.bannerDest', { dest: ride.destName }))} <span className="muted">· {t('bus.ride.bannerMeta', { route: ride.routeName, plate: ride.plate.slice(-4), before: t(BEFORE_KEY[ride.before]) })}</span></span>
+      <span className="grow">🚌 {rich(t('bus.ride.bannerDest', { dest: stopLabel(ride.destName) }))} <span className="muted">· {t('bus.ride.bannerMeta', { route: ride.routeName, plate: ride.plate.slice(-4), before: t(BEFORE_KEY[ride.before]) })}</span></span>
       <button className="pill tap-pill" onClick={onCancel}>{t('bus.ride.stop')}</button>
     </div>
   );

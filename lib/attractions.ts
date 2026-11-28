@@ -59,15 +59,20 @@ export function mergePlaces(attr: (Place & { ko?: string })[], kakao: Place[] | 
 }
 
 // 도착지 근처 볼거리 (2026-11-27, user): markers around the 길찾기 destination. Plan: docs/superpowers/plans/2026-11-27-map-route.md
-export type NearRow = { code: string; lang: string; name: string; use_time: string | null; closed: string | null; lng: number; lat: number };
-export type NearPlace = { code: string; name: string; useTime: string; closed: string; lng: number; lat: number; dist: number };
+export type NearRow = { code: string; lang: string; name: string; use_time: string | null; closed: string | null; subway_info?: string | null; lng: number; lat: number };
+export type NearPlace = { code: string; name: string; useTime: string; closed: string; subway: string; lng: number; lat: number; dist: number };
 const SELF_M = 100; // nearer than this is the destination itself (at is snapped to ~100 m, up to ~70 m off)
 
-/** Places within maxM of at, nearest first, at most n, each named in the app's language; the destination itself left out. */
-export function nearAttractions(rows: NearRow[], at: LatLng, lang: Lang, maxM = 1000, n = 8): NearPlace[] {
+/** "지하철 3호선 안국역 2번 출구, 780m" → "지하철 3호선 안국역 2번 출구": the way from the (first) station, without its distance,
+ *  another station after it or the bus after it. */
+export const subwayShort = (s: string | null | undefined) => (s ?? '').split(/→|에서|から|，换乘|，搭乘/)[0].replace(/[,，]\s*\d+\s*m\b.*$/, '').replace(/\s+/g, ' ').trim();
+
+/** Places within maxM of at, nearest first, at most n, each named in the app's language; nearer than minM left out
+ *  (by default the destination itself). */
+export function nearAttractions(rows: NearRow[], at: LatLng, lang: Lang, maxM = 1000, n = 8, minM = SELF_M): NearPlace[] {
   return [...Map.groupBy(rows, r => r.code).values()]
-    .map(list => { const r = pickName(list, lang); return { code: r.code, name: r.name, useTime: r.use_time ?? '', closed: r.closed ?? '', lng: r.lng, lat: r.lat, dist: Math.round(distM(at, r)) }; })
-    .filter(p => p.dist >= SELF_M && p.dist <= maxM)
+    .map(list => { const r = pickName(list, lang); return { code: r.code, name: r.name, useTime: r.use_time ?? '', closed: r.closed ?? '', subway: subwayShort(r.subway_info), lng: r.lng, lat: r.lat, dist: Math.round(distM(at, r)) }; })
+    .filter(p => p.dist >= minM && p.dist <= maxM)
     .sort((a, b) => a.dist - b.dist)
     .slice(0, n);
 }

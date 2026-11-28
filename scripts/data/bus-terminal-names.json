@@ -2628,5 +2628,320 @@
   "en": "KTX Gwangmyeong Station Exit 2",
   "zh": "KTX光明站2号出口",
   "ja": "KTXクァンミョン駅2番出口"
+ },
+ "동작대교남단(가상)": {
+  "en": "Dongjak Bridge South End (no stop)",
+  "zh": "铜雀大桥南端（不停靠）",
+  "ja": "トンジャク大橋南端（通過）"
+ },
+ "서강대교북단(가상)": {
+  "en": "Seogang Bridge North End (no stop)",
+  "zh": "西江大桥北端（不停靠）",
+  "ja": "ソガン大橋北端（通過）"
+ },
+ "이마트(가상)": {
+  "en": "E-Mart (no stop)",
+  "zh": "易买得（不停靠）",
+  "ja": "イーマート（通過）"
+ },
+ "성수대교남단(가상)": {
+  "en": "Seongsu Bridge South End (no stop)",
+  "zh": "圣水大桥南端（不停靠）",
+  "ja": "ソンス大橋南端（通過）"
+ },
+ "독립문(가상)": {
+  "en": "Dongnimmun (no stop)",
+  "zh": "独立门（不停靠）",
+  "ja": "トンニンムン(独立門)（通過）"
+ },
+ "일산IC(가상)": {
+  "en": "Ilsan IC (no stop)",
+  "zh": "一山IC（不停靠）",
+  "ja": "イルサンIC（通過）"
+ },
+ "난지도하수처리장(가상)": {
+  "en": "Nanjido Sewage Treatment Plant (no stop)",
+  "zh": "兰芝岛污水处理厂（不停靠）",
+  "ja": "ナンジド下水処理場（通過）"
+ },
+ "탄천교(가상)": {
+  "en": "Tancheon Bridge (no stop)",
+  "zh": "炭川桥（不停靠）",
+  "ja": "タンチョン橋（通過）"
+ },
+ "연희IC(가상)": {
+  "en": "Yeonhui IC (no stop)",
+  "zh": "延禧IC（不停靠）",
+  "ja": "ヨニIC（通過）"
+ },
+ "여의하류IC(가상)": {
+  "en": "Yeoui Downstream IC (no stop)",
+  "zh": "汝矣下游IC（不停靠）",
+  "ja": "ヨイ下流IC（通過）"
+ },
+ "한강대교남단(가상)": {
+  "en": "Hangang Bridge South End (no stop)",
+  "zh": "汉江大桥南端（不停靠）",
+  "ja": "漢江大橋南端（通過）"
+ },
+ "한남대교남단(가상)": {
+  "en": "Hannam Bridge South End (no stop)",
+  "zh": "汉南大桥南端（不停靠）",
+  "ja": "ハンナム大橋南端（通過）"
+ },
+ "성산대교(가상)": {
+  "en": "Seongsan Bridge (no stop)",
+  "zh": "城山大桥（不停靠）",
+  "ja": "ソンサン大橋（通過）"
+ },
+ "마포대교북단(가상)": {
+  "en": "Mapo Bridge North End (no stop)",
+  "zh": "麻浦大桥北端（不停靠）",
+  "ja": "麻浦大橋北端（通過）"
+ },
+ "한남대교(가상)": {
+  "en": "Hannam Bridge (no stop)",
+  "zh": "汉南大桥（不停靠）",
+  "ja": "ハンナム大橋（通過）"
+ },
+ "방화대교남단(가상)": {
+  "en": "Banghwa Bridge South End (no stop)",
+  "zh": "傍花大桥南端（不停靠）",
+  "ja": "バンファ大橋南端（通過）"
+ },
+ "김포IC(가상)": {
+  "en": "Gimpo IC (no stop)",
+  "zh": "金浦IC（不停靠）",
+  "ja": "金浦IC（通過）"
+ },
+ "의정부IC(가상)": {
+  "en": "Uijeongbu IC (no stop)",
+  "zh": "议政府IC（不停靠）",
+  "ja": "議政府IC（通過）"
+ },
+ "양화대교북단(가상)": {
+  "en": "Yanghwa Bridge North End (no stop)",
+  "zh": "杨花大桥北端（不停靠）",
+  "ja": "ヤンファ大橋北端（通過）"
+ },
+ "구파발(가상)": {
+  "en": "Gupabal (no stop)",
+  "zh": "旧把拨（不停靠）",
+  "ja": "クパバル（通過）"
+ },
+ "가양대교남단(가상)": {
+  "en": "Gayang Bridge South End (no stop)",
+  "zh": "加阳大桥南端（不停靠）",
+  "ja": "カヤン大橋南端（通過）"
+ },
+ "가양대교(가상)": {
+  "en": "Gayang Bridge (no stop)",
+  "zh": "加阳大桥（不停靠）",
+  "ja": "カヤン大橋（通過）"
+ },
+ "양화대교(가상)": {
+  "en": "Yanghwa Bridge (no stop)",
+  "zh": "杨花大桥（不停靠）",
+  "ja": "ヤンファ大橋（通過）"
+ },
+ "동작대로(가상)": {
+  "en": "Dongjak-daero (no stop)",
+  "zh": "铜雀大路（不停靠）",
+  "ja": "トンジャク大路（通過）"
+ },
+ "김포공항IC(가상)": {
+  "en": "Gimpo Airport IC (no stop)",
+  "zh": "金浦机场IC（不停靠）",
+  "ja": "金浦空港IC（通過）"
+ },
+ "한강대교(가상)": {
+  "en": "Hangang Bridge (no stop)",
+  "zh": "汉江大桥（不停靠）",
+  "ja": "漢江大橋（通過）"
+ },
+ "영동대교(가상)": {
+  "en": "Yeongdong Bridge (no stop)",
+  "zh": "永东大桥（不停靠）",
+  "ja": "ヨンドン大橋（通過）"
+ },
+ "광명IC(가상)": {
+  "en": "Gwangmyeong IC (no stop)",
+  "zh": "光明IC（不停靠）",
+  "ja": "光明IC（通過）"
+ },
+ "건대입구(가상)": {
+  "en": "Konkuk Univ. (no stop)",
+  "zh": "建国大学入口（不停靠）",
+  "ja": "建大入口（通過）"
+ },
+ "숭례문(가상)": {
+  "en": "Sungnyemun (no stop)",
+  "zh": "崇礼门（不停靠）",
+  "ja": "スンネムン(崇礼門)（通過）"
+ },
+ "홍은IC(가상)": {
+  "en": "Hongeun IC (no stop)",
+  "zh": "弘恩IC（不停靠）",
+  "ja": "ホンウンIC（通過）"
+ },
+ "난지한강공원(가상)": {
+  "en": "Nanji Hangang Park (no stop)",
+  "zh": "兰芝汉江公园（不停靠）",
+  "ja": "ナンジハンガン公園（通過）"
+ },
+ "동작대교(가상)": {
+  "en": "Dongjak Bridge (no stop)",
+  "zh": "铜雀大桥（不停靠）",
+  "ja": "トンジャク大橋（通過）"
+ },
+ "통일로IC(가상)": {
+  "en": "Tongil-ro IC (no stop)",
+  "zh": "统一路IC（不停靠）",
+  "ja": "統一路IC（通過）"
+ },
+ "합정역(가상)": {
+  "en": "Hapjeong Station (no stop)",
+  "zh": "合井站（不停靠）",
+  "ja": "ハプチョン駅（通過）"
+ },
+ "근로복지공단(가상)": {
+  "en": "Korea Workers' Compensation & Welfare Service (no stop)",
+  "zh": "劳动福利公团（不停靠）",
+  "ja": "勤労福祉公団（通過）"
+ },
+ "동호대교(가상)": {
+  "en": "Dongho Bridge (no stop)",
+  "zh": "东湖大桥（不停靠）",
+  "ja": "トンホ大橋（通過）"
+ },
+ "마곡철교(가상)": {
+  "en": "Magok Railway Bridge (no stop)",
+  "zh": "麻谷铁桥（不停靠）",
+  "ja": "マゴク鉄橋（通過）"
+ },
+ "노오지JC(가상)": {
+  "en": "Nooji JC (no stop)",
+  "zh": "鲁吾支JC（不停靠）",
+  "ja": "ノオジJC（通過）"
+ },
+ "자유로IC(가상)": {
+  "en": "Jayu-ro IC (no stop)",
+  "zh": "自由路IC（不停靠）",
+  "ja": "自由路IC（通過）"
+ },
+ "은평공영차고지(가상)": {
+  "en": "Eunpyeong Public Garage (no stop)",
+  "zh": "恩平公营车库（不停靠）",
+  "ja": "ウンピョン公営車庫（通過）"
+ },
+ "마포대교(가상)": {
+  "en": "Mapo Bridge (no stop)",
+  "zh": "麻浦大桥（不停靠）",
+  "ja": "麻浦大橋（通過）"
+ },
+ "양화한강공원(가상)": {
+  "en": "Yanghwa Hangang Park (no stop)",
+  "zh": "杨花汉江公园（不停靠）",
+  "ja": "ヤンファ漢江公園（通過）"
+ },
+ "개화동상사마을종점(가상)": {
+  "en": "Gaehwa-dong Sangsa Maeul bus terminal (no stop)",
+  "zh": "开花洞相思村终点站（不停靠）",
+  "ja": "ケファドン・サンサマウル終点（通過）"
+ },
+ "여의교(가상)": {
+  "en": "Yeoui Bridge (no stop)",
+  "zh": "汝矣桥（不停靠）",
+  "ja": "ヨイ橋（通過）"
+ },
+ "여의도지하차도(가상)": {
+  "en": "Yeouido Underpass (no stop)",
+  "zh": "汝矣岛地下车道（不停靠）",
+  "ja": "汝矣島地下車道（通過）"
+ },
+ "반포대교(가상)": {
+  "en": "Banpo Bridge (no stop)",
+  "zh": "盘浦大桥（不停靠）",
+  "ja": "パンポ大橋（通過）"
+ },
+ "원효대교북단(가상)": {
+  "en": "Wonhyo Bridge North End (no stop)",
+  "zh": "元晓大桥北端（不停靠）",
+  "ja": "ウォニョ大橋北端（通過）"
+ },
+ "양주IC(가상)": {
+  "en": "Yangju IC (no stop)",
+  "zh": "杨州IC（不停靠）",
+  "ja": "楊州IC（通過）"
+ },
+ "고양IC(가상)": {
+  "en": "Goyang IC (no stop)",
+  "zh": "高阳IC（不停靠）",
+  "ja": "高陽IC（通過）"
+ },
+ "홍대입구역(가상)": {
+  "en": "Hongik Univ. Station (no stop)",
+  "zh": "弘益大学入口站（不停靠）",
+  "ja": "ホンデイック駅（通過）"
+ },
+ "도심공항터미널(가상)": {
+  "en": "City Airport Terminal (no stop)",
+  "zh": "城心机场航站楼（不停靠）",
+  "ja": "都心空港ターミナル（通過）"
+ },
+ "여의상류(가상)": {
+  "en": "Yeoui Upstream (no stop)",
+  "zh": "汝矣上游（不停靠）",
+  "ja": "ヨイ上流（通過）"
+ },
+ "방화대교(가상)": {
+  "en": "Banghwa Bridge (no stop)",
+  "zh": "傍花大桥（不停靠）",
+  "ja": "バンファ大橋（通過）"
+ },
+ "성산대교북단(가상)": {
+  "en": "Seongsan Bridge North End (no stop)",
+  "zh": "城山大桥北端（不停靠）",
+  "ja": "ソンサン大橋北端（通過）"
+ },
+ "서울교(가상)": {
+  "en": "Seoul Bridge (no stop)",
+  "zh": "首尔桥（不停靠）",
+  "ja": "ソウル橋（通過）"
+ },
+ "여의2교(가상)": {
+  "en": "Yeoui 2 Bridge (no stop)",
+  "zh": "汝矣2桥（不停靠）",
+  "ja": "ヨイ2橋（通過）"
+ },
+ "성산대교남단(가상)": {
+  "en": "Seongsan Bridge South End (no stop)",
+  "zh": "城山大桥南端（不停靠）",
+  "ja": "ソンサン大橋南端（通過）"
+ },
+ "성수대교(가상)": {
+  "en": "Seongsu Bridge (no stop)",
+  "zh": "圣水大桥（不停靠）",
+  "ja": "ソンス大橋（通過）"
+ },
+ "서초IC(가상)": {
+  "en": "Seocho IC (no stop)",
+  "zh": "瑞草IC（不停靠）",
+  "ja": "瑞草IC（通過）"
+ },
+ "순천향대학병원.한남오거리": {
+  "en": "Soonchunhyang Univ. Hospital, Hannam Five-way Intersection",
+  "zh": "顺天乡大学医院·汉南五岔路口",
+  "ja": "スンチョンヒャン大学病院・漢南五叉路"
+ },
+ "서울역공항철도15번출구": {
+  "en": "Seoul Station AREX Exit 15",
+  "zh": "首尔站机场铁路15号出口",
+  "ja": "ソウル駅空港鉄道15番出口"
+ },
+ "서울역11번출구": {
+  "en": "Seoul Station Exit 11",
+  "zh": "首尔站11号出口",
+  "ja": "ソウル駅11番出口"
  }
 }

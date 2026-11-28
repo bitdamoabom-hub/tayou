@@ -98,7 +98,7 @@ export default function AlertsPage() {
                     <AlertRow key={`s${a.id}`} mode="subway" title={stationLabel(a.name, lang)} status={subwayStatusOf(a, me.pausedUntil)} active={a.active}
                       badge={line ? { text: lineMark(line.name, lang), color: line.color } : undefined}
                       lines={[`${line ? lineName(line.name, lang) : ''} ${t('alerts.toward', { name: stationName(a.heading, lang) })} · ${subwayWhenText(a, t)}`.trim(), subwayScheduleText(a, t)]}
-                      switchLabel={t('alerts.switchSubway', { name: a.name })} onToggle={() => m.toggleSubway(a)} onEdit={() => setEditing({ subway: a })} onDelete={() => m.removeSubway(a)} />
+                      switchLabel={t('alerts.switchSubway', { name: stopLabel(a.name) })} onToggle={() => m.toggleSubway(a)} onEdit={() => setEditing({ subway: a })} onDelete={() => m.removeSubway(a)} />
                   );
                 })}
               </div>

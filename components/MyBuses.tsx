@@ -201,7 +201,7 @@ export default function MyBuses() {
         {sel && alias !== null ? (
           <form className="alias-edit" onSubmit={e => { e.preventDefault(); renameFavorite(sel, alias); setAlias(null); }}>
             <input autoFocus value={alias} onChange={e => setAlias(e.target.value)} maxLength={12} placeholder={t('bus.my.aliasPh')}
-              aria-label={t('bus.my.aliasLabel', { name: sel.name })} enterKeyHint="done" />
+              aria-label={t('bus.my.aliasLabel', { name: stopLabel(sel.name) })} enterKeyHint="done" />
             <button className="btn">{t('bus.save')}</button>
             <button type="button" className="btn ghost" onClick={() => setAlias(null)}>{t('bus.cancel')}</button>
           </form>
@@ -367,7 +367,7 @@ export default function MyBuses() {
       {riding && sel && (
         <BusRideSheet bus={{ routeId: String(riding.routeId), routeName: riding.routeName, stationId: sel.id, staOrder: riding.staOrder, plate: riding.plateNo1 }}
           onClose={() => setRiding(null)}
-          onSaved={r => { setRide(r); setRiding(null); if (placeKey) rememberRide('bus', { place: placeKey, placeName: favLabel(sel), targetId: r.routeId, targetName: r.routeName }); setFlash(t('bus.my.rideSaved', { dest: r.destName })); buzz(); }} />
+          onSaved={r => { setRide(r); setRiding(null); if (placeKey) rememberRide('bus', { place: placeKey, placeName: favLabel(sel), targetId: r.routeId, targetName: r.routeName }); setFlash(t('bus.my.rideSaved', { dest: stopLabel(r.destName) })); buzz(); }} />
       )}
       {report && sel && placeKey && (
         <ReportSheet place={placeKey} placeName={favLabel(sel)} mode="bus" targets={targets} target={report.target}

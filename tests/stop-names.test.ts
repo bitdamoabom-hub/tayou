@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanName, koKey, namesFor, nameLang, pickSeoulNames, type SeoulRow } from '../lib/stop-names.ts';
+import { cleanName, joinParts, koKey, namesFor, nameLang, pickSeoulNames, type SeoulRow } from '../lib/stop-names.ts';
 
 const row = (ko: string, en: string, zh: string, ja: string, note = ''): SeoulRow => ({ gu: '종로구', id: '01-001', ko, en, zh, ja, note });
 
@@ -64,4 +64,12 @@ test('stop-names-client: Korean until the file is in, then the translation; Kore
     assert.equal(c.stopTitle(s), '명동역5번출구');
     assert.equal(c.stopKo(s), null);
   } finally { globalThis.fetch = real; }
+});
+
+test('joinParts: Korean "." between parts becomes 、 / ·, numbers and English stay', () => {
+  assert.equal(joinParts('ja', 'キョンボックン(景福宮).韓国国立民俗博物館'), 'キョンボックン(景福宮)、韓国国立民俗博物館');
+  assert.equal(joinParts('zh', '加阳站4号出口.加阳8小区公寓'), '加阳站4号出口·加阳8小区公寓');
+  assert.equal(joinParts('zh', '国立4.19民主墓地'), '国立4.19民主墓地');
+  assert.equal(joinParts('en', 'Soonchunhyang Univ. Hospital'), 'Soonchunhyang Univ. Hospital');
+  assert.equal(joinParts('ja', 'ソウル大学Univ. Hospital'), 'ソウル大学Univ. Hospital');
 });

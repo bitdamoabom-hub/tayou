@@ -64,3 +64,8 @@ export function namesFor(ko: string, xlsx: Map<string, Partial<Record<NameLang, 
 
 /** A screen language that has stop-name translations. */
 export const nameLang = (v: string | null | undefined): NameLang | null => (NAME_LANGS as readonly string[]).includes(v ?? '') ? (v as NameLang) : null;
+
+// 서울 엑셀 writes some zh/ja names with Korean's "." between parts (景福宮).韓国国立民俗博物館): zh "·", ja "、" like the rest.
+const KO_DOT = /(?<=[぀-ヿ一-鿿)）])\.(?=[^\s\d])|(?<=[^\s\d])\.(?=[぀-ヿ一-鿿(（])/g;
+/** A translation with Korean-style "." part separators made zh "·" / ja "、"; en and dots in numbers (5.18) or "Univ." stay. */
+export const joinParts = (l: NameLang, s: string) => (l === 'en' ? s : s.replace(KO_DOT, l === 'ja' ? '、' : '·'));

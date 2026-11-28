@@ -1,6 +1,7 @@
-// 외국어 홈 'Where to?' 바로가기: popular sights (coords from the attractions table, 2026-11-29) and the airports' stations.
-// A chip opens /map?to=lng,lat&name=… and BusMap starts directions there (components/BusMap.tsx).
+// 지도 탭 빈 검색창 바로가기: popular sights (coords from the attractions table, 2026-11-29), shown when there are no sights
+// near me, and the airports' stations. Picking one starts directions there (components/BusMap.tsx).
 import type { Lang } from './i18n/index.ts';
+import { distM, type LatLng } from './geo.ts';
 
 export type Spot = { key: string; lng: number; lat: number; name: Record<Lang, string> };
 
@@ -20,4 +21,11 @@ export const AIRPORTS: Spot[] = [
   { key: 'gmp', lng: 126.80226, lat: 37.56204, name: { ko: '김포공항', en: 'Gimpo Airport', zh: '金浦机场', ja: '金浦空港' } },
 ];
 
-export const spotHref = (s: Spot, lang: Lang) => `/map?${new URLSearchParams({ to: `${s.lng},${s.lat}`, name: s.name[lang] })}`;
+const SAME_M = 300; // an attraction this close to a popular sight is that sight (경복궁 in both lists)
+
+/** 근처 갈만한 곳: the popular sights within maxM of me first, nearest first, then the nearest other sights; n in all.
+ *  The nearest alone are often a gallery or a shop next door while 경복궁 is 900 m away. */
+export function nearbySights<T extends LatLng>(me: LatLng, near: T[], maxM = 2000, n = 5): (Spot | T)[] {
+  const spots = SPOTS.filter(s => distM(me, s) <= maxM).sort((a, b) => distM(me, a) - distM(me, b));
+  return [...spots, ...near.filter(p => !spots.some(s => distM(s, p) < SAME_M))].slice(0, n);
+}

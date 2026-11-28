@@ -1694,14 +1694,3 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .login-email { display: grid; gap: 10px; }
 .login-email h2 { margin: 0; font-size: 16px; }
 .login-email .rp-input { font-size: 16px; }
-/* 외국어 홈 첫 카드 (components/TourCard.tsx) */
-.tour { display: grid; gap: 10px; }
-.tour-ask { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; }
-.tour-ask svg { color: var(--accent); flex: none; }
-.tour-ask b { display: block; font-size: 18px; }
-.tour-ask small { display: block; color: var(--sub); font-size: 13px; margin-top: 2px; }
-.tour-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.tour-chip { display: inline-flex; align-items: center; min-height: 38px; padding: 0 13px; border-radius: 19px; background: var(--card-2);
-  color: var(--text); font-size: 14px; font-weight: 600; text-decoration: none; }
-.tour-chip:active { background: var(--accent-soft); }
-.tour-air { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; color: var(--sub); font-size: 13px; font-weight: 700; }

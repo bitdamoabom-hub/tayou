@@ -141,7 +141,7 @@ export default function MyBusHero({ stop, pick, fetchedAt, onOpen, onAlert, onRi
             : (
               <li key={r.stop.seq} className={r.mine ? 'mine' : undefined}>
                 <span className="dot" aria-hidden />
-                <span className="nm">{r.mine ? <b>{favLabel(stop)}</b> : r.stop.name}</span>
+                <span className="nm">{r.mine ? <b>{favLabel(stop)}</b> : stopLabel(r.stop.name)}</span>
                 {r.stop.seq === bus!.seq && <span className="pill on">🚌 {t(bus!.at ? 'home.bus.stopped' : 'home.bus.passing')}</span>}
                 {r.mine && a.locationNo1 !== null && <span className="left">{t('home.stopsAway', { n: a.locationNo1 })}</span>}
               </li>

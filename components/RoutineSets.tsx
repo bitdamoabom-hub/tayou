@@ -11,6 +11,7 @@ import UpgradeLink from './UpgradeLink.tsx';
 import { legName, legWhat } from '@/lib/alerts-summary.ts';
 import { transferWhat } from '@/lib/routine-transfer.ts';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
+import { stopLabel } from '@/lib/stop-names-client.ts';
 
 type Props = { legs: SetLeg[]; max: number; onMake: () => void; onEdit: (no: number) => void; onChange: () => void; onError: (m: string) => void };
 
@@ -53,7 +54,7 @@ export default function RoutineSets({ legs, max, onMake, onEdit, onChange, onErr
             {g.map(l => (
               <div key={l.id} className="al-set-leg">
                 <b>{legName(l, t)}</b><span>{dayText(l.days, t)} {l.startTime}–{l.endTime} · {legWhat(l, t)} · {t('alerts.when.walk', { n: l.walkMin ?? '' })}
-                  {l.transfer && <> · <span className="al-xfer">{t('alerts.routine.xfer', { off: l.transfer.off.name, what: transferWhat(l.transfer.next, t, lang) })}</span></>}</span>
+                  {l.transfer && <> · <span className="al-xfer">{t('alerts.routine.xfer', { off: stopLabel(l.transfer.off.name), what: transferWhat(l.transfer.next, t, lang) })}</span></>}</span>
               </div>
             ))}
             <div className="al-set-foot">

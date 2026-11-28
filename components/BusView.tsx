@@ -199,7 +199,7 @@ export default function BusView({ target, onBack, onAlert }: Props) {
               <div key={s.seq} className={`bv-stop${s.seq === mySeq ? ' mine' : s.seq > mySeq! ? ' after' : ''}`}>
                 <i className="dot" aria-hidden />
                 {/* mine: the badge goes under the name so the name never gets cut for it */}
-                <span className="bv-nm"><span className="nm ellipsis">{s.name}</span>{s.seq === mySeq && <span className="me">{t('bus.view.mine')}</span>}</span>
+                <span className="bv-nm"><span className="nm ellipsis">{stopLabel(s.name)}</span>{s.seq === mySeq && <span className="me">{t('bus.view.mine')}</span>}</span>
               </div>
             ))}
             {coming?.filter(b => b.seq >= first).map(b => (

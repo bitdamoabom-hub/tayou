@@ -1,7 +1,7 @@
 // 길찾기 관광지 검색: 서울시 관광 명소 데이터 다루기 (lib/attractions.ts). Plan: docs/superpowers/plans/2026-11-27-attraction-search.md
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { geocodeQueries, likePattern, mergePlaces, nearAttractions, pickName, placeCode, toRows, type NearRow, type Place, type RawAttraction } from '../lib/attractions.ts';
+import { geocodeQueries, likePattern, mergePlaces, nearAttractions, pickName, placeCode, subwayShort, toRows, type NearRow, type Place, type RawAttraction } from '../lib/attractions.ts';
 
 const raw = (lang: string, prefix: string, name: string, addr: string): RawAttraction => ({
   POST_URL: `https://x.visitseoul.net/attractions/63SkyPicnic/${prefix}P5pejiz?utm_source=seoulopendata`, LANG_CODE_ID: lang, POST_SJ: ` ${name} `,
@@ -94,4 +94,23 @@ test('near: skips the destination itself', () => {
 
 test('near: none nearby gives empty', () => {
   assert.deepEqual(nearAttractions([row('a', 'ko', '멀리', 2000), row('b', 'ko', '더 멀리', 5000)], at, 'ko'), []);
+});
+
+// 지도 탭 근처 갈만한 곳 (/api/places/near?mine=1)
+test('near mine: 2 km, the place I am at included', () => {
+  assert.deepEqual(nearAttractions([row('a', 'ko', '여기', 30), row('b', 'ko', '천팔백', 1800), row('c', 'ko', '멀리', 2500)], at, 'ko', 2000, 5, 0).map(p => p.name), ['여기', '천팔백']);
+});
+
+test('subwayShort: the way from the station, no distance or bus after it', () => {
+  assert.equal(subwayShort('지하철 3호선 안국역 2번 출구, 780m'), '지하철 3호선 안국역 2번 출구');
+  assert.equal(subwayShort('Subway Suin Bundang Line  Seoul Forest Station  Exit 3,  699m'), 'Subway Suin Bundang Line Seoul Forest Station Exit 3');
+  assert.equal(subwayShort('Subway Line 3, Gyeongbokgung Station, Exit 3 → transfer to Bus 1711'), 'Subway Line 3, Gyeongbokgung Station, Exit 3');
+  assert.equal(subwayShort('지하철 3호선 경복궁역 3번출구에서 1711번 환승 후 예능교회 하차'), '지하철 3호선 경복궁역 3번출구');
+  assert.equal(subwayShort('地铁3号线景福宫站3号出口，换乘1711路'), '地铁3号线景福宫站3号出口');
+  assert.equal(subwayShort(null), '');
+});
+
+test('subwayShort: the first station only', () => {
+  assert.equal(subwayShort('지하철 2호선 삼성역 6번출구, 274m / 9호선 봉은사역 7번출구'), '지하철 2호선 삼성역 6번출구');
+  assert.equal(subwayShort('Subway Lines 1/2, City Hall Station, Exit 4, 200m Subway Line 2, Euljiro 1(il)-ga Station, Exit 1-1'), 'Subway Lines 1/2, City Hall Station, Exit 4');
 });

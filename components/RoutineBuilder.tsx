@@ -342,7 +342,7 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
     : d.what?.kind === 'subway' && w.kind === 'subway' ? d.what.lineId === w.lineId && d.what.updn === w.updn : false);
   const where = (x: Draft) => x.place ? (x.place.kind === 'bus' ? favLabel(x.place.f) : subwayFavLabel(x.place.f)) : '';
   const which = (x: Draft) => (x.what ? (x.what.kind === 'bus' ? busNames(x.what.a.routeName, x.also, t) : x.what.label) : '')
-    + (transferBody(x.xfer) ? ` ${t('alerts.routine.changeAt', { off: x.xfer.off!.name })}` : '');
+    + (transferBody(x.xfer) ? ` ${t('alerts.routine.changeAt', { off: stopLabel(x.xfer.off!.name) })}` : '');
   const leaveLeg = () => { if (leg === 'go') { setLeg('back'); setStep(0); } else save(true); };
   const back = () => {
     setError(null); offTap.current++;
@@ -367,7 +367,7 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
   const xTitle = t(({ ask: 'alerts.routine.tAsk', off: 'alerts.routine.tOff', place: 'alerts.routine.tPlace',
     what: x.place?.kind === 'subway' ? 'alerts.routine.tWhich' : 'alerts.routine.tXBus', dest: 'alerts.routine.tDest', walk: 'alerts.routine.tWalk' } as const)[sub]);
   const xLead = { ask: t('alerts.routine.lAsk'), off: t('alerts.routine.lOff'),
-    place: t('alerts.routine.lPlace', { name: x.off?.name ?? '' }), what: t('alerts.routine.lWhat', { name: x.place?.f.name ?? '' }),
+    place: t('alerts.routine.lPlace', { name: stopLabel(x.off?.name ?? '') }), what: t('alerts.routine.lWhat', { name: stopLabel(x.place?.f.name ?? '') }),
     dest: t(x.on ? 'alerts.routine.lDestX' : 'alerts.routine.lDest'), walk: t('alerts.routine.lWalk') }[sub];
   const title = rich(step === 0 ? t(WHEN[leg]) : step === 1 ? t('alerts.routine.tBoard')
     : step === 3 ? xTitle : d.place?.kind === 'bus' ? t('alerts.routine.tBus') : t('alerts.routine.tWhich'));
@@ -438,7 +438,7 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
               {d.place && !(d.place.kind === 'bus' ? busAll.some(f => f.id === (d.place!.f as Favorite).id) : subwayAll.some(f => f.name === d.place!.f.name)) && (
                 <button className="rb-opt" aria-pressed onClick={next}> {/* filled from the way out (출근 반대로), not a favorite */}
                   <span className={`rb-oic ${d.place.kind}`}>{d.place.kind === 'bus' ? <Bus size={20} aria-hidden /> : <TrainFront size={20} aria-hidden />}</span>
-                  <span className="grow"><b>{d.place.f.name}</b></span><i className="rb-radio" />
+                  <span className="grow"><b>{d.place.kind === 'bus' ? stopLabel(d.place.f.name) : d.place.f.name}</b></span><i className="rb-radio" />
                 </button>
               )}
               {bus.map(f => (
@@ -493,7 +493,7 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
         )}
         {step === 3 && sub === 'off' && (
           <div className="rb-card">
-            <div className="rb-ch"><MapPin size={22} aria-hidden /><span><b>{which({ ...d, xfer: NO_XFER })}</b><small>{x.off ? t('alerts.routine.offAt', { name: x.off.name }) : t('alerts.routine.offWhere')}</small></span></div>
+            <div className="rb-ch"><MapPin size={22} aria-hidden /><span><b>{which({ ...d, xfer: NO_XFER })}</b><small>{x.off ? t('alerts.routine.offAt', { name: stopLabel(x.off.name) }) : t('alerts.routine.offWhere')}</small></span></div>
             {offs === null ? <div className="skeleton card-skel" style={{ marginTop: 12 }} /> : !offs.length ? <p className="muted">{t('alerts.routine.offFail')}</p> : (
               <>
                 {picks.length > 0 && (
@@ -502,7 +502,7 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
                     <div className="rb-xpicks">
                       {picks.map(o => (
                         <button key={`${o.seq ?? ''}${o.name}`} className="rb-xpick" aria-pressed={isOff(o)} onClick={() => pickOff(o)}>
-                          <OffBadges o={o} max={3} /><b>{o.name}</b><small>{t('alerts.routine.pickInfo', { n: o.n, m: offMinutes(d.what!.kind, o.n) })}</small>
+                          <OffBadges o={o} max={3} /><b>{d.what?.kind === 'bus' ? stopLabel(o.name) : o.name}</b><small>{t('alerts.routine.pickInfo', { n: o.n, m: offMinutes(d.what!.kind, o.n) })}</small>
                         </button>
                       ))}
                     </div>
@@ -515,7 +515,7 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
         )}
         {step === 3 && sub === 'place' && x.off && (
           <div className="rb-card">
-            <div className="rb-ch"><Route size={22} aria-hidden /><span><b>{t('alerts.routine.near', { name: x.off.name })}</b><small>{t('alerts.routine.nearNote')}</small></span></div>
+            <div className="rb-ch"><Route size={22} aria-hidden /><span><b>{t('alerts.routine.near', { name: stopLabel(x.off.name) })}</b><small>{t('alerts.routine.nearNote')}</small></span></div>
             {near === null && x.off.lat ? <div className="skeleton card-skel" style={{ marginTop: 12 }} /> : !near?.length && !x.place ? <p className="muted">{t('alerts.routine.nearNone')}</p> : (
               <div className="rb-opts">
                 {x.place && !near?.some(isNear) && (
@@ -533,7 +533,7 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
         )}
         {step === 3 && sub === 'what' && x.place && (
           <div className="rb-card">
-            <div className="rb-ch"><Route size={22} aria-hidden /><span><b>{x.place.f.name}</b><small>{t(x.place.kind === 'bus' ? 'alerts.routine.routesHere' : 'alerts.routine.linesHere')}</small></span></div>
+            <div className="rb-ch"><Route size={22} aria-hidden /><span><b>{stopLabel(x.place.f.name)}</b><small>{t(x.place.kind === 'bus' ? 'alerts.routine.routesHere' : 'alerts.routine.linesHere')}</small></span></div>
             {xChoices === null ? <div className="skeleton card-skel" style={{ marginTop: 12 }} /> : !xChoices.length && !x.what ? <p className="muted">{t('alerts.routine.loadFail')}</p> : (
               <div className="rb-chips">
                 {x.what && !xChoices.some(sameX) && <button aria-pressed onClick={() => setSub('dest')}>{xWhat}</button>}
@@ -548,11 +548,11 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
         )}
         {step === 3 && sub === 'dest' && end.what && (
           <div className="rb-card">
-            <div className="rb-ch"><Flag size={22} aria-hidden /><span><b>{end.label}</b><small>{end.dest ? t('alerts.routine.offAt', { name: end.dest.name }) : t('alerts.routine.destWhere', { name: end.at })}</small></span></div>
+            <div className="rb-ch"><Flag size={22} aria-hidden /><span><b>{end.label}</b><small>{end.dest ? t('alerts.routine.offAt', { name: stopLabel(end.dest.name) }) : t('alerts.routine.destWhere', { name: end.at })}</small></span></div>
             <button className="rb-xskip" onClick={() => end.pick(null)}>{t('alerts.routine.skip')}</button>
             {end.dest && dests !== null && !dests.some(end.picked) && ( // saved before, not in today's list: still shown as picked
               <div className="rb-xlist"><button className="rb-xrow" aria-pressed onClick={() => end.pick({ ...end.dest!, lng: 0, lat: 0, n: 0, lines: [], routes: null })}>
-                <span className="grow"><b>{end.dest.name}</b></span><i className="rb-radio" /></button></div>
+                <span className="grow"><b>{stopLabel(end.dest.name)}</b></span><i className="rb-radio" /></button></div>
             )}
             {dests === null ? <div className="skeleton card-skel" style={{ marginTop: 12 }} /> : !dests.length ? <p className="muted">{t('alerts.routine.destFail')}</p>
               : <PlaceList key="dest" items={dests} kind={end.what.kind} label={t('alerts.routine.offSearch')} picked={end.picked} onPick={end.pick} />}
@@ -560,8 +560,8 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
         )}
         {step === 3 && sub === 'walk' && (
           <div className="rb-card">
-            <p className="rb-xsum">{rich(t('alerts.routine.sum', { off: x.off?.name ?? '', place: x.place?.f.name ?? '', what: xWhat,
-              end: x.dest ? t('alerts.routine.sumTo', { name: x.dest.name }) : t('alerts.routine.sumNoDest') }))}</p>
+            <p className="rb-xsum">{rich(t('alerts.routine.sum', { off: stopLabel(x.off?.name ?? ''), place: stopLabel(x.place?.f.name ?? ''), what: xWhat,
+              end: x.dest ? t('alerts.routine.sumTo', { name: stopLabel(x.dest.name) }) : t('alerts.routine.sumNoDest') }))}</p>
             <div className="rb-walk">
               <button onClick={() => setX({ walk: Math.max(1, x.walk - 1) })} aria-label={t('alerts.routine.minus')}>−</button>
               <b>{t('alerts.min', { n: x.walk })}</b>
