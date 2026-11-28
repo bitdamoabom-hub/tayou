@@ -1,0 +1,2632 @@
+{
+ "인천공항": {
+  "en": "Incheon Airport",
+  "zh": "仁川机场",
+  "ja": "仁川空港"
+ },
+ "복정역환승센터": {
+  "en": "Bokjeong Station Transit Center",
+  "zh": "福井站换乘中心",
+  "ja": "ポクチョン駅乗換センター"
+ },
+ "은평차고지": {
+  "en": "Eunpyeong Bus Garage",
+  "zh": "恩平公交车场",
+  "ja": "ウンピョンバス車庫"
+ },
+ "강동차고지": {
+  "en": "Gangdong Bus Garage",
+  "zh": "江东公交车场",
+  "ja": "カンドンバス車庫"
+ },
+ "구산동": {
+  "en": "Gusan-dong",
+  "zh": "九山洞",
+  "ja": "クサンドン"
+ },
+ "군포공영차고지": {
+  "en": "Gunpo Public Bus Garage",
+  "zh": "军浦公营公交车场",
+  "ja": "クンポ公営バス車庫"
+ },
+ "호수자이.아이원": {
+  "en": "Hosu Xi, I-One",
+  "zh": "湖水Xi·I-One",
+  "ja": "ホスザイ・アイワン"
+ },
+ "상산곡동.공영차고지": {
+  "en": "Sangsangok-dong, Public Bus Garage",
+  "zh": "上山谷洞·公营公交车场",
+  "ja": "サンサンゴクトン・公営バス車庫"
+ },
+ "중랑차고지": {
+  "en": "Jungnang Bus Garage",
+  "zh": "中浪公交车场",
+  "ja": "チュンナンバス車庫"
+ },
+ "월계동": {
+  "en": "Wolgye-dong",
+  "zh": "月溪洞",
+  "ja": "ウォルゲドン"
+ },
+ "인천공항T2-3층": {
+  "en": "Incheon Airport Terminal 2 (3F)",
+  "zh": "仁川机场T2-3层",
+  "ja": "仁川空港T2-3階"
+ },
+ "하계동": {
+  "en": "Hagye-dong",
+  "zh": "下溪洞",
+  "ja": "ハゲドン"
+ },
+ "가산동": {
+  "en": "Gasan-dong",
+  "zh": "加山洞",
+  "ja": "カサンドン"
+ },
+ "강서공영차고지": {
+  "en": "Gangseo Public Bus Garage",
+  "zh": "江西公营公交车场",
+  "ja": "カンソ公営バス車庫"
+ },
+ "면목동": {
+  "en": "Myeonmok-dong",
+  "zh": "面牧洞",
+  "ja": "ミョンモクトン"
+ },
+ "방화동": {
+  "en": "Banghwa-dong",
+  "zh": "傍花洞",
+  "ja": "パンファドン"
+ },
+ "강서공영차고지.개화역": {
+  "en": "Gangseo Public Bus Garage, Gaehwa Station",
+  "zh": "江西公营公交车场·开花站",
+  "ja": "カンソ公営バス車庫・ケファ駅"
+ },
+ "광명공영차고지": {
+  "en": "Gwangmyeong Public Bus Garage",
+  "zh": "光明公营公交车场",
+  "ja": "クァンミョン公営バス車庫"
+ },
+ "구로동": {
+  "en": "Guro-dong",
+  "zh": "九老洞",
+  "ja": "クロドン"
+ },
+ "노온사동": {
+  "en": "Noonsa-dong",
+  "zh": "老温寺洞",
+  "ja": "ノオンサドン"
+ },
+ "대화동": {
+  "en": "Daehwa-dong",
+  "zh": "大化洞",
+  "ja": "テファドン"
+ },
+ "마천동": {
+  "en": "Macheon-dong",
+  "zh": "马川洞",
+  "ja": "マチョンドン"
+ },
+ "미아삼거리역": {
+  "en": "Mia Sageori Station",
+  "zh": "弥阿三岔路口站",
+  "ja": "ミアサムゴリ駅"
+ },
+ "상암차고지": {
+  "en": "Sangam Bus Garage",
+  "zh": "上岩公交车场",
+  "ja": "サンアムバス車庫"
+ },
+ "서소문": {
+  "en": "Seosomun",
+  "zh": "西小门",
+  "ja": "ソソムン"
+ },
+ "성수동": {
+  "en": "Seongsu-dong",
+  "zh": "圣水洞",
+  "ja": "ソンスドン"
+ },
+ "신월동": {
+  "en": "Sinwol-dong",
+  "zh": "新月洞",
+  "ja": "シヌォルトン"
+ },
+ "염곡동": {
+  "en": "Yeomgok-dong",
+  "zh": "廉谷洞",
+  "ja": "ヨムゴクトン"
+ },
+ "진관차고지": {
+  "en": "Jingwan Bus Garage",
+  "zh": "津宽公交车场",
+  "ja": "チングァンバス車庫"
+ },
+ "강화터미널": {
+  "en": "Ganghwa Terminal",
+  "zh": "江华客运站",
+  "ja": "カンファターミナル"
+ },
+ "구미동차고지": {
+  "en": "Gumi-dong Bus Garage",
+  "zh": "九美洞公交车场",
+  "ja": "クミドンバス車庫"
+ },
+ "난곡": {
+  "en": "Nangok",
+  "zh": "兰谷",
+  "ja": "ナンゴク"
+ },
+ "마전지구버스차고지": {
+  "en": "Majeon District Bus Garage",
+  "zh": "麻田地区公交车场",
+  "ja": "マジョン地区バス車庫"
+ },
+ "번동": {
+  "en": "Beon-dong",
+  "zh": "樊洞",
+  "ja": "ポンドン"
+ },
+ "부천상동": {
+  "en": "Bucheon Sang-dong",
+  "zh": "富川上洞",
+  "ja": "プチョンサンドン"
+ },
+ "북가좌동": {
+  "en": "Bukgajwa-dong",
+  "zh": "北加佐洞",
+  "ja": "プッカジュアドン"
+ },
+ "서울대": {
+  "en": "Seoul Nat'l Univ.",
+  "zh": "首尔大学",
+  "ja": "ソウル大"
+ },
+ "서울역환승센터": {
+  "en": "Seoul Station Transit Center",
+  "zh": "首尔站换乘中心",
+  "ja": "ソウル駅乗換センター"
+ },
+ "성북동": {
+  "en": "Seongbuk-dong",
+  "zh": "城北洞",
+  "ja": "ソンブクトン"
+ },
+ "시흥": {
+  "en": "Siheung",
+  "zh": "始兴",
+  "ja": "シフン"
+ },
+ "시흥동": {
+  "en": "Siheung-dong",
+  "zh": "始兴洞",
+  "ja": "シフンドン"
+ },
+ "안양비산동": {
+  "en": "Anyang Bisan-dong",
+  "zh": "安养飞山洞",
+  "ja": "アニャンピサンドン"
+ },
+ "염곡동차고지": {
+  "en": "Yeomgok-dong Bus Garage",
+  "zh": "廉谷洞公交车场",
+  "ja": "ヨムゴクトンバス車庫"
+ },
+ "온수동": {
+  "en": "Onsu-dong",
+  "zh": "温水洞",
+  "ja": "オンスドン"
+ },
+ "용마문화복지센터": {
+  "en": "Yongma Culture & Welfare Center",
+  "zh": "龙马文化福利中心",
+  "ja": "ヨンマ文化福祉センター"
+ },
+ "인천공항T2": {
+  "en": "Incheon Airport Terminal 2",
+  "zh": "仁川机场T2",
+  "ja": "仁川空港T2"
+ },
+ "중계본동": {
+  "en": "Junggyebon-dong",
+  "zh": "中溪本洞",
+  "ja": "チュンゲボンドン"
+ },
+ "철산동": {
+  "en": "Cheolsan-dong",
+  "zh": "铁山洞",
+  "ja": "チョルサンドン"
+ },
+ "화계사": {
+  "en": "Hwagyesa Temple",
+  "zh": "华溪寺",
+  "ja": "ファゲサ"
+ },
+ "가양9단지": {
+  "en": "Gayang Complex 9",
+  "zh": "加阳9小区",
+  "ja": "カヤン9団地"
+ },
+ "개포동차고지": {
+  "en": "Gaepo-dong Bus Garage",
+  "zh": "开浦洞公交车场",
+  "ja": "ケポドンバス車庫"
+ },
+ "검단초등학교": {
+  "en": "Geomdan Elementary School",
+  "zh": "黔丹小学",
+  "ja": "コムダン小学校"
+ },
+ "경희의료원": {
+  "en": "Kyung Hee Univ. Medical Center",
+  "zh": "庆熙医疗院",
+  "ja": "キョンヒ医療院"
+ },
+ "고양시원흥지구": {
+  "en": "Goyang Wonheung District",
+  "zh": "高阳市元兴地区",
+  "ja": "コヤン市ウォヌン地区"
+ },
+ "고양시화정역": {
+  "en": "Goyang Hwajeong Station",
+  "zh": "高阳市花井站",
+  "ja": "コヤン市ファジョン駅"
+ },
+ "공단사거리": {
+  "en": "Gongdan Sageori",
+  "zh": "工团十字路口",
+  "ja": "コンダンサゴリ"
+ },
+ "광주터미널": {
+  "en": "Gwangju Terminal",
+  "zh": "广州客运站",
+  "ja": "クァンジュターミナル"
+ },
+ "국민대": {
+  "en": "Kookmin Univ.",
+  "zh": "国民大学",
+  "ja": "クンミン大"
+ },
+ "국민대학교": {
+  "en": "Kookmin University",
+  "zh": "国民大学",
+  "ja": "クンミン大学校"
+ },
+ "국민주택": {
+  "en": "Gukmin Housing",
+  "zh": "国民住宅",
+  "ja": "クンミン住宅"
+ },
+ "김포시풍무동": {
+  "en": "Gimpo Pungmu-dong",
+  "zh": "金浦市丰舞洞",
+  "ja": "キンポ市プンムドン"
+ },
+ "남대문": {
+  "en": "Namdaemun",
+  "zh": "南大门",
+  "ja": "ナムデムン"
+ },
+ "덕은LH1단지.DMC한강숲중흥S클래": {
+  "en": "Deogeun LH Complex 1, DMC Hangangsup Jungheung S-Class",
+  "zh": "德恩LH1小区·DMC汉江林中兴S-Class",
+  "ja": "トグンLH1団地・DMCハンガンスプチュンフンSクラス"
+ },
+ "도심공항": {
+  "en": "City Airport",
+  "zh": "城市航站楼",
+  "ja": "都心空港"
+ },
+ "리엔파크4.5단지": {
+  "en": "Lien Park Complex 4 & 5",
+  "zh": "Lien Park 4·5小区",
+  "ja": "リエンパーク4・5団地"
+ },
+ "문래동": {
+  "en": "Mullae-dong",
+  "zh": "文来洞",
+  "ja": "ムルレドン"
+ },
+ "미아사거리역.빅토리아호텔": {
+  "en": "Mia Sageori Station, Victoria Hotel",
+  "zh": "弥阿十字路口站·维多利亚酒店",
+  "ja": "ミアサゴリ駅・ビクトリアホテル"
+ },
+ "민락동차고지": {
+  "en": "Millak-dong Bus Garage",
+  "zh": "民乐洞公交车场",
+  "ja": "ミルラクトンバス車庫"
+ },
+ "방배동": {
+  "en": "Bangbae-dong",
+  "zh": "芳背洞",
+  "ja": "パンベドン"
+ },
+ "백련산힐스테이트": {
+  "en": "Baengnyeonsan Hillstate",
+  "zh": "白莲山Hillstate",
+  "ja": "ペンニョンサンヒルステート"
+ },
+ "상계동": {
+  "en": "Sanggye-dong",
+  "zh": "上溪洞",
+  "ja": "サンゲドン"
+ },
+ "상암동": {
+  "en": "Sangam-dong",
+  "zh": "上岩洞",
+  "ja": "サンアムドン"
+ },
+ "상암월드컵파크": {
+  "en": "Sangam World Cup Park",
+  "zh": "上岩世界杯公园",
+  "ja": "サンアムワールドカップパーク"
+ },
+ "성남시판교제2테크노벨리": {
+  "en": "Seongnam Pangyo 2nd Techno Valley",
+  "zh": "城南市板桥第2科技谷",
+  "ja": "ソンナム市パンギョ第2テクノバレー"
+ },
+ "시설관리공단": {
+  "en": "Facilities Management Corp.",
+  "zh": "设施管理公团",
+  "ja": "施設管理公団"
+ },
+ "시청앞": {
+  "en": "City Hall",
+  "zh": "市厅前",
+  "ja": "市庁前"
+ },
+ "시흥1동공영주차장": {
+  "en": "Siheung 1-dong Public Parking Lot",
+  "zh": "始兴1洞公营停车场",
+  "ja": "シフン1ドン公営駐車場"
+ },
+ "신안아파트": {
+  "en": "Sinan Apt.",
+  "zh": "新安公寓",
+  "ja": "シナンアパート"
+ },
+ "연세대": {
+  "en": "Yonsei Univ.",
+  "zh": "延世大学",
+  "ja": "ヨンセ大"
+ },
+ "예장주차장": {
+  "en": "Yejang Parking Lot",
+  "zh": "艺场停车场",
+  "ja": "イェジャン駐車場"
+ },
+ "옥수동": {
+  "en": "Oksu-dong",
+  "zh": "玉水洞",
+  "ja": "オクスドン"
+ },
+ "외발산동": {
+  "en": "Oebalsan-dong",
+  "zh": "外钵山洞",
+  "ja": "ウェバルサンドン"
+ },
+ "용산차고지": {
+  "en": "Yongsan Bus Garage",
+  "zh": "龙山公交车场",
+  "ja": "ヨンサンバス車庫"
+ },
+ "월곡동": {
+  "en": "Wolgok-dong",
+  "zh": "月谷洞",
+  "ja": "ウォルゴクトン"
+ },
+ "월암공영차고지": {
+  "en": "Woram Public Bus Garage",
+  "zh": "月岩公营公交车场",
+  "ja": "ウォラム公営バス車庫"
+ },
+ "의정부시고산지구": {
+  "en": "Uijeongbu Gosan District",
+  "zh": "议政府市高山地区",
+  "ja": "ウィジョンブ市コサン地区"
+ },
+ "이대목동병원": {
+  "en": "Ewha Womans Univ. Mokdong Hospital",
+  "zh": "梨大木洞医院",
+  "ja": "イデモクトン病院"
+ },
+ "자이아파트": {
+  "en": "Xi Apt.",
+  "zh": "Xi公寓",
+  "ja": "ザイアパート"
+ },
+ "중계동": {
+  "en": "Junggye-dong",
+  "zh": "中溪洞",
+  "ja": "チュンゲドン"
+ },
+ "중앙대": {
+  "en": "Chung-Ang Univ.",
+  "zh": "中央大学",
+  "ja": "チュンアン大"
+ },
+ "천연뜨란채아파트": {
+  "en": "Cheonyeon Tteuranchae Apt.",
+  "zh": "天然Tteuranchae公寓",
+  "ja": "チョニョントゥランチェアパート"
+ },
+ "청백아파트": {
+  "en": "Cheongbaek Apt.",
+  "zh": "青白公寓",
+  "ja": "チョンベクアパート"
+ },
+ "파주시운정지구": {
+  "en": "Paju Unjeong District",
+  "zh": "坡州市云井地区",
+  "ja": "パジュ市ウンジョン地区"
+ },
+ "하안동": {
+  "en": "Haan-dong",
+  "zh": "下安洞",
+  "ja": "ハアンドン"
+ },
+ "홍연2교": {
+  "en": "Hongyeon 2-gyo Bridge",
+  "zh": "弘延2桥",
+  "ja": "ホンヨン2橋"
+ },
+ "화성시동탄": {
+  "en": "Hwaseong Dongtan",
+  "zh": "华城市东滩",
+  "ja": "ファソン市トンタン"
+ },
+ "DMC역": {
+  "en": "DMC Station",
+  "zh": "DMC站",
+  "ja": "DMC駅"
+ },
+ "감곡공용정류장": {
+  "en": "Gamgok Public Bus Stop",
+  "zh": "甘谷公用汽车站",
+  "ja": "カムゴク共用停留所"
+ },
+ "강남데시앙포레": {
+  "en": "Gangnam Desian Foret",
+  "zh": "江南Desian Foret",
+  "ja": "カンナムデシアンフォレ"
+ },
+ "강서농수산물시장": {
+  "en": "Gangseo Agricultural & Marine Products Market",
+  "zh": "江西农水产品市场",
+  "ja": "カンソ農水産物市場"
+ },
+ "강서차고지": {
+  "en": "Gangseo Bus Garage",
+  "zh": "江西公交车场",
+  "ja": "カンソバス車庫"
+ },
+ "개봉한진아파트": {
+  "en": "Gaebong Hanjin Apt.",
+  "zh": "开峰韩进公寓",
+  "ja": "ケボンハンジンアパート"
+ },
+ "개화동": {
+  "en": "Gaehwa-dong",
+  "zh": "开花洞",
+  "ja": "ケファドン"
+ },
+ "검암역로열파크씨티푸르지오1단": {
+  "en": "Geomam Station Royal Park City Prugio Complex 1",
+  "zh": "黔岩站Royal Park City Prugio 1小区",
+  "ja": "コマム駅ロイヤルパークシティプルジオ1団地"
+ },
+ "경기국제통상고.포도마을뉴서울.": {
+  "en": "Gyeonggi Int'l Trade High School, Podo Maeul New Seoul",
+  "zh": "京畿国际通商高中·葡萄村新首尔",
+  "ja": "キョンギ国際通商高校・ポドマウルニューソウル"
+ },
+ "경문고": {
+  "en": "Gyeongmun High School",
+  "zh": "京文高中",
+  "ja": "キョンムン高校"
+ },
+ "경복여고": {
+  "en": "Gyeongbok Girls' High School",
+  "zh": "景福女子高中",
+  "ja": "キョンボク女子高校"
+ },
+ "경인교육대학교": {
+  "en": "Gyeongin Nat'l Univ. of Education",
+  "zh": "京仁教育大学",
+  "ja": "キョンイン教育大学校"
+ },
+ "고양.가좌동": {
+  "en": "Goyang, Gajwa-dong",
+  "zh": "高阳·加佐洞",
+  "ja": "コヤン・カジュアドン"
+ },
+ "고양시가좌동": {
+  "en": "Goyang Gajwa-dong",
+  "zh": "高阳市加佐洞",
+  "ja": "コヤン市カジュアドン"
+ },
+ "공덕동": {
+  "en": "Gongdeok-dong",
+  "zh": "孔德洞",
+  "ja": "コンドクトン"
+ },
+ "공덕시장앞": {
+  "en": "Gongdeok Market",
+  "zh": "孔德市场前",
+  "ja": "コンドク市場前"
+ },
+ "공덕오거리": {
+  "en": "Gongdeok Ogeori",
+  "zh": "孔德五岔路口",
+  "ja": "コンドクオゴリ"
+ },
+ "광명공영주차장": {
+  "en": "Gwangmyeong Public Parking Lot",
+  "zh": "光明公营停车场",
+  "ja": "クァンミョン公営駐車場"
+ },
+ "광장동": {
+  "en": "Gwangjang-dong",
+  "zh": "广壮洞",
+  "ja": "クァンジャンドン"
+ },
+ "광주시능평동": {
+  "en": "Gwangju Neungpyeong-dong",
+  "zh": "广州市能坪洞",
+  "ja": "クァンジュ市ヌンピョンドン"
+ },
+ "광주시능평지구": {
+  "en": "Gwangju Neungpyeong District",
+  "zh": "广州市能坪地区",
+  "ja": "クァンジュ市ヌンピョン地区"
+ },
+ "광진정보도서관": {
+  "en": "Gwangjin Information Library",
+  "zh": "广津信息图书馆",
+  "ja": "クァンジン情報図書館"
+ },
+ "교보문고": {
+  "en": "Kyobo Book Centre",
+  "zh": "教保文库",
+  "ja": "キョボ文庫"
+ },
+ "구로1동주민센터": {
+  "en": "Guro 1-dong Community Service Center",
+  "zh": "九老1洞居民中心",
+  "ja": "クロ1ドン住民センター"
+ },
+ "구민체육센터": {
+  "en": "Gumin Sports Center",
+  "zh": "区民体育中心",
+  "ja": "区民体育センター"
+ },
+ "구민회관": {
+  "en": "Gumin Community Hall",
+  "zh": "区民会馆",
+  "ja": "区民会館"
+ },
+ "구산동차고지": {
+  "en": "Gusan-dong Bus Garage",
+  "zh": "九山洞公交车场",
+  "ja": "クサンドンバス車庫"
+ },
+ "구산중.구산교회": {
+  "en": "Gusan Middle School, Gusan Church",
+  "zh": "九山初中·九山教会",
+  "ja": "クサン中学校・クサン教会"
+ },
+ "국사봉터널": {
+  "en": "Guksabong Tunnel",
+  "zh": "国思峰隧道",
+  "ja": "ククサボントンネル"
+ },
+ "국회의사당.글래드호텔": {
+  "en": "National Assembly, Glad Hotel",
+  "zh": "国会议事堂·Glad酒店",
+  "ja": "国会議事堂・グラッドホテル"
+ },
+ "궁동근린공원": {
+  "en": "Gung-dong Neighborhood Park",
+  "zh": "宫洞近邻公园",
+  "ja": "クンドン近隣公園"
+ },
+ "극지연구소": {
+  "en": "Korea Polar Research Institute",
+  "zh": "极地研究所",
+  "ja": "極地研究所"
+ },
+ "금옥여고": {
+  "en": "Geumok Girls' High School",
+  "zh": "金玉女子高中",
+  "ja": "クモク女子高校"
+ },
+ "금호산": {
+  "en": "Geumhosan",
+  "zh": "金湖山",
+  "ja": "クムホサン"
+ },
+ "긴고랑": {
+  "en": "Gingorang",
+  "zh": "紧古朗",
+  "ja": "キンゴラン"
+ },
+ "길음전철역": {
+  "en": "Gireum Subway Station",
+  "zh": "吉音地铁站",
+  "ja": "キルム電鉄駅"
+ },
+ "난지캠핑장": {
+  "en": "Nanji Campground",
+  "zh": "兰芝露营地",
+  "ja": "ナンジキャンプ場"
+ },
+ "난향차고지": {
+  "en": "Nanhyang Bus Garage",
+  "zh": "兰香公交车场",
+  "ja": "ナンヒャンバス車庫"
+ },
+ "남가좌동": {
+  "en": "Namgajwa-dong",
+  "zh": "南加佐洞",
+  "ja": "ナムガジュアドン"
+ },
+ "노량진교회": {
+  "en": "Noryangjin Church",
+  "zh": "鹭梁津教会",
+  "ja": "ノリャンジン教会"
+ },
+ "논골.금호동벽산아파트.성동공유센터": {
+  "en": "Nongol, Geumho-dong Byucksan Apt., Seongdong Sharing Center",
+  "zh": "论谷·金湖洞碧山公寓·城东共享中心",
+  "ja": "ノンゴル・クムホドンピョクサンアパート・ソンドン共有センター"
+ },
+ "대림e편한세상APT": {
+  "en": "Daerim e-Pyeonhansesang Apt.",
+  "zh": "大林e-Pyeonhansesang公寓",
+  "ja": "テリムeピョンハンセサンアパート"
+ },
+ "대우아파트관리사무소": {
+  "en": "Daewoo Apt. Management Office",
+  "zh": "大宇公寓管理事务所",
+  "ja": "テウアパート管理事務所"
+ },
+ "덕성여대": {
+  "en": "Duksung Women's Univ.",
+  "zh": "德成女子大学",
+  "ja": "トクソン女子大"
+ },
+ "덕은동": {
+  "en": "Deogeun-dong",
+  "zh": "德恩洞",
+  "ja": "トグンドン"
+ },
+ "도봉차고지": {
+  "en": "Dobong Bus Garage",
+  "zh": "道峰公交车场",
+  "ja": "トボンバス車庫"
+ },
+ "독산역입구": {
+  "en": "Doksan Station Entrance",
+  "zh": "秃山站入口",
+  "ja": "トクサン駅入口"
+ },
+ "동대문운동장": {
+  "en": "Dongdaemun Stadium",
+  "zh": "东大门运动场",
+  "ja": "トンデムン運動場"
+ },
+ "동수원공항버스정류장": {
+  "en": "Dongsuwon Airport Bus Stop",
+  "zh": "东水原机场巴士站",
+  "ja": "トンスウォン空港バス停留所"
+ },
+ "동아1차105동": {
+  "en": "Dong-A 1st Bldg. 105",
+  "zh": "东亚1期105栋",
+  "ja": "トンア1次105棟"
+ },
+ "두산.한신아파트": {
+  "en": "Doosan, Hanshin Apt.",
+  "zh": "斗山·韩信公寓",
+  "ja": "トゥサン・ハンシンアパート"
+ },
+ "래미안아트힐": {
+  "en": "Raemian Art Hill",
+  "zh": "来美安Art Hill",
+  "ja": "レミアンアートヒル"
+ },
+ "롯데캐슬헤론": {
+  "en": "Lotte Castle Heron",
+  "zh": "乐天城堡Heron",
+  "ja": "ロッテキャッスルヘロン"
+ },
+ "마을회관": {
+  "en": "Maeul Community Hall",
+  "zh": "村会馆",
+  "ja": "マウル会館"
+ },
+ "마천동사거리": {
+  "en": "Macheon-dong Sageori",
+  "zh": "马川洞十字路口",
+  "ja": "マチョンドンサゴリ"
+ },
+ "망원유수지": {
+  "en": "Mangwon Reservoir",
+  "zh": "望远蓄水池",
+  "ja": "マンウォン遊水池"
+ },
+ "면목동차고지": {
+  "en": "Myeonmok-dong Bus Garage",
+  "zh": "面牧洞公交车场",
+  "ja": "ミョンモクトンバス車庫"
+ },
+ "명륜3가": {
+  "en": "Myeongnyun 3-ga",
+  "zh": "明伦3街",
+  "ja": "ミョンニュン3ガ"
+ },
+ "목동우성아파트": {
+  "en": "Mok-dong Woosung Apt.",
+  "zh": "木洞宇成公寓",
+  "ja": "モクトンウソンアパート"
+ },
+ "무교동": {
+  "en": "Mugyo-dong",
+  "zh": "武桥洞",
+  "ja": "ムギョドン"
+ },
+ "문정동": {
+  "en": "Munjeong-dong",
+  "zh": "文井洞",
+  "ja": "ムンジョンドン"
+ },
+ "미사강변18단지강일리버10단지": {
+  "en": "Misa Gangbyeon Complex 18, Gangil River Complex 10",
+  "zh": "渼沙江边18小区·江一River 10小区",
+  "ja": "ミサカンビョン18団地カンイルリバー10団地"
+ },
+ "미사강변호반써밋": {
+  "en": "Misa Gangbyeon Hoban Summit",
+  "zh": "渼沙江边湖畔Summit",
+  "ja": "ミサカンビョンホバンサミット"
+ },
+ "미아역.수유시장": {
+  "en": "Mia Station, Suyu Market",
+  "zh": "弥阿站·水逾市场",
+  "ja": "ミア駅・スユ市場"
+ },
+ "박미삼거리": {
+  "en": "Bakmi Sageori",
+  "zh": "朴美三岔路口",
+  "ja": "パンミサムゴリ"
+ },
+ "방화동기점": {
+  "en": "Banghwa-dong Starting Point",
+  "zh": "傍花洞起点",
+  "ja": "パンファドン起点"
+ },
+ "벽산블루밍아파트": {
+  "en": "Byucksan Blooming Apt.",
+  "zh": "碧山Blooming公寓",
+  "ja": "ピョクサンブルーミングアパート"
+ },
+ "별내역2번출구.환승센터": {
+  "en": "Byeollae Station Exit 2, Transit Center",
+  "zh": "别内站2号出口·换乘中心",
+  "ja": "ピョルレ駅2番出口・乗換センター"
+ },
+ "별내하우스토리": {
+  "en": "Byeollae Haustory",
+  "zh": "别内Haustory",
+  "ja": "ピョルレハウストーリー"
+ },
+ "보람슈퍼": {
+  "en": "Boram Super",
+  "zh": "宝蓝超市",
+  "ja": "ポラムスーパー"
+ },
+ "봉원동입구": {
+  "en": "Bongwon-dong Entrance",
+  "zh": "奉元洞入口",
+  "ja": "ポンウォンドン入口"
+ },
+ "봉천고개": {
+  "en": "Bongcheon Hill",
+  "zh": "奉天岭",
+  "ja": "ポンチョンコゲ"
+ },
+ "부곡버스공영차고지": {
+  "en": "Bugok Public Bus Garage",
+  "zh": "富谷公营公交车场",
+  "ja": "プゴク公営バス車庫"
+ },
+ "부암슈퍼": {
+  "en": "Buam Super",
+  "zh": "付岩超市",
+  "ja": "プアムスーパー"
+ },
+ "부천옥길지구": {
+  "en": "Bucheon Okgil District",
+  "zh": "富川玉吉地区",
+  "ja": "プチョンオクキル地区"
+ },
+ "북부기술교육원": {
+  "en": "Northern Technical Education Center",
+  "zh": "北部技术教育院",
+  "ja": "北部技術教育院"
+ },
+ "북정노인정": {
+  "en": "Bukjeong Senior Center",
+  "zh": "北亭敬老院",
+  "ja": "プクチョン老人亭"
+ },
+ "북한산성입구": {
+  "en": "Bukhansanseong Fortress Entrance",
+  "zh": "北汉山城入口",
+  "ja": "プカンサンソン入口"
+ },
+ "분당구.구미동": {
+  "en": "Bundang-gu, Gumi-dong",
+  "zh": "盆唐区·九美洞",
+  "ja": "プンダン区・クミドン"
+ },
+ "분당구미동": {
+  "en": "Bundang Gumi-dong",
+  "zh": "盆唐九美洞",
+  "ja": "プンダンクミドン"
+ },
+ "불광동수양관": {
+  "en": "Bulgwang-dong Retreat Center",
+  "zh": "佛光洞修养馆",
+  "ja": "プルグァンドン修養館"
+ },
+ "사당3동주민센터": {
+  "en": "Sadang 3-dong Community Service Center",
+  "zh": "舍堂3洞居民中心",
+  "ja": "サダン3ドン住民センター"
+ },
+ "삼막사사거리": {
+  "en": "Sammaksa Sageori",
+  "zh": "三幕寺十字路口",
+  "ja": "サンマクササゴリ"
+ },
+ "삼선푸르지오APT": {
+  "en": "Samseon Prugio Apt.",
+  "zh": "三仙Prugio公寓",
+  "ja": "サムソンプルジオアパート"
+ },
+ "삼양동입구": {
+  "en": "Samyang-dong Entrance",
+  "zh": "三阳洞入口",
+  "ja": "サミャンドン入口"
+ },
+ "삼전동사회복지관": {
+  "en": "Samjeon-dong Social Welfare Center",
+  "zh": "三田洞社会福利馆",
+  "ja": "サムジョンドン社会福祉館"
+ },
+ "삼청동": {
+  "en": "Samcheong-dong",
+  "zh": "三清洞",
+  "ja": "サムチョンドン"
+ },
+ "상계8동": {
+  "en": "Sanggye 8-dong",
+  "zh": "上溪8洞",
+  "ja": "サンゲ8ドン"
+ },
+ "상도4동성문교회": {
+  "en": "Sangdo 4-dong Seongmun Church",
+  "zh": "上道4洞圣门教会",
+  "ja": "サンド4ドンソンムン教会"
+ },
+ "상도동": {
+  "en": "Sangdo-dong",
+  "zh": "上道洞",
+  "ja": "サンドドン"
+ },
+ "상명대": {
+  "en": "Sangmyung Univ.",
+  "zh": "祥明大学",
+  "ja": "サンミョン大"
+ },
+ "상명대앞": {
+  "en": "Sangmyung Univ.",
+  "zh": "祥明大学前",
+  "ja": "サンミョン大前"
+ },
+ "상명대학교": {
+  "en": "Sangmyung University",
+  "zh": "祥明大学",
+  "ja": "サンミョン大学校"
+ },
+ "새마을연수원": {
+  "en": "Saemaul Training Institute",
+  "zh": "新村研修院",
+  "ja": "セマウル研修院"
+ },
+ "서경대": {
+  "en": "Seokyeong Univ.",
+  "zh": "西京大学",
+  "ja": "ソギョン大"
+ },
+ "서경대입구": {
+  "en": "Seokyeong Univ. Entrance",
+  "zh": "西京大学入口",
+  "ja": "ソギョン大入口"
+ },
+ "서교가든": {
+  "en": "Seogyo Garden",
+  "zh": "西桥花园",
+  "ja": "ソギョガーデン"
+ },
+ "서대문3번출구": {
+  "en": "Seodaemun Exit 3",
+  "zh": "西大门3号出口",
+  "ja": "ソデムン3番出口"
+ },
+ "서부역": {
+  "en": "Seobu Station",
+  "zh": "西部站",
+  "ja": "ソブ駅"
+ },
+ "서부운수차고지": {
+  "en": "Seobu Transport Bus Garage",
+  "zh": "西部运输公交车场",
+  "ja": "ソブ運輸バス車庫"
+ },
+ "서울가든호텔": {
+  "en": "Seoul Garden Hotel",
+  "zh": "首尔花园酒店",
+  "ja": "ソウルガーデンホテル"
+ },
+ "서울교육대": {
+  "en": "Seoul Nat'l Univ. of Education",
+  "zh": "首尔教育大学",
+  "ja": "ソウル教育大"
+ },
+ "서울난향초등학교": {
+  "en": "Seoul Nanhyang Elementary School",
+  "zh": "首尔兰香小学",
+  "ja": "ソウルナンヒャン小学校"
+ },
+ "서울대병원": {
+  "en": "Seoul Nat'l Univ. Hospital",
+  "zh": "首尔大学医院",
+  "ja": "ソウル大病院"
+ },
+ "서울대신공학관": {
+  "en": "Seoul Nat'l Univ. New Engineering Bldg.",
+  "zh": "首尔大学新工学馆",
+  "ja": "ソウル大新工学館"
+ },
+ "서울시중부기술교육원.블루스퀘어": {
+  "en": "Seoul Central Technical Education Center, Blue Square",
+  "zh": "首尔市中部技术教育院·Blue Square",
+  "ja": "ソウル市中部技術教育院・ブルースクエア"
+ },
+ "서울역.후암동": {
+  "en": "Seoul Station, Huam-dong",
+  "zh": "首尔站·厚岩洞",
+  "ja": "ソウル駅・フアムドン"
+ },
+ "서울의료원": {
+  "en": "Seoul Medical Center",
+  "zh": "首尔医疗院",
+  "ja": "ソウル医療院"
+ },
+ "서초추모공원": {
+  "en": "Seocho Memorial Park",
+  "zh": "瑞草追慕公园",
+  "ja": "ソチョ追慕公園"
+ },
+ "서초호반써밋아파트": {
+  "en": "Seocho Hoban Summit Apt.",
+  "zh": "瑞草湖畔Summit公寓",
+  "ja": "ソチョホバンサミットアパート"
+ },
+ "설문동": {
+  "en": "Seolmun-dong",
+  "zh": "雪门洞",
+  "ja": "ソルムンドン"
+ },
+ "성호아파트": {
+  "en": "Seongho Apt.",
+  "zh": "成湖公寓",
+  "ja": "ソンホアパート"
+ },
+ "세이브존": {
+  "en": "SaveZone",
+  "zh": "SaveZone购物中心",
+  "ja": "セーブゾーン"
+ },
+ "센추리아파트": {
+  "en": "Century Apt.",
+  "zh": "世纪公寓",
+  "ja": "センチュリーアパート"
+ },
+ "소래포구역종점": {
+  "en": "Soraepogu Station Terminal",
+  "zh": "苏莱浦口站终点",
+  "ja": "ソレポグ駅終点"
+ },
+ "소명여고사거리": {
+  "en": "Somyeong Girls' High School Sageori",
+  "zh": "素明女子高中十字路口",
+  "ja": "ソミョン女子高校サゴリ"
+ },
+ "송도공영차고지": {
+  "en": "Songdo Public Bus Garage",
+  "zh": "松岛公营公交车场",
+  "ja": "ソンド公営バス車庫"
+ },
+ "송도파크레인동일하이빌": {
+  "en": "Songdo Parklane Dongil Highvill",
+  "zh": "松岛Parklane东一Highvill",
+  "ja": "ソンドパークレーントンイルハイビル"
+ },
+ "송정동현대아이파크": {
+  "en": "Songjeong-dong Hyundai I'Park",
+  "zh": "松亭洞现代I'Park",
+  "ja": "ソンジョンドンヒョンデアイパーク"
+ },
+ "송정중학교": {
+  "en": "Songjeong Middle School",
+  "zh": "松亭初中",
+  "ja": "ソンジョン中学校"
+ },
+ "송파공영차고지": {
+  "en": "Songpa Public Bus Garage",
+  "zh": "松坡公营公交车场",
+  "ja": "ソンパ公営バス車庫"
+ },
+ "송파차고지": {
+  "en": "Songpa Bus Garage",
+  "zh": "松坡公交车场",
+  "ja": "ソンパバス車庫"
+ },
+ "수락리버시티": {
+  "en": "Surak River City",
+  "zh": "水落River City",
+  "ja": "スラクリーバーシティ"
+ },
+ "수락리버시티1단지": {
+  "en": "Surak River City Complex 1",
+  "zh": "水落River City 1小区",
+  "ja": "スラクリーバーシティ1団地"
+ },
+ "수명산": {
+  "en": "Sumyeongsan",
+  "zh": "寿明山",
+  "ja": "スミョンサン"
+ },
+ "수서경찰서": {
+  "en": "Suseo Police Station",
+  "zh": "水西警察署",
+  "ja": "スソ警察署"
+ },
+ "수유중학교혜화여고": {
+  "en": "Suyu Middle School, Hyehwa Girls' High School",
+  "zh": "水逾初中·惠化女子高中",
+  "ja": "スユ中学校・ヘファ女子高校"
+ },
+ "수택동차고지": {
+  "en": "Sutaek-dong Bus Garage",
+  "zh": "水泽洞公交车场",
+  "ja": "ステクトンバス車庫"
+ },
+ "숭실대중문": {
+  "en": "Soongsil Univ. Middle Gate",
+  "zh": "崇实大学中门",
+  "ja": "スンシル大中門"
+ },
+ "시립금천청소년센터": {
+  "en": "Seoul Geumcheon Youth Center",
+  "zh": "市立衿川青少年中心",
+  "ja": "市立クムチョン青少年センター"
+ },
+ "시청역4번출구": {
+  "en": "City Hall Station Exit 4",
+  "zh": "市厅站4号出口",
+  "ja": "市庁駅4番出口"
+ },
+ "시흥동차고지": {
+  "en": "Siheung-dong Bus Garage",
+  "zh": "始兴洞公交车场",
+  "ja": "シフンドンバス車庫"
+ },
+ "신곡동": {
+  "en": "Singok-dong",
+  "zh": "新谷洞",
+  "ja": "シンゴクトン"
+ },
+ "신도림동동아아파트1차": {
+  "en": "Sindorim-dong Dong-A 1st Apt.",
+  "zh": "新道林洞东亚1期公寓",
+  "ja": "シンドリムドントンア1次アパート"
+ },
+ "신림2동차고지": {
+  "en": "Sillim 2-dong Bus Garage",
+  "zh": "新林2洞公交车场",
+  "ja": "シルリム2ドンバス車庫"
+ },
+ "신림동별빛거리": {
+  "en": "Sillim-dong Byeolbit Street",
+  "zh": "新林洞星光街",
+  "ja": "シルリムドンピョルビッ通り"
+ },
+ "신원동": {
+  "en": "Sinwon-dong",
+  "zh": "新院洞",
+  "ja": "シヌォンドン"
+ },
+ "신자초등학교": {
+  "en": "Sinja Elementary School",
+  "zh": "新滋小学",
+  "ja": "シンジャ小学校"
+ },
+ "신정동": {
+  "en": "Sinjeong-dong",
+  "zh": "新亭洞",
+  "ja": "シンジョンドン"
+ },
+ "신정여상": {
+  "en": "Sinjeong Girls' Commercial High School",
+  "zh": "新亭女子商业高中",
+  "ja": "シンジョン女子商業高校"
+ },
+ "신촌로타리": {
+  "en": "Sinchon Rotary",
+  "zh": "新村环岛",
+  "ja": "シンチョンロータリー"
+ },
+ "신촌오거리": {
+  "en": "Sinchon Ogeori",
+  "zh": "新村五岔路口",
+  "ja": "シンチョンオゴリ"
+ },
+ "신촌전철역.그랜드마트": {
+  "en": "Sinchon Subway Station, Grand Mart",
+  "zh": "新村地铁站·Grand超市",
+  "ja": "シンチョン電鉄駅・グランドマート"
+ },
+ "아산시외버스터미널": {
+  "en": "Asan Intercity Bus Terminal",
+  "zh": "牙山市外客运站",
+  "ja": "アサン市外バスターミナル"
+ },
+ "아카데미하우스": {
+  "en": "Academy House",
+  "zh": "Academy House",
+  "ja": "アカデミーハウス"
+ },
+ "아카시아마을": {
+  "en": "Acacia Maeul",
+  "zh": "洋槐村",
+  "ja": "アカシアマウル"
+ },
+ "안산터미널": {
+  "en": "Ansan Terminal",
+  "zh": "安山客运站",
+  "ja": "アンサンターミナル"
+ },
+ "암사동서원마을": {
+  "en": "Amsa-dong Seowon Maeul",
+  "zh": "岩寺洞书院村",
+  "ja": "アムサドンソウォンマウル"
+ },
+ "압구정동한양파출소앞": {
+  "en": "Apgujeong-dong Hanyang Police Substation",
+  "zh": "狎鸥亭洞汉阳派出所前",
+  "ja": "アックジョンドンハニャン派出所前"
+ },
+ "앰배서더호텔": {
+  "en": "Ambassador Hotel",
+  "zh": "国宾酒店",
+  "ja": "アンバサダーホテル"
+ },
+ "약수아파트": {
+  "en": "Yaksu Apt.",
+  "zh": "药水公寓",
+  "ja": "ヤクスアパート"
+ },
+ "양재동": {
+  "en": "Yangjae-dong",
+  "zh": "良才洞",
+  "ja": "ヤンジェドン"
+ },
+ "양주시옥정신도시": {
+  "en": "Yangju Okjeong New Town",
+  "zh": "杨州市玉井新都市",
+  "ja": "ヤンジュ市オクチョン新都市"
+ },
+ "양주시옥정지구": {
+  "en": "Yangju Okjeong District",
+  "zh": "杨州市玉井地区",
+  "ja": "ヤンジュ市オクチョン地区"
+ },
+ "양천차고지": {
+  "en": "Yangcheon Bus Garage",
+  "zh": "阳川公交车场",
+  "ja": "ヤンチョンバス車庫"
+ },
+ "여의도공원": {
+  "en": "Yeouido Park",
+  "zh": "汝矣岛公园",
+  "ja": "ヨイド公園"
+ },
+ "연일슈퍼": {
+  "en": "Yeonil Super",
+  "zh": "延日超市",
+  "ja": "ヨニルスーパー"
+ },
+ "염곡공영차고지": {
+  "en": "Yeomgok Public Bus Garage",
+  "zh": "廉谷公营公交车场",
+  "ja": "ヨムゴク公営バス車庫"
+ },
+ "영도중학교": {
+  "en": "Yeongdo Middle School",
+  "zh": "永登初中",
+  "ja": "ヨンド中学校"
+ },
+ "영등포시장연흥극장": {
+  "en": "Yeongdeungpo Market, Yeonheung Theater",
+  "zh": "永登浦市场·延兴剧场",
+  "ja": "ヨンドゥンポ市場・ヨンフン劇場"
+ },
+ "영등포신세계백화점": {
+  "en": "Yeongdeungpo Shinsegae Dept. Store",
+  "zh": "永登浦新世界百货店",
+  "ja": "ヨンドゥンポ新世界百貨店"
+ },
+ "영등포역후문": {
+  "en": "Yeongdeungpo Station Rear Gate",
+  "zh": "永登浦站后门",
+  "ja": "ヨンドゥンポ駅裏門"
+ },
+ "영등포푸르지오아파트": {
+  "en": "Yeongdeungpo Prugio Apt.",
+  "zh": "永登浦Prugio公寓",
+  "ja": "ヨンドゥンポプルジオアパート"
+ },
+ "영보웨딩홀": {
+  "en": "Yeongbo Wedding Hall",
+  "zh": "永宝婚礼殿堂",
+  "ja": "ヨンボウェディングホール"
+ },
+ "예뫼골": {
+  "en": "Yemoegol",
+  "zh": "礼山谷",
+  "ja": "イェメゴル"
+ },
+ "오류역": {
+  "en": "Oryu Station",
+  "zh": "梧柳站",
+  "ja": "オリュ駅"
+ },
+ "옥수동삼성아파트": {
+  "en": "Oksu-dong Samsung Apt.",
+  "zh": "玉水洞三星公寓",
+  "ja": "オクスドンサムスンアパート"
+ },
+ "옥수역7번출구": {
+  "en": "Oksu Station Exit 7",
+  "zh": "玉水站7号出口",
+  "ja": "オクス駅7番出口"
+ },
+ "온곡초": {
+  "en": "Ongok Elementary School",
+  "zh": "温谷小学",
+  "ja": "オンゴク小学校"
+ },
+ "온수동차고지": {
+  "en": "Onsu-dong Bus Garage",
+  "zh": "温水洞公交车场",
+  "ja": "オンスドンバス車庫"
+ },
+ "용산공영차고지": {
+  "en": "Yongsan Public Bus Garage",
+  "zh": "龙山公营公交车场",
+  "ja": "ヨンサン公営バス車庫"
+ },
+ "용산전자상가": {
+  "en": "Yongsan Electronics Market",
+  "zh": "龙山电子商街",
+  "ja": "ヨンサン電子商店街"
+ },
+ "용천사": {
+  "en": "Yongcheonsa Temple",
+  "zh": "龙泉寺",
+  "ja": "ヨンチョンサ"
+ },
+ "우리옛돌박물관": {
+  "en": "Korean Stone Art Museum",
+  "zh": "韩国古石博物馆",
+  "ja": "韓国古石博物館"
+ },
+ "우면동": {
+  "en": "Umyeon-dong",
+  "zh": "牛眠洞",
+  "ja": "ウミョンドン"
+ },
+ "우미린1단지후문": {
+  "en": "Woomee Lynn Complex 1 Rear Gate",
+  "zh": "宇美Lynn 1小区后门",
+  "ja": "ウミリン1団地裏門"
+ },
+ "워커힐호텔": {
+  "en": "Walkerhill Hotel",
+  "zh": "华克山庄酒店",
+  "ja": "ウォーカーヒルホテル"
+ },
+ "원병원": {
+  "en": "Won Hospital",
+  "zh": "元医院",
+  "ja": "ウォン病院"
+ },
+ "월드컵경기장남측": {
+  "en": "World Cup Stadium South",
+  "zh": "世界杯体育场南侧",
+  "ja": "ワールドカップ競技場南側"
+ },
+ "웰카운티": {
+  "en": "Well County",
+  "zh": "Well County",
+  "ja": "ウェルカウンティ"
+ },
+ "은곡마을입구.리엔파크2단지": {
+  "en": "Eungok Maeul Entrance, Lien Park Complex 2",
+  "zh": "银谷村入口·Lien Park 2小区",
+  "ja": "ウンゴクマウル入口・リエンパーク2団地"
+ },
+ "의정부가능동": {
+  "en": "Uijeongbu Ganeung-dong",
+  "zh": "议政府佳陵洞",
+  "ja": "ウィジョンブカヌンドン"
+ },
+ "의정부시가능동": {
+  "en": "Uijeongbu Ganeung-dong",
+  "zh": "议政府市佳陵洞",
+  "ja": "ウィジョンブ市カヌンドン"
+ },
+ "이천종합터미널": {
+  "en": "Icheon Bus Terminal",
+  "zh": "利川综合客运站",
+  "ja": "イチョン総合ターミナル"
+ },
+ "이촌2동": {
+  "en": "Ichon 2-dong",
+  "zh": "二村2洞",
+  "ja": "イチョン2ドン"
+ },
+ "인왕산현대아파트": {
+  "en": "Inwangsan Hyundai Apt.",
+  "zh": "仁王山现代公寓",
+  "ja": "イヌァンサンヒョンデアパート"
+ },
+ "인천국제공항": {
+  "en": "Incheon International Airport",
+  "zh": "仁川国际机场",
+  "ja": "仁川国際空港"
+ },
+ "인하대후문": {
+  "en": "Inha Univ. Rear Gate",
+  "zh": "仁荷大学后门",
+  "ja": "インハ大裏門"
+ },
+ "일산동부경찰서": {
+  "en": "Ilsandongbu Police Station",
+  "zh": "一山东部警察署",
+  "ja": "イルサンドンブ警察署"
+ },
+ "일원동": {
+  "en": "Irwon-dong",
+  "zh": "逸院洞",
+  "ja": "イルォンドン"
+ },
+ "임피리얼팰리스호텔": {
+  "en": "Imperial Palace Hotel",
+  "zh": "帝宫酒店",
+  "ja": "インペリアルパレスホテル"
+ },
+ "잠실역.송파구청": {
+  "en": "Jamsil Station, Songpa-gu Office",
+  "zh": "蚕室站·松坡区厅",
+  "ja": "チャムシル駅・ソンパ区庁"
+ },
+ "잠실역8번": {
+  "en": "Jamsil Station Exit 8",
+  "zh": "蚕室站8号出口",
+  "ja": "チャムシル駅8番出口"
+ },
+ "장위동": {
+  "en": "Jangwi-dong",
+  "zh": "长位洞",
+  "ja": "チャンウィドン"
+ },
+ "정릉4동": {
+  "en": "Jeongneung 4-dong",
+  "zh": "贞陵4洞",
+  "ja": "チョンヌン4ドン"
+ },
+ "종로6가": {
+  "en": "Jongno 6-ga",
+  "zh": "钟路6街",
+  "ja": "チョンノ6ガ"
+ },
+ "종로구민회관숭인동": {
+  "en": "Jongno Community Hall, Sungin-dong",
+  "zh": "钟路区民会馆·崇仁洞",
+  "ja": "チョンノ区民会館・スンインドン"
+ },
+ "종로문화센터": {
+  "en": "Jongno Cultural Center",
+  "zh": "钟路文化中心",
+  "ja": "チョンノ文化センター"
+ },
+ "중구청": {
+  "en": "Jung-gu Office",
+  "zh": "中区厅",
+  "ja": "チュン区庁"
+ },
+ "중구청앞": {
+  "en": "Jung-gu Office",
+  "zh": "中区厅前",
+  "ja": "チュン区庁前"
+ },
+ "중화1동동아약국": {
+  "en": "Junghwa 1-dong Dong-A Pharmacy",
+  "zh": "中和1洞东亚药店",
+  "ja": "チュンファ1ドントンア薬局"
+ },
+ "증산역.증산2교": {
+  "en": "Jeungsan Station, Jeungsan 2-gyo Bridge",
+  "zh": "繒山站·繒山2桥",
+  "ja": "チュンサン駅・チュンサン2橋"
+ },
+ "진로아파트": {
+  "en": "Jinro Apt.",
+  "zh": "真露公寓",
+  "ja": "チンロアパート"
+ },
+ "진선주택": {
+  "en": "Jinseon Housing",
+  "zh": "真善住宅",
+  "ja": "チンソン住宅"
+ },
+ "천안종합터미널": {
+  "en": "Cheonan Bus Terminal",
+  "zh": "天安综合客运站",
+  "ja": "チョナン総合ターミナル"
+ },
+ "천왕이펜하우스6단지": {
+  "en": "Cheonwang e-Pyeonhouse Complex 6",
+  "zh": "天旺e-Pyeonhouse 6小区",
+  "ja": "チョヌァンイペンハウス6団地"
+ },
+ "천호역현대백화점": {
+  "en": "Cheonho Station, Hyundai Dept. Store",
+  "zh": "千户站·现代百货店",
+  "ja": "チョンホ駅・現代百貨店"
+ },
+ "청담동": {
+  "en": "Cheongdam-dong",
+  "zh": "清潭洞",
+  "ja": "チョンダムドン"
+ },
+ "청라센텀로제비앙": {
+  "en": "Cheongna Centum Rosebien",
+  "zh": "青萝Centum Rosebien",
+  "ja": "チョンナセンタムロゼビアン"
+ },
+ "청라BRT차고지입구": {
+  "en": "Cheongna BRT Bus Garage Entrance",
+  "zh": "青萝BRT公交车场入口",
+  "ja": "チョンナBRTバス車庫入口"
+ },
+ "청림동푸르지오아파트121": {
+  "en": "Cheongnim-dong Prugio Apt. Bldg. 121",
+  "zh": "青林洞Prugio公寓121栋",
+  "ja": "チョンニムドンプルジオアパート121棟"
+ },
+ "파크빌아파트": {
+  "en": "Parkville Apt.",
+  "zh": "Parkville公寓",
+  "ja": "パークビルアパート"
+ },
+ "풍진베이스타운": {
+  "en": "Pungjin Baystown",
+  "zh": "丰镇Baystown",
+  "ja": "プンジンベイスタウン"
+ },
+ "하계동차고지": {
+  "en": "Hagye-dong Bus Garage",
+  "zh": "下溪洞公交车场",
+  "ja": "ハゲドンバス車庫"
+ },
+ "하남시시외버스정류장": {
+  "en": "Hanam Intercity Bus Stop",
+  "zh": "河南市市外巴士站",
+  "ja": "ハナム市市外バス停留所"
+ },
+ "한국은행.신세계": {
+  "en": "Bank of Korea, Shinsegae",
+  "zh": "韩国银行·新世界",
+  "ja": "韓国銀行・新世界"
+ },
+ "한남운수대학동차고지": {
+  "en": "Hannam Transport Daehak-dong Bus Garage",
+  "zh": "汉南运输大学洞公交车场",
+  "ja": "ハンナム運輸テハクトンバス車庫"
+ },
+ "한성대": {
+  "en": "Hansung Univ.",
+  "zh": "汉城大学",
+  "ja": "ハンソン大"
+ },
+ "한신113동": {
+  "en": "Hanshin Bldg. 113",
+  "zh": "韩信113栋",
+  "ja": "ハンシン113棟"
+ },
+ "항동지구": {
+  "en": "Hang-dong District",
+  "zh": "航洞地区",
+  "ja": "ハンドン地区"
+ },
+ "헌인마을": {
+  "en": "Heonin Maeul",
+  "zh": "献仁村",
+  "ja": "ホニンマウル"
+ },
+ "현대백화점별관.성북우체국": {
+  "en": "Hyundai Dept. Store Annex, Seongbuk Post Office",
+  "zh": "现代百货店别馆·城北邮局",
+  "ja": "現代百貨店別館・ソンブク郵便局"
+ },
+ "현대웨딩홀": {
+  "en": "Hyundai Wedding Hall",
+  "zh": "现代婚礼殿堂",
+  "ja": "ヒョンデウェディングホール"
+ },
+ "혜화동": {
+  "en": "Hyehwa-dong",
+  "zh": "惠化洞",
+  "ja": "ヘファドン"
+ },
+ "호압사": {
+  "en": "Hoapsa Temple",
+  "zh": "虎压寺",
+  "ja": "ホアプサ"
+ },
+ "홈플러스면목점": {
+  "en": "Homeplus Myeonmok",
+  "zh": "Homeplus面牧店",
+  "ja": "ホームプラス面牧店"
+ },
+ "활기체육공원.우미린아파트앞": {
+  "en": "Hwalgi Sports Park, Woomee Lynn Apt.",
+  "zh": "活力体育公园·宇美Lynn公寓前",
+  "ja": "ファルギ体育公園・ウミリンアパート前"
+ },
+ "후암동": {
+  "en": "Huam-dong",
+  "zh": "厚岩洞",
+  "ja": "フアムドン"
+ },
+ "힐스테이트리슈빌강일": {
+  "en": "Hillstate Richeville Gangil",
+  "zh": "Hillstate Richeville江一",
+  "ja": "ヒルステートリッシュビルカンイル"
+ },
+ "힐즈파크푸르지오3단지": {
+  "en": "Hills Park Prugio Complex 3",
+  "zh": "Hills Park Prugio 3小区",
+  "ja": "ヒルズパークプルジオ3団地"
+ },
+ "AT센터": {
+  "en": "aT Center",
+  "zh": "aT中心",
+  "ja": "aTセンター"
+ },
+ "DDP": {
+  "en": "DDP",
+  "zh": "DDP",
+  "ja": "DDP"
+ },
+ "e편한세상영종하늘도시": {
+  "en": "e-Pyeonhansesang Yeongjong Sky City",
+  "zh": "e-Pyeonhansesang永宗天空城",
+  "ja": "eピョンハンセサンヨンジョンハヌル都市"
+ },
+ "GS마트": {
+  "en": "GS Mart",
+  "zh": "GS超市",
+  "ja": "GSマート"
+ },
+ "LG자이아파트": {
+  "en": "LG Xi Apt.",
+  "zh": "LG Xi公寓",
+  "ja": "LGザイアパート"
+ },
+ "LH5단지": {
+  "en": "LH Complex 5",
+  "zh": "LH 5小区",
+  "ja": "LH5団地"
+ },
+ "LH7단지": {
+  "en": "LH Complex 7",
+  "zh": "LH 7小区",
+  "ja": "LH7団地"
+ },
+ "LH푸르지오": {
+  "en": "LH Prugio",
+  "zh": "LH Prugio",
+  "ja": "LHプルジオ"
+ },
+ "SK북한산시티아파트": {
+  "en": "SK Bukhansan City Apt.",
+  "zh": "SK北汉山城公寓",
+  "ja": "SKプカンサンシティアパート"
+ },
+ "수원대학교": {
+  "en": "Suwon University",
+  "zh": "水原大学",
+  "ja": "スウォン大学校"
+ },
+ "광교차고지": {
+  "en": "Gwanggyo Bus Garage",
+  "zh": "光教公交车场",
+  "ja": "クァンギョバス車庫"
+ },
+ "남동차고지": {
+  "en": "Namdong Bus Garage",
+  "zh": "南洞公交车场",
+  "ja": "ナムドンバス車庫"
+ },
+ "나루마을.월드반도": {
+  "en": "Naru Maeul, World Bando",
+  "zh": "津渡村·World半岛",
+  "ja": "ナルマウル・ワールドパンド"
+ },
+ "동원대학교": {
+  "en": "Tongwon University",
+  "zh": "东元大学",
+  "ja": "トンウォン大学校"
+ },
+ "호평동차고지": {
+  "en": "Hopyeong-dong Bus Garage",
+  "zh": "好坪洞公交车场",
+  "ja": "ホピョンドンバス車庫"
+ },
+ "고강공영차고지": {
+  "en": "Gogang Public Bus Garage",
+  "zh": "古康公营公交车场",
+  "ja": "コガン公営バス車庫"
+ },
+ "낙양동공영차고지": {
+  "en": "Nakyang-dong Public Bus Garage",
+  "zh": "洛阳洞公营公交车场",
+  "ja": "ナギャンドン公営バス車庫"
+ },
+ "단국대.치과병원": {
+  "en": "Dankook Univ., Dental Hospital",
+  "zh": "檀国大学·牙科医院",
+  "ja": "タングク大・歯科病院"
+ },
+ "능곡공영차고지": {
+  "en": "Neunggok Public Bus Garage",
+  "zh": "陵谷公营公交车场",
+  "ja": "ヌンゴク公営バス車庫"
+ },
+ "동탄2차고지": {
+  "en": "Dongtan 2 Bus Garage",
+  "zh": "东滩2公交车场",
+  "ja": "トンタン2バス車庫"
+ },
+ "차산리": {
+  "en": "Chasan-ri",
+  "zh": "车山里",
+  "ja": "チャサンリ"
+ },
+ "효정매그놀리아국제병원": {
+  "en": "Hyojeong Magnolia Int'l Hospital",
+  "zh": "孝情木兰国际医院",
+  "ja": "ヒョジョンマグノリア国際病院"
+ },
+ "고양공영차고지": {
+  "en": "Goyang Public Bus Garage",
+  "zh": "高阳公营公交车场",
+  "ja": "コヤン公営バス車庫"
+ },
+ "수원컨트리클럽": {
+  "en": "Suwon Country Club",
+  "zh": "水原乡村俱乐部",
+  "ja": "スウォンカントリークラブ"
+ },
+ "아이파크.센트럴시티": {
+  "en": "I'Park, Central City",
+  "zh": "I'Park·Central City",
+  "ja": "アイパーク・セントラルシティ"
+ },
+ "연대농장입구.도곡리종점": {
+  "en": "Yeondae Farm Entrance, Dogok-ri Terminal",
+  "zh": "延大农场入口·道谷里终点",
+  "ja": "ヨンデ農場入口・トゴクリ終点"
+ },
+ "운중동먹거리촌": {
+  "en": "Unjung-dong Food Street",
+  "zh": "云中洞美食街",
+  "ja": "ウンジュンドンモッコリ村"
+ },
+ "장터고개.맥금동영업소": {
+  "en": "Jangteo Hill, Maekgeum-dong Depot",
+  "zh": "场基岭·脉金洞营业所",
+  "ja": "チャントコゲ・メックムドン営業所"
+ },
+ "회암초중교.옥정3단지.디에트르에듀포레.린파밀리에": {
+  "en": "Hoeam Elem. & Middle School, Okjeong Complex 3, Detre Edu Foret, Lynn Famille",
+  "zh": "桧岩中小学·玉井3小区·Detre Edu Foret·Lynn Famille",
+  "ja": "フェアム小中学校・オクチョン3団地・ディエトルエデュフォレ・リンファミリエ"
+ },
+ "경복대.포천캠퍼스입구": {
+  "en": "Kyungbok Univ., Pocheon Campus Entrance",
+  "zh": "京福大学·抱川校区入口",
+  "ja": "キョンボク大・ポチョンキャンパス入口"
+ },
+ "광릉내": {
+  "en": "Gwangneungnae",
+  "zh": "光陵内",
+  "ja": "クァンヌンネ"
+ },
+ "교하파출소": {
+  "en": "Gyoha Police Substation",
+  "zh": "交河派出所",
+  "ja": "キョハ派出所"
+ },
+ "구래리차고지": {
+  "en": "Gurae-ri Bus Garage",
+  "zh": "九来里公交车场",
+  "ja": "クレリバス車庫"
+ },
+ "대장공영차고지": {
+  "en": "Daejang Public Bus Garage",
+  "zh": "大庄公营公交车场",
+  "ja": "テジャン公営バス車庫"
+ },
+ "덕정차고지": {
+  "en": "Deokjeong Bus Garage",
+  "zh": "德亭公交车场",
+  "ja": "トクチョンバス車庫"
+ },
+ "마북동.현대연수원.한국미술관": {
+  "en": "Mabuk-dong, Hyundai Training Institute, Korea Art Museum",
+  "zh": "麻北洞·现代研修院·韩国美术馆",
+  "ja": "マブクトン・現代研修院・韓国美術館"
+ },
+ "삼성전자중앙문": {
+  "en": "Samsung Electronics Central Gate",
+  "zh": "三星电子中央门",
+  "ja": "サムスン電子中央門"
+ },
+ "소사공영차고지": {
+  "en": "Sosa Public Bus Garage",
+  "zh": "素砂公营公交车场",
+  "ja": "ソサ公営バス車庫"
+ },
+ "수원남부버스공영차고지": {
+  "en": "Suwon Nambu Public Bus Garage",
+  "zh": "水原南部公营公交车场",
+  "ja": "スウォン南部公営バス車庫"
+ },
+ "수원버스터미널": {
+  "en": "Suwon Bus Terminal",
+  "zh": "水原客运站",
+  "ja": "スウォンバスターミナル"
+ },
+ "수원아이파크시티.선일초교": {
+  "en": "Suwon I'Park City, Seonil Elementary School",
+  "zh": "水原I'Park City·仙一小学",
+  "ja": "スウォンアイパークシティ・ソニル小学校"
+ },
+ "양곡터미널": {
+  "en": "Yanggok Terminal",
+  "zh": "阳谷客运站",
+  "ja": "ヤンゴクターミナル"
+ },
+ "양주자이6.7단지입구": {
+  "en": "Yangju Xi Complex 6 & 7 Entrance",
+  "zh": "杨州Xi 6·7小区入口",
+  "ja": "ヤンジュザイ6・7団地入口"
+ },
+ "외국어대학교": {
+  "en": "Hankuk Univ. of Foreign Studies",
+  "zh": "韩国外国语大学",
+  "ja": "外国語大学校"
+ },
+ "원시역1번출구": {
+  "en": "Wonsi Station Exit 1",
+  "zh": "元时站1号出口",
+  "ja": "ウォンシ駅1番出口"
+ },
+ "위시티3.4단지": {
+  "en": "Wi City Complex 3 & 4",
+  "zh": "Wi City 3·4小区",
+  "ja": "ウィシティ3・4団地"
+ },
+ "장흥자연휴양림": {
+  "en": "Jangheung Natural Recreation Forest",
+  "zh": "长兴自然休养林",
+  "ja": "チャンフン自然休養林"
+ },
+ "추자동차고지입구": {
+  "en": "Chuja-dong Bus Garage Entrance",
+  "zh": "楸自洞公交车场入口",
+  "ja": "チュジャドンバス車庫入口"
+ },
+ "한신대스쿨버스정류장": {
+  "en": "Hanshin Univ. School Bus Stop",
+  "zh": "韩信大学校车站",
+  "ja": "ハンシン大スクールバス停留所"
+ },
+ "현대기아연구소": {
+  "en": "Hyundai-Kia R&D Center",
+  "zh": "现代起亚研究所",
+  "ja": "現代起亜研究所"
+ },
+ "흥덕중심상업지구": {
+  "en": "Heungdeok Central Commercial District",
+  "zh": "兴德中心商业地区",
+  "ja": "フンドク中心商業地区"
+ },
+ "(임시)금토동삼거리": {
+  "en": "(Temp.) Geumto-dong Sageori",
+  "zh": "(临时)金土洞三岔路口",
+  "ja": "(臨時)クムトドンサムゴリ"
+ },
+ "가평터미널": {
+  "en": "Gapyeong Terminal",
+  "zh": "加平客运站",
+  "ja": "カピョンターミナル"
+ },
+ "걸포마루공원": {
+  "en": "Geolpo Maru Park",
+  "zh": "杰浦Maru公园",
+  "ja": "コルポマル公園"
+ },
+ "경희대차고지": {
+  "en": "Kyung Hee Univ. Bus Garage",
+  "zh": "庆熙大学公交车场",
+  "ja": "キョンヒ大バス車庫"
+ },
+ "고양동종점.로뎀빌라": {
+  "en": "Goyang-dong Terminal, Rodem Villa",
+  "zh": "高阳洞终点·Rodem别墅",
+  "ja": "コヤンドン終点・ロデムビラ"
+ },
+ "교하차고지": {
+  "en": "Gyoha Bus Garage",
+  "zh": "交河公交车场",
+  "ja": "キョハバス車庫"
+ },
+ "당하동": {
+  "en": "Dangha-dong",
+  "zh": "堂下洞",
+  "ja": "タンハドン"
+ },
+ "대명항": {
+  "en": "Daemyeong Port",
+  "zh": "大明港",
+  "ja": "テミョン港"
+ },
+ "명성운수종점": {
+  "en": "Myeongseong Transport Terminal",
+  "zh": "明成运输终点",
+  "ja": "ミョンソン運輸終点"
+ },
+ "문산읍행정복지센터": {
+  "en": "Munsan-eup Administrative Welfare Center",
+  "zh": "汶山邑行政福利中心",
+  "ja": "ムンサン邑行政福祉センター"
+ },
+ "민락중학교": {
+  "en": "Millak Middle School",
+  "zh": "民乐初中",
+  "ja": "ミルラク中学校"
+ },
+ "반월아트홀.여성회관": {
+  "en": "Banwol Art Hall, Women's Hall",
+  "zh": "半月艺术厅·女性会馆",
+  "ja": "パンウォルアートホール・女性会館"
+ },
+ "사색의광장": {
+  "en": "Sasaek Square",
+  "zh": "思索广场",
+  "ja": "思索の広場"
+ },
+ "새미마을": {
+  "en": "Saemi Maeul",
+  "zh": "泉村",
+  "ja": "セミマウル"
+ },
+ "새솔고": {
+  "en": "Saesol High School",
+  "zh": "新松高中",
+  "ja": "セソル高校"
+ },
+ "송산초교.상가단지": {
+  "en": "Songsan Elementary School, Commercial Complex",
+  "zh": "松山小学·商街小区",
+  "ja": "ソンサン小学校・商店街団地"
+ },
+ "수원종합운동장.수원시체육회관.아너스빌위즈": {
+  "en": "Suwon Sports Complex, Suwon Sports Hall, Honorsville Wiz",
+  "zh": "水原综合运动场·水原市体育会馆·Honorsville Wiz",
+  "ja": "スウォン総合運動場・スウォン市体育会館・オナーズビルウィズ"
+ },
+ "수자인.호반아파트": {
+  "en": "Sujain, Hoban Apt.",
+  "zh": "秀资仁·湖畔公寓",
+  "ja": "スジャイン・ホバンアパート"
+ },
+ "안성종합버스터미널": {
+  "en": "Anseong Bus Terminal",
+  "zh": "安城综合客运站",
+  "ja": "アンソン総合バスターミナル"
+ },
+ "양평터미널": {
+  "en": "Yangpyeong Terminal",
+  "zh": "杨平客运站",
+  "ja": "ヤンピョンターミナル"
+ },
+ "우방아이유쉘아파트": {
+  "en": "Woobang I-Ushell Apt.",
+  "zh": "宇邦I-Ushell公寓",
+  "ja": "ウバンアイユーシェルアパート"
+ },
+ "유명산종점": {
+  "en": "Yumyeongsan Terminal",
+  "zh": "有明山终点",
+  "ja": "ユミョンサン終点"
+ },
+ "정음마을고산2단지.고산종합사회복지관": {
+  "en": "Jeongeum Maeul Gosan Complex 2, Gosan Comprehensive Social Welfare Center",
+  "zh": "正音村高山2小区·高山综合社会福利馆",
+  "ja": "チョンウムマウルコサン2団地・コサン総合社会福祉館"
+ },
+ "지행역3번출구": {
+  "en": "Jihaeng Station Exit 3",
+  "zh": "纸杏站3号出口",
+  "ja": "チヘン駅3番出口"
+ },
+ "청덕중고.지식산업센터.청덕도서관": {
+  "en": "Cheongdeok Middle & High School, Knowledge Industry Center, Cheongdeok Library",
+  "zh": "清德初高中·知识产业中心·清德图书馆",
+  "ja": "チョンドク中高校・知識産業センター・チョンドク図書館"
+ },
+ "충훈동행정복지센터.코오롱하늘채아파트": {
+  "en": "Chunghun-dong Administrative Welfare Center, Kolon Haneulchae Apt.",
+  "zh": "忠勋洞行政福利中心·科隆Haneulchae公寓",
+  "ja": "チュンフンドン行政福祉センター・コーロンハヌルチェアパート"
+ },
+ "판교대장로동측": {
+  "en": "Pangyodaejang-ro East",
+  "zh": "板桥大庄路东侧",
+  "ja": "パンギョテジャン路東側"
+ },
+ "평촌차고지": {
+  "en": "Pyeongchon Bus Garage",
+  "zh": "坪村公交车场",
+  "ja": "ピョンチョンバス車庫"
+ },
+ "한국양계농협평택유통센터": {
+  "en": "Korea Poultry Nonghyup Pyeongtaek Distribution Center",
+  "zh": "韩国养鸡农协平泽流通中心",
+  "ja": "韓国養鶏農協ピョンテク流通センター"
+ },
+ "한라.이림아파트": {
+  "en": "Halla, Irim Apt.",
+  "zh": "汉拿·伊林公寓",
+  "ja": "ハルラ・イリムアパート"
+ },
+ "호매실동차고지": {
+  "en": "Homaesil-dong Bus Garage",
+  "zh": "好梅实洞公交车场",
+  "ja": "ホメシルドンバス車庫"
+ },
+ "홈플러스.산림조합": {
+  "en": "Homeplus, Forestry Cooperative",
+  "zh": "Homeplus·林业组合",
+  "ja": "ホームプラス・山林組合"
+ },
+ "가람마을5단지": {
+  "en": "Garam Maeul Complex 5",
+  "zh": "加蓝村5小区",
+  "ja": "カラムマウル5団地"
+ },
+ "강남대역.강남대입구": {
+  "en": "Kangnam Univ. Station, Kangnam Univ. Entrance",
+  "zh": "江南大站·江南大入口",
+  "ja": "カンナム大駅・カンナム大入口"
+ },
+ "거모동": {
+  "en": "Geomo-dong",
+  "zh": "去毛洞",
+  "ja": "コモドン"
+ },
+ "경원여객": {
+  "en": "Gyeongwon Passenger",
+  "zh": "京元旅客",
+  "ja": "キョンウォン旅客"
+ },
+ "경진여객차고지": {
+  "en": "Gyeongjin Passenger Bus Garage",
+  "zh": "京进旅客公交车场",
+  "ja": "キョンジン旅客バス車庫"
+ },
+ "경희대학교": {
+  "en": "Kyung Hee University",
+  "zh": "庆熙大学",
+  "ja": "キョンヒ大学校"
+ },
+ "고산2통마을회관.오포자이디오브": {
+  "en": "Gosan 2-tong Maeul Hall, Opo Xi The Ob",
+  "zh": "高山2统村会馆·五浦Xi The Ob",
+  "ja": "コサン2統マウル会館・オポザイディオブ"
+ },
+ "고양동종점.고양레저타운": {
+  "en": "Goyang-dong Terminal, Goyang Leisure Town",
+  "zh": "高阳洞终点·高阳休闲城",
+  "ja": "コヤンドン終点・コヤンレジャータウン"
+ },
+ "곡반정동차고지": {
+  "en": "Gokbanjeong-dong Bus Garage",
+  "zh": "曲伴亭洞公交车场",
+  "ja": "コクパンジョンドンバス車庫"
+ },
+ "관음3교": {
+  "en": "Gwaneum 3-gyo Bridge",
+  "zh": "观音3桥",
+  "ja": "クァヌム3橋"
+ },
+ "광명동굴": {
+  "en": "Gwangmyeong Cave",
+  "zh": "光明洞窟",
+  "ja": "クァンミョン洞窟"
+ },
+ "괴안사거리.삼오유치원": {
+  "en": "Goean Sageori, Samo Kindergarten",
+  "zh": "槐安十字路口·三五幼儿园",
+  "ja": "クェアンサゴリ・サモ幼稚園"
+ },
+ "구미동차고지앞": {
+  "en": "Gumi-dong Bus Garage",
+  "zh": "九美洞公交车场前",
+  "ja": "クミドンバス車庫前"
+ },
+ "구법원사거리": {
+  "en": "Old Court Sageori",
+  "zh": "旧法院十字路口",
+  "ja": "旧法院サゴリ"
+ },
+ "귀전리차고지": {
+  "en": "Gwijeon-ri Bus Garage",
+  "zh": "归田里公交车场",
+  "ja": "クィジョンリバス車庫"
+ },
+ "금빛마을.자연앤아파트": {
+  "en": "Geumbit Maeul, Jayeon& Apt.",
+  "zh": "金光村·自然&公寓",
+  "ja": "クムビッマウル・チャヨンエンアパート"
+ },
+ "금오중학교": {
+  "en": "Geumo Middle School",
+  "zh": "金梧初中",
+  "ja": "クモ中学校"
+ },
+ "금화마을3단지": {
+  "en": "Geumhwa Maeul Complex 3",
+  "zh": "金华村3小区",
+  "ja": "クムファマウル3団地"
+ },
+ "나루마을.한화꿈에그린2차": {
+  "en": "Naru Maeul, Hanwha Dream & Green 2nd",
+  "zh": "津渡村·韩华梦想绿色2期",
+  "ja": "ナルマウル・ハンファクメグリン2次"
+ },
+ "농수산물시장": {
+  "en": "Agricultural & Marine Products Market",
+  "zh": "农水产品市场",
+  "ja": "農水産物市場"
+ },
+ "단국대학교.죽전야외음악당.성현마을2단지": {
+  "en": "Dankook University, Jukjeon Outdoor Music Hall, Seonghyeon Maeul Complex 2",
+  "zh": "檀国大学·竹田野外音乐堂·圣贤村2小区",
+  "ja": "タングク大学校・チュクチョン野外音楽堂・ソンヒョンマウル2団地"
+ },
+ "대광빌리지": {
+  "en": "Daegwang Village",
+  "zh": "大光别墅村",
+  "ja": "テグァンビレッジ"
+ },
+ "대장동종점": {
+  "en": "Daejang-dong Terminal",
+  "zh": "大庄洞终点",
+  "ja": "テジャンドン終点"
+ },
+ "도촌9단지후문": {
+  "en": "Dochon Complex 9 Rear Gate",
+  "zh": "岛村9小区后门",
+  "ja": "トチョン9団地裏門"
+ },
+ "도촌동9단지앞": {
+  "en": "Dochon-dong Complex 9",
+  "zh": "岛村洞9小区前",
+  "ja": "トチョンドン9団地前"
+ },
+ "도촌동행정복지센터": {
+  "en": "Dochon-dong Administrative Welfare Center",
+  "zh": "岛村洞行政福利中心",
+  "ja": "トチョンドン行政福祉センター"
+ },
+ "동아방송예술대학교시외버스정류장": {
+  "en": "Dong-Ah Inst. of Media & Arts Intercity Bus Stop",
+  "zh": "东亚广播艺术大学市外巴士站",
+  "ja": "トンア放送芸術大学校市外バス停留所"
+ },
+ "동탄국제고등학교": {
+  "en": "Dongtan Global High School",
+  "zh": "东滩国际高中",
+  "ja": "トンタン国際高校"
+ },
+ "목동터미널": {
+  "en": "Mok-dong Terminal",
+  "zh": "木洞客运站",
+  "ja": "モクトンターミナル"
+ },
+ "문호리종점": {
+  "en": "Munho-ri Terminal",
+  "zh": "汶湖里终点",
+  "ja": "ムンホリ終点"
+ },
+ "미사경정공원관람동": {
+  "en": "Misa Motorboat Racing Park Grandstand",
+  "zh": "渼沙赛艇公园观览栋",
+  "ja": "ミサ競艇公園観覧棟"
+ },
+ "미사동차고지.한강뚝방모랫길": {
+  "en": "Misa-dong Bus Garage, Hangang Embankment Sand Path",
+  "zh": "渼沙洞公交车场·汉江堤坝沙路",
+  "ja": "ミサドンバス車庫・ハンガン土手砂道"
+ },
+ "미사역호반써밋": {
+  "en": "Misa Station, Hoban Summit",
+  "zh": "渼沙站·湖畔Summit",
+  "ja": "ミサ駅・ホバンサミット"
+ },
+ "발안초등학교": {
+  "en": "Baran Elementary School",
+  "zh": "发安小学",
+  "ja": "パラン小学校"
+ },
+ "버들개.실내빙상장": {
+  "en": "Beodeulgae, Indoor Ice Rink",
+  "zh": "柳浦·室内滑冰场",
+  "ja": "ポドゥルゲ・室内スケート場"
+ },
+ "본오동종점": {
+  "en": "Bono-dong Terminal",
+  "zh": "本五洞终点",
+  "ja": "ポノドン終点"
+ },
+ "부천영상행복주택": {
+  "en": "Bucheon Yeongsang Happy Housing",
+  "zh": "富川影像幸福住宅",
+  "ja": "プチョンヨンサン幸福住宅"
+ },
+ "부천종합운동장역.부천FC": {
+  "en": "Bucheon Stadium Station, Bucheon FC",
+  "zh": "富川综合运动场站·富川FC",
+  "ja": "プチョン総合運動場駅・プチョンFC"
+ },
+ "사리울중학교": {
+  "en": "Sariul Middle School",
+  "zh": "沙里蔚初中",
+  "ja": "サリウル中学校"
+ },
+ "사송동.종점": {
+  "en": "Sasong-dong, Terminal",
+  "zh": "沙松洞·终点",
+  "ja": "サソンドン・終点"
+ },
+ "산정호수.상동주차장": {
+  "en": "Sanjeong Lake, Sang-dong Parking Lot",
+  "zh": "山井湖·上洞停车场",
+  "ja": "サンジョン湖・サンドン駐車場"
+ },
+ "살구골동아아파트": {
+  "en": "Salgugol Dong-A Apt.",
+  "zh": "杏谷东亚公寓",
+  "ja": "サルグゴルドンアアパート"
+ },
+ "삼미시장": {
+  "en": "Sammi Market",
+  "zh": "三美市场",
+  "ja": "サンミ市場"
+ },
+ "서영대학교": {
+  "en": "Seoyeong University",
+  "zh": "瑞永大学",
+  "ja": "ソヨン大学校"
+ },
+ "서울여객금촌차고지": {
+  "en": "Seoul Passenger Geumchon Bus Garage",
+  "zh": "首尔旅客金村公交车场",
+  "ja": "ソウル旅客クムチョンバス車庫"
+ },
+ "서천마을센트럴파크원.힐스테이트": {
+  "en": "Seocheon Maeul Central Park One, Hillstate",
+  "zh": "书川村Central Park One·Hillstate",
+  "ja": "ソチョンマウルセントラルパークワン・ヒルステート"
+ },
+ "선일초등학교": {
+  "en": "Seonil Elementary School",
+  "zh": "仙一小学",
+  "ja": "ソニル小学校"
+ },
+ "성남동대형주차장": {
+  "en": "Seongnam-dong Large Parking Lot",
+  "zh": "城南洞大型停车场",
+  "ja": "ソンナムドン大型駐車場"
+ },
+ "성석동": {
+  "en": "Seongseok-dong",
+  "zh": "城石洞",
+  "ja": "ソンソクトン"
+ },
+ "성우스타우스": {
+  "en": "Sungwoo Starus",
+  "zh": "星宇Starus",
+  "ja": "ソンウスタウス"
+ },
+ "세교한신더휴.LH21단지아파트": {
+  "en": "Segyo Hanshin The Hue, LH Complex 21 Apt.",
+  "zh": "细桥韩信The Hue·LH 21小区公寓",
+  "ja": "セギョハンシンドヒュ・LH21団地アパート"
+ },
+ "소하동광명동굴입구": {
+  "en": "Soha-dong Gwangmyeong Cave Entrance",
+  "zh": "所下洞光明洞窟入口",
+  "ja": "ソハドンクァンミョン洞窟入口"
+ },
+ "소학1리": {
+  "en": "Sohak 1-ri",
+  "zh": "巢鹤1里",
+  "ja": "ソハク1リ"
+ },
+ "송내역남부": {
+  "en": "Songnae Station South",
+  "zh": "松内站南部",
+  "ja": "ソンネ駅南部"
+ },
+ "송부동행정복지센터.금강4단지": {
+  "en": "Songbu-dong Administrative Welfare Center, Geumgang Complex 4",
+  "zh": "松富洞行政福利中心·金刚4小区",
+  "ja": "ソンブドン行政福祉センター・クムガン4団地"
+ },
+ "수원시청역9번출구.국민연금공단.농협경기본부": {
+  "en": "Suwon City Hall Station Exit 9, Nat'l Pension Service, Nonghyup Gyeonggi HQ",
+  "zh": "水原市厅站9号出口·国民年金公团·农协京畿本部",
+  "ja": "スウォン市庁駅9番出口・国民年金公団・農協京畿本部"
+ },
+ "시흥능곡역2번출구": {
+  "en": "Siheung Neunggok Station Exit 2",
+  "zh": "始兴陵谷站2号出口",
+  "ja": "シフンヌンゴク駅2番出口"
+ },
+ "시흥우체국.센트럴병원": {
+  "en": "Siheung Post Office, Central Hospital",
+  "zh": "始兴邮局·中心医院",
+  "ja": "シフン郵便局・セントラル病院"
+ },
+ "신봉사거리.LG자이아파트": {
+  "en": "Sinbong Sageori, LG Xi Apt.",
+  "zh": "新凤十字路口·LG Xi公寓",
+  "ja": "シンボンサゴリ・LGザイアパート"
+ },
+ "신산5리": {
+  "en": "Sinsan 5-ri",
+  "zh": "新山5里",
+  "ja": "シンサン5リ"
+ },
+ "신탄리역": {
+  "en": "Sintalli Station",
+  "zh": "新炭里站",
+  "ja": "シンタンリ駅"
+ },
+ "아이원.호수자이": {
+  "en": "I-One, Hosu Xi",
+  "zh": "I-One·湖水Xi",
+  "ja": "アイワン・ホスザイ"
+ },
+ "안중공용터미널": {
+  "en": "Anjung Public Terminal",
+  "zh": "安仲公用客运站",
+  "ja": "アンジュン共用ターミナル"
+ },
+ "양주자이7단지": {
+  "en": "Yangju Xi Complex 7",
+  "zh": "杨州Xi 7小区",
+  "ja": "ヤンジュザイ7団地"
+ },
+ "양지파인리조트": {
+  "en": "Yangji Pine Resort",
+  "zh": "阳智松林度假村",
+  "ja": "ヤンジパインリゾート"
+ },
+ "연천공영버스터미널": {
+  "en": "Yeoncheon Public Bus Terminal",
+  "zh": "涟川公营客运站",
+  "ja": "ヨンチョン公営バスターミナル"
+ },
+ "영남아파트.풍림아이원아파트": {
+  "en": "Yeongnam Apt., Poonglim I-One Apt.",
+  "zh": "岭南公寓·丰林I-One公寓",
+  "ja": "ヨンナムアパート・プンリムアイワンアパート"
+ },
+ "영원무역": {
+  "en": "Youngone Corp.",
+  "zh": "永远贸易",
+  "ja": "ヨンウォン貿易"
+ },
+ "오산리종점": {
+  "en": "Osan-ri Terminal",
+  "zh": "梧山里终点",
+  "ja": "オサンリ終点"
+ },
+ "오이도차고지": {
+  "en": "Oido Bus Garage",
+  "zh": "乌耳岛公交车场",
+  "ja": "オイドバス車庫"
+ },
+ "와이씨티6단지.금곡LG1단지": {
+  "en": "Y-City Complex 6, Geumgok LG Complex 1",
+  "zh": "Y-City 6小区·金谷LG 1小区",
+  "ja": "ワイシティ6団地・クムゴクLG1団地"
+ },
+ "용문터미널": {
+  "en": "Yongmun Terminal",
+  "zh": "龙门客运站",
+  "ja": "ヨンムンターミナル"
+ },
+ "용인공영버스터미널.용인드마크데시앙앞": {
+  "en": "Yongin Public Bus Terminal, Yongin De Marc Desian",
+  "zh": "龙仁公营客运站·龙仁De Marc Desian前",
+  "ja": "ヨンイン公営バスターミナル・ヨンインドマークデシアン前"
+ },
+ "운악산입구": {
+  "en": "Unaksan Entrance",
+  "zh": "云岳山入口",
+  "ja": "ウナクサン入口"
+ },
+ "원님마을.주공아파트": {
+  "en": "Wonnim Maeul, Jugong Apt.",
+  "zh": "员任村·住公公寓",
+  "ja": "ウォンニムマウル・ジュゴンアパート"
+ },
+ "원흥아파트.옥련시장": {
+  "en": "Wonheung Apt., Okryeon Market",
+  "zh": "元兴公寓·玉莲市场",
+  "ja": "ウォヌンアパート・オンニョン市場"
+ },
+ "월암종점": {
+  "en": "Woram Terminal",
+  "zh": "月岩终点",
+  "ja": "ウォラム終点"
+ },
+ "위례31단지": {
+  "en": "Wirye Complex 31",
+  "zh": "慰礼31小区",
+  "ja": "ウィレ31団地"
+ },
+ "유현마을.신동아아파트": {
+  "en": "Yuhyeon Maeul, Shin Dong-A Apt.",
+  "zh": "柳贤村·新东亚公寓",
+  "ja": "ユヒョンマウル・シンドンアアパート"
+ },
+ "이천터미널": {
+  "en": "Icheon Terminal",
+  "zh": "利川客运站",
+  "ja": "イチョンターミナル"
+ },
+ "이화아파트": {
+  "en": "Ihwa Apt.",
+  "zh": "梨花公寓",
+  "ja": "イファアパート"
+ },
+ "이화여대입구": {
+  "en": "Ewha Womans Univ. Entrance",
+  "zh": "梨花女子大学入口",
+  "ja": "梨花女子大入口"
+ },
+ "인천대학교공과대학": {
+  "en": "Incheon Nat'l Univ. College of Engineering",
+  "zh": "仁川大学工科学院",
+  "ja": "仁川大学校工科大学"
+ },
+ "자동차검사소.산성아파트": {
+  "en": "Vehicle Inspection Station, Sanseong Apt.",
+  "zh": "汽车检测所·山城公寓",
+  "ja": "自動車検査所・サンソンアパート"
+ },
+ "적성차고지": {
+  "en": "Jeokseong Bus Garage",
+  "zh": "积城公交车场",
+  "ja": "チョクソンバス車庫"
+ },
+ "전곡항.서해랑케이블카": {
+  "en": "Jeongok Port, Seohaerang Cable Car",
+  "zh": "前谷港·西海浪缆车",
+  "ja": "チョンゴク港・ソヘランケーブルカー"
+ },
+ "정자3동행정복지센터.정자동중심상가": {
+  "en": "Jeongja 3-dong Administrative Welfare Center, Jeongja-dong Central Shopping Area",
+  "zh": "亭子3洞行政福利中心·亭子洞中心商街",
+  "ja": "チョンジャ3ドン行政福祉センター・チョンジャドン中心商店街"
+ },
+ "제약공단공원": {
+  "en": "Pharmaceutical Complex Park",
+  "zh": "制药工团公园",
+  "ja": "製薬工団公園"
+ },
+ "조양중학교": {
+  "en": "Joyang Middle School",
+  "zh": "朝阳初中",
+  "ja": "チョヤン中学校"
+ },
+ "주공2.중흥S클래스.소안초등학교": {
+  "en": "Jugong Complex 2, Jungheung S-Class, Soan Elementary School",
+  "zh": "住公2小区·中兴S-Class·所安小学",
+  "ja": "ジュゴン2団地・チュンフンSクラス・ソアン小学校"
+ },
+ "초록마을입구": {
+  "en": "Chorok Maeul Entrance",
+  "zh": "草绿村入口",
+  "ja": "チョロクマウル入口"
+ },
+ "춘의동차고지": {
+  "en": "Chunui-dong Bus Garage",
+  "zh": "春衣洞公交车场",
+  "ja": "チュニドンバス車庫"
+ },
+ "파주5리": {
+  "en": "Paju 5-ri",
+  "zh": "坡州5里",
+  "ja": "パジュ5リ"
+ },
+ "팜스프링아파트": {
+  "en": "Palm Spring Apt.",
+  "zh": "棕榈泉公寓",
+  "ja": "パームスプリングアパート"
+ },
+ "포동차고지": {
+  "en": "Podong Bus Garage",
+  "zh": "浦洞公交车场",
+  "ja": "ポドンバス車庫"
+ },
+ "하남시버스환승공영차고지.검단산입구": {
+  "en": "Hanam Bus Transit Public Garage, Geomdansan Entrance",
+  "zh": "河南市巴士换乘公营车场·黔丹山入口",
+  "ja": "ハナム市バス乗換公営車庫・コムダンサン入口"
+ },
+ "하이파크시티3.5단지": {
+  "en": "High Park City Complex 3 & 5",
+  "zh": "High Park City 3·5小区",
+  "ja": "ハイパークシティ3・5団地"
+ },
+ "한가람마을우미린.호수이편한세상": {
+  "en": "Hangaram Maeul Woomee Lynn, Hosu e-Pyeonhansesang",
+  "zh": "汉江村宇美Lynn·湖水e-Pyeonhansesang",
+  "ja": "ハンガラムマウルウミリン・ホスイピョンハンセサン"
+ },
+ "한경국립대학교": {
+  "en": "Hankyong National University",
+  "zh": "韩京国立大学",
+  "ja": "ハンギョン国立大学校"
+ },
+ "한국공학대학교.시흥터미널": {
+  "en": "Tech Univ. of Korea, Siheung Terminal",
+  "zh": "韩国工学大学·始兴客运站",
+  "ja": "韓国工学大学校・シフンターミナル"
+ },
+ "한라비발디": {
+  "en": "Halla Vivaldi",
+  "zh": "汉拿Vivaldi",
+  "ja": "ハルラビバルディ"
+ },
+ "한숲3단지": {
+  "en": "Hansup Complex 3",
+  "zh": "Hansup 3小区",
+  "ja": "ハンスプ3団地"
+ },
+ "한숲5단지": {
+  "en": "Hansup Complex 5",
+  "zh": "Hansup 5小区",
+  "ja": "ハンスプ5団地"
+ },
+ "한숲6단지": {
+  "en": "Hansup Complex 6",
+  "zh": "Hansup 6小区",
+  "ja": "ハンスプ6団地"
+ },
+ "한신대입구사거리": {
+  "en": "Hanshin Univ. Entrance Sageori",
+  "zh": "韩信大学入口十字路口",
+  "ja": "ハンシン大入口サゴリ"
+ },
+ "한화꿈에그린": {
+  "en": "Hanwha Dream & Green",
+  "zh": "韩华梦想绿色",
+  "ja": "ハンファクメグリン"
+ },
+ "해병2사단입구": {
+  "en": "2nd Marine Division Entrance",
+  "zh": "海军陆战队第2师入口",
+  "ja": "海兵2師団入口"
+ },
+ "해오름마을3.4단지": {
+  "en": "Haeoreum Maeul Complex 3 & 4",
+  "zh": "日出村3·4小区",
+  "ja": "ヘオルムマウル3・4団地"
+ },
+ "향남주공18단지": {
+  "en": "Hyangnam Jugong Complex 18",
+  "zh": "乡南住公18小区",
+  "ja": "ヒャンナムジュゴン18団地"
+ },
+ "향동해병2사단": {
+  "en": "Hyang-dong 2nd Marine Division",
+  "zh": "香洞海军陆战队第2师",
+  "ja": "ヒャンドン海兵2師団"
+ },
+ "현대프라임아파트": {
+  "en": "Hyundai Prime Apt.",
+  "zh": "现代Prime公寓",
+  "ja": "ヒョンデプライムアパート"
+ },
+ "협성대정문": {
+  "en": "Hyupsung Univ. Main Gate",
+  "zh": "协成大学正门",
+  "ja": "ヒョプソン大正門"
+ },
+ "호매실스타힐스.수원여대입구": {
+  "en": "Homaesil Starhills, Suwon Women's Univ. Entrance",
+  "zh": "好梅实Starhills·水原女子大学入口",
+  "ja": "ホメシルスターヒルズ・スウォン女子大入口"
+ },
+ "홍죽리차고지": {
+  "en": "Hongjuk-ri Bus Garage",
+  "zh": "红竹里公交车场",
+  "ja": "ホンジュクリバス車庫"
+ },
+ "화서역파크뷰.삼환나우빌.효성아파트": {
+  "en": "Hwaseo Station Parkview, Samhwan Nowvill, Hyosung Apt.",
+  "zh": "华西站Parkview·三焕Nowvill·晓星公寓",
+  "ja": "ファソ駅パークビュー・サムファンナウビル・ヒョソンアパート"
+ },
+ "화영운수차고지": {
+  "en": "Hwayeong Transport Bus Garage",
+  "zh": "华英运输公交车场",
+  "ja": "ファヨン運輸バス車庫"
+ },
+ "KTX광명역2번출구": {
+  "en": "KTX Gwangmyeong Station Exit 2",
+  "zh": "KTX光明站2号出口",
+  "ja": "KTXクァンミョン駅2番出口"
+ }
+}
