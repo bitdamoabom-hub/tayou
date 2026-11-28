@@ -14,6 +14,7 @@ export default function Privacy({ plans, ga }: { plans: boolean; ga: boolean }) 
       <h2>1. Information we process</h2>
       <ul>
         <li><b>Google account information</b>: name and email address (when you sign in)</li>
+        <li><b>Email sign-in</b>: your email address and a record of the sign-in codes sent. Codes and your IP address are stored only in a one-way scrambled form, and the records are deleted after 40 days.</li>
         <li><b>Alert settings</b>: alerts and favorites you create yourself, such as stops and stations, routes, days of the week, time ranges and walking time</li>
         <li><b>Information about devices that receive alerts</b>: web push subscription information or the Android app&rsquo;s push token</li>
         <li><b>Record of received alerts</b>: the title, content, stop or station and sending time of alerts we sent, kept briefly to show them in the Alerts tab</li>
@@ -38,7 +39,7 @@ export default function Privacy({ plans, ga }: { plans: boolean; ga: boolean }) 
       <h2>4. Companies we entrust with processing</h2>
       <ul>
         <li>Google (Firebase Authentication, Firebase Cloud Messaging{ga && ', Google Analytics'}{plans && ', Google Play payments, AdMob'})</li>
-        <li>Supabase (database), Vercel (web server), Cloudflare (alert sending server)</li>
+        <li>Supabase (database), Vercel (web server), Cloudflare (alert sending server, sign-in emails)</li>
         <li>Kakao (map display)</li>
       </ul>
 

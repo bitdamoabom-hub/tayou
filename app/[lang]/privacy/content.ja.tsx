@@ -14,6 +14,7 @@ export default function Privacy({ plans, ga }: { plans: boolean; ga: boolean }) 
       <h2>1. 処理する情報</h2>
       <ul>
         <li><b>Googleアカウント情報</b>：名前、メールアドレス（ログイン時）</li>
+        <li><b>メールログイン</b>：メールアドレスとログインコードの送信記録。コードと接続IPは元に戻せない形に変換して保存し、送信記録は40日後に削除します。</li>
         <li><b>通知設定</b>：バス停・駅、路線、曜日、時間帯、徒歩時間など、ご自身で作成した通知とお気に入り</li>
         <li><b>通知を受け取る端末の情報</b>：Webプッシュの購読情報またはAndroidアプリのプッシュトークン</li>
         <li><b>受信した通知の記録</b>：通知タブに表示するために一時的に保存する、送信した通知のタイトル・内容・バス停・駅と送信時刻</li>
@@ -38,7 +39,7 @@ export default function Privacy({ plans, ga }: { plans: boolean; ga: boolean }) 
       <h2>4. 処理を委託する先</h2>
       <ul>
         <li>Google（Firebase Authentication、Firebase Cloud Messaging{ga && '、Google Analytics'}{plans && '、Google Play決済、AdMob'}）</li>
-        <li>Supabase（データベース）、Vercel（Webサーバー）、Cloudflare（通知送信サーバー）</li>
+        <li>Supabase（データベース）、Vercel（Webサーバー）、Cloudflare（通知送信サーバー、ログインメール送信）</li>
         <li>Kakao（地図表示）</li>
       </ul>
 

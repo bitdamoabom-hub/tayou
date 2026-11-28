@@ -1,31 +1,34 @@
 'use client';
 // Google sign-in. Firebase redirects back here; the ID token is exchanged for our own session cookie (/api/auth/firebase).
-// ?go=1 (the app's "Google로 시작하기" buttons) goes straight to Google instead of showing this page's button.
+// ?go=1 (the app's "Google로 시작하기" buttons) goes straight to Google instead of showing this page's button, in Korean only:
+// other languages see the page, since visitors from China can't reach Google and sign in by email code instead.
 import { useEffect, useState } from 'react';
 import { finishGoogleLogin, startGoogleLogin } from '@/lib/firebase-client.ts';
 import LoginLoader from '@/components/LoginLoader.tsx';
 import { safeNext } from '@/lib/next-path.ts';
 import { isNativeApp, nativeGoogleIdToken } from '@/lib/native.ts';
 import { track } from '@/lib/track.ts';
-import { useT } from '@/lib/i18n/client.tsx';
+import { useLang, useT } from '@/lib/i18n/client.tsx';
 
 const DONE_MS = 600; // let the ✓ land before leaving
 const NEXT_KEY = 'tayou.next';
 
 export default function LoginPage() {
   const t = useT();
+  const lang = useLang();
   const [state, setState] = useState<'checking' | 'idle' | 'busy' | 'exchanging' | 'done' | 'error'>('checking');
 
   useEffect(() => {
     finishGoogleLogin().then(async token => {
       if (!token) {
         const q = new URLSearchParams(location.search);
-        if (q.has('go')) {
+        if (q.has('go') && lang === 'ko') {
           // ?next= survives the trip to Google here: the URL's query is cleared below.
           try { const n = q.get('next'); if (n) sessionStorage.setItem(NEXT_KEY, n); else sessionStorage.removeItem(NEXT_KEY); } catch { /* private mode */ }
           history.replaceState(null, '', '/login'); // Back from Google lands on the button, not another redirect
           return go();
         }
+        try { const n = q.get('next'); if (n) sessionStorage.setItem(NEXT_KEY, n); } catch { /* private mode */ } // the email login leaves from here too
         return setState('idle');
       }
       await exchange(token);
@@ -38,6 +41,10 @@ export default function LoginPage() {
     const r = await fetch('/api/auth/firebase', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) });
     if (!r.ok) return setState('error');
     track((await r.json().catch(() => null))?.isNew ? 'sign_up' : 'login', { method: 'google' });
+    leave();
+  }
+
+  function leave() {
     setState('done');
     let next: string | null = null;
     try { next = sessionStorage.getItem(NEXT_KEY); sessionStorage.removeItem(NEXT_KEY); } catch { /* private mode */ }
@@ -62,6 +69,48 @@ export default function LoginPage() {
       <p className="muted">{t('login.desc')}</p>
       {state === 'error' && <p className="error">{t('login.error')}</p>}
       <button className="btn block google" onClick={go}>{t('common.google')}</button>
+      <p className="muted login-or">{t('login.or')}</p>
+      <EmailLogin onDone={isNew => { track(isNew ? 'sign_up' : 'login', { method: 'email' }); leave(); }} />
     </div>
+  );
+}
+
+/** Email → 6-digit code by mail → session. Error codes from app/api/auth/email/* map to login.email.err.<code>. */
+function EmailLogin({ onDone }: { onDone: (isNew: boolean) => void }) {
+  const t = useT();
+  const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function call(path: string, body: object) {
+    setBusy(true); setErr(null);
+    const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
+    const j = await r?.json().catch(() => null) as { ok?: boolean; error?: string; left?: number; isNew?: boolean } | null;
+    setBusy(false);
+    if (!r?.ok || !j?.ok) setErr(t(`login.email.err.${j?.error ?? 'send_failed'}` as Parameters<typeof t>[0], { left: j?.left ?? 0 }));
+    return r?.ok && j?.ok ? j : null;
+  }
+
+  return (
+    <form className="login-email" onSubmit={async e => {
+      e.preventDefault();
+      if (!sent) { if (await call('/api/auth/email/send', { email })) setSent(true); return; }
+      const j = await call('/api/auth/email/verify', { email, code });
+      if (j) onDone(j.isNew === true);
+    }}>
+      <h2>{t('login.email.title')}</h2>
+      <input className="rp-input" type="email" required autoComplete="email" placeholder={t('login.email.ph')} value={email} disabled={sent || busy}
+        onChange={e => setEmail(e.target.value)} />
+      {sent && <>
+        <p className="muted">{t('login.email.sent', { email })}</p>
+        <input className="rp-input" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} required placeholder={t('login.email.codePh')}
+          value={code} disabled={busy} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} autoFocus />
+      </>}
+      {err && <p className="error">{err}</p>}
+      <button className="btn block" disabled={busy}>{t(sent ? 'login.email.verify' : 'login.email.send')}</button>
+      {sent && <button type="button" className="link-btn" onClick={() => { setSent(false); setCode(''); setErr(null); }}>{t('login.email.other')}</button>}
+    </form>
   );
 }

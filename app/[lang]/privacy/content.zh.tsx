@@ -14,6 +14,7 @@ export default function Privacy({ plans, ga }: { plans: boolean; ga: boolean }) 
       <h2>1. 处理的信息</h2>
       <ul>
         <li><b>Google 账号信息</b>：姓名、电子邮件地址（登录时）</li>
+        <li><b>邮箱登录</b>：邮箱地址和登录验证码的发送记录。验证码和访问 IP 以无法还原的方式转换后保存，发送记录在40天后删除。</li>
         <li><b>提醒设置</b>：你自己创建的提醒和收藏，如车站·地铁站、线路、星期、时间段、步行时间等</li>
         <li><b>接收提醒的设备信息</b>：网页推送订阅信息或安卓 App 的推送令牌</li>
         <li><b>已收到的提醒记录</b>：为在提醒标签页中显示而短暂保留的已发送提醒的标题、内容、车站·地铁站及发送时间</li>
@@ -38,7 +39,7 @@ export default function Privacy({ plans, ga }: { plans: boolean; ga: boolean }) 
       <h2>4. 委托处理方</h2>
       <ul>
         <li>Google（Firebase 身份验证、Firebase Cloud Messaging{ga && '、Google Analytics'}{plans && '、Google Play 结算、AdMob'}）</li>
-        <li>Supabase（数据库）、Vercel（网页服务器）、Cloudflare（提醒发送服务器）</li>
+        <li>Supabase（数据库）、Vercel（网页服务器）、Cloudflare（提醒发送服务器、登录邮件发送）</li>
         <li>Kakao（地图显示）</li>
       </ul>
 

@@ -13,6 +13,7 @@ export default function Privacy({ plans, ga }: { plans: boolean; ga: boolean }) 
       <h2>1. 처리하는 정보</h2>
       <ul>
         <li><b>Google 계정 정보</b>: 이름, 이메일 주소 (로그인할 때)</li>
+        <li><b>이메일 로그인</b>: 이메일 주소와 로그인 코드 발송 기록. 코드와 접속 IP는 원래 값으로 되돌릴 수 없게 바꿔 저장하고, 발송 기록은 40일 뒤 지웁니다.</li>
         <li><b>알림 설정</b>: 정류장·역, 노선, 요일, 시간대, 걸음 시간 등 직접 만든 알림과 즐겨찾기</li>
         <li><b>알림 받는 기기 정보</b>: 웹 푸시 구독 정보 또는 안드로이드 앱의 푸시 토큰</li>
         <li><b>받은 알림 기록</b>: 알림 탭에 보여 주려고 잠깐 남기는, 보낸 알림의 제목·내용·정류장·역과 보낸 시각</li>
@@ -37,7 +38,7 @@ export default function Privacy({ plans, ga }: { plans: boolean; ga: boolean }) 
       <h2>4. 처리를 맡기는 곳</h2>
       <ul>
         <li>Google (Firebase 인증, Firebase Cloud Messaging{ga && ', Google Analytics'}{plans && ', Google Play 결제, AdMob'})</li>
-        <li>Supabase (데이터베이스), Vercel (웹 서버), Cloudflare (알림 발송 서버)</li>
+        <li>Supabase (데이터베이스), Vercel (웹 서버), Cloudflare (알림 발송 서버, 로그인 메일 발송)</li>
         <li>Kakao (지도 표시)</li>
       </ul>
 
