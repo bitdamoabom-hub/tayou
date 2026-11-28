@@ -152,6 +152,15 @@ export const kindText = (kind: string, t: Tr) => (KIND_KEY[kind] ? t(KIND_KEY[ki
 const UPDN_KEY: Record<string, Key> = { 상행: 'subway.updn.up', 하행: 'subway.updn.down', 내선: 'subway.updn.inner', 외선: 'subway.updn.outer' };
 export const updnText = (updn: string, t: Tr) => (UPDN_KEY[updn] ? t(UPDN_KEY[updn]) : updn);
 
+// subway_stations.lines names lines by legal section. Only sections run by one line here: 경원·경의·안산선 carry two lines, so they map to none.
+const ROUTE_IDS: Record<string, string> = {
+  경부선: '1001', 경인선: '1001', 장항선: '1001', 일산선: '1003', 과천선: '1004', 별내선: '1008', 경의중앙선: '1063', 중앙선: '1063',
+  공항철도1호선: '1065', '수도권 광역급행철도': '1032', 경춘선: '1067', 분당선: '1075', 수인선: '1075', 신분당선: '1077',
+  경강선: '1081', 우이신설선: '1092', 서해선: '1093', 신림선: '1094',
+};
+/** A station-list line name ("4호선", "9호선(연장)", "공항철도1호선") → its LINES id, null when unknown or shared. */
+export const lineIdOf = (route: string): string | null => { const n = /^(\d)호선/.exec(route)?.[1]; return n ? `100${n}` : ROUTE_IDS[route] ?? null; };
+
 /** "올림픽공원(한국체대)" → "올림픽공원역(한국체대)"; "서울역" stays. */
 export function stationTitle(name: string): string {
   const [, base, rest] = name.match(/^([^(]*)(.*)$/)!;

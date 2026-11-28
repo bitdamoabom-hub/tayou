@@ -770,9 +770,11 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .sub-stn { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; text-shadow: 0 1px 8px rgb(0 0 0 / .3); }
 .sub-stn h1 { margin: 0; min-width: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; }
 .sub-stn .ln-mark { margin: 0; background: var(--lc); color: #fff; text-shadow: none; vertical-align: 0; }
-.sub-lines { display: flex; gap: 6px; margin-left: auto; }
+.sub-lines { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; } /* wraps: 서울역's 5 lines used to run off screen */
 .sub-lines button { display: inline-flex; align-items: center; gap: 5px; height: 34px; padding: 0 10px 0 4px; border-radius: 999px;
-  border: 1px solid rgb(255 255 255 / .2); background: rgb(255 255 255 / .1); color: #fff; font-size: 12px; font-weight: 700; text-shadow: none; }
+  border: 1px solid rgb(255 255 255 / .2); background: rgb(255 255 255 / .1); color: #fff; font-size: 12px; font-weight: 700; text-shadow: none; white-space: nowrap; }
+.sub-lines button.off { border-style: dashed; opacity: .7; } /* no trains now (OffLine) */
+.sub-off p { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; } .sub-off p:last-child { margin: 0; }
 .sub-lines .ln-mark { min-width: 22px; height: 22px; padding: 0 5px; font-size: 11px; }
 .sub-lines button[aria-pressed='true'] { background: #fff; color: #0b1030; }
 .sub-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
@@ -786,13 +788,14 @@ details.card summary { cursor: pointer; font-weight: 700; }
   border: 1px solid rgb(255 255 255 / .22); background: rgb(10 16 32 / .32); color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .sub-pick small { font-size: 11px; font-weight: 700; opacity: .75; }
 .sub-pick [aria-pressed='true'] { background: #fff; border-color: #fff; color: #0b1030; }
-.sub-rail { position: relative; height: 40px; margin: 52px 2px 0; text-shadow: 0 1px 4px rgb(0 0 0 / .6); }
+.sub-rail { position: relative; height: 50px; margin: 52px 2px 0; text-shadow: 0 1px 4px rgb(0 0 0 / .6); }
 .sub-rail .bar { position: absolute; left: -22px; right: -22px; top: 0; height: 3px; background: var(--lc); }
 .sub-rail .st { position: absolute; top: -4px; width: 11px; height: 11px; border-radius: 50%; background: #0b1030; border: 2px solid #cfeaf5; transform: translateX(-50%); }
 .sub-rail .st.me { top: -7px; width: 17px; height: 17px; border: 4px solid #3ddcff; z-index: 1; }
-.sub-rail .nm { position: absolute; top: 15px; max-width: 19%; transform: translateX(-50%); font-size: 11px; font-weight: 600; color: rgb(255 255 255 / .85);
+.sub-rail .nm { position: absolute; top: 15px; max-width: 17%; transform: translateX(-50%); font-size: 11px; font-weight: 600; color: rgb(255 255 255 / .85);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sub-rail .nm.me { max-width: 26%; color: #8fe9ff; font-size: 12px; font-weight: 800; }
+/* mine a row lower: long names (Seoul Station) ran into their neighbours */
+.sub-rail .nm.me { top: 30px; max-width: 46%; color: #8fe9ff; font-size: 12px; font-weight: 800; }
 .sub-rail .tr { position: absolute; top: -12px; transform: translateX(-50%); transition: left 5s linear, opacity .3s; z-index: 2; } /* 5 s = the screen's clock tick */
 .sub-rail .tr i { display: block; width: 28px; height: 14px; border-radius: 5px; background: var(--lc); border: 1.5px solid rgb(255 255 255 / .85); box-shadow: 0 0 12px var(--lc); }
 .sub-rail .tr em { position: absolute; inset: 0; font-style: normal; font-size: 11px; font-weight: 800; line-height: 14px; text-align: center; color: #fff; }
@@ -806,8 +809,8 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .sub-board { padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 16px 40px rgb(var(--shadow-rgb) / calc(.45 * var(--shadow-k))); }
 .sub-tabs { display: flex; border-bottom: 1px solid var(--line); }
 .sub-tabs button { flex: 1; min-width: 0; border: 0; background: none; color: var(--sub); padding: 12px 6px 10px; line-height: 1.25; }
-.sub-tabs b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sub-tabs span { font-size: 12px; font-weight: 600; }
+.sub-tabs b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 15px; } /* 2 lines: the destination is what matters */
+.sub-tabs span { font-size: 11px; font-weight: 600; opacity: .75; }
 .sub-tabs button[aria-selected='true'] { color: var(--accent); box-shadow: inset 0 -2px 0 var(--accent); }
 .sub-bh { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 16px 8px; }
 .sub-times, .sub-acts { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -1039,8 +1042,8 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .late-ride:active { transform: scale(.99); }
 .lr-ic { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; flex: none; background: var(--accent); color: var(--accent-ink); }
 .lr-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.lr-tx b, .lr-tx small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.lr-tx b { font-size: 15px; letter-spacing: -.01em; }
+.lr-tx small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.lr-tx b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 15px; letter-spacing: -.01em; }
 .lr-tx small { font-size: 12.5px; color: var(--sub); }
 .lr-go { flex: none; color: var(--accent); }
 .sub-late { width: calc(100% - 32px); margin: 6px 16px 4px; }

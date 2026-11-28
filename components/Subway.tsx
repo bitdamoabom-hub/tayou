@@ -11,7 +11,7 @@ import { useGeo } from '@/lib/use-geo.ts';
 import { walkMinFromDist } from '@/lib/nearby.ts';
 import { byDistance, distM, formatDist, snapNear } from '@/lib/geo.ts';
 import { etaBand, verdict } from '@/lib/eta.ts';
-import { kindText, LINES, secondsLeft, stationTitle, statusNow, statusText, trackPos, updnText, type SubwayDirection, type SubwayLine, type SubwayStation, type SubwayTrain } from '@/lib/subway.ts';
+import { kindText, lineIdOf, LINES, secondsLeft, stationTitle, statusNow, statusText, trackPos, updnText, type SubwayDirection, type SubwayLine, type SubwayStation, type SubwayTrain } from '@/lib/subway.ts';
 import { lineName, stationLabel, stationName } from '@/lib/station-names.ts';
 import { rich, useLang, useT } from '@/lib/i18n/client.tsx';
 import type { Lang, Tr } from '@/lib/i18n/index.ts';
@@ -162,7 +162,11 @@ export default function Subway() {
   const open = (k: string) => { setSelKey(k); buzz(); };
   const openReport = (target: string | null) => (me === null ? requestLogin(tr('subway.login.report')) : setReport(target));
   const st = (s: string) => statusText(s, tr, n => stationName(n, lang));
-  const line: SubwayLine | undefined = arr.lines?.find(l => l.id === lineId) ?? arr.lines?.[0];
+  // The station's lines that sent no trains (after the last train, mostly): kept as chips that show the first trains.
+  const offIds = sel && arr.lines ? [...new Set(sel.lines.map(lineIdOf))].filter((id): id is string => !!id && !arr.lines!.some(l => l.id === id)) : [];
+  const offId = lineId && offIds.includes(lineId) ? lineId : arr.lines?.length === 0 ? offIds[0] ?? null : null;
+  const line: SubwayLine | undefined = offId ? undefined : arr.lines?.find(l => l.id === lineId) ?? arr.lines?.[0];
+  const chipCount = (arr.lines?.length ?? 0) + offIds.length;
   // One 방면 on screen at a time, remembered per station and line on this device.
   const dirKey = sel && line ? `${sel.name}|${line.id}` : '';
   const [dirPick, setDirPick] = useState<string | null>(null);
@@ -273,7 +277,7 @@ export default function Subway() {
       <section className="card sub-board" style={{ '--lc': line!.color } as CSSProperties} aria-label={`${lineName(line!.name, lang)} ${toward}`}>
         <div className="sub-tabs" role="tablist" aria-label={tr('subway.dirs')}>
           {line!.directions.map(x => (
-            <button key={x.updn + x.heading} role="tab" aria-selected={x === d} onClick={() => pickDir(x)}><b>{stationName(x.heading, lang)}</b><span>{updnText(x.updn, tr)}</span></button>
+            <button key={x.updn + x.heading} role="tab" aria-selected={x === d} onClick={() => pickDir(x)}><b>{lang === 'ko' ? x.heading : tr('subway.toward', { name: stationName(x.heading, lang) })}</b><span>{updnText(x.updn, tr)}</span></button>
           ))}
         </div>
         <div className="sub-bh">
@@ -346,13 +350,18 @@ export default function Subway() {
           </form>
         ) : (
           <div className="sub-stn">
-            {line && !(arr.lines && arr.lines.length > 1) && <span className="ln-mark" style={{ '--lc': line.color } as CSSProperties} aria-hidden>{lineMark(line.name, lang)}</span>}
+            {line && chipCount <= 1 && <span className="ln-mark" style={{ '--lc': line.color } as CSSProperties} aria-hidden>{lineMark(line.name, lang)}</span>}
             <h1 className="ellipsis">{sel ? `${fav?.alias ? `${fav.alias} · ` : ''}${stationLabel(sel.name, lang)}` : tr('subway.title')}</h1>
-            {arr.lines && arr.lines.length > 1 && (
+            {arr.lines && chipCount > 1 && (
               <span className="sub-lines" role="group" aria-label={tr('subway.lines')}>
                 {arr.lines.map(l => (
                   <button key={l.id} aria-pressed={l === line} onClick={() => { setLineId(l.id); buzz(); }}>
                     <span className="ln-mark" style={{ '--lc': l.color } as CSSProperties} aria-hidden>{lineMark(l.name, lang)}</span>{lineName(l.name, lang)}
+                  </button>
+                ))}
+                {offIds.map(id => (
+                  <button key={id} className="off" aria-pressed={id === offId} onClick={() => { setLineId(id); buzz(); }}>
+                    <span className="ln-mark" style={{ '--lc': LINES[id].color } as CSSProperties} aria-hidden>{lineMark(LINES[id].name, lang)}</span>{lineName(LINES[id].name, lang)}
                   </button>
                 ))}
               </span>
@@ -415,8 +424,9 @@ export default function Subway() {
           <>
             {arr.error && <div className="card"><p className="error" style={{ margin: 0 }}>{arr.error}</p></div>}
             {arr.realtime === false && <div className="card"><p className="muted" style={{ margin: 0 }}>{tr('subway.noRealtime')}</p></div>}
-            {arr.lines?.length === 0 && arr.realtime !== false && <div className="card"><p className="muted" style={{ margin: 0 }}>{tr('subway.noneHere')}</p></div>}
+            {arr.lines?.length === 0 && arr.realtime !== false && !offId && <div className="card"><p className="muted" style={{ margin: 0 }}>{tr('subway.noneHere')}</p></div>}
             {dir && board(dir)}
+            {offId && <OffLine key={offId} station={sel.name} id={offId} />}
             <div className="section-title" ref={storyRef}><span>{tr('subway.reports', { name: stationLabel(sel.name, lang) })}</span>
               <button className="link-btn" onClick={() => openReport(line && dir ? `${line.id}:${dir.updn}` : null)}><Megaphone size={14} aria-hidden /> {tr('subway.report')}</button></div>
             {place.groups ? <ReportList groups={place.groups} onChange={() => place.reload(true)} /> : <div className="skeleton card-skel" />}
@@ -530,6 +540,27 @@ function useLastTrains(name: string | null, line: SubwayLine | undefined) {
     return () => { alive = false; };
   }, [name, line?.id, dirs]); // eslint-disable-line react-hooks/exhaustive-deps -- refetch only when the station, line or its directions change
   return lasts;
+}
+
+/** A line with no trains on the feed now: its first train each way, so the chip doesn't just vanish at night. */
+function OffLine({ station, id }: { station: string; id: string }) {
+  const tr = useT();
+  const lang = useLang();
+  const [firsts, setFirsts] = useState<{ time: string; dest: string }[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    Promise.all((id === '1002' ? ['내선', '외선'] : ['상행', '하행']).map(u =>
+      fetch(`/api/subway/last?name=${encodeURIComponent(station)}&line=${id}&updn=${encodeURIComponent(u)}`)
+        .then(r => (r.ok ? r.json() : null)).catch(() => null)))
+      .then(js => { if (alive) setFirsts(js.flatMap(j => (j?.last?.first ? [j.last.first] : []))); });
+    return () => { alive = false; };
+  }, [station, id]);
+  return (
+    <section className="card sub-off" style={{ '--lc': LINES[id].color } as CSSProperties}>
+      <p className="muted">{tr('subway.offNow')}</p>
+      {firsts?.map(f => <p key={f.dest + f.time}><Sunrise {...IC} /> {rich(tr('subway.af.firstTrain', { time: clockText(f.time), dest: stationName(f.dest, lang) }))}</p>)}
+    </section>
+  );
 }
 
 const SIDE = 2; // stations drawn on each side of mine
