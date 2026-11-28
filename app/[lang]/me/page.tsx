@@ -131,6 +131,8 @@ export default function MePage() {
           )}
           <SettingRow icon={BookOpen} tone="plain" title={t('me.rules')} href="/community-rules" />
           <SettingRow icon={FileText} tone="plain" title={t('me.privacy')} href="/privacy" />
+          <SettingRow icon={FileText} tone="plain" title={t('me.terms')} href="/terms" />
+          <SettingRow icon={FileText} tone="plain" title={t('me.refund')} href="/refund" />
           {me && <SettingRow icon={LogOut} tone="plain" title={t('me.logout')} onClick={logout} />}
           {me && <SettingRow icon={Trash2} tone="danger" title={t('me.delete')} onClick={deleteAccount} />}
         </div>
