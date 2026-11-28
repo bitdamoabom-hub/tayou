@@ -28,7 +28,14 @@
 .u429-x { flex: none; width: 32px; height: 32px; margin-right: -4px; border: 0; border-radius: 8px; background: none; color: var(--ux-ink-3); font-size: 20px; line-height: 1; cursor: pointer; }
 .u429 .spinner.in-input { position: static; flex: none; }
 .u429-dd { position: relative; margin-top: 8px; padding: 6px; border-radius: 14px; max-height: min(50vh, 420px); overflow-y: auto; overscroll-behavior: contain;
-  background: var(--ux-surface); background: light-dark(var(--ux-surface), var(--ux-surface-2));
+  --dd-bg: var(--ux-surface); --dd-bg: light-dark(var(--ux-surface), var(--ux-surface-2));
+  /* scroll shadows: a soft edge where more results are hidden above/below (covers scroll with the list and hide it at either end) */
+  background:
+    linear-gradient(var(--dd-bg) 40%, transparent) top / 100% 28px no-repeat local,
+    linear-gradient(transparent, var(--dd-bg) 60%) bottom / 100% 28px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, color-mix(in srgb, var(--ux-ink) 16%, transparent), transparent) top / 100% 12px no-repeat,
+    radial-gradient(farthest-side at 50% 100%, color-mix(in srgb, var(--ux-ink) 16%, transparent), transparent) bottom / 100% 12px no-repeat,
+    var(--dd-bg);
   box-shadow: 0 0 0 1px var(--ux-line-2), 0 22px 44px -18px var(--ux-shadow-strong);
   transform-origin: 50% 0; opacity: 0; transform: translateY(-8px) scale(.96); visibility: hidden;
   transition: opacity .16s var(--ux-ease), transform .2s var(--ux-ease), visibility 0s linear .2s; }

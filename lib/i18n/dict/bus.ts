@@ -491,7 +491,7 @@ export default {
     'bus.my.noInfoBuses': '无运行信息的公交{n}辆',
     'bus.my.write': '发帖',
     'bus.my.nowHour': '此站现况 · 1小时内',
-    'bus.my.townTab': '附近 ›',
+    'bus.my.townTab': '社区 ›',
     'bus.my.rideSaved': '快到{dest}时会提醒您',
     'bus.my.alertCta': '接收本站提醒', 'bus.my.alertBtn': '提醒', 'bus.my.alertLabel': '接收{route}路提醒',
     'bus.my.reportSent': '报料已发送，约显示1小时。',

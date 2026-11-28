@@ -84,7 +84,7 @@ function Intro({ onNext }: { onNext: () => void }) {
 
 const DENIED_MS = 1500;
 
-// Required step (spec §4-1-1): no "later". A denial in the browser prompt still moves on; the app works with search.
+// "Later" since 11-28 (a visitor may not want to share location yet; the app works with search). A denial still moves on.
 function Location({ onNext }: { onNext: () => void }) {
   const t = useT();
   const [busy, setBusy] = useState(false);
@@ -105,6 +105,7 @@ function Location({ onNext }: { onNext: () => void }) {
       <div className="art"><div className="glow" aria-hidden>📍</div></div>
       {denied ? <p className="desc" role="status">{t('onb.locDenied')}</p>
         : <button className="btn block" onClick={ask} disabled={busy}>{busy ? t('onb.locBusy') : t('onb.locAllow')}</button>}
+      {!denied && <div className="later"><button className="link-btn" onClick={onNext} disabled={busy}>{t('onb.later')}</button></div>}
     </>
   );
 }
