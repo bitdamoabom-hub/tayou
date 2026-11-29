@@ -29,6 +29,7 @@ import { useStopNames } from '@/lib/use-stop-names.ts';
 import { Bus, Map as MapIcon, MapPin, Plane, Star, TrainFront, X } from 'lucide-react';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
 import type { Key } from '@/lib/i18n/index.ts';
+import { TRIP_KEY, tripTransfer } from '@/lib/trip-guide.ts';
 
 const RADIUS_KEY = 'tayou.radiusM';
 const LOAD_FAIL: Key = 'bus.map.loadFail'; // toasts hold dictionary keys
@@ -325,13 +326,20 @@ export default function BusMap() {
     refresh();
   }
 
-  /** 탔어요 from a way's steps: a bus opens its ride sheet with my stop to get off picked; a subway train is picked on the station screen. */
-  async function rideOn(o: TripOption) {
-    const r = o.rides[0], b = r.board;
-    if (b.kind !== 'bus') return router.push(boardHref(b));
+  /** 탔어요 on ride i of a way: a bus opens its ride sheet with my stop to get off picked; a subway train is picked on the station screen.
+   *  The way's next ride goes along (the server keeps it for subscribers): in the sheet for a bus, in sessionStorage for the station screen. */
+  async function rideOn(o: TripOption, i: number) {
+    const r = o.rides[i], b = r.board, transfer = o.kind === 'trip' ? tripTransfer(o.trip.legs, i) ?? undefined : undefined;
+    if (b.kind !== 'bus') {
+      try {
+        if (transfer) sessionStorage.setItem(TRIP_KEY, JSON.stringify({ lineId: b.lineId, updn: b.updn, board: b.name, transfer }));
+        else sessionStorage.removeItem(TRIP_KEY);
+      } catch { /* private mode: the 하차 알림 goes out alone */ }
+      return router.push(boardHref(b));
+    }
     // /api/me, not the ride API: it also drops a session whose account is gone, which the ride and push APIs would take and then fail on
     if (!(await loadMe().catch(() => null))) return requestLogin(t('route.loginRide'));
-    setRideFor({ routeId: b.routeId, routeName: b.routeName, stationId: b.stationId, staOrder: null, destName: r.off.name });
+    setRideFor({ routeId: b.routeId, routeName: b.routeName, stationId: b.stationId, staOrder: null, destName: r.off.name, transfer });
   }
 
   function pick(s: Station) {

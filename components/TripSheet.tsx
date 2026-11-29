@@ -21,6 +21,7 @@ import { clock, type Lang, type Tr } from '@/lib/i18n/index.ts';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
 import { stopLabel } from '@/lib/stop-names-client.ts';
 import { useStopNames } from '@/lib/use-stop-names.ts';
+import { loadMe } from '@/lib/alerts-client.ts';
 
 type Ride = DirectOption | TripLeg;
 const TAG_KEY = { fast: 'route.tagFast', walk: 'route.tagWalk' } as const satisfies Record<WayTag, string>;
@@ -38,7 +39,7 @@ const parts = (o: TripOption): { s: number; ride?: Ride }[] => (o.kind === 'dire
   ? [{ s: o.o.walkIn }, { s: o.o.ride, ride: o.o }, { s: o.o.walkOut }]
   : [{ s: o.trip.walkIn }, ...o.trip.legs.flatMap(l => [{ s: l.ride, ride: l }, { s: l.walkAfter }])]);
 
-type Props = { from: LatLng; to: Place; view: MapView | null; onPickPlace: (p: Place) => void; onRide: (o: TripOption) => void };
+type Props = { from: LatLng; to: Place; view: MapView | null; onPickPlace: (p: Place) => void; onRide: (o: TripOption, i: number) => void };
 
 export default function TripSheet({ from, to, view, onPickPlace, onRide }: Props) {
   const t = useT();
@@ -94,8 +95,8 @@ export default function TripSheet({ from, to, view, onPickPlace, onRide }: Props
         </div>
       )}
       <div className="ts-body">
-        {open && guide ? <Guide o={open} to={to} from={from} view={view} secsAt={trip.secsAt} onRide={() => onRide(open)} onClose={() => setGuide(false)} />
-          : open ? <Steps o={open} to={to} onBack={() => setSel(null)} onRide={() => onRide(open)} onGuide={() => setGuide(true)} />
+        {open && guide ? <Guide o={open} to={to} from={from} view={view} secsAt={trip.secsAt} onRide={i => onRide(open, i)} onClose={() => setGuide(false)} />
+          : open ? <Steps o={open} to={to} onBack={() => setSel(null)} onRide={() => onRide(open, 0)} onGuide={() => setGuide(true)} />
           : trip.state !== 'done' ? <p className="muted rp-msg" role="status">{t('route.finding')}</p>
           : <>
             <div className="ts-head">
@@ -201,6 +202,7 @@ function Guide({ o, to, from, view, secsAt, onRide, onClose }: { o: TripOption; 
   const [pos, setPos] = useState<{ lng: number; lat: number; accuracy: number } | null>(null);
   const [noGps, setNoGps] = useState(false);
   const [door, setDoor] = useState<{ car: number; door: number } | null>(null);
+  const [paid, setPaid] = useState<boolean | null>(null); // null: signed out (탔어요 asks to sign in first)
   const step = steps[Math.min(i, steps.length - 1)];
 
   // Only while the guide is open. One step per fix at most: a fix inside two circles moves one step, the next fix the next.
@@ -213,6 +215,8 @@ function Guide({ o, to, from, view, secsAt, onRide, onClose }: { o: TripOption; 
     }, () => setNoGps(true), { enableHighAccuracy: true, maximumAge: 5000 });
     return () => navigator.geolocation.clearWatch(id);
   }, [steps]);
+
+  useEffect(() => { loadMe().then(m => setPaid(m ? m.plan === 'paid' : null), () => {}); }, []);
 
   // Where a walk starts when there's no fix: home, or where the ride before it gets off.
   const before = (k: number | null) => (k === null ? o.rides[o.rides.length - 1].off : k === 0 ? from : o.rides[k - 1].off);
@@ -257,6 +261,7 @@ function Guide({ o, to, from, view, secsAt, onRide, onClose }: { o: TripOption; 
             {r.board.kind === 'subway' && <span>{t('alerts.toward', { name: stationName(r.board.heading, lang) })}</span>}{eta(r)}</span>
           {door && <span className="tg-door">{t('route.guideDoor', door)}</span>}
           <button className="btn" onClick={() => onRide(step.ride)}><Bell size={18} aria-hidden /> {t('route.rideAlert')}</button>
+          {paid === false && step.ride < o.rides.length - 1 && <p className="muted tg-gps">{t('route.guidePaid')}</p>}
         </>;
       })()}
       {step.kind === 'ride' && <>

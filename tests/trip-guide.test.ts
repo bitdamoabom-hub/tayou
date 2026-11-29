@@ -1,7 +1,7 @@
 // 길찾기 단계별 안내 (lib/trip-guide.ts): 단계 목록, GPS 도착 판정, 환승 문 번호.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { arrivedAt, guideSteps, transferDoor, tripTransfer, type GuideStep } from '../lib/trip-guide.ts';
+import { arrivedAt, guideSteps, takeStashed, transferDoor, tripTransfer, type GuideStep } from '../lib/trip-guide.ts';
 import { rankOptions } from '../lib/trip-options.ts';
 import type { DirectOption } from '../lib/direct-route.ts';
 import type { Trip } from '../lib/transit-trips.ts';
@@ -60,4 +60,12 @@ test('tripTransfer: the next leg, the walk in whole minutes (1–30), none after
   assert.equal(t.off.seq, null);
   assert.equal(tripTransfer(legs, 1), null);
   assert.equal(tripTransfer(tripOpt2Legs({ walkAfter0: 0 }).kind === 'trip' ? (tripOpt2Legs({ walkAfter0: 0 }) as any).trip.legs : [], 0)!.walk, 1);
+});
+
+test('takeStashed: only for the same line, direction and station', () => {
+  const s = JSON.stringify({ lineId: '1002', updn: '내선', board: '홍대입구', transfer: { walk: 2 } });
+  assert.deepEqual(takeStashed(s, { lineId: '1002', updn: '내선', board: '홍대입구' }), { walk: 2 });
+  assert.equal(takeStashed(s, { lineId: '1002', updn: '외선', board: '홍대입구' }), null);
+  assert.equal(takeStashed('{bad', { lineId: '1002', updn: '내선', board: '홍대입구' }), null);
+  assert.equal(takeStashed(null, { lineId: '1002', updn: '내선', board: '홍대입구' }), null);
 });

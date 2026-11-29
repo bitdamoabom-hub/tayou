@@ -61,3 +61,13 @@ export function tripTransfer(legs: TripLeg[], i: number): { off: { name: string;
   if (i >= legs.length - 1) return null;
   return { off: { ...legs[i].off, seq: null }, walk: Math.min(30, Math.max(1, Math.ceil(legs[i].walkAfter / 60))), next: legs[i + 1].board };
 }
+
+export const TRIP_KEY = 'tayou:tripTransfer';
+/** The way's next ride, stashed in sessionStorage by 탔어요 on a subway leg before the station screen opens: only for that train
+ *  (same line, direction, station) — another train's 탔어요 must not carry it. */
+export function takeStashed(raw: string | null, ride: { lineId: string; updn: string; board: string }): object | null {
+  try {
+    const v = raw ? JSON.parse(raw) : null;
+    return v && v.lineId === ride.lineId && v.updn === ride.updn && v.board === ride.board ? v.transfer ?? null : null;
+  } catch { return null; }
+}
