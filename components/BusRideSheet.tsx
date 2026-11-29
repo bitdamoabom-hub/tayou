@@ -121,7 +121,7 @@ export default function BusRideSheet({ bus, onClose, onSaved }: Props) {
   return (
     <Sheet label={t('bus.ride.label')} full onClose={onClose}>
       <h2>{t('bus.ride.where')}</h2>
-      <div className="muted">{t('bus.route', { route: bus.routeName })}{bus.plate ? ` · ${bus.plate.slice(-4)}` : ''} · {t('bus.ride.boardedAt', { name: stops?.find(s => s.seq === boardSeq)?.name ?? '' })}</div>
+      <div className="muted">{t('bus.route', { route: bus.routeName })}{bus.plate ? ` · ${bus.plate.slice(-4)}` : ''} · {t('bus.ride.boardedAt', { name: stopLabel(stops?.find(s => s.seq === boardSeq)?.name ?? '') })}</div>
       {stops === undefined ? <div className="skeleton card-skel" style={{ marginTop: 14 }} />
         : !ahead.length ? <p className="muted">{t('bus.ride.noStops')}</p>
         : (<>
@@ -162,8 +162,8 @@ export default function BusRideSheet({ bus, onClose, onSaved }: Props) {
         </div>
         <p className="br-recap" role="status">
           {destIdx < 0 ? t('bus.ride.pickDest')
-            : before === 0 ? rich(t('bus.ride.recapAt', { name: ahead[destIdx].name }))
-            : at ? <><Bell size={14} aria-hidden /> {rich(t('bus.ride.recapBefore', { at, dest: ahead[destIdx].name, n: before }))}</>
+            : before === 0 ? rich(t('bus.ride.recapAt', { name: stopLabel(ahead[destIdx].name) }))
+            : at ? <><Bell size={14} aria-hidden /> {rich(t('bus.ride.recapBefore', { at: stopLabel(at), dest: stopLabel(ahead[destIdx].name), n: before }))}</>
             : t('bus.ride.recapNext')}
         </p>
         {error && <p className="error" style={{ margin: 0 }}>{error}</p>}

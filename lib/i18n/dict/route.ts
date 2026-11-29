@@ -157,7 +157,7 @@ export default {
     'route.guideStart': '开始导航',
     'route.guideWalkTo': '步行至{name}',
     'route.guideLeft': '{dist} · 约{n}分钟',
-    'route.guideNext': '下一步：',
+    'route.guideNext': '接下来：',
     'route.guideDoor': '{car}-{door}号门附近换乘最近',
     'route.guidePrev': '上一步',
     'route.guideNextBtn': '下一步',
