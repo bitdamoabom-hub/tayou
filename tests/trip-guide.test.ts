@@ -1,7 +1,7 @@
 // 길찾기 단계별 안내 (lib/trip-guide.ts): 단계 목록, GPS 도착 판정, 환승 문 번호.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { arrivedAt, guideSteps, transferDoor, type GuideStep } from '../lib/trip-guide.ts';
+import { arrivedAt, guideSteps, transferDoor, tripTransfer, type GuideStep } from '../lib/trip-guide.ts';
 import { rankOptions } from '../lib/trip-options.ts';
 import type { DirectOption } from '../lib/direct-route.ts';
 import type { Trip } from '../lib/transit-trips.ts';
@@ -49,4 +49,15 @@ test('transferDoor: one door only; two directions with different doors → none'
   assert.deepEqual(transferDoor([r('성수', 3, 2)], '2호선', '6호선', '대흥'), { car: 3, door: 2 });
   assert.equal(transferDoor([r('성수', 3, 2), r('시청', 8, 1)], '2호선', '6호선', '대흥'), null);
   assert.equal(transferDoor([r('성수', 3, 2)], '2호선', '6호선', '광흥창'), null);
+});
+
+test('tripTransfer: the next leg, the walk in whole minutes (1–30), none after the last leg', () => {
+  const o = tripOpt2Legs({ walkAfter0: 130 });
+  const legs = o.kind === 'trip' ? o.trip.legs : [];
+  const t = tripTransfer(legs, 0)!;
+  assert.equal(t.walk, 3);
+  assert.deepEqual(t.next, legs[1].board);
+  assert.equal(t.off.seq, null);
+  assert.equal(tripTransfer(legs, 1), null);
+  assert.equal(tripTransfer(tripOpt2Legs({ walkAfter0: 0 }).kind === 'trip' ? (tripOpt2Legs({ walkAfter0: 0 }) as any).trip.legs : [], 0)!.walk, 1);
 });

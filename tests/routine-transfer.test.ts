@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rideTransfer, canNext, parseLegDest, nearestAhead, rideDests, nextSecs, xferNext, xferNo, xferPrev, xferStart, type XferStep, offMatches, offMinutes, parseTransfer, transferPicks, readySec, transferText, type OffItem, type Transfer } from '../lib/routine-transfer.ts';
+import { rideTransfer, canNext, parseLegDest, nearestAhead, rideDests, nextSecs, xferNext, xferNo, xferPrev, xferStart, type XferStep, offMatches, offMinutes, parseTransfer, pickTripTransfer, transferPicks, readySec, transferText, type OffItem, type Transfer } from '../lib/routine-transfer.ts';
 
 const sub = { kind: 'subway', name: '당산', lineId: '1002', updn: '외선', heading: '영등포구청' };
 const bus = { kind: 'bus', region: 'seoul', stationId: '100', stationName: '염창역', routeId: '200', routeName: '6716' };
@@ -177,4 +177,16 @@ test('rideTransfer: 본 노선은 하차 순번, 추가 노선은 갈아탈 곳 
   assert.equal(rideTransfer(rs, '501', { seq: 40, x: 126.9005, y: 37.5302 }), t); // another exit, ~50 m
   assert.equal(rideTransfer(rs, '501', { seq: 40, x: 126.95, y: 37.53 }), null);
   assert.equal(rideTransfer(rs, '777', { seq: 12, x: 126.9, y: 37.53 }), null);
+});
+
+test('pickTripTransfer: subscribers only, and only for where this ride gets off', () => {
+  const raw = { off: { name: '합정', seq: null, lng: 126.91, lat: 37.55 }, walk: 2, next: { kind: 'subway', name: '합정', lineId: '1006', updn: '하행', heading: '상수' } };
+  const first = { kind: 'subway' as const, name: '홍대입구', destName: '합정' };
+  assert.equal(pickTripTransfer(raw, 'free', first), null);
+  assert.equal(pickTripTransfer(raw, 'paid', first)!.next.kind, 'subway');
+  assert.equal(pickTripTransfer(raw, 'paid', { ...first, destName: '당산' }), null);
+  assert.equal(pickTripTransfer({ ...raw, walk: 99 }, 'paid', first), null);
+  const bus = { off: { name: '정류장', seq: 12, lng: 126.9, lat: 37.5 }, walk: 1, next: raw.next };
+  assert.ok(pickTripTransfer(bus, 'paid', { kind: 'bus', staOrder: 5, destSeq: 12 }));
+  assert.equal(pickTripTransfer(bus, 'paid', { kind: 'bus', staOrder: 5, destSeq: 13 }), null);
 });

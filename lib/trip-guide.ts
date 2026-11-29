@@ -6,6 +6,7 @@ import type { FastTransfer } from './fast-info.ts';
 import type { TripOption } from './trip-options.ts';
 import type { DirectOption } from './direct-route.ts';
 import type { TripLeg } from './transit-trips.ts';
+import type { TransferNext } from './routine-transfer.ts';
 
 type Ride = DirectOption | TripLeg;
 /** station: a subway station (its point is the middle of the station, the exits far: a wider circle). */
@@ -52,4 +53,11 @@ export function transferDoor(rows: Omit<FastTransfer, 'stn'>[], fromLine: string
   if (doors.size !== 1) return null;
   const [car, door] = [...doors][0].split('-').map(Number);
   return { car, door };
+}
+
+/** What a 탔어요 on leg i sends so the 하차 알림 names the next ride (subscribers only, the server checks): none after the last leg.
+ *  A bus off.seq stays null here: BusRideSheet fills it with the stop the rider picked. */
+export function tripTransfer(legs: TripLeg[], i: number): { off: { name: string; seq: number | null; lng: number; lat: number }; walk: number; next: TransferNext } | null {
+  if (i >= legs.length - 1) return null;
+  return { off: { ...legs[i].off, seq: null }, walk: Math.min(30, Math.max(1, Math.ceil(legs[i].walkAfter / 60))), next: legs[i + 1].board };
 }

@@ -6,6 +6,7 @@ import { distM } from './geo.ts';
 import { LINES, SUBWAY_PER_STOP_SEC, secondsLeft, type SubwayLine } from './subway.ts';
 import { tFor, type Lang, type Tr } from './i18n/index.ts';
 import { lineName, stationLabel, stationName } from './station-names.ts';
+import type { Plan } from './plan.ts';
 
 export type TransferNext =
   | { kind: 'bus'; region: 'gg' | 'seoul'; stationId: string; stationName: string; routeId: string; routeName: string }
@@ -44,6 +45,16 @@ export function parseTransfer(b: any, first: { kind: 'bus'; staOrder: number } |
   }
   if (n.kind !== 'subway' || !text(n.name, 30) || !Object.hasOwn(LINES, n.lineId) || !['상행', '하행', '내선', '외선'].includes(n.updn) || !text(n.heading, 30)) return bad;
   return { ok: true, value: { off, walk: b.walk, next: { kind: 'subway', name: n.name, lineId: n.lineId, updn: n.updn, heading: n.heading }, ...dest } };
+}
+
+/** A 길찾기 transfer sent with 탔어요 (2026-11-29, user: 갈아탈 차는 구독자용): kept only for a subscriber, in shape, and for where
+ *  this ride really gets off — else the 하차 알림 goes out alone, as for everyone. */
+export function pickTripTransfer(raw: unknown, plan: Plan, first: { kind: 'bus'; staOrder: number; destSeq: number } | { kind: 'subway'; name: string; destName: string },
+  lang: Lang = 'ko'): Transfer | null {
+  if (plan !== 'paid') return null;
+  const p = parseTransfer(raw, first.kind === 'bus' ? { kind: 'bus', staOrder: first.staOrder } : { kind: 'subway', name: first.name }, lang);
+  if (!p.ok || !p.value) return null;
+  return (first.kind === 'bus' ? p.value.off.seq === first.destSeq : p.value.off.name === first.destName) ? p.value : null;
 }
 
 /** A leg's or ride's destination at the API boundary: null = not set. Past where I board: a later bus stop, another station. */

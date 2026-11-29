@@ -4,7 +4,8 @@ import { g, times } from '@/lib/subway-line-source.ts';
 import { parseRideInput, planRide } from '@/lib/subway-ride.ts';
 import { POSITION_LINES } from '@/lib/subway-graph.ts';
 import services from '@/lib/subway-express-services.json';
-import { takeRide, limitResponse } from '@/lib/subscription.ts';
+import { takeRide, limitResponse, planOf } from '@/lib/subscription.ts';
+import { pickTripTransfer } from '@/lib/routine-transfer.ts';
 import { errText, langOf } from '@/lib/i18n/server.ts';
 
 const login = () => Response.json({ error: 'login' }, { status: 401 });
@@ -23,7 +24,8 @@ export async function GET() {
 export async function POST(req: Request) {
   const uid = await getUserId();
   if (!uid) return login();
-  const parsed = parseRideInput(await req.json().catch(() => null), langOf(req));
+  const body = await req.json().catch(() => null);
+  const parsed = parseRideInput(body, langOf(req));
   if (!parsed.ok) return Response.json({ error: parsed.error }, { status: 400 });
   const r = parsed.value;
   if (!POSITION_LINES[r.lineId]) return Response.json({ error: errText(req, 'err.noPosLine') }, { status: 400 });
@@ -39,8 +41,13 @@ export async function POST(req: Request) {
     on conflict (user_id) do update set line_id = excluded.line_id, updn = excluded.updn, train_no = excluded.train_no, board = excluded.board,
       dest = excluded.dest, trigger = excluded.trigger, dest_name = excluded.dest_name, before = excluded.before,
       created_at = now(), seen_at = now(), expires_at = now() + interval '3 hours'`;
-  // my routine rides this line this way and changes at this station: the 하차 알림 will say what to catch there
-  const [x] = await sql`update subway_rides set transfer = (select r.transfer from routines r join subway_alerts s on s.id = r.subway_alert_id
+  // a 길찾기 way's next ride (subscribers only) comes first; planOf only when one was sent
+  const trip = body?.transfer == null ? null
+    : pickTripTransfer(body.transfer, (await planOf(sql, uid)).plan, { kind: 'subway', name: r.board, destName: plan.destName }, langOf(req));
+  // else my routine rides this line this way and changes at this station: the 하차 알림 will say what to catch there
+  const [x] = trip
+    ? await sql`update subway_rides set transfer = ${sql.json(trip)} where user_id = ${uid} returning transfer->'off'->>'name' as off`
+    : await sql`update subway_rides set transfer = (select r.transfer from routines r join subway_alerts s on s.id = r.subway_alert_id
     where r.user_id = ${uid} and r.transfer is not null and s.line_id = ${r.lineId} and s.updn = ${r.updn} and r.transfer->'off'->>'name' = ${plan.destName} limit 1)
     where user_id = ${uid} returning transfer->'off'->>'name' as off`;
   return Response.json({ ok: true, destName: plan.destName, transferOff: x?.off ?? null }, { status: 201 });

@@ -1,8 +1,8 @@
 import { getSql } from '@/lib/db.ts';
 import { getUserId } from '@/lib/session.ts';
 import { parseBusRideInput, pickBoardedBus } from '@/lib/bus-ride.ts';
-import { rideTransfer } from '@/lib/routine-transfer.ts';
-import { takeRide, limitResponse } from '@/lib/subscription.ts';
+import { pickTripTransfer, rideTransfer } from '@/lib/routine-transfer.ts';
+import { takeRide, limitResponse, planOf } from '@/lib/subscription.ts';
 import type { BusPos, RouteStop } from '@/lib/bus-position.ts';
 import { errText, langOf } from '@/lib/i18n/server.ts';
 
@@ -25,12 +25,13 @@ async function routeData<T>(origin: string, routeId: string, kind: 'stops' | 'po
   return r?.ok ? ((await r.json()) as { data: T }).data : null;
 }
 
-// POST { routeId, routeName, boardSeq, destSeq, before, plate? }: start (or replace) my ride. Without a plate (stop arrivals from
+// POST { routeId, routeName, boardSeq, destSeq, before, plate?, transfer? }: start (or replace) my ride. Without a plate (stop arrivals from
 // TAGO have none) the bus nearest my stop is taken. Starting a bus ride ends a subway ride: one vehicle at a time.
 export async function POST(req: Request) {
   const uid = await getUserId();
   if (!uid) return login();
-  const parsed = parseBusRideInput(await req.json().catch(() => null), langOf(req));
+  const body = await req.json().catch(() => null);
+  const parsed = parseBusRideInput(body, langOf(req));
   if (!parsed.ok) return Response.json({ error: parsed.error }, { status: 400 });
   const r = parsed.value, origin = new URL(req.url).origin;
   const [stops, buses] = await Promise.all([routeData<RouteStop[]>(origin, r.routeId, 'stops'), routeData<BusPos[]>(origin, r.routeId, 'positions')]);
@@ -53,7 +54,10 @@ export async function POST(req: Request) {
   // my routine rides this route (or it is one of the leg's extra buses) and changes here: the 하차 알림 will say what to catch there
   const mine = await sql`select r.transfer, a.route_id::text as "routeId", a.also_routes as "alsoRoutes" from routines r join alerts a on a.id = r.alert_id
     where r.user_id = ${uid} and r.transfer is not null`;
-  const t = rideTransfer(mine as any[], String(r.routeId), dest);
+  // a 길찾기 way's next ride (subscribers only) comes first; planOf only when one was sent
+  const trip = body?.transfer == null ? null
+    : pickTripTransfer(body.transfer, (await planOf(sql, uid)).plan, { kind: 'bus', staOrder: r.boardSeq, destSeq: r.destSeq }, langOf(req));
+  const t = trip ?? rideTransfer(mine as any[], String(r.routeId), dest);
   await sql`update bus_rides set transfer = ${t ? sql.json(t) : null} where user_id = ${uid}`; // always: the upsert keeps an earlier ride's transfer
   return Response.json({ ok: true, destName: dest.name, plate: bus.plate, transferOff: t?.off.name ?? null }, { status: 201 });
 }
