@@ -4,8 +4,8 @@
 import { distM, type LatLng } from './geo.ts';
 import type { Lang } from './i18n/index.ts';
 
-/** A destination in the 길찾기 search list: a Kakao place or an attraction (id 'att:'+code). */
-export type Place = { id: string; name: string; ko?: string; addr: string; cat: string; lng: number; lat: number; dist: number | null };
+/** A destination in the 길찾기 search list: a Kakao place, an attraction (id 'att:'+code) or a 주인장 픽 맛집 (pick = its id, lib/food-picks.ts). */
+export type Place = { id: string; name: string; ko?: string; addr: string; cat: string; lng: number; lat: number; dist: number | null; pick?: string };
 
 export type RawAttraction = { POST_URL: string; LANG_CODE_ID: string; POST_SJ: string; ADDRESS: string; NEW_ADDRESS: string;
   CMMN_USE_TIME: string; CMMN_RSTDE: string; SUBWAY_INFO: string; TAG: string };

@@ -22,10 +22,13 @@ import TownMap from '@/components/TownMap.tsx';
 import TownSheet, { PEEK } from '@/components/TownSheet.tsx';
 import StationSheet, { type Station } from '@/components/StationSheet.tsx';
 import { ReportList } from '@/components/ReportSheet.tsx';
+import Sheet from '@/components/Sheet.tsx';
+import PickInfo, { usePicks } from '@/components/PickInfo.tsx';
+import { picksInArea, type FoodPick } from '@/lib/food-picks.ts';
 import type { Key } from '@/lib/i18n/index.ts';
 import { rich, useLang, useT } from '@/lib/i18n/client.tsx';
-import { Bus, ChevronRight, TriangleAlert, CircleHelp, Heart, House, Layers, LocateFixed, MapPin, Megaphone, PenLine, ShoppingBag, TrainFront,
-  Utensils, X, type LucideIcon } from 'lucide-react';
+import { Bus, ChevronRight, TriangleAlert, CircleHelp, Heart, House, Layers, LocateFixed, MapPin, Megaphone, Navigation, PenLine, ShoppingBag, Star,
+  TrainFront, Utensils, X, type LucideIcon } from 'lucide-react';
 
 type Feed = { groups: ReportGroup[]; posts: PostRow[]; more: boolean };
 type Dong = { key: string; name: string; area: string };
@@ -68,6 +71,7 @@ export default function TownPage() {
   const seq = useRef(0); // only the latest load lands (a slow 내 주변 answer can't overwrite one place's list)
   const fresh = useRef(0); // the post I just wrote: opened on the map when the reload brings it
   const [toast, setToast] = useState<Key | null>(null);
+  const [food, setFood] = useState<(FoodPick & { dist: number }) | null>(null); // 주인장 픽 맛집 sheet
 
   function locate(again = false) {
     if (!navigator.geolocation) return setPos(false);
@@ -176,6 +180,9 @@ export default function TownPage() {
     if (p.region && p.id) setStop({ region: p.region, id: p.id, name: p.name, mobile_no: p.mobile_no, lng: p.lng, lat: p.lat });
   }
   const StoryIcon = story ? chipIcon(story.category) : null;
+  // 주인장 픽 맛집 (2026-11-29, user): under the 맛집 chip when I'm around 서울역·회현·명동 (lib/food-picks.ts picksInArea)
+  const foodOn = cat === 'food' && near && !pick, allPicks = usePicks(foodOn);
+  const picks = foodOn && pos && allPicks ? picksInArea(allPicks, pos) : [];
 
   return (
     <div className="page tw-page">
@@ -293,6 +300,18 @@ export default function TownPage() {
                   <ReportList groups={feed.groups} onChange={() => load()} />
                 </>
               )}
+              {picks.length > 0 && (
+                <>
+                  <div className="section-title"><span><Utensils size={16} aria-hidden /> {t('town.picks')}</span><span className="muted" style={{ fontWeight: 500 }}>{t('town.picksNote')}</span></div>
+                  <div className="pk-list">{picks.map(p => (
+                    <button key={p.id} className="card pk-row" onClick={() => setFood(p)}>
+                      <div className="grow"><b>{p.t[lang].name}</b><div className="muted">{p.t[lang].cat}</div></div>
+                      <span className="pk-star"><Star size={13} aria-hidden fill="currentColor" /> {p.rating}</span>
+                      <span className="muted">{formatDist(p.dist)}</span>
+                    </button>
+                  ))}</div>
+                </>
+              )}
               {cat !== 'report' && (
                 <>
                   <div className="section-title"><span><Megaphone size={16} aria-hidden /> {label ? t('town.postsCat', { label }) : t('town.postsLive')}</span><span className="muted" style={{ fontWeight: 500 }}>{t('town.newest')}</span></div>
@@ -313,6 +332,14 @@ export default function TownPage() {
           onClose={() => setWriting(false)} onSaved={id => { setWriting(false); setToast('town.posted'); fresh.current = id; load(); }} />
       )}
       {stop && <StationSheet station={stop} onClose={() => setStop(null)} />}
+      {food && (
+        <Sheet label={food.t[lang].name} onClose={() => setFood(null)}>
+          <h2>{food.t[lang].name}</h2>
+          <div className="muted">{[lang === 'ko' ? null : food.t.ko.name, food.t[lang].cat, formatDist(food.dist)].filter(Boolean).join(' · ')}</div>
+          <div className="ps-acts"><button className="btn" onClick={() => router.push(`/map?pick=${food.id}`)}><Navigation size={18} aria-hidden /> {t('route.directions')}</button></div>
+          <PickInfo pick={food} />
+        </Sheet>
+      )}
     </div>
   );
 }

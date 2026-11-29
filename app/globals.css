@@ -1649,6 +1649,20 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .ps-acts { display: flex; gap: 8px; margin: 14px 0 4px; }
 .ps-acts .btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; }
 .ps-h { font-size: 13px; color: var(--sub); margin: 16px 0 4px; font-weight: 700; }
+/* 주인장 픽 맛집 (components/PickInfo.tsx, 동네 탭 맛집 칩) */
+.pk-score { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 14px; font-size: 14px; }
+.pk-badge { background: var(--accent); color: #fff; font-size: 12px; font-weight: 800; border-radius: 999px; padding: 3px 9px; }
+.pk-star { display: inline-flex; align-items: center; gap: 3px; color: #f5a524; font-weight: 800; white-space: nowrap; }
+.pk-intro { margin: 10px 0 0; line-height: 1.6; font-size: 14px; }
+.pk-lines { margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
+.pk-menu li { padding: 6px 0; border-bottom: 1px solid var(--line); line-height: 1.45; }
+.pk-menu li:last-child { border-bottom: 0; }
+.pk-addr { margin: 14px 0 0; font-size: 13px; }
+.pk-call { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 12px; min-height: 48px; }
+.pk-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.pk-row { display: flex; align-items: center; gap: 10px; text-align: left; width: 100%; }
+.pk-row .grow { min-width: 0; }
+.pk-row b { display: block; overflow-wrap: anywhere; }
 .ps-near { list-style: none; margin: 0; padding: 0; }
 .ps-near button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 2px; border: 0; border-top: 1px solid var(--line);
   background: none; color: var(--text); text-align: left; font-size: 15px; }

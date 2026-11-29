@@ -14,6 +14,7 @@ import { lineName, stationLabel } from '@/lib/station-names.ts';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
 import { stopTitle } from '@/lib/stop-names-client.ts';
 import { useStopNames } from '@/lib/use-stop-names.ts';
+import PickInfo, { usePicks } from './PickInfo.tsx';
 
 export type Detail = { kind: 'place'; p: Place } | { kind: 'subway'; s: SubwayStation };
 export type Near = { kind: 'subway'; s: SubwayStation } | { kind: 'bus'; s: Station };
@@ -31,6 +32,8 @@ export default function PlaceSheet({ detail, me, onDirections, onPickNear, onClo
   const title = detail.kind === 'place' ? detail.p.name : stationLabel(detail.s.name, lang);
   const ko = lang === 'ko' ? null : detail.kind === 'place' ? detail.p.ko : detail.s.name;
   const near = useNear(detail.kind === 'place' ? detail.p : null);
+  const pickId = detail.kind === 'place' ? detail.p.pick : undefined;
+  const pick = usePicks(!!pickId)?.find(x => x.id === pickId); // 주인장 픽 맛집: its menu and hours
 
   return (
     <Sheet label={title} onClose={onClose}>
@@ -56,6 +59,7 @@ export default function PlaceSheet({ detail, me, onDirections, onPickNear, onClo
           </button>
         )}
       </div>
+      {pick && <PickInfo pick={pick} />}
       {near.length > 0 && (
         <>
           <h3 className="ps-h">{t('route.nearby')}</h3>

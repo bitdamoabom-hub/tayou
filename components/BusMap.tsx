@@ -29,10 +29,11 @@ import { lineName, stationLabel, stationName } from '@/lib/station-names.ts';
 import { stopKo, stopTitle, stopToward } from '@/lib/stop-names-client.ts';
 import { useStopNames } from '@/lib/use-stop-names.ts';
 
-import { Bus, Map as MapIcon, MapPin, Plane, Star, TrainFront, X } from 'lucide-react';
+import { Bus, Map as MapIcon, MapPin, Plane, Star, TrainFront, Utensils, X } from 'lucide-react';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
 import type { Key } from '@/lib/i18n/index.ts';
 import { TRIP_KEY, tripTransfer } from '@/lib/trip-guide.ts';
+import { pickPlace, type FoodPick } from '@/lib/food-picks.ts';
 
 const RADIUS_KEY = 'tayou.radiusM';
 const LOAD_FAIL: Key = 'bus.map.loadFail'; // toasts hold dictionary keys
@@ -223,7 +224,11 @@ export default function BusMap() {
       navigator.geolocation?.getCurrentPosition(p => { setMe(myPos.current = { lat: p.coords.latitude, lng: p.coords.longitude }); }, () => setGeoOff(true), { timeout: 8000 });
     } else {
       openMap();
-      if (new URLSearchParams(location.search).has('go')) { history.replaceState(null, '', '/map'); input.current?.focus(); } // 홈 "어디 가세요?"
+      const sp = new URLSearchParams(location.search), pk = sp.get('pick');
+      if (pk) { // 동네 탭 주인장 픽 맛집의 길찾기 (lib/food-picks.ts)
+        history.replaceState(null, '', '/map');
+        import('@/lib/food-picks.json').then(m => { const p = (m.default as FoodPick[]).find(x => x.id === pk); if (p) goTo(pickPlace(p, lang, null)); }, () => {});
+      } else if (sp.has('go')) { history.replaceState(null, '', '/map'); input.current?.focus(); } // 홈 "어디 가세요?"
     }
     return () => { run.current++; inflight.current?.abort(); view.current?.detach(); view.current = null; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once per visit
@@ -386,8 +391,8 @@ export default function BusMap() {
     }
     if (h.kind === 'place') {
       const p = h.v;
-      return { key: `place-${p.id}`, title: p.name, icon: <MapPin aria-hidden />,
-        meta: [lang === 'ko' || p.ko === p.name ? null : p.ko, p.cat, p.dist != null ? formatDist(p.dist) : null].filter(Boolean).join(' · ') };
+      return { key: `place-${p.id}`, title: p.name, icon: p.pick ? <Utensils aria-hidden /> : <MapPin aria-hidden />,
+        meta: [p.pick ? t('route.pick') : null, lang === 'ko' || p.ko === p.name ? null : p.ko, p.cat, p.dist != null ? formatDist(p.dist) : null].filter(Boolean).join(' · ') };
     }
     const s = h.v, side = sideOf(s, (results ?? []).filter(o => o.name === s.name), t); // same-name stops: which one is which
     return { key: `${s.region}-${s.id}`, title: stopTitle(s), icon: <Bus aria-hidden />,
