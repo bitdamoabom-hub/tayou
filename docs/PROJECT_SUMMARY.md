@@ -1,4 +1,4 @@
-# tayou 프로젝트 총정리 (2026-11-23 기준)
+# tayou 프로젝트 총정리 (2026-11-29 기준)
 
 > "내가 바로 타야 하는 버스가 어디까지 왔는지"를 알려 주는 버스 도착 알림 웹앱(PWA).
 > 경기·서울 정류장을 고르면, 버스가 N정거장 전에 오거나 지금 나가야 할 때 휴대폰으로 푸시 알림을 보낸다.
@@ -7,7 +7,7 @@
 
 - 운영 주소: https://tayou.co.kr (기본 주소, 루트 도메인). 예전 주소 https://tayou-sigma.vercel.app 도 아직 열린다.
 - 저장소: GitHub `bitdamoabom-hub/tayou`, 기본 브랜치 `main` (push = 운영 배포)
-- 테스트 488개 통과, 타입 검사·빌드 통과, 폰 크기 점검(`npm run check:overflow`) 90개 화면 통과 (11-22)
+- 테스트 763개 통과, 타입 검사 통과 (11-29). 폰 크기 점검(`npm run check:overflow`) 90개 화면 통과 (11-22)
 - **이 문서 하나에 모았다 (11-22)**: 예전 `FEATURES.md`(기능 정리), `launch-todo.md`(출시 때 할 일), `test-plan.md`·`test-results-2026-11-19.md`(테스트),
   `subway-live-status-2026-11-17.md`(지하철 live 진행 상황), `worklog-2026-11-16·20·22.md`(날짜별 작업 정리)를 합치고 원래 파일은 지웠다(git 기록에 남아 있음).
   기능별 설계·계획서(`docs/superpowers/`)와 화면 시안(`docs/design/`)은 따로 두고 12장에 목록과 상태를 적었다.
@@ -17,7 +17,7 @@
 0. 한눈에 보기: 기능과 상태
 1. 기술 구성
 2. 폴더 구조, API, DB
-3. 만든 기능 (날짜순, 3-1 ~ 3-50)
+3. 만든 기능 (날짜순, 3-1 ~ 3-56)
 4. 공공데이터 API와 호출량
 5. 배포
 6. 주요 결정과 이유
@@ -114,6 +114,8 @@
 | 기능 | 내용 | 상태 |
 |---|---|---|
 | Google 로그인 | Firebase 인증 | 운영 중 |
+| 이메일 코드 로그인 | 6자리 코드 메일, 발송 한도 (3-53) | 운영 중 |
+| 환불 정책·이용약관 | 4개 언어, 사업자 정보 (3-53) | 운영 중 |
 | 내 정보 | 하늘 헤더, 프로필(수정 없음), 휴대폰 알림 카드(켜짐·꺼짐·차단·아이폰 안내), 내 알림 관리, 지하철 운행 알림, 동네(닉네임·내 글·차단 풀기·운영자), 테마, 도움말·계정(문의 = 타유 운영 게시판), 앱 버전 (11-20) | 운영 중 |
 | 지도 | 주변 정류장·역, 반경 조절, 검색. 카카오가 안 뜰 때만 오픈스트리트맵(MapLibre + OpenFreeMap)으로 대체 | 운영 중 |
 | 개인정보처리방침 | 동네·사진·위치·받은 알림 기록 항목 포함 | 운영 중 |
@@ -203,6 +205,7 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 | `GET /api/routes/[routeId]/[kind]` | 노선 정류장(stops), 노선 모양(line), 실시간 버스 위치(positions) |
 | `GET/POST /api/alerts`, `PATCH/DELETE /api/alerts/[id]`, `POST /api/alerts/[id]/again` | 알림 CRUD, "놓쳤어요" 다시 알림 |
 | `POST /api/auth/firebase`, `POST /api/auth/logout` | 로그인/로그아웃 |
+| `POST /api/auth/email/send`, `/api/auth/email/verify` | 이메일 코드 보내기·확인 (3-53) |
 | `GET/PATCH/DELETE /api/me` | 내 정보, 계정 삭제(받은 알림 기록도 지움) |
 | `POST/DELETE /api/push/subscribe` | 이 기기 푸시 구독 저장/삭제 |
 | `GET/POST /api/favorites/bus`, `/api/favorites/subway` (+ 개별 PATCH/DELETE) | 즐겨찾기 (계정에 저장) |
@@ -215,6 +218,8 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 | `GET /api/subway/express`, `GET /api/subway/line` | 급행 정차역, 노선 전체 열차 위치 |
 | `GET/POST/DELETE /api/subway/rides`, `GET /api/subway/ride-stops` | 지하철 탔어요, 내릴 역 목록 (`term` 없으면 앞으로 갈 역 전부: 루틴 환승용) |
 | `GET/POST/DELETE /api/bus/rides` | 버스 탔어요 |
+| `GET /api/route/direct`, `/api/route/transfer` | 길찾기 바로 가기, 갈아타기 (3-50, 3-55) |
+| `GET /api/places`, `/api/places/near` | 장소·관광 명소 검색, 근처 볼거리 (3-50, 3-51) |
 | `GET /api/weather` | 기상청 초단기 실황 (정류장 있는 463칸만, 30분 저장) |
 | `POST /api/billing/google`, `POST /api/billing/rtdn` | Play 구독 확인, 구독 상태 알림 |
 | `GET /api/routines`, `GET/POST /api/routines/sets`, `PUT/PATCH/DELETE /api/routines/sets/[no]` | 출퇴근 루틴 세트 (PUT = 수정) |
@@ -253,6 +258,10 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 - 037 `routines.dest jsonb` 바로 가는 구간의 목적지 `{name, seq}` (11-23, 코드보다 먼저 운영 적용)
 - 038 `alerts.also_routes jsonb` 루틴 버스 구간의 추가 노선 `[{routeId, routeName, staOrder}]` 최대 3개 (11-24, 코드보다 먼저 운영 적용할 것)
 - 039 `bus_rides.veh_id text` 서울 버스의 차량 ID. Worker가 노선 위치에서 처음 볼 때 채움(3-43) (11-24, 운영 적용함)
+- 040 안드로이드 잠금화면 실시간 알림 보낸 내용 서명(3-45), 041 서울 도시데이터 `city_places`·`city_place_stops`·`city_incidents`(3-49)
+- 042 `users.lang` 푸시 문구 언어, 043 `users.rides_on` 탔어요 하루 횟수, 044 `users.pass_on` 오늘 패스
+- 045 `bus_routes` 배차 간격·첫차·막차(3-50), 046 `attractions` 관광 명소(3-50), 047 'N정거장 전' 1~10
+- 048 `stations.names jsonb` 정류장 en/zh/ja 이름(3-52), 049 `email_codes` 이메일 코드·발송 한도(3-53) (11-28~29, 운영 적용함)
 
 ---
 
@@ -715,12 +724,47 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 - 지하철 보호 한도 9만 → 50만 (`938f1de`, Worker 배포)
 - 커밋: 938f1de, 956eb53(길찾기), aa8588d(노선 보기·진접선)
 
-### 3-51. 지도 탭에 길찾기 + 도착지 근처 관광 명소 (2026-11-27, 운영 안 올림)
+### 3-51. 지도 탭에 길찾기 + 도착지 근처 관광 명소 (2026-11-27, 지금은 운영에 있음)
 자세히: `docs/changes-2026-11-27.md` 6 · 설계 `docs/superpowers/specs/2026-11-27-map-route-design.md`
 - 지도 탭 검색에 장소(맨 위 3개) → 고르면 같은 지도에 경로, 아래 시트 B(첫 차 빨리 오는 순, 실시간 30초) → 카드 D(타임라인 + 탔어요). `/route`는 `/map?go=1`로
 - 코드: `components/TripSheet.tsx`, `lib/use-trip.ts`, `lib/trip-options.ts`, `MapView.showTrip`·`showPlaces`·`frame`(카카오·OSM), `tripLines`. `RoutePlanner`·`RouteMap` 지움. 카카오 지도는 하나
 - 근처 볼거리: `GET /api/places/near`(DB `attractions`, 100 m~1 km, 8곳, CDN 하루), 확대했을 때만 마커, 칩으로 확대, 카드에서 여기로 길찾기
 - 커밋: 89135df..0fe0cbe
+
+### 3-52. 외국어 화면: 정류장·역 이름 번역, 검색 노출, 첫인상 (2026-11-28 ~ 29, 배포)
+자세히: `docs/changes-2026-11-28-29.md` 1
+- 서울 버스 정류장 이름 en/zh/ja: DB 048 `stations.names` → `npm run export-stop-names`가 `public/stop-names/<lang>.<hash>.json`으로 내보내고 화면은 `stopLabel`(`lib/stop-names-client.ts`)로 바꿈(서버·DB 부담 0). 알림·루틴·종점·Worker 푸시까지. 경기도는 번역 안 함(11-29 사용자 결정)
+- 버스 종점 이름 526개, 외국어 화면에 남던 한국어 정류장·역 이름 정리, 지하철역 이름 24곳 바로잡기. 외국어로 역 찾기, 위치 모르면 기본 위치 서울역
+- 외국인 첫인상(문구·줄바꿈·작은 버튼·스플래시·온보딩), 넘침 검사는 '가장 긴 글자' 한 번. `/en·/zh·/ja` 주소 그대로 열기 + sitemap·robots·hreflang
+- 동네 글 번역 보기(기기 안 번역, 안 되면 Google 번역 링크), 관광 명소에 서울 관광 자연 160곳, 외국어 홈 'Where to?' 카드(명소 6·공항 3), 버스 정류장 띠 방향 표시
+- 커밋: 8a295d1, 0bcf976, cbc9896, e84ce8c, 9e32475, e5d7d8f, 746bdc4, 357a072, 80aa756, f76d6c3, 4565325, 2364ff3, f0818d0, 171ead1, bbda2a2
+
+### 3-53. 이메일 코드 로그인 · 환불 정책·이용약관 (2026-11-28 ~ 29, 배포)
+자세히: `docs/changes-2026-11-28-29.md` 2
+- 이메일 6자리 코드 로그인(`app/api/auth/email/send`·`verify`, Cloudflare Email Service, DB 049 `email_codes`, 코드·IP는 HMAC만). 한도(`lib/email-login.ts`): 이메일 하루 1통, IP 시간당 1통, 하루 200통, 한 달 3,000통이면 새 가입 멈춤
+- 결제사 심사용 계정: 정한 이메일 하나만 비밀번호로 로그인(a824c8c)
+- 환불 정책·이용약관 4개 언어 페이지와 사업자 정보, 내 정보에서 링크(c72315c)
+- 커밋: 646f5bf, a824c8c, c72315c
+
+### 3-54. 지도 탭 통합 검색 + 상세 패널 (2026-11-29, 배포)
+자세히: `docs/changes-2026-11-28-29.md` 3 · 설계 `docs/superpowers/specs/2026-11-29-map-search-detail-design.md`
+- 검색 하나로 역·장소·정류장(결과 순서 조립 함수 따로, 카카오 지하철역은 빼고 명소 한국어 이름 남김). 누르면 상세 패널에서 길찾기·실시간 도착, 정류장 시트에도 길찾기 버튼. '근처 갈만한 곳'
+- 커밋: 522fc3c, b7978e0, 2bbfe40, 325726b, 32e5a10, 5d755ec
+
+### 3-55. 길찾기 여러 길: 빠른 길 · 적게 걷기 (2026-11-29, 배포)
+자세히: `docs/changes-2026-11-28-29.md` 4 · 설계 `docs/superpowers/specs/2026-11-29-route-alternatives-design.md`
+- 계산 기준 두 개(빠른 길·적게 걷기), 실제 시간·걷는 시간. 겹치지 않는 길 최대 5장, 적게 걷기 = 빠른 길 끝에 버스 하나(사용자 결정). 카드 꼬리표
+- 버스 노선도: 이전·다음 정류장 20개씩 더 보기, 기점·종점까지
+- 커밋: 61f306b, 465f5b0, 1a1d211, 6ccd510, 92be342, 2a93ea1, 0cdb84f, 181cdb8
+
+### 3-56. 길찾기 단계별 안내 + 안내 화면에서 탔어요 (2026-11-29, 배포)
+자세히: `docs/changes-2026-11-28-29.md` 5 · 설계 `docs/superpowers/specs/2026-11-29-trip-guide-design.md` · 계획 `plans/2026-11-29-trip-guide.md`
+- 안내 화면(`components/TripSheet.tsx` `Guide`, `lib/trip-guide.ts`): 지금 할 일 하나를 크게, GPS가 원 안에 들어오면 다음 단계(버튼으로도). 단계마다 지도 범위 맞춤, 실시간 도착은 `useTrip.secsAt`(추가 호출 없음), 지하철 → 지하철 환승만 `/api/subway/fast`로 칸·문. 걷기 거리는 그 걷기의 출발점(집·정류장·역)부터
+- 탔어요 → 하차 알림을 안내 화면 위에서: 지하철은 위치 피드로 탄 열차 자동(`boardedTrain`, `components/TripSubwayRide.tsx`), 모르면 고르기. 버스는 여러 노선이면 실시간 도착 빠른 순으로 고르기(`components/TripBusPick.tsx`), 내릴 정류장은 이름 또는 150m 안 위치(`wayStopSeq`)
+- 갈아탈 차는 구독자만: 저장 때 `transfer`를 보내면 서버가 `planOf`로 확인(무료는 안내 문구). 길찾기 환승이 루틴 환승보다 먼저
+- 지하철 하차 시트: 역 목록 화면 언어·노선도식, 알림 시점 토글 새 디자인, 일본어 駅
+- 확인: 테스트 763개 통과, 브라우저(가짜 로그인 ja·en·zh). 운영 실제 저장·구독자 푸시·환승 문 안내는 못 봄
+- 커밋: 781cae6..0f2e6e2
 
 ## 4. 공공데이터 API와 호출량
 
@@ -1338,6 +1382,10 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 | `2026-11-25-seoul-bus-50k-design.md` | 서울 버스 5만 한도 맞춤 | 만듦 (3-46) |
 | `2026-11-25-town-map-sheet-design.md` | 동네 탭 큰 지도 + 끌어올리는 시트 + 종류별 마커 | 만듦 (3-48) |
 | `2026-11-25-seoul-citydata-design.md` | 서울 돌발정보(사고·통제, 서울 전체)와 실시간 도시데이터(121곳 혼잡도·예측, 도로 소통, 승하차)를 역·정류장 머리, 혼잡 시트, 동네 지도, 홈 내 버스 카드에 | 만듦 (3-49, 11-25 배포 · 활용사례 등록) |
+| `2026-11-27-map-route-design.md` | 지도 탭 + 길찾기 + 근처 관광 명소 | 만듦 (3-51) |
+| `2026-11-29-map-search-detail-design.md` | 지도 탭 통합 검색 + 상세 패널(시안 B) | 만듦 (3-54) |
+| `2026-11-29-route-alternatives-design.md` | 길찾기 여러 길: 적게 걷기 = 빠른 길 끝에 버스 하나 | 만듦 (3-55) |
+| `2026-11-29-trip-guide-design.md` | 길찾기 단계별 안내, 갈아탈 차는 구독자 | 만듦 (3-56) |
 
 ### 12-2. 계획서 `docs/superpowers/plans/`
 
@@ -1383,6 +1431,10 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 | `2026-11-27-attraction-search.md` | 길찾기 관광지 검색 | 만듦 (3-50) |
 | `2026-11-27-route-map-road.md` | 길찾기 지도 버스 구간 실제 길로 | 만듦 (3-50) |
 | `2026-11-27-map-route.md` | 지도 탭 + 길찾기(B+D) + 근처 관광 명소 | 만듦 (3-51) |
+| `2026-11-29-search-vs-route.md` | 지도 탭 검색 원인 분석 | map-search-detail로 대체 |
+| `2026-11-29-map-search-detail.md` | 지도 탭 통합 검색 + 상세 패널 | 만듦 (3-54) |
+| `2026-11-29-route-alternatives.md` | 길찾기 빠른 길·적게 걷기 | 만듦 (3-55) |
+| `2026-11-29-trip-guide.md` | 길찾기 단계별 안내 | 만듦 (3-56) |
 
 ### 12-3. 화면 시안 `docs/design/` (브라우저로 여는 HTML)
 
@@ -1521,6 +1573,13 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 - 지하철 보호 한도 50만 (938f1de)
 - 길찾기·관광지 검색 (3-50: 956eb53), 노선 보기 전체·진접선 (aa8588d)
 - 지도 탭에 길찾기·근처 관광 명소 (3-51: 89135df..0fe0cbe)
+
+**2026-11-28 ~ 29** (자세히: `docs/changes-2026-11-28-29.md`)
+- 외국어 화면: 정류장·역·종점 이름 번역, 검색 노출, 첫인상 (3-52)
+- 이메일 코드 로그인·환불 정책·이용약관 (3-53: 646f5bf, a824c8c, c72315c)
+- 지도 탭 통합 검색 + 상세 패널 (3-54: 522fc3c..5d755ec)
+- 길찾기 빠른 길·적게 걷기 (3-55: 61f306b..92be342)
+- 길찾기 단계별 안내 + 안내 화면에서 탔어요 (3-56: 781cae6..0f2e6e2)
 ---
 
 # 부록: 날짜별 작업 정리 원문
