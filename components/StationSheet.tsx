@@ -11,7 +11,7 @@ import { arrivalPollMs, pollVisible } from '@/lib/poll.ts';
 import { staleLabel } from '@/lib/stale.ts';
 import { dataTime, secLeft } from '@/lib/eta.ts';
 import { useNow } from '@/lib/use-now.ts';
-import { Bell, Megaphone } from 'lucide-react';
+import { Bell, Megaphone, Navigation } from 'lucide-react';
 import { useT } from '@/lib/i18n/client.tsx';
 import type { Key, Tr } from '@/lib/i18n/index.ts';
 import { stopKo, stopLabel, stopTitle, stopToward } from '@/lib/stop-names-client.ts';
@@ -23,7 +23,8 @@ export type Station = { region: 'gg' | 'seoul'; id: string; name: string; mobile
 const mins = (t: Tr, sec: number) => (sec < 60 ? t('bus.soon') : t('bus.min', { n: Math.round(sec / 60) }));
 const order = (a: Arrival) => a.predictTimeSec1 ?? Infinity;
 
-export default function StationSheet({ station, onClose }: { station: Station; onClose: () => void }) {
+/** onDirections: only the 지도 tab passes it (2026-11-29 시안 B) — the stop sheet is that stop's detail panel there. */
+export default function StationSheet({ station, onClose, onDirections }: { station: Station; onClose: () => void; onDirections?: () => void }) {
   const t = useT();
   useStopNames();
   const [arrivals, setArrivals] = useState<Arrival[] | null>(null);
@@ -68,6 +69,7 @@ export default function StationSheet({ station, onClose }: { station: Station; o
                 {stopKo(station) ? `${stopKo(station)} · ` : ''}{station.toward ? `${t('bus.dir', { dir: stopToward(station)! })} · ` : ''}{t(station.region === 'seoul' ? 'bus.seoul' : 'bus.gyeonggi')}{station.mobile_no ? ` · ${t('bus.sheet.stopNo', { no: station.mobile_no.trim() })}` : ''}
               </div>
             </div>
+            {onDirections && <button className="star" onClick={onDirections}><Navigation size={14} aria-hidden /> {t('route.directions')}</button>}
             <button className="star" aria-pressed={fav} onClick={() => { toggleFavorite(station); buzz(); }}>{t(fav ? 'bus.sheet.saved' : 'bus.sheet.fav')}</button>
           </div>
           {news > 0 && (
