@@ -2,7 +2,7 @@
 // 내 정보: profile, 앱처럼 쓰기 (홈 화면에 추가), 휴대폰 알림, 교통 알림 설정 (내 알림 관리 → 알림 설정, 지하철 운행 알림), 동네, 화면 테마, 도움말·계정.
 // Design: docs/design/me-tab.html (A–D). 문의·건의 goes to the 타유 운영 board (app/town/board).
 import { useEffect, useState, type ReactNode } from 'react';
-import { BookOpen, CircleHelp, FileText, ListChecks, LogOut, MapPin, MessageSquare, Smartphone, TrainFront, Trash2 } from 'lucide-react';
+import { Accessibility, BookOpen, CircleHelp, FileText, ListChecks, LogOut, MapPin, MessageSquare, Smartphone, TrainFront, Trash2 } from 'lucide-react';
 import { ONBOARDED_KEY } from '@/components/Onboarding.tsx';
 import { loadMe, type Me } from '@/lib/alerts-client.ts';
 import { kstNow } from '@/lib/alert-logic.ts';
@@ -23,6 +23,7 @@ import TownCard from '@/components/me/TownCard.tsx';
 import ThemePicker from '@/components/me/ThemePicker.tsx';
 import LangRow from '@/components/me/LangSheet.tsx';
 import LoadError from '@/components/LoadError.tsx';
+import { useAccessible } from '@/components/useAccessible.ts';
 import { rich, useT } from '@/lib/i18n/client.tsx';
 import type { Tr } from '@/lib/i18n/index.ts';
 
@@ -44,6 +45,7 @@ export default function MePage() {
   const [pc, setPc] = useState(false);
   const [geoOpen, setGeoOpen] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [accessible, setAccessible] = useAccessible();
   const reload = () => { setFailed(false); loadMe().then(setMe, () => setFailed(true)); };
   useEffect(() => { setWelcome(new URLSearchParams(location.search).has('welcome')); setIos(isIos()); setCanInstall(installable(isNativeApp())); setPc(!isIos() && !isAndroidUa(navigator.userAgent)); reload(); }, []);
   const sum = useAlertSummary(!!me);
@@ -117,6 +119,11 @@ export default function MePage() {
         </>
       )}
       <Section title={t('me.sec.theme')}><ThemePicker /></Section>
+      <div className="me-card me-list" style={{ marginTop: 10 }}>
+        <SettingRow icon={Accessibility} tone="accent" title={<span id="acc-label">{t('me.accessible.title')}</span>}
+          sub={t('me.accessible.sub')}
+          right={<button className="switch" role="switch" aria-checked={accessible} aria-labelledby="acc-label" onClick={() => setAccessible(!accessible)} />} />
+      </div>
       <LangRow />
       <Section title={me ? t('me.sec.helpAccount') : t('me.sec.help')}>
         <div className="me-card me-list">

@@ -33,6 +33,7 @@ import HomeIntro from './HomeIntro.tsx';
 import LoadError from './LoadError.tsx';
 import { NowLast, NowNotice, type NoticeNow } from './HomeNow.tsx';
 import HomeHero, { HeroVerdict, type HeroItem } from './HomeHero.tsx';
+import HomeRideCard from './HomeRideCard.tsx';
 import { usePlace } from './PlaceTicker.tsx';
 import { useCity } from '@/lib/use-city.ts';
 import { accName, clearText } from '@/lib/city.ts';
@@ -266,6 +267,7 @@ export default function HomePicker() {
         )}
       </HomeHero>
       <div className="hh-over">
+      {loggedIn && <HomeRideCard loggedIn={loggedIn} />}
       <Link className="card rp-home" href="/map?go=1"><Search size={18} aria-hidden /><span>{t('route.homeAsk')}</span></Link>
       {me && <FavRow bus={busFavs ?? []} subway={subFavs ?? []} onEdit={() => setEditFavs(true)} />}
       {me && busFavs && subFavs && <MyRoadNews places={myPlaces(busFavs, subFavs, alerts, subAlerts)} />}

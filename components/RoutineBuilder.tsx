@@ -260,8 +260,9 @@ function useReverse(go: Draft, on: boolean): Rev | null {
   return rev;
 }
 
-/** edit: the legs of the set being changed; saving replaces the set (PUT), keeping its number. */
-export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetLeg[]; onClose: () => void; onSaved: () => void }) {
+/** edit: the legs of the set being changed; saving replaces the set (PUT), keeping its number.
+ *  prefill: a pre-populated 'go' leg from 길찾기; saving creates a new set (POST) and step 0 jumps straight to 퇴근. */
+export default function RoutineBuilder({ edit, prefill, onClose, onSaved }: { edit?: SetLeg[]; prefill?: SetLeg; onClose: () => void; onSaved: () => void }) {
   const t = useT();
   useStopNames();
   const lang = useLang();
@@ -269,7 +270,11 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
   const [step, setStep] = useState<0 | 1 | 2 | 3>(0);
   const [sub, setSub] = useState<XferStep>('ask'); // ④'s page (lib/routine-transfer.ts)
   const [drafts, setDrafts] = useState(() => {
-    const of = (k: 'go' | 'back') => { const l = edit?.find(x => x.leg === k); return l ? draftOf(l, t) : START[k]; };
+    const of = (k: 'go' | 'back') => {
+      if (k === 'go' && prefill) return draftOf(prefill, t);
+      const l = edit?.find(x => x.leg === k);
+      return l ? draftOf(l, t) : START[k];
+    };
     return { go: of('go'), back: of('back') };
   });
   const [mode, setMode] = useState<Mode>('all');
@@ -350,10 +355,11 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
     const prev = step === 3 ? xferPrev(sub, x.on) : null;
     if (prev) setSub(prev);
     else if (step > 0) setStep((step - 1) as 0 | 1 | 2);
-    else if (leg === 'back') { setLeg('go'); setStep(3); setSub(xferStart(go.xfer.on, true)); } else onClose();
+    else if (leg === 'back') { setLeg('go'); setStep(prefill ? 0 : 3); if (!prefill) setSub(xferStart(go.xfer.on, true)); } else onClose();
   };
   const next = () => {
     setError(null);
+    if (prefill && leg === 'go' && step === 0 && go.place && go.what) { setLeg('back'); setStep(0); return; }
     if (step === 3) { const n = xferNext(sub, x.on); if (n) setSub(n); else leaveLeg(); return; }
     if (step === 2) setSub(xferStart(x.on, false));
     setStep((step + 1) as 1 | 2 | 3);
@@ -387,6 +393,10 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
       <div className="rb-body">
         {step === 0 && (
           <>
+            {leg === 'go' && prefill && (
+              <div className="rb-card rb-sum"><Route size={20} aria-hidden />
+                <span><b>{where(go)} · {which(go)}</b>{t('alerts.when.walk', { n: go.walk })}</span></div>
+            )}
             {leg === 'back' && (
               <div className="rb-card rb-sum"><Sun size={20} aria-hidden />
                 <span><b>{t('alerts.routine.go')} · {dayText(go.days, t)} {go.startTime}–{go.endTime}</b>{where(go)} · {which(go)} · {t('alerts.when.walk', { n: go.walk })}</span></div>
@@ -414,7 +424,7 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
               </div>
               {d.startTime >= d.endTime && <p className="error" style={{ margin: '8px 0 0' }}>{t('alerts.routine.timeOrder')}</p>}
             </div>
-            {leg === 'go' && (
+            {leg === 'go' && !prefill && (
               <div className="rb-card">
                 <div className="rb-ch"><Briefcase size={22} aria-hidden /><span><b>{t('alerts.routine.what')}</b><small>{t('alerts.routine.whatNote')}</small></span></div>
                 <div className="rb-modes">

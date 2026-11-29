@@ -1,5 +1,7 @@
 // 길찾기 cards in one order (2026-11-27): straight rides and ways with changes, soonest there first. Used by lib/use-trip.ts.
-import { catchSec, sortKey, totalSec, type DirectOption } from './direct-route.ts';
+import { catchSec, ROAD, sortKey, totalSec, type DirectOption } from './direct-route.ts';
+import { distM } from './geo.ts';
+import { nextUrl } from './routine-transfer.ts';
 import { tripTiming, type TripTiming } from './transit-route.ts';
 import type { Trip, TripLeg } from './transit-trips.ts';
 
@@ -32,4 +34,73 @@ export function tagOptions(opts: TripOption[]): TripOption[] {
   if (opts.length < 2) return opts;
   const least = opts.reduce((b, o, i) => (o.walk < opts[b].walk ? i : b), 0);
   return opts.map((o, i) => ({ ...o, tags: [...(i === 0 ? ['fast' as const] : []), ...(i === least ? ['walk' as const] : [])] }));
+}
+
+/** Boarding-stop arrival URLs to poll: when one way is opened (Steps / Guide), only its own legs' stops are polled. */
+export function tripPollUrls(direct: DirectOption[], trips: Trip[], focusKey: string | null = null): string[] {
+  if (focusKey) {
+    const d = direct.find(o => o.key === focusKey);
+    if (d) return [nextUrl('', d.board)];
+    const tr = trips.find(x => x.key === focusKey);
+    if (tr) return [...new Set(tr.legs.map(l => nextUrl('', l.board)))];
+  }
+  return [...new Set([...direct.map(o => o.board), ...trips.flatMap(x => x.legs.map(l => l.board))].map(b => nextUrl('', b)))];
+}
+
+/** Parses 'HH:MM' (00:00–23:59) into minutes since midnight (0–1439); null for empty or invalid input. */
+export function parseAtMinute(raw: string | null | undefined): number | null {
+  if (!raw) return null;
+  const m = /^(\d{2}):(\d{2})$/.exec(raw.trim());
+  if (!m) return null;
+  const h = Number(m[1]), min = Number(m[2]);
+  return h >= 0 && h < 24 && min >= 0 && min < 60 ? h * 60 + min : null;
+}
+
+/** Epoch ms representing the departure clock: nowMs when leaving now, or KST HH:MM of today when a custom departure time is set. */
+export function departBaseMs(at: string | null | undefined, nowMs: number): number {
+  const min = parseAtMinute(at);
+  if (min === null) return nowMs;
+  const kstDayStart = Math.floor((nowMs + 9 * 3600_000) / 86_400_000) * 86_400_000 - 9 * 3600_000;
+  return kstDayStart + min * 60_000;
+}
+
+export type TripFilter = 'all' | 'subway' | 'bus';
+
+/** Filters ways by mode, and when barrier-free mode is on, orders least-walking ways first. */
+export function filterTripOptions(opts: TripOption[], filter: TripFilter, accessible = false): TripOption[] {
+  const list = filter === 'all' ? opts
+    : opts.filter(o => o.rides.every(r => r.board.kind === filter));
+  if (!accessible || list.length < 2) return list;
+  return [...list].sort((a, b) => a.walk - b.walk);
+}
+
+const isRedBus = (name: string) => /^M\d+/i.test(name) || /^9\d{3}$/.test(name);
+
+/** Approximate Seoul/Gyeonggi integrated T-money transit fare in KRW (adult card basis). */
+export function estimateFareKrw(o: TripOption): number {
+  let base = 0, distKm = 0, extra = 0;
+  let hasShinbundang = false, hasGtx = false;
+  for (const r of o.rides) {
+    let segM = 0;
+    for (let i = 1; i < r.path.length; i++) {
+      segM += distM({ lng: r.path[i - 1][0], lat: r.path[i - 1][1] }, { lng: r.path[i][0], lat: r.path[i][1] });
+    }
+    if (r.board.kind === 'subway') {
+      base = Math.max(base, 1550);
+      distKm += segM / 1000;
+      if (r.board.lineId === '1077') hasShinbundang = true;
+      if (r.board.lineId === '1032') hasGtx = true;
+    } else {
+      const busBase = isRedBus(r.board.routeName) ? 3000 : 1500;
+      base = Math.max(base, busBase);
+      distKm += (segM * ROAD) / 1000;
+    }
+  }
+  if (!base) base = 1500;
+  const over10 = Math.max(0, distKm - 10);
+  const distFee = (over10 > 0 ? Math.ceil(Math.min(over10, 40) / 5) * 100 : 0)
+    + (over10 > 40 ? Math.ceil((over10 - 40) / 8) * 100 : 0);
+  if (hasShinbundang) extra += 1000;
+  if (hasGtx) extra += 1650;
+  return base + distFee + extra;
 }

@@ -4,6 +4,8 @@
 import { LINES } from './subway.ts';
 import type { Key } from './i18n/index.ts';
 import { matchKey } from './subway-stations.ts';
+import type { Graph } from './subway-graph.ts';
+import { idsOf, way } from './subway-eta.ts';
 
 export const FACILITIES = ['엘리베이터', '에스컬레이터', '계단'] as const;
 export type Facility = (typeof FACILITIES)[number];
@@ -39,7 +41,8 @@ export function matchStation(stn: string, line: string, stations: { name: string
 }
 
 // end = 종착역명; on loop line 2 it is a station in the travel direction, so the API adds toward = the next station that way.
-export type FastTransfer = { stn: string; line: string; end: string; toward?: string; toLine: string; toNext: string; car: number; door: number };
+// updn = resolved travel direction (상행/하행/내선/외선) when the subway graph agrees on one.
+export type FastTransfer = { stn: string; line: string; end: string; toward?: string; updn?: string; toLine: string; toNext: string; car: number; door: number };
 
 /** shortcut: no quoted fields (the 2025 file has none); use a real CSV parser if a field ever holds a comma. */
 export const parseCsv = (text: string) => text.replace(/^﻿/, '').split(/\r?\n/).filter(Boolean).map(l => l.split(','));
@@ -93,4 +96,24 @@ export function loopToward(here: string, end: string, loop: string[]): string | 
   if (i < 0 || j < 0 || i === j) return null;
   const n = loop.length, fwd = (j - i + n) % n;
   return loop[(i + (fwd <= n - fwd ? 1 : n - 1)) % n];
+}
+
+const UPDNS = ['상행', '하행', '내선', '외선'] as const;
+
+/** Maps a fast_transfers row's terminal (`end`, or Line 2's `toward`) to the graph's `updn` at `stationName`. */
+export function transferUpdn(g: Graph, stationName: string, lineName: string, end: string, toward?: string): string | undefined {
+  const lineId = Object.entries(LINES).find(([, l]) => l.name === lineName)?.[0];
+  if (!lineId) return undefined;
+  const here = idsOf(g, lineId, stationName);
+  if (!here.length) return undefined;
+  if (toward) {
+    const tKey = matchKey(toward);
+    const hits = UPDNS.filter(u => here.some(id => (g.next[`${id}|${u}`] ?? []).some(n => matchKey(g.stations[n]?.name ?? '') === tKey)));
+    if (hits.length === 1) return hits[0];
+  }
+  if (!end) return undefined;
+  const target = idsOf(g, lineId, end);
+  if (!target.length) return undefined;
+  const hits = UPDNS.filter(u => way(g, here, target, u) !== null);
+  return hits.length === 1 ? hits[0] : undefined;
 }

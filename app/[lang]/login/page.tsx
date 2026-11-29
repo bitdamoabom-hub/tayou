@@ -7,8 +7,9 @@ import { finishGoogleLogin, startGoogleLogin } from '@/lib/firebase-client.ts';
 import LoginLoader from '@/components/LoginLoader.tsx';
 import { safeNext } from '@/lib/next-path.ts';
 import { isNativeApp, nativeGoogleIdToken } from '@/lib/native.ts';
+import { externalUrl, inAppOf, shouldAutoGoogle, type InApp } from '@/lib/install.ts';
 import { track } from '@/lib/track.ts';
-import { useLang, useT } from '@/lib/i18n/client.tsx';
+import { rich, useLang, useT } from '@/lib/i18n/client.tsx';
 
 const DONE_MS = 600; // let the ✓ land before leaving
 const NEXT_KEY = 'tayou.next';
@@ -17,12 +18,17 @@ export default function LoginPage() {
   const t = useT();
   const lang = useLang();
   const [state, setState] = useState<'checking' | 'idle' | 'busy' | 'exchanging' | 'done' | 'error'>('checking');
+  const [inApp, setInApp] = useState<{ kind: InApp; out: string | null } | null>(null);
 
   useEffect(() => {
+    const native = isNativeApp();
+    const ua = navigator.userAgent;
+    const kind = native ? null : inAppOf(ua);
+    if (kind) setInApp({ kind, out: externalUrl(kind, ua, location.href) });
     finishGoogleLogin().then(async token => {
       if (!token) {
         const q = new URLSearchParams(location.search);
-        if (q.has('go') && lang === 'ko') {
+        if (shouldAutoGoogle(q.has('go'), lang, kind, native)) {
           // ?next= survives the trip to Google here: the URL's query is cleared below.
           try { const n = q.get('next'); if (n) sessionStorage.setItem(NEXT_KEY, n); else sessionStorage.removeItem(NEXT_KEY); } catch { /* private mode */ }
           history.replaceState(null, '', '/login'); // Back from Google lands on the button, not another redirect
@@ -68,9 +74,20 @@ export default function LoginPage() {
       <h1>{t('login.title')}</h1>
       <p className="muted">{t('login.desc')}</p>
       {state === 'error' && <p className="error">{t('login.error')}</p>}
-      <button className="btn block google" onClick={go}>{t('common.google')}</button>
-      <p className="muted login-or">{t('login.or')}</p>
-      <EmailLogin onDone={isNew => { track(isNew ? 'sign_up' : 'login', { method: 'email' }); leave(); }} />
+      {inApp ? (
+        <>
+          <div className="banner login-inapp">{rich(t(inApp.kind === 'kakao' ? 'login.inappKakao' : 'login.inapp'))}</div>
+          <EmailLogin onDone={isNew => { track(isNew ? 'sign_up' : 'login', { method: 'email' }); leave(); }} />
+          {inApp.out ? <a className="btn ghost block login-ext" href={inApp.out}>{t('install.openBrowser')}</a>
+            : <p className="muted login-or">{rich(t('install.inappIos'))}</p>}
+        </>
+      ) : (
+        <>
+          <button className="btn block google" onClick={go}>{t('common.google')}</button>
+          <p className="muted login-or">{t('login.or')}</p>
+          <EmailLogin onDone={isNew => { track(isNew ? 'sign_up' : 'login', { method: 'email' }); leave(); }} />
+        </>
+      )}
     </div>
   );
 }

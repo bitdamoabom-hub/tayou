@@ -4,6 +4,8 @@ import type { Arrival } from '@/lib/alert-logic.ts';
 import AlertForm from './AlertForm.tsx';
 import BusView from './BusView.tsx';
 import Sheet from './Sheet.tsx';
+import ReportSheet, { ReportList } from './ReportSheet.tsx';
+import PostList from './PostList.tsx';
 import { usePlace } from './PlaceTicker.tsx';
 import { sameStop, toggleFavorite, useFavorites } from '@/lib/favorites.ts';
 import { buzz } from '@/lib/haptics.ts';
@@ -11,7 +13,7 @@ import { arrivalPollMs, pollVisible } from '@/lib/poll.ts';
 import { staleLabel } from '@/lib/stale.ts';
 import { dataTime, secLeft } from '@/lib/eta.ts';
 import { useNow } from '@/lib/use-now.ts';
-import { Bell, Megaphone, Navigation } from 'lucide-react';
+import { Bell, ChevronLeft, Megaphone, Navigation } from 'lucide-react';
 import { useT } from '@/lib/i18n/client.tsx';
 import type { Key, Tr } from '@/lib/i18n/index.ts';
 import { stopKo, stopLabel, stopTitle, stopToward } from '@/lib/stop-names-client.ts';
@@ -34,9 +36,12 @@ export default function StationSheet({ station, onClose, onDirections }: { stati
   const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
   const [form, setForm] = useState<Arrival | null>(null);
   const [bus, setBus] = useState<Arrival | null>(null); // 버스 위치 보기
+  const [story, setStory] = useState(false); // 정류장 이야기 바로 보기 (즐겨찾기 없이도 열람·제보)
+  const [reporting, setReporting] = useState(false);
   const [saved, setSaved] = useState(false);
   const fav = !!useFavorites()?.some(f => sameStop(f, station));
-  const place = usePlace(`bus_stop:${station.region}:${station.id}`); // 길 위 제보·이야기 counts
+  const placeKey = `bus_stop:${station.region}:${station.id}`;
+  const place = usePlace(placeKey); // 길 위 제보·이야기 counts
   const news = (place.groups?.length ?? 0) + (place.posts?.length ?? 0);
 
   useEffect(() => {
@@ -53,13 +58,27 @@ export default function StationSheet({ station, onClose, onDirections }: { stati
     return () => { alive = false; stop(); };
   }, [station.region, station.id]);
 
+  const targets = (arrivals ?? []).map(a => ({ id: String(a.routeId), name: a.routeName }));
+
   return (
-    <Sheet label={t('bus.sheet.label', { name: stopTitle(station) })} onClose={onClose} full={!!form || !!bus}>
+    <>
+    <Sheet label={t('bus.sheet.label', { name: stopTitle(station) })} onClose={onClose} full={!!form || !!bus || story}>
       {form ? (
         <AlertForm station={station} arrival={form} onCancel={() => setForm(null)} onSaved={() => { setForm(null); setBus(null); setSaved(true); }} />
       ) : bus ? (
         <BusView target={{ routeId: String(bus.routeId), routeName: bus.routeName, dest: bus.routeDestName, stationId: station.id, staOrder: bus.staOrder, plate: bus.plateNo1, region: station.region, stopName: station.name }}
           onBack={() => setBus(null)} onAlert={loggedIn ? () => setForm(bus) : undefined} />
+      ) : story ? (
+        <div className="st-story">
+          <div className="st-story-head">
+            <button type="button" className="link-btn ts-back" onClick={() => setStory(false)}><ChevronLeft size={16} aria-hidden /> {stopTitle(station)}</button>
+            <button type="button" className="btn ghost" onClick={() => setReporting(true)}><Megaphone size={15} aria-hidden /> {t('bus.report')}</button>
+          </div>
+          <div className="section-title"><span>{t('bus.my.nowHour')}</span></div>
+          {place.groups ? <ReportList groups={place.groups} onChange={() => place.reload(true)} /> : <div className="skeleton card-skel" />}
+          <div className="section-title"><span>{t('bus.my.stories')}{place.posts?.length ? ` · ${place.posts.length}` : ''}</span></div>
+          {place.posts ? <PostList posts={place.posts} showPlace={false} /> : <div className="skeleton card-skel" />}
+        </div>
       ) : (
         <>
           <div className="sheet-head">
@@ -72,13 +91,18 @@ export default function StationSheet({ station, onClose, onDirections }: { stati
             {onDirections && <button className="star" onClick={onDirections}><Navigation size={14} aria-hidden /> {t('route.directions')}</button>}
             <button className="star" aria-pressed={fav} onClick={() => { toggleFavorite(station); buzz(); }}>{t(fav ? 'bus.sheet.saved' : 'bus.sheet.fav')}</button>
           </div>
-          {news > 0 && (
-            // the stop screen opens favorites only, so others are asked to save the stop first
-            <a className="cm-hint" href={fav ? `/buses?stop=${station.region}:${station.id}&tab=story` : undefined} style={{ marginTop: 12 }}>
-              <Megaphone size={15} aria-hidden /><span>{[place.groups?.length ? t('bus.sheet.reports', { n: place.groups.length }) : null, place.posts?.length ? t('bus.sheet.stories', { n: place.posts.length }) : null].filter(Boolean).join(' · ')}</span>
-              <span className="me2">{t(fav ? 'bus.sheet.see' : 'bus.sheet.favToSee')}</span>
-            </a>
-          )}
+          <div className="st-story-bar">
+            {news > 0 ? (
+              <button type="button" className="cm-hint grow" onClick={() => setStory(true)}>
+                <Megaphone size={15} aria-hidden /><span>{[place.groups?.length ? t('bus.sheet.reports', { n: place.groups.length }) : null, place.posts?.length ? t('bus.sheet.stories', { n: place.posts.length }) : null].filter(Boolean).join(' · ')}</span>
+                <span className="me2">{t('bus.sheet.see')}</span>
+              </button>
+            ) : (
+              <button type="button" className="cm-hint grow" onClick={() => setReporting(true)}>
+                <Megaphone size={15} aria-hidden /><span>{t('bus.report')}</span>
+              </button>
+            )}
+          </div>
           {saved && <div className="banner" style={{ marginTop: 12 }}>{t('bus.sheet.madePre')}<a href="/alerts"><b>{t('bus.sheet.madeLink')}</b></a>{t('bus.sheet.madePost')}</div>}
           {loggedIn === false && (
             <div className="banner" style={{ marginTop: 12 }}>{t('bus.sheet.loginPre')}<a href="/login?go=1"><b>{t('bus.sheet.loginLink')}</b></a>{t('bus.sheet.loginPost')}</div>
@@ -110,5 +134,10 @@ export default function StationSheet({ station, onClose, onDirections }: { stati
         </>
       )}
     </Sheet>
+    {reporting && (
+      <ReportSheet place={placeKey} placeName={stopTitle(station)} mode="bus" targets={targets}
+        onClose={() => setReporting(false)} onSaved={() => { setReporting(false); place.reload(true); setStory(true); }} />
+    )}
+    </>
   );
 }

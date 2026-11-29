@@ -44,11 +44,16 @@ test('arrivedAt: within 50 m of a stop, 150 m of a station; never on a bad fix',
   assert.equal(arrivedAt({ kind: 'board', ride: 0 }, at(0)), false);
 });
 
-test('transferDoor: one door only; two directions with different doors → none', () => {
-  const r = (end: string, car: number, door: number) => ({ line: '2호선', end, toLine: '6호선', toNext: '대흥', car, door });
+test('transferDoor: one door only; two directions with different doors → none, unless fromUpdn matches', () => {
+  const r = (end: string, car: number, door: number, updn?: string) => ({ line: '2호선', end, updn, toLine: '6호선', toNext: '대흥', car, door });
   assert.deepEqual(transferDoor([r('성수', 3, 2)], '2호선', '6호선', '대흥'), { car: 3, door: 2 });
   assert.equal(transferDoor([r('성수', 3, 2), r('시청', 8, 1)], '2호선', '6호선', '대흥'), null);
   assert.equal(transferDoor([r('성수', 3, 2)], '2호선', '6호선', '광흥창'), null);
+  // With fromUpdn: picks the matching arrival direction, supports blank-end fallback, never guesses opposite direction.
+  assert.deepEqual(transferDoor([r('성수', 3, 2, '내선'), r('시청', 8, 1, '외선')], '2호선', '6호선', '대흥', '내선'), { car: 3, door: 2 });
+  assert.deepEqual(transferDoor([r('성수', 3, 2, '내선'), r('시청', 8, 1, '외선')], '2호선', '6호선', '대흥', '외선'), { car: 8, door: 1 });
+  assert.deepEqual(transferDoor([r('성수', 3, 2, '내선'), r('', 5, 4)], '2호선', '6호선', '대흥', '외선'), { car: 5, door: 4 });
+  assert.equal(transferDoor([r('성수', 3, 2, '내선')], '2호선', '6호선', '대흥', '외선'), null);
 });
 
 test('tripTransfer: the next leg, the walk in whole minutes (1–30), none after the last leg', () => {

@@ -1,9 +1,10 @@
 'use client';
 import { useState, type CSSProperties } from 'react';
 import { kindIcon, labelLevels, platformMarks, trainShape, type Icon } from '@/lib/platform-view.ts';
-import { FACILITY_KEY, type Facility, type FastSet } from '@/lib/fast-info.ts';
+import { FACILITIES, FACILITY_KEY, type Facility, type FastSet } from '@/lib/fast-info.ts';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
 import { lineName, stationName } from '@/lib/station-names.ts';
+import { useAccessible } from './useAccessible.ts';
 
 // One direction's platform from the side: the train pulls in (car 1 at the front, heading right), the doors nearest the
 // picked destination open, and footsteps lead to its icon on the platform. Same facts as the rows below it, so the drawing
@@ -31,9 +32,12 @@ export default function PlatformView({ set, line, color, heading }: { set: FastS
   const kinds = [...new Set(marks.flatMap(m => m.kinds))];
   const [pick, setPick] = useState<string | null>(null);
   const [arrived, setArrived] = useState(false); // after the first pull-in, a new pick opens its doors at once
+  const [accessible] = useAccessible();
   if (!marks.length) return null;
 
-  const goal = pick && kinds.includes(pick) ? pick : kinds[0];
+  const elevator = FACILITIES[0];
+  const fallback = accessible && kinds.includes(elevator) ? elevator : kinds[0];
+  const goal = pick && kinds.includes(pick) ? pick : fallback;
   const { cars, doors } = trainShape(line, marks);
   const ox = 6, len = cars * L, B = T + TH, PY = B + 22; // PY: platform edge
   const carX = (car: number) => ox + (cars - car) * L;

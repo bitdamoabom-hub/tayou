@@ -9,7 +9,7 @@ import { dataTime, secLeft } from './eta.ts';
 import { snapNear, type LatLng } from './geo.ts';
 import { nextUrl } from './routine-transfer.ts';
 import { optionSecs, type DirectOption } from './direct-route.ts';
-import { rankOptions, type TripOption } from './trip-options.ts';
+import { rankOptions, tripPollUrls, type TripOption } from './trip-options.ts';
 import type { Trip } from './transit-trips.ts';
 import { useT } from './i18n/client.tsx';
 
@@ -21,8 +21,9 @@ const ll = (p: LatLng) => `${p.lng.toFixed(6)},${p.lat.toFixed(6)}`;
 export type TripState = { state: 'idle' | 'finding' | 'done'; walk: number | null; err: string | null; options: TripOption[]; estimated: boolean;
   secsAt: (x: Pick<DirectOption, 'board' | 'routes'>) => number[] | null };
 
-/** from is snapped to ~100 m inside (one CDN copy for the people around). */
-export function useTrip(from: LatLng | null, to: LatLng | null): TripState {
+/** from is snapped to ~100 m inside (one CDN copy for the people around). focusKey narrows polling to the opened way.
+ *  at ('HH:MM'): planned departure time — queries transfer routes for that KST minute and skips live arrival polling. */
+export function useTrip(from: LatLng | null, to: LatLng | null, focusKey: string | null = null, at: string | null = null): TripState {
   const t = useT();
   const now = useNow(15_000);
   const [res, setRes] = useState<{ options: DirectOption[]; walk: number | null } | null>(null);
@@ -36,25 +37,27 @@ export function useTrip(from: LatLng | null, to: LatLng | null): TripState {
     setRes(null); setTrips([]); setErr(null); setLive({});
     if (!fromKey || !toKey) return;
     const c = new AbortController();
-    const get = (path: string) => fetch(`${path}?from=${fromKey}&to=${toKey}`, { signal: c.signal })
+    const get = (path: string, extra = '') => fetch(`${path}?from=${fromKey}&to=${toKey}${extra}`, { signal: c.signal })
       .then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.message ?? t('err.routeFail')); return d; });
     get('/api/route/direct').then(setRes, (e: Error) => { if (!c.signal.aborted) { setRes({ options: [], walk: null }); setErr(e.message); } });
-    get('/api/route/transfer').then(d => setTrips(d.trips ?? []), () => {});
+    get('/api/route/transfer', at ? `&at=${encodeURIComponent(at)}` : '').then(d => setTrips(d.trips ?? []), () => {});
     return () => c.abort();
-  }, [fromKey, toKey, t]);
+  }, [fromKey, toKey, at, t]);
 
-  // Live arrivals: one request per boarding stop (cards and legs share them), every 30 s while visible.
-  const urls = useMemo(() => [...new Set([...(res?.options ?? []).map(o => o.board), ...trips.flatMap(x => x.legs.map(l => l.board))]
-    .map(b => nextUrl('', b)))], [res, trips]);
+  // Live arrivals: one request per boarding stop (cards and legs share them; narrowed to the opened way in Steps/Guide), every 30 s while visible.
+  // Skipped when planning a future/custom departure time (`at`).
+  const urls = useMemo(() => (at ? [] : tripPollUrls(res?.options ?? [], trips, focusKey)), [res, trips, focusKey, at]);
+  const urlsKey = urls.join('\n');
   useEffect(() => {
     if (!urls.length) return;
     return pollVisible(async () => {
       const got = await Promise.all(urls.map(u => fetch(u).then(r => (r.ok ? r.json() : null), () => null)));
       const at = Date.now();
-      setLive(Object.fromEntries(urls.flatMap((u, i) => (got[i] ? [[u, { data: got[i], at: dataTime(at, got[i].age) }]] : []))));
+      const fresh = Object.fromEntries(urls.flatMap((u, i) => (got[i] ? [[u, { data: got[i], at: dataTime(at, got[i].age) }]] : [])));
+      setLive(prev => (Object.keys(fresh).length ? { ...prev, ...fresh } : prev));
       return POLL_MS;
     });
-  }, [urls]);
+  }, [urlsKey]); // eslint-disable-line react-hooks/exhaustive-deps -- urlsKey names the exact URL list
 
   const secsAt = useCallback((x: Pick<DirectOption, 'board' | 'routes'>) => {
     // Bus seconds were true when fetched: count them down. Subway trains carry their own times (secondsLeft inside).

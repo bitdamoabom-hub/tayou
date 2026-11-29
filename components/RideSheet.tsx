@@ -51,12 +51,14 @@ export default function RideSheet({ name, line, dir, train, from, pre, onClose, 
     if (!dest) return setError(t('bus.sride.pickDest'));
     setBusy(true); setError(null);
     // a 길찾기 way's next ride, stashed by 탔어요 for this train (the server keeps it for subscribers getting off where the way changes)
-    const transfer = takeStashed(sessionStorage.getItem(TRIP_KEY), { lineId: line.id, updn: dir.updn, board: name }) ?? undefined;
+    let stashed: string | null = null;
+    try { stashed = sessionStorage.getItem(TRIP_KEY); } catch { /* private mode */ }
+    const transfer = takeStashed(stashed, { lineId: line.id, updn: dir.updn, board: name }) ?? undefined;
     const r = await fetch('/api/subway/rides', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ lineId: line.id, updn: dir.updn, trainNo: train.no, board: name, dest, term: train.dest, express, special: train.kind === '특급', before, transfer }),
     }).catch(() => null);
-    if (r?.ok) sessionStorage.removeItem(TRIP_KEY);
+    if (r?.ok) { try { sessionStorage.removeItem(TRIP_KEY); } catch { /* private mode */ } }
     setBusy(false);
     const d = await r?.json().catch(() => null);
     if (r?.ok) track('ride_start', { mode: 'subway', transfer: !!d?.transferOff });

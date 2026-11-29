@@ -18,6 +18,7 @@ import { Bell, Megaphone } from 'lucide-react';
 import { useT } from '@/lib/i18n/client.tsx';
 import { stopLabel } from '@/lib/stop-names-client.ts';
 import { useStopNames } from '@/lib/use-stop-names.ts';
+import { useAccessible } from './useAccessible.ts';
 import type { Key, Tr } from '@/lib/i18n/index.ts';
 
 const DOTS_MAX = 7; // dots = the stops between the bus and mine; farther buses get "···" first
@@ -62,6 +63,7 @@ type Props = { stop: Favorite; pick: MyBusPick; fetchedAt: Date; onOpen: () => v
 export default function MyBusHero({ stop, pick, fetchedAt, onOpen, onAlert, onRide, onWalk, paid, reports = [], onReport }: Props) {
   const t = useT();
   useStopNames();
+  const [accessible] = useAccessible();
   const a = pick.arrival;
 
   // Strip data: stops once per route, positions every 30 s while visible (60 s while the bus is 5+ min away); any failure (429 quota, 502) → dots only.
@@ -114,10 +116,11 @@ export default function MyBusHero({ stop, pick, fetchedAt, onOpen, onAlert, onRi
 
   const reason = pick.reason === 'alert' ? t('home.bus.alertAt', { h: Number(pick.alert!.start_time.slice(0, 2)) })
     : t(pick.reason === 'pinned' ? 'home.bus.pinned' : 'home.bus.soonest');
+  const lowText = t('home.bus.lowFloor');
   const chips = [
     a.remainSeatCnt1 !== null && a.remainSeatCnt1 >= 0 ? t('home.seats', { n: a.remainSeatCnt1 }) : null,
     bus?.crowd && CROWD[bus.crowd - 1] ? t(CROWD[bus.crowd - 1]) : null,
-    bus?.low ? t('home.bus.lowFloor') : null,
+    bus?.low ? lowText : null,
     band2 ? t('home.bus.ifMissed', { t: minText(band2.eta, t) }) : null,
   ].filter(Boolean) as string[];
 
@@ -181,7 +184,7 @@ export default function MyBusHero({ stop, pick, fetchedAt, onOpen, onAlert, onRi
       {!!(chips.length || reports.length) && (
         <div className="hero-chips">
           {reports.map(r => <span key={r.text} className={`rp-chip ${r.tone}`} style={{ marginLeft: 0 }}><Megaphone size={13} aria-hidden /> {r.text}</span>)}
-          {chips.map(c => <span key={c} className="pill">{c}</span>)}
+          {chips.map(c => <span key={c} className={`pill${accessible && c === lowText ? ' on' : ''}`}>{c}</span>)}
         </div>
       )}
       <div className="hero-actions">

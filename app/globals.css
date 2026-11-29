@@ -1646,11 +1646,18 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .rp-live svg:last-child { margin-left: auto; }
 .rp-dot { width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; background: #fff; border: 4px solid; }
 /* 길찾기 on the 지도 tab (components/TripSheet.tsx): a sheet over the lower half of the map */
-.ts-ends { position: relative; display: flex; flex-direction: column; gap: 0; padding: 4px 44px 4px 14px; }
-.ts-ends > span { display: flex; align-items: center; gap: 8px; min-height: 38px; }
+.ts-ends { position: relative; display: flex; flex-direction: column; gap: 0; padding: 4px 86px 4px 12px; }
+.ts-end-btn { display: flex; align-items: center; gap: 8px; min-height: 38px; width: 100%; border: 0; background: none; padding: 0 2px; font: inherit; color: inherit; text-align: left; cursor: pointer; min-width: 0; }
+.ts-end-btn span, .ts-end-btn b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ts-from { color: var(--accent); font-weight: 700; font-size: 14px; border-bottom: 1px solid var(--line); }
-.ts-to b { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ts-to svg { color: var(--danger); flex: none; }
+.ts-from svg { flex: none; }
+.ts-to b { font-size: 16px; } .ts-to svg { color: var(--danger); flex: none; }
+.ts-swap { position: absolute; right: 44px; top: 50%; transform: translateY(-50%); width: 40px; height: 44px; border: 0; background: none; color: var(--sub); display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .ts-ends .ts-x { top: 50%; transform: translateY(-50%); width: 44px; height: 44px; }
+.ts-pick-wrap { display: flex; align-items: flex-start; gap: 6px; }
+.ts-pick-wrap > :first-child { flex: 1; min-width: 0; }
+.ts-pick-cancel { flex: none; width: 44px; height: 48px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--sub); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.ts-no-from { gap: 8px; } .ts-no-from .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; }
 /* 지도 탭 상세 패널 (components/PlaceSheet.tsx, 2026-11-29 시안 B) */
 .ps-lines { margin-top: 8px; }
 .ps-acts { display: flex; gap: 8px; margin: 14px 0 4px; }
@@ -1682,6 +1689,11 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .ts-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 14px 18px; display: flex; flex-direction: column; gap: 10px; }
 .ts-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .ts-head h2 { margin: 0; font-size: 18px; } .ts-head span { font-size: 12px; }
+.ts-when { display: flex; align-items: center; gap: 6px; }
+.ts-when-btn { position: relative; display: inline-flex; align-items: center; gap: 5px; height: 34px; padding: 0 12px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.ts-when-btn[aria-pressed='true'], .ts-when-at.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.ts-when-at input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
 .ts-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 12px; align-items: start; width: 100%; text-align: left;
   font: inherit; color: var(--text); border: 2px solid transparent; cursor: pointer; }
 .ts-card.top { border-color: var(--accent); }
@@ -1747,3 +1759,37 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .login-email { display: grid; gap: 10px; }
 .login-email h2 { margin: 0; font-size: 16px; }
 .login-email .rp-input { font-size: 16px; }
+.login-inapp { margin: 0 0 14px; }
+.login-ext { margin-top: 12px; }
+/* 홈 지금 탑승 중 카드 (components/HomeRideCard.tsx) */
+.hr-card { border-color: var(--accent); display: flex; flex-direction: column; gap: 8px; }
+.hr-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hr-kicker { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 800; color: var(--accent); }
+.hr-badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 800; color: #fff; background: var(--c-subway); }
+.hr-badge.bus { background: var(--accent); color: var(--accent-ink); }
+.hr-main { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hr-main .grow { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.hr-main b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hr-main .muted { font-size: 12.5px; }
+.hr-go { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; white-space: nowrap; padding: 6px 4px; }
+/* 큰 글씨 한글 보여주기 카드 (components/ShowCard.tsx) + 3단계 보조 스타일 */
+.showcard-bg { position: fixed; inset: 0; z-index: 60; background: rgb(10 14 24 / .86); display: flex; align-items: center; justify-content: center; padding: 20px; }
+.showcard { position: relative; width: 100%; max-width: 440px; background: var(--card); color: var(--text); border-radius: 24px; padding: 36px 24px 24px;
+  display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; box-shadow: 0 20px 60px rgb(0 0 0 / .45); }
+.showcard-x { position: absolute; right: 10px; top: 10px; width: 44px; height: 44px; border: 0; background: none; color: var(--sub); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.showcard-prompt { margin: 0; font-size: 16px; font-weight: 700; color: var(--accent); }
+.showcard-ko { font-size: clamp(34px, 10vw, 52px); font-weight: 900; line-height: 1.2; word-break: keep-all; overflow-wrap: anywhere; }
+.showcard-sub { margin: 0; font-size: 15px; color: var(--sub); line-height: 1.5; }
+.showcard-close { margin-top: 8px; }
+.tg-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tg-show { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-weight: 700; font-size: 13px; padding: 4px 0; }
+.ps-show { flex: 0 0 48px !important; padding: 0; }
+.tw-acc-list { display: grid; gap: 8px; margin-bottom: 6px; }
+.tw-acc-item { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; cursor: pointer; padding: 10px 12px; color: inherit; font: inherit; }
+.tw-acc-item .grow { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tw-acc-item b { font-size: 14px; } .tw-acc-item small { font-weight: 500; color: var(--sub); }
+.st-story { display: flex; flex-direction: column; gap: 8px; }
+.st-story-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.st-story-head .btn { display: inline-flex; align-items: center; gap: 5px; height: 38px; padding: 0 12px; font-size: 13px; }
+.st-story-bar { display: flex; margin-top: 12px; }
+.st-story-bar .cm-hint { width: 100%; border: 0; text-align: left; font: inherit; cursor: pointer; }

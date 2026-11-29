@@ -1,7 +1,7 @@
 // 길찾기: 카드 순서 (lib/trip-options.ts) — 바로 가는 노선과 갈아타기를 한 줄로, 빨리 도착하는 순.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rankOptions, tagOptions, type TripOption } from '../lib/trip-options.ts';
+import { departBaseMs, estimateFareKrw, filterTripOptions, parseAtMinute, rankOptions, tagOptions, tripPollUrls, type TripOption } from '../lib/trip-options.ts';
 import type { DirectOption } from '../lib/direct-route.ts';
 import type { Trip } from '../lib/transit-trips.ts';
 
@@ -49,4 +49,81 @@ test('rankOptions: walk is every walk of the card, and the cards are tagged', ()
   const out = rankOptions([opt('d', 600)], [trip('t', 300)], () => null);
   assert.deepEqual(out.map(x => [x.key, x.walk]), [['t', 120], ['d', 120]]);
   assert.deepEqual(out.map(x => x.tags), [['fast', 'walk'], []]);
+});
+
+test('tripPollUrls: polls all boarding stops on the list, only the focused way when one is opened', () => {
+  const b2 = { ...board, stationId: '2' };
+  const b3 = { ...board, stationId: '3' };
+  const d1 = opt('d1', 600);
+  const d2: DirectOption = { ...opt('d2', 600), board: b2 };
+  const tr: Trip = { key: 't1', walkIn: 60, legs: [
+    { ...trip('t1', 300).legs[0], board: b2 },
+    { ...trip('t1', 300).legs[0], board: b3 },
+  ] };
+  assert.deepEqual(tripPollUrls([d1, d2], [tr], null), [
+    '/api/stations/seoul/1/arrivals',
+    '/api/stations/seoul/2/arrivals',
+    '/api/stations/seoul/3/arrivals',
+  ]);
+  assert.deepEqual(tripPollUrls([d1, d2], [tr], 'd1'), ['/api/stations/seoul/1/arrivals']);
+  assert.deepEqual(tripPollUrls([d1, d2], [tr], 't1'), [
+    '/api/stations/seoul/2/arrivals',
+    '/api/stations/seoul/3/arrivals',
+  ]);
+  assert.deepEqual(tripPollUrls([d1, d2], [tr], 'unknown').length, 3);
+});
+
+test('parseAtMinute and departBaseMs: KST HH:MM parsing and clock base', () => {
+  assert.equal(parseAtMinute('00:00'), 0);
+  assert.equal(parseAtMinute('08:30'), 510);
+  assert.equal(parseAtMinute('23:59'), 1439);
+  for (const bad of [null, '', '8:30', '24:00', '12:60', 'ab:cd']) assert.equal(parseAtMinute(bad), null);
+  const now = Date.UTC(2026, 10, 30, 0, 0); // 2026-11-30 09:00 KST
+  assert.equal(departBaseMs(null, now), now);
+  assert.equal(departBaseMs('08:30', now), Date.UTC(2026, 10, 29, 23, 30)); // 2026-11-30 08:30 KST
+});
+
+test('filterTripOptions: filters by subway-only / bus-only and puts least-walking first in accessible mode', () => {
+  const subOpt = rankOptions([{
+    ...opt('s', 600),
+    board: { kind: 'subway', name: '서울역', lineId: '1004', updn: '하행', heading: '숙대입구' },
+    walkIn: 300, walkOut: 300,
+  } as DirectOption], [], () => null)[0];
+  const busOpt = rankOptions([{ ...opt('b', 700), walkIn: 60, walkOut: 60 } as DirectOption], [], () => null)[0];
+  const mixed = rankOptions([], [{
+    key: 'm', walkIn: 120, legs: [
+      { ...trip('m', 300).legs[0], board },
+      { ...trip('m', 300).legs[0], board: { kind: 'subway', name: '사당', lineId: '1002', updn: '내선', heading: '방배' } },
+    ],
+  } as Trip], () => null)[0];
+
+  assert.deepEqual(filterTripOptions([subOpt, busOpt, mixed], 'all').map(x => x.key), ['s', 'b', 'm']);
+  assert.deepEqual(filterTripOptions([subOpt, busOpt, mixed], 'subway').map(x => x.key), ['s']);
+  assert.deepEqual(filterTripOptions([subOpt, busOpt, mixed], 'bus').map(x => x.key), ['b']);
+  // Accessible mode promotes least-walking option (busOpt: 120s walk < mixed: 240s < subOpt: 600s)
+  assert.deepEqual(filterTripOptions([subOpt, mixed, busOpt], 'all', true).map(x => x.key), ['b', 'm', 's']);
+});
+
+test('estimateFareKrw: base fares, red express bus, distance surcharge and Shinbundang add-on', () => {
+  const shortBus = rankOptions([opt('b', 300)], [], () => null)[0];
+  assert.equal(estimateFareKrw(shortBus), 1500);
+
+  const redBus = rankOptions([{ ...opt('m', 600), board: { ...board, routeName: 'M5107' } } as DirectOption], [], () => null)[0];
+  assert.equal(estimateFareKrw(redBus), 3000);
+
+  // ~16.7 km subway ride (0.15 deg lat ≈ 16.7 km → over10 ≈ 6.7 km → +200)
+  const longSub = rankOptions([{
+    ...opt('ls', 1200),
+    board: { kind: 'subway', name: '서울역', lineId: '1002', updn: '내선', heading: '시청' },
+    path: [[127.0, 37.4], [127.0, 37.55]],
+  } as DirectOption], [], () => null)[0];
+  assert.equal(estimateFareKrw(longSub), 1750);
+
+  // Shinbundang short ride: 1550 + 1000
+  const sbd = rankOptions([{
+    ...opt('sbd', 400),
+    board: { kind: 'subway', name: '강남', lineId: '1077', updn: '하행', heading: '양재' },
+    path: [[127.02, 37.49], [127.03, 37.48]],
+  } as DirectOption], [], () => null)[0];
+  assert.equal(estimateFareKrw(sbd), 2550);
 });

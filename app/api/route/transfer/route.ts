@@ -5,6 +5,7 @@ import { g, times } from '@/lib/subway-line-source.ts';
 import { buildNet, type Net, type TransitFile } from '@/lib/transit-graph.ts';
 import { addBus, pickWays, raptor } from '@/lib/transit-route.ts';
 import { toTrips } from '@/lib/transit-trips.ts';
+import { parseAtMinute } from '@/lib/trip-options.ts';
 import transitJson from '@/lib/transit-graph.json';
 
 const inKorea = (p: LatLng) => p.lng > 124 && p.lng < 132 && p.lat > 33 && p.lat < 39;
@@ -16,10 +17,14 @@ let net: Net | null = null; // built once per server instance (~60 ms)
 export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
   const from = parseLngLat(q.get('from')), to = parseLngLat(q.get('to'));
-  if (!from || !to || !inKorea(from) || !inKorea(to)) return Response.json({ error: 'bad', message: errText(req, 'err.bad') }, { status: 400 });
+  const atParam = q.get('at');
+  const atMin = parseAtMinute(atParam);
+  if (!from || !to || !inKorea(from) || !inKorea(to) || (atParam !== null && atMin === null)) {
+    return Response.json({ error: 'bad', message: errText(req, 'err.bad') }, { status: 400 });
+  }
   try {
     net ??= buildNet(transitJson as unknown as TransitFile, g, times);
-    const minute = (Math.floor(Date.now() / 60_000) + 9 * 60) % 1440; // KST
+    const minute = atMin ?? (Math.floor(Date.now() / 60_000) + 9 * 60) % 1440; // KST
     const fast = raptor(net!, from, to, minute);
     const js = pickWays(fast, fast.map(j => addBus(net!, j, to, minute)).filter(j => j !== null));
     const ids = [...new Set(js.flatMap(j => j.legs.flatMap(l => [l.board, l.off])).map(s => net!.stops[s].bus?.id).filter((id): id is string => !!id))];

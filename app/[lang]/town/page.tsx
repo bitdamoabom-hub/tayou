@@ -24,10 +24,11 @@ import StationSheet, { type Station } from '@/components/StationSheet.tsx';
 import { ReportList } from '@/components/ReportSheet.tsx';
 import Sheet from '@/components/Sheet.tsx';
 import PickInfo, { usePicks } from '@/components/PickInfo.tsx';
+import ShowCard from '@/components/ShowCard.tsx';
 import { picksInArea, type FoodPick } from '@/lib/food-picks.ts';
 import type { Key } from '@/lib/i18n/index.ts';
 import { rich, useLang, useT } from '@/lib/i18n/client.tsx';
-import { Bus, ChevronRight, TriangleAlert, CircleHelp, Heart, House, Layers, LocateFixed, MapPin, Megaphone, Navigation, PenLine, ShoppingBag, Star,
+import { Bus, ChevronRight, TriangleAlert, CircleHelp, Heart, House, Layers, LocateFixed, MapPin, Maximize2, Megaphone, Navigation, PenLine, ShoppingBag, Star,
   TrainFront, Utensils, X, type LucideIcon } from 'lucide-react';
 
 type Feed = { groups: ReportGroup[]; posts: PostRow[]; more: boolean };
@@ -72,6 +73,7 @@ export default function TownPage() {
   const fresh = useRef(0); // the post I just wrote: opened on the map when the reload brings it
   const [toast, setToast] = useState<Key | null>(null);
   const [food, setFood] = useState<(FoodPick & { dist: number }) | null>(null); // 주인장 픽 맛집 sheet
+  const [showFoodCard, setShowFoodCard] = useState(false);
 
   function locate(again = false) {
     if (!navigator.geolocation) return setPos(false);
@@ -306,6 +308,23 @@ export default function TownPage() {
 
           {ready && (feed === null ? <div className="skeleton card-skel" /> : (
             <>
+              {showReports && accs.length > 0 && near && !pick && (
+                <>
+                  <div className="section-title"><span><TriangleAlert size={15} aria-hidden /> {t('town.accNear')}</span><span className="muted" style={{ fontWeight: 500 }}>{t('town.seoul')}</span></div>
+                  <div className="tw-acc-list">
+                    {accs.slice(0, 3).map(a => (
+                      <button key={a.id} type="button" className="card tw-acc-item" onClick={() => pickMarker(`acc:${a.id}`)}>
+                        <span className={`tw-peek-ic acc${a.kind === 'live' ? '' : ' dim'}`}><TriangleAlert size={17} aria-hidden /></span>
+                        <span className="grow">
+                          <b>{accName(a.type, t)}{a.clearAt !== null && a.clearAt > Date.now() && <small> · {clearText(a, Date.now(), t)}</small>}</b>
+                          <span className="muted ellipsis">{a.info}</span>
+                        </span>
+                        <ChevronRight size={16} aria-hidden />
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
               {showReports && (feed.groups.length > 0 || cat === 'report') && (
                 <>
                   <div className="section-title"><span>{t(near && !pick ? 'town.reportsNear' : 'town.reportsMine')}</span></div>
@@ -345,12 +364,19 @@ export default function TownPage() {
       )}
       {stop && <StationSheet station={stop} onClose={() => setStop(null)} />}
       {food && (
-        <Sheet label={food.t[lang].name} onClose={() => setFood(null)}>
+        <Sheet label={food.t[lang].name} onClose={() => { setFood(null); setShowFoodCard(false); }}>
           <h2>{food.t[lang].name}</h2>
           <div className="muted">{[lang === 'ko' ? null : food.t.ko.name, food.t[lang].cat, formatDist(food.dist)].filter(Boolean).join(' · ')}</div>
-          <div className="ps-acts"><button className="btn" onClick={() => router.push(`/map?pick=${food.id}`)}><Navigation size={18} aria-hidden /> {t('route.directions')}</button></div>
+          <div className="ps-acts">
+            <button className="btn" onClick={() => router.push(`/map?pick=${food.id}`)}><Navigation size={18} aria-hidden /> {t('route.directions')}</button>
+            <button className="btn ghost ps-show" onClick={() => setShowFoodCard(true)} aria-label={t('route.showCard')} title={t('route.showCard')}><Maximize2 size={18} aria-hidden /></button>
+          </div>
           <PickInfo pick={food} />
         </Sheet>
+      )}
+      {food && showFoodCard && (
+        <ShowCard ko={food.t.ko.name} sub={[food.t[lang].name !== food.t.ko.name ? food.t[lang].name : null, food.t.ko.addr].filter(Boolean).join(' · ')}
+          prompt={t('route.showGo')} onClose={() => setShowFoodCard(false)} />
       )}
     </div>
   );

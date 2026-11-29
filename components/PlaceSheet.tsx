@@ -4,8 +4,9 @@
 // Spec: docs/superpowers/specs/2026-11-29-map-search-detail-design.md
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Bus, Navigation, TrainFront } from 'lucide-react';
+import { Bus, Maximize2, Navigation, TrainFront } from 'lucide-react';
 import Sheet from './Sheet.tsx';
+import ShowCard from './ShowCard.tsx';
 import type { Station } from './StationSheet.tsx';
 import type { Place } from '@/lib/attractions.ts';
 import { LINES, type SubwayStation } from '@/lib/subway.ts';
@@ -34,8 +35,14 @@ export default function PlaceSheet({ detail, me, onDirections, onPickNear, onClo
   const near = useNear(detail.kind === 'place' ? detail.p : null);
   const pickId = detail.kind === 'place' ? detail.p.pick : undefined;
   const pick = usePicks(!!pickId)?.find(x => x.id === pickId); // 주인장 픽 맛집: its menu and hours
+  const [showBig, setShowBig] = useState(false);
+  const koCard = detail.kind === 'place' ? (detail.p.ko || detail.p.name) : stationLabel(detail.s.name, 'ko');
+  const subCard = detail.kind === 'place'
+    ? [detail.p.name !== koCard ? detail.p.name : null, pick?.t.ko.addr || detail.p.addr || null].filter(Boolean).join(' · ')
+    : (title !== koCard ? title : null);
 
   return (
+    <>
     <Sheet label={title} onClose={onClose}>
       <div className="sheet-head">
         <div className="grow">
@@ -58,6 +65,9 @@ export default function PlaceSheet({ detail, me, onDirections, onPickNear, onClo
             <TrainFront size={18} aria-hidden /> {t('route.arrivals')}
           </button>
         )}
+        <button className="btn ghost ps-show" onClick={() => setShowBig(true)} aria-label={t('route.showCard')} title={t('route.showCard')}>
+          <Maximize2 size={18} aria-hidden />
+        </button>
       </div>
       {pick && <PickInfo pick={pick} />}
       {near.length > 0 && (
@@ -75,6 +85,8 @@ export default function PlaceSheet({ detail, me, onDirections, onPickNear, onClo
         </>
       )}
     </Sheet>
+    {showBig && <ShowCard ko={koCard} sub={subCard || null} prompt={t('route.showGo')} onClose={() => setShowBig(false)} />}
+    </>
   );
 }
 

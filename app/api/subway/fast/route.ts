@@ -1,5 +1,6 @@
 import { getSql } from '@/lib/db.ts';
-import { loopToward } from '@/lib/fast-info.ts';
+import { loopToward, transferUpdn } from '@/lib/fast-info.ts';
+import { g } from '@/lib/subway-line-source.ts';
 import { matchKey } from '@/lib/subway-stations.ts';
 import type { Locker, Toilet } from '@/lib/kric.ts';
 import toiletsJson from '@/lib/subway-toilets.json' with { type: 'json' };
@@ -21,6 +22,10 @@ export async function GET(req: Request) {
     sql`select name from subway_lines where line = '02호선' and station_cd between '0201' and '0243' order by station_cd`,
   ]);
   const names = loop.map(r => r.name as string);
-  for (const t of transfers) if (t.line === '2호선') t.toward = loopToward(name, t.end, names) ?? undefined;
+  for (const t of transfers) {
+    if (t.line === '2호선') t.toward = loopToward(name, t.end, names) ?? undefined;
+    const updn = transferUpdn(g, name, t.line, t.end, t.toward);
+    if (updn) t.updn = updn;
+  }
   return Response.json({ exits, transfers, toilets: TOILETS[matchKey(name)] ?? [], lockers: LOCKERS[matchKey(name)] ?? [] }, { headers: { 'Cache-Control': 'public, max-age=3600, s-maxage=86400' } });
 }

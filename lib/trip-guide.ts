@@ -46,10 +46,31 @@ export function arrivedAt(step: GuideStep, pos: { lng: number; lat: number; accu
   return !!p && pos.accuracy <= radiusOf(p) && distM(pos, p) <= radiusOf(p);
 }
 
-/** The car and door nearest the change from fromLine to toLine (toward toNext): only when the rows agree on one — the riding
- *  direction isn't known here, and a wrong door is worse than none. */
-export function transferDoor(rows: Omit<FastTransfer, 'stn'>[], fromLine: string, toLine: string, toNext: string): { car: number; door: number } | null {
-  const doors = new Set(rows.filter(r => r.line === fromLine && r.toLine === toLine && r.toNext === toNext).map(r => `${r.car}-${r.door}`));
+/** The car and door nearest the change from fromLine to toLine (toward toNext). When fromUpdn is given, matches rows for
+ *  that arrival direction (or blank-end rows valid for the unnamed/both directions) before falling back to unique-door agreement. */
+export function transferDoor(
+  rows: Omit<FastTransfer, 'stn'>[],
+  fromLine: string,
+  toLine: string,
+  toNext: string,
+  fromUpdn?: string,
+): { car: number; door: number } | null {
+  const base = rows.filter(r => r.line === fromLine && r.toLine === toLine && r.toNext === toNext);
+  if (!base.length) return null;
+  if (fromUpdn) {
+    const exact = base.filter(r => r.updn === fromUpdn);
+    if (exact.length) return { car: exact[0].car, door: exact[0].door };
+    const blank = base.filter(r => !r.end && !r.updn);
+    if (blank.length) return { car: blank[0].car, door: blank[0].door };
+    // Don't guess a door from rows explicitly tagged for the opposite direction.
+    const unknown = base.filter(r => !r.updn);
+    if (!unknown.length) return null;
+    const uDoors = new Set(unknown.map(r => `${r.car}-${r.door}`));
+    if (uDoors.size !== 1) return null;
+    const [car, door] = [...uDoors][0].split('-').map(Number);
+    return { car, door };
+  }
+  const doors = new Set(base.map(r => `${r.car}-${r.door}`));
   if (doors.size !== 1) return null;
   const [car, door] = [...doors][0].split('-').map(Number);
   return { car, door };

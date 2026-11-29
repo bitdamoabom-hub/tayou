@@ -177,6 +177,11 @@ const ko = {
   'home.pick.shortcuts': '바로 가기',
   'home.pick.myAlerts': '내 알림',
   'home.err.myAlerts': '내 알림을',
+  // components/HomeRideCard.tsx
+  'home.ride.on': '지금 탑승 중',
+  'home.ride.offAt': '{dest} 하차 알림',
+  'home.ride.view': '위치 보기',
+  'home.ride.stop': '끄기',
 };
 
 export default {
@@ -348,6 +353,10 @@ export default {
     'home.pick.shortcuts': 'Shortcuts',
     'home.pick.myAlerts': 'My alerts',
     'home.err.myAlerts': 'your alerts',
+    'home.ride.on': 'Riding now',
+    'home.ride.offAt': 'Get-off alert at {dest}',
+    'home.ride.view': 'Live view',
+    'home.ride.stop': 'Stop',
   },
   zh: {
     'home.soon': '即将到站',
@@ -510,6 +519,10 @@ export default {
     'home.pick.shortcuts': '快捷入口',
     'home.pick.myAlerts': '我的提醒',
     'home.err.myAlerts': '我的提醒',
+    'home.ride.on': '正在乘坐',
+    'home.ride.offAt': '{dest}下车提醒',
+    'home.ride.view': '查看位置',
+    'home.ride.stop': '关闭',
   },
   ja: {
     'home.soon': 'まもなく到着',
@@ -672,5 +685,9 @@ export default {
     'home.pick.shortcuts': 'ショートカット',
     'home.pick.myAlerts': 'マイ通知',
     'home.err.myAlerts': 'マイ通知',
+    'home.ride.on': '乗車中',
+    'home.ride.offAt': '{dest}で下車通知',
+    'home.ride.view': '位置を見る',
+    'home.ride.stop': '終了',
   },
 } satisfies Part<typeof ko>;

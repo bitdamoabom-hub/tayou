@@ -31,7 +31,7 @@ const rideUrl = (app: string, r: { route_id: string; route_name: string; plate: 
 
 export async function busRideRound(env: Env, sql: ReturnType<typeof getSql>, now = Date.now()) {
   let used = 1;
-  const rides = await sql`select user_id, route_id::text, route_name, plate, board_seq, dest_seq, dest_name, dest_station::text, before, seen_at, expires_at, transfer, veh_id,
+  const rides = await sql`select user_id, route_id::text, route_name, plate, board_seq, dest_seq, dest_name, dest_station::text, before, created_at::text as created_at, seen_at, expires_at, transfer, veh_id,
     (select u.lang from users u where u.id = bus_rides.user_id) as lang from bus_rides`;
   if (!rides.length) return;
   const plan = planRideFeeds(rides.map(r => ({ routeId: r.route_id as string, vehId: r.veh_id as string | null })));
@@ -49,39 +49,64 @@ export async function busRideRound(env: Env, sql: ReturnType<typeof getSql>, now
   for (const [id, feed] of await Promise.all(routes.map(async id => [id, await positions(env.APP_URL, id)] as const))) feeds.set(id, feed);
   const learned: { uid: number; veh: string }[] = []; // Seoul vehIds first seen in a route feed: next round reads that bus alone
 
-  const sends: { userId: number; message: string; url: string; label: string; place: string; transfer: Transfer | null; before: number; lang: Lang;
-    payload: (at: number, ring?: LiveRing) => LivePayload }[] = [], done: number[] = [], seen: number[] = [], next: LiveNext[] = [];
+  const sends: { userId: number; createdAt: string; message: string; url: string; label: string; place: string; transfer: Transfer | null; before: number; lang: Lang;
+    payload: (at: number, ring?: LiveRing) => LivePayload }[] = [],
+    expired: { userId: number; createdAt: string }[] = [], seen: number[] = [], next: LiveNext[] = [];
   for (const r of rides) {
     const feed = feeds.get(r.route_id);
     if (!feed) continue; // not read or failed this round: neither found nor lost
     const row: BusRideRow = { routeName: r.route_name, plate: r.plate, destSeq: r.dest_seq, destName: r.dest_name, before: r.before,
       seenAt: new Date(r.seen_at).getTime(), expiresAt: new Date(r.expires_at).getTime() };
     const bus = feed.find(b => b.plate === row.plate);
-    const dec = busRideDecision(row, bus, now), uid = Number(r.user_id), lang: Lang = isLang(r.lang) ? r.lang : 'ko';
+    const dec = busRideDecision(row, bus, now), uid = Number(r.user_id), createdAt = String(r.created_at), lang: Lang = isLang(r.lang) ? r.lang : 'ko';
     if (bus?.veh && !r.veh_id && isSeoulRoute(r.route_id)) learned.push({ uid, veh: bus.veh });
     const payload = (at: number, ring?: LiveRing) => rideLive({ mode: 'bus', label: r.route_name, dest: r.dest_name, boardSeq: r.board_seq, destSeq: r.dest_seq,
       busSeq: bus?.seq ?? null, url: rideUrl('', r as any) }, at, ring); // the 하차 push's page, origin dropped
-    if (dec === 'notify' || dec === 'lost') sends.push({ userId: uid, message: busRideMessage(row, bus, lang), url: rideUrl(env.APP_URL, r as any), label: `${r.route_name}번`, place: r.dest_name,
+    if (dec === 'notify' || dec === 'lost') sends.push({ userId: uid, createdAt, message: busRideMessage(row, bus, lang), url: rideUrl(env.APP_URL, r as any), label: `${r.route_name}번`, place: r.dest_name,
       transfer: dec === 'notify' ? r.transfer : null, before: r.before, lang, payload }); // lost: no use telling what to catch
-    if (dec === 'wait') { next.push({ userId: uid, p: payload(now), items: null }); if (bus) seen.push(uid); } else done.push(uid);
+    if (dec === 'wait') { next.push({ userId: uid, p: payload(now), items: null }); if (bus) seen.push(uid); }
+    else if (dec === 'expire') expired.push({ userId: uid, createdAt });
   }
   const logs: NotifLog[] = [];
   const rung: LiveNext[] = [];
+  const subsOf = new Map<number, PushSub[]>();
+  const sendable: typeof sends = [];
   if (sends.length) {
     used++;
     const subRows = await sql`select user_id, endpoint, p256dh, auth, kind from push_subscriptions where user_id = any(${sends.map(x => x.userId)}::bigint[])`;
-    for (const [i, x] of sends.entries()) {
+    // Reserve subrequests before claiming so rides that don't fit stay in bus_rides for the next round.
+    let reserve = used + 1; // +1 for the atomic claim DELETE below
+    for (const x of sends) {
       const subs = subRows.filter(r => Number(r.user_id) === x.userId) as unknown as PushSub[];
       const cost = pushCost(subs, true);
-      if (used + cost + 3 > BUDGET) { done.splice(done.indexOf(x.userId), 1); continue; } // no budget: keep the ride for the next round
-      used += cost;
-      if (x.transfer && used + 4 <= BUDGET) { used++; x.message = await withTransfer(env.APP_URL, x.message, x.transfer, 'bus', x.before, now, x.lang); }
-      const ring = x.payload(ringAt(i), { message: x.message }); // app devices: the ride notification rings instead of the 하차 push
-      const ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(x.message, x.url, 'ride'), env.FCM_SERVICE_ACCOUNT, ring);
-      console.log('bus ride send', x.userId, ok ? 'ok' : 'FAILED', x.message);
-      if (ok) logs.push(logOf({ userId: x.userId, mode: 'bus', kind: 'ride', label: x.label, message: x.message, url: x.url, place: x.place, lang: x.lang }));
-      if (ok && subs.some(s => s.kind === 'fcm')) rung.push({ userId: x.userId, p: ring, items: null });
+      if (reserve + cost + 3 > BUDGET) continue;
+      reserve += cost;
+      subsOf.set(x.userId, subs);
+      sendable.push(x);
     }
+  }
+  // Claim (delete) expired and sendable rides *before* pushing so a post-push DB failure or overlapping run can never send twice.
+  // Matching created_at avoids touching a brand-new ride the user started while positions were being fetched.
+  const toClaim = [...expired, ...sendable.map(x => ({ userId: x.userId, createdAt: x.createdAt }))];
+  const claimed = new Set<number>();
+  if (toClaim.length) {
+    used++;
+    const claimedRows = await sql`
+      delete from bus_rides b
+      using unnest(${toClaim.map(x => x.userId)}::bigint[], ${toClaim.map(x => x.createdAt)}::timestamptz[]) v(uid, cat)
+      where b.user_id = v.uid and b.created_at = v.cat
+      returning b.user_id`;
+    for (const r of claimedRows) claimed.add(Number(r.user_id));
+  }
+  for (const [i, x] of sendable.filter(x => claimed.has(x.userId)).entries()) {
+    const subs = subsOf.get(x.userId) ?? [];
+    used += pushCost(subs, true);
+    if (x.transfer && used + 4 <= BUDGET) { used++; x.message = await withTransfer(env.APP_URL, x.message, x.transfer, 'bus', x.before, now, x.lang); }
+    const ring = x.payload(ringAt(i), { message: x.message }); // app devices: the ride notification rings instead of the 하차 push
+    const ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(x.message, x.url, 'ride'), env.FCM_SERVICE_ACCOUNT, ring);
+    console.log('bus ride send', x.userId, ok ? 'ok' : 'FAILED', x.message);
+    if (ok) logs.push(logOf({ userId: x.userId, mode: 'bus', kind: 'ride', label: x.label, message: x.message, url: x.url, place: x.place, lang: x.lang }));
+    if (ok && subs.some(s => s.kind === 'fcm')) rung.push({ userId: x.userId, p: ring, items: null });
   }
   // Riders' lock screens (one read, one upsert). Expired rides send nothing: the notification times out on the phone.
   if (next.length || rung.length) {
@@ -89,7 +114,6 @@ export async function busRideRound(env: Env, sql: ReturnType<typeof getSql>, now
     used += await sendLive(sql, env.FCM_SERVICE_ACCOUNT, live, next, rung, now, BUDGET - used - 4);
   }
   await logNotifications(sql, logs);
-  if (done.length) await sql`delete from bus_rides where user_id = any(${done}::bigint[])`;
   if (seen.length) await sql`update bus_rides set seen_at = now() where user_id = any(${seen}::bigint[])`;
   if (learned.length) await sql`
     update bus_rides b set veh_id = v.veh from unnest(${learned.map(x => x.uid)}::bigint[], ${learned.map(x => x.veh)}::text[]) v(uid, veh)

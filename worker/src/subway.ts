@@ -155,7 +155,7 @@ export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>
 /** 하차 알림: one position-feed call per line someone is riding, shared by all riders on it; fire, lose or expire each ride. */
 async function rideRound(env: SubwayEnv, key: string, sql: ReturnType<typeof getSql>, b: Budget, now: number) {
   b.used++;
-  const rides = await sql`select user_id, line_id, updn, train_no, board, trigger, dest, dest_name, before, seen_at, expires_at, transfer,
+  const rides = await sql`select user_id, line_id, updn, train_no, board, trigger, dest, dest_name, before, created_at::text as created_at, seen_at, expires_at, transfer,
     (select u.lang from users u where u.id = subway_rides.user_id) as lang from subway_rides`;
   if (!rides.length) return;
   const lines = [...new Set(rides.map(r => r.line_id as string))].filter(l => POSITION_LINES[l]);
@@ -165,8 +165,8 @@ async function rideRound(env: SubwayEnv, key: string, sql: ReturnType<typeof get
   const feeds = new Map<string, LiveTrain[] | null>(await Promise.all(lines.map(async l => [l, parsePositions(
     await fetch(positionUrl(key, POSITION_LINES[l]), { signal: AbortSignal.timeout(5000) }).then(r => r.json()).catch(() => null), rideGraph)] as const)));
 
-  const sends: { userId: number; message: string; label: string; place: string; transfer: Transfer | null; before: number; lang: Lang; payload: (at: number, ring?: LiveRing) => LivePayload }[] = [],
-    done: number[] = [], seen: number[] = [], next: LiveNext[] = [];
+  const sends: { userId: number; createdAt: string; message: string; label: string; place: string; transfer: Transfer | null; before: number; lang: Lang; payload: (at: number, ring?: LiveRing) => LivePayload }[] = [],
+    expired: { userId: number; createdAt: string }[] = [], seen: number[] = [], next: LiveNext[] = [];
   for (const r of rides) {
     const feed = feeds.get(r.line_id);
     if (feed === null) continue; // the feed failed this round: neither found nor lost
@@ -174,29 +174,51 @@ async function rideRound(env: SubwayEnv, key: string, sql: ReturnType<typeof get
       seenAt: new Date(r.seen_at).getTime(), expiresAt: new Date(r.expires_at).getTime() };
     const tr = feed?.find(t => t.no === row.trainNo && t.updn === row.updn);
     const dec = rideDecision(row, tr, rideGraph, now);
-    const uid = Number(r.user_id), lang: Lang = isLang(r.lang) ? r.lang : 'ko';
+    const uid = Number(r.user_id), createdAt = String(r.created_at), lang: Lang = isLang(r.lang) ? r.lang : 'ko';
     const payload = (at: number, ring?: LiveRing) => rideLiveOf(r, tr, at, ring);
-    if (dec === 'notify' || dec === 'lost') sends.push({ userId: uid, message: rideMessage(row, tr, rideGraph, expressServices, lang), label: lineName(r.line_id), place: r.dest_name,
+    if (dec === 'notify' || dec === 'lost') sends.push({ userId: uid, createdAt, message: rideMessage(row, tr, rideGraph, expressServices, lang), label: lineName(r.line_id), place: r.dest_name,
       transfer: dec === 'notify' ? r.transfer : null, before: r.before, lang, payload }); // lost: no use telling what to catch
-    if (dec === 'wait') { next.push({ userId: uid, p: payload(Date.now()), items: null }); if (tr) seen.push(uid); } else done.push(uid);
+    if (dec === 'wait') { next.push({ userId: uid, p: payload(Date.now()), items: null }); if (tr) seen.push(uid); }
+    else if (dec === 'expire') expired.push({ userId: uid, createdAt });
   }
   const logs: NotifLog[] = [];
   const rung: LiveNext[] = [];
+  const subsOf = new Map<number, PushSub[]>();
+  const sendable: typeof sends = [];
   if (sends.length) {
     b.used++;
     const subRows = await sql`select user_id, endpoint, p256dh, auth, kind from push_subscriptions where user_id = any(${sends.map(x => x.userId)}::bigint[])`;
-    for (const [i, x] of sends.entries()) {
+    let reserve = b.used + 1; // +1 for the atomic claim DELETE below
+    for (const x of sends) {
       const subs = subRows.filter(r => Number(r.user_id) === x.userId) as unknown as PushSub[];
       const cost = pushCost(subs, true);
-      if (b.used + cost + 3 > SUBREQUESTS) { done.splice(done.indexOf(x.userId), 1); continue; } // no budget: keep the ride for the next round
-      b.used += cost;
-      if (x.transfer && b.used + 4 <= SUBREQUESTS) { b.used++; x.message = await withTransfer(env.APP_URL, x.message, x.transfer, 'subway', x.before, now, x.lang); }
-      const ring = x.payload(ringAt(i), { message: x.message }); // app devices: the ride notification rings instead of the 하차 push
-      const ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(x.message, `${env.APP_URL}/subway`, 'ride'), env.FCM_SERVICE_ACCOUNT, ring);
-      console.log('ride send', x.userId, ok ? 'ok' : 'FAILED', x.message);
-      if (ok) logs.push(logOf({ userId: x.userId, mode: 'subway', kind: 'ride', label: x.label, message: x.message, url: `${env.APP_URL}/subway`, place: x.place, lang: x.lang }));
-      if (ok && subs.some(s => s.kind === 'fcm')) rung.push({ userId: x.userId, p: ring, items: null });
+      if (reserve + cost + 3 > SUBREQUESTS) continue; // no budget: keep the ride for the next round
+      reserve += cost;
+      subsOf.set(x.userId, subs);
+      sendable.push(x);
     }
+  }
+  // Claim (delete) expired and sendable rides *before* pushing so a post-push DB failure or overlapping run can never send twice.
+  const toClaim = [...expired, ...sendable.map(x => ({ userId: x.userId, createdAt: x.createdAt }))];
+  const claimed = new Set<number>();
+  if (toClaim.length) {
+    b.used++;
+    const claimedRows = await sql`
+      delete from subway_rides s
+      using unnest(${toClaim.map(x => x.userId)}::bigint[], ${toClaim.map(x => x.createdAt)}::timestamptz[]) v(uid, cat)
+      where s.user_id = v.uid and s.created_at = v.cat
+      returning s.user_id`;
+    for (const r of claimedRows) claimed.add(Number(r.user_id));
+  }
+  for (const [i, x] of sendable.filter(x => claimed.has(x.userId)).entries()) {
+    const subs = subsOf.get(x.userId) ?? [];
+    b.used += pushCost(subs, true);
+    if (x.transfer && b.used + 4 <= SUBREQUESTS) { b.used++; x.message = await withTransfer(env.APP_URL, x.message, x.transfer, 'subway', x.before, now, x.lang); }
+    const ring = x.payload(ringAt(i), { message: x.message }); // app devices: the ride notification rings instead of the 하차 push
+    const ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(x.message, `${env.APP_URL}/subway`, 'ride'), env.FCM_SERVICE_ACCOUNT, ring);
+    console.log('ride send', x.userId, ok ? 'ok' : 'FAILED', x.message);
+    if (ok) logs.push(logOf({ userId: x.userId, mode: 'subway', kind: 'ride', label: x.label, message: x.message, url: `${env.APP_URL}/subway`, place: x.place, lang: x.lang }));
+    if (ok && subs.some(s => s.kind === 'fcm')) rung.push({ userId: x.userId, p: ring, items: null });
   }
   // Riders' lock screens (one read, one upsert). Expired rides send nothing: the notification times out on the phone.
   if (next.length || rung.length) {
@@ -204,7 +226,6 @@ async function rideRound(env: SubwayEnv, key: string, sql: ReturnType<typeof get
     b.used += await sendLive(sql, env.FCM_SERVICE_ACCOUNT, live, next, rung, Date.now(), SUBREQUESTS - b.used - 3);
   }
   if (logs.length) { b.used++; await logNotifications(sql, logs); }
-  if (done.length) { b.used++; await sql`delete from subway_rides where user_id = any(${done}::bigint[])`; }
   if (seen.length) { b.used++; await sql`update subway_rides set seen_at = now() where user_id = any(${seen}::bigint[])`; }
 }
 

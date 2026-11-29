@@ -83,7 +83,8 @@ test('fastForCards: no cards → everything is rest', () => {
   assert.equal(r.rest.exits.length, 1);
 });
 
-import { loopToward } from '../lib/fast-info.ts';
+import { loopToward, transferUpdn } from '../lib/fast-info.ts';
+import type { Graph } from '../lib/subway-graph.ts';
 
 test('loopToward: the next station on the shorter way round the loop towards end', () => {
   const loop = ['시청', '을지로입구', '선릉', '역삼', '강남', '교대(법원.검찰청)', '서초', '방배', '사당', '낙성대', '대림(구로구청)', '충정로(경기대입구)'];
@@ -113,4 +114,34 @@ test('fastForCards: transfers with no end go to every card that got no direction
   const r = fastForCards(four, [], [tr('불암산(당고개)', 1), tr('', 10)]);
   assert.deepEqual(r.cards.map(c => c.transfers.map(t => t.car)), [[1], [10]]);
   assert.deepEqual(r.rest.transfers, []);
+});
+
+test('transferUpdn: resolves direction from terminal or Line 2 toward using the subway graph', () => {
+  const g: Graph = {
+    stations: {
+      '1004000433': { name: '사당', api: '사당', line: '1004' },
+      '1004000432': { name: '총신대입구(이수)', api: '총신대입구(이수)', line: '1004' },
+      '1004000409': { name: '불암산', api: '불암산', line: '1004' },
+      '1004000434': { name: '남태령', api: '남태령', line: '1004' },
+      '1004000456': { name: '오이도', api: '오이도', line: '1004' },
+      '1002000222': { name: '강남', api: '강남', line: '1002' },
+      '1002000221': { name: '역삼', api: '역삼', line: '1002' },
+      '1002000223': { name: '교대', api: '교대', line: '1002' },
+    },
+    next: {
+      '1004000433|상행': ['1004000432'],
+      '1004000432|상행': ['1004000409'],
+      '1004000433|하행': ['1004000434'],
+      '1004000434|하행': ['1004000456'],
+      '1002000222|내선': ['1002000223'],
+      '1002000222|외선': ['1002000221'],
+    },
+    express: [],
+    posUpdn: {},
+  };
+  assert.equal(transferUpdn(g, '사당', '4호선', '불암산'), '상행');
+  assert.equal(transferUpdn(g, '사당', '4호선', '오이도'), '하행');
+  assert.equal(transferUpdn(g, '강남', '2호선', '교대', '교대'), '내선');
+  assert.equal(transferUpdn(g, '강남', '2호선', '선릉', '역삼'), '외선');
+  assert.equal(transferUpdn(g, '사당', '4호선', ''), undefined);
 });

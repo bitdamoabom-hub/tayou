@@ -3,7 +3,7 @@
 // Kakao bills each map it creates, so: one Kakao map per visit (lib/kakao.ts keptMap), "정류장·역 찾기" links (?find=1)
 // open the search alone until 지도로 보기, and if Kakao can't load the same screen runs on OpenStreetMap, then as a list.
 // 2026-11-29 시안 B: one search for stations, places and stops; a row opens its panel (PlaceSheet, or StationSheet for a stop) with 길찾기 there.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import StationSheet, { type Station } from './StationSheet.tsx';
 import SearchSuggest, { type Suggestion } from './SearchSuggest.tsx';
@@ -14,7 +14,14 @@ import { mergeHits, PLACES_N } from '@/lib/map-search.ts';
 import BusRideSheet, { type BusRideFor } from './BusRideSheet.tsx';
 import TripSubwayRide from './TripSubwayRide.tsx';
 import TripBusPick from './TripBusPick.tsx';
+import RoutineBuilder from './RoutineBuilder.tsx';
+import { once } from './BusView.tsx';
 import { loadMe } from '@/lib/alerts-client.ts';
+import { MAX_ALSO } from '@/lib/alert-logic.ts';
+import { findMySeq, type RouteStop } from '@/lib/bus-position.ts';
+import { wayStopSeq } from '@/lib/bus-ride.ts';
+import type { SetLeg } from '@/lib/routine-set.ts';
+import { tripToRoutinePrefill, type BusLegSeqs } from '@/lib/trip-routine.ts';
 import { requestLogin } from '@/lib/fav-store.ts';
 import type { NearPlace, Place } from '@/lib/attractions.ts';
 import { AIRPORTS, SPOTS, nearbySights } from '@/lib/tour-spots.ts';
@@ -29,11 +36,12 @@ import { lineName, stationLabel, stationName } from '@/lib/station-names.ts';
 import { stopKo, stopTitle, stopToward } from '@/lib/stop-names-client.ts';
 import { useStopNames } from '@/lib/use-stop-names.ts';
 
-import { Bus, Map as MapIcon, MapPin, Plane, Star, TrainFront, Utensils, X } from 'lucide-react';
+import { ArrowUpDown, Bus, Clock, LocateFixed, Map as MapIcon, MapPin, Plane, Star, TrainFront, Utensils, X } from 'lucide-react';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
 import type { Key } from '@/lib/i18n/index.ts';
 import { TRIP_KEY, tripTransfer } from '@/lib/trip-guide.ts';
 import { pickPlace, type FoodPick } from '@/lib/food-picks.ts';
+import { readRecent, saveRecent } from '@/lib/recent-places.ts';
 
 const RADIUS_KEY = 'tayou.radiusM';
 const LOAD_FAIL: Key = 'bus.map.loadFail'; // toasts hold dictionary keys
@@ -85,11 +93,17 @@ export default function BusMap() {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [subSearching, setSubSearching] = useState(false);
   const [placesSearching, setPlacesSearching] = useState(false);
-  const [me, setMe] = useState<LatLng | null>(null); // myPos as state: TripSheet starts from it
+  const [me, setMe] = useState<LatLng | null>(null); // myPos as state: live position
+  const [tripFrom, setTripFrom] = useState<LatLng | null>(null); // frozen origin while a trip is open so locate() won't restart Guide
+  const [fromPlace, setFromPlace] = useState<Place | null>(null); // user-picked custom starting point (null = current location)
+  const [picking, setPicking] = useState<'from' | 'to' | null>(null); // searching a custom origin or new destination while in 길찾기
+  const [recent, setRecent] = useState<Place[]>([]);
   const [geoOff, setGeoOff] = useState(false);
   const [rideFor, setRideFor] = useState<BusRideFor | null>(null);
   const [busPick, setBusPick] = useState<{ ride: BusRideFor; board: Extract<TransferNext, { kind: 'bus' }>; routes: { routeId: string; routeName: string }[] } | null>(null); // 길찾기: which of the leg's buses
   const [subRide, setSubRide] = useState<{ board: Extract<TransferNext, { kind: 'subway' }>; dest: string } | null>(null); // 길찾기's subway 탔어요, over the map
+  const [routinePrefill, setRoutinePrefill] = useState<SetLeg | null>(null);
+  const [routineBusy, setRoutineBusy] = useState(false);
   const destRef = useRef<Place | null>(null); // dest for callbacks (locate) made before it changed
   // 근처 갈만한 곳 (2026-11-29, user): the empty search box, focused, lists sights near me (else popular ones) and the airports.
   const [nearby, setNearby] = useState<NearPlace[] | null>(null);
@@ -212,6 +226,7 @@ export default function BusMap() {
   }
 
   useEffect(() => {
+    setRecent(readRecent());
     radiusRef.current = readRadius(); // before the map exists, so the first load already uses it
     setRadius(radiusRef.current);
     modeRef.current = readMode();
@@ -274,7 +289,7 @@ export default function BusMap() {
   // Places: Kakao + 서울 관광 명소 (/api/places), the closest few after the stations.
   useEffect(() => {
     const text = q.trim();
-    if (text.length < 2 || dest) { setPlacesSearching(false); return setPlaces(null); }
+    if (text.length < 2 || (dest && !picking)) { setPlacesSearching(false); return setPlaces(null); }
     setPlacesSearching(true);
     const c = new AbortController();
     const id = setTimeout(() => {
@@ -284,7 +299,7 @@ export default function BusMap() {
           () => { if (!c.signal.aborted) { setPlaces([]); setPlacesSearching(false); } }); // offline: stations and stops still show
     }, 300);
     return () => { clearTimeout(id); c.abort(); };
-  }, [q, lang, dest]);
+  }, [q, lang, dest, picking]);
 
   useEffect(() => {
     if (!me) return;
@@ -297,16 +312,49 @@ export default function BusMap() {
   /** Directions to p on this map. */
   function goTo(p: Place) {
     if (findRef.current) showMap();
+    if (p.id !== 'me') setRecent(saveRecent(p));
     destRef.current = p;
     setDest(p);
+    setPicking(null);
+    if (!fromPlace) setTripFrom(prev => prev ?? myPos.current);
     setQ(''); setResults(null); setSubResults(null); setPlaces(null);
     setSelected(null); setDetail(null); view.current?.setHighlight(null);
     input.current?.blur();
   }
 
+  /** Set a custom starting point (or null to return to current GPS location). */
+  function pickOrigin(p: Place | null) {
+    if (p) setRecent(saveRecent(p));
+    setFromPlace(p);
+    if (!p) { setTripFrom(myPos.current); if (!myPos.current) locate(); }
+    setPicking(null);
+    setQ(''); setResults(null); setSubResults(null); setPlaces(null);
+    input.current?.blur();
+  }
+
+  function startPick(which: 'from' | 'to') {
+    setPicking(which);
+    setQ(''); setResults(null); setSubResults(null); setPlaces(null);
+    setTimeout(() => input.current?.focus(), 0);
+  }
+
+  function swapEnds() {
+    const cur = fromPlace ?? tripFrom;
+    if (!dest || !cur) return;
+    const prevFrom: Place = fromPlace ?? { id: 'me', name: t('route.myPlace'), addr: '', cat: '', lng: cur.lng, lat: cur.lat, dist: null };
+    const prevDest = dest;
+    if (prevDest.id === 'me') { setFromPlace(null); setTripFrom(myPos.current ?? { lng: prevDest.lng, lat: prevDest.lat }); }
+    else setFromPlace(prevDest);
+    destRef.current = prevFrom;
+    setDest(prevFrom);
+  }
+
+  useEffect(() => { if (dest && !fromPlace && !tripFrom && me) setTripFrom(me); }, [dest, fromPlace, tripFrom, me]);
+
   /** A searched place or station: its panel, the map on it. */
   function openDetail(d: Detail) {
     if (findRef.current) showMap(); // the map opens around me (as for 길찾기); the panel is up at once
+    setRecent(saveRecent(d.kind === 'place' ? d.p : stationPlace(d.s)));
     const at = d.kind === 'place' ? d.p : d.s;
     setQ(''); setResults(null); setSubResults(null); setPlaces(null);
     input.current?.blur(); // or the empty box would open 근처 갈만한 곳 behind the panel
@@ -331,6 +379,9 @@ export default function BusMap() {
   function endTrip() {
     destRef.current = null;
     setDest(null);
+    setTripFrom(null);
+    setFromPlace(null);
+    setPicking(null);
     drawCircle();
     view.current?.center(origin());
     refresh();
@@ -356,6 +407,42 @@ export default function BusMap() {
     setRideFor(ride);
   }
 
+  /** One-click 길찾기 → 출퇴근 루틴 만들기: resolves bus stop orders from cached route stops, then opens RoutineBuilder prefilled. */
+  async function makeRoutine(o: TripOption) {
+    if (routineBusy) return;
+    setRoutineBusy(true);
+    try {
+      if (!(await loadMe().catch(() => null))) return requestLogin(t('route.loginRoutine'));
+      const busSeqs = new Map<number, BusLegSeqs>();
+      for (const [idx, r] of o.rides.entries()) {
+        if (r.board.kind !== 'bus') continue;
+        const b = r.board;
+        const stops = await once<RouteStop[]>(`/api/routes/${b.routeId}/stops`).catch(() => null);
+        if (!stops) return setToast(LOAD_FAIL);
+        const boardSeq = findMySeq(stops, b.stationId, null);
+        if (boardSeq === null) return setToast(LOAD_FAIL);
+        const ahead = stops.filter(s => s.seq > boardSeq);
+        const offSeq = wayStopSeq(ahead, r.off.name, r.off) ?? null;
+        let also: BusLegSeqs['also'];
+        if (idx === 0 && (r.routes?.length ?? 0) > 1) {
+          const extras = r.routes!.filter(x => x.routeId !== b.routeId).slice(0, MAX_ALSO);
+          const resolved = await Promise.all(extras.map(async x => {
+            const xs = await once<RouteStop[]>(`/api/routes/${x.routeId}/stops`).catch(() => null);
+            const seq = xs ? findMySeq(xs, b.stationId, null) : null;
+            return seq !== null ? { routeId: x.routeId, routeName: x.routeName, staOrder: seq } : null;
+          }));
+          also = resolved.filter((x): x is NonNullable<typeof x> => x !== null);
+        }
+        busSeqs.set(idx, { boardSeq, offSeq, also });
+      }
+      const pre = tripToRoutinePrefill(o, busSeqs);
+      if (!pre) return setToast(LOAD_FAIL);
+      setRoutinePrefill(pre);
+    } finally {
+      setRoutineBusy(false);
+    }
+  }
+
   function pick(s: Station) {
     setQ(''); setResults(null); setSubResults(null); setPlaces(null); setDetail(null);
     input.current?.blur(); // or the empty box would open 근처 갈만한 곳 behind the stop's sheet
@@ -370,16 +457,23 @@ export default function BusMap() {
   }
 
   const searchedOrSearching = !!(results || subResults || places || searching || subSearching || placesSearching);
+  const effectiveFrom = fromPlace ?? tripFrom;
   const spot = (s: (typeof SPOTS)[number]): Place => ({ id: `spot:${s.key}`, name: s.name[lang], ko: s.name.ko, addr: '', cat: '', lng: s.lng, lat: s.lat, dist: null });
   const around = me && nearby ? nearbySights(me, nearby) : [];
-  const sug = !dest && focused && !q.trim() ? [
+  const recentIds = new Set(recent.map(r => r.id));
+  type SugRow = { kind: 'me' | 'recent' | 'spot' | 'near' | 'airport'; place: Place | null; title?: string; icon: ReactNode; meta: string };
+  const sug: SugRow[] | null = (!dest || picking) && focused && !q.trim() ? [
+    ...(picking === 'from' ? [{ kind: 'me' as const, place: null, title: t('route.useMyPlace'), icon: <LocateFixed aria-hidden />, meta: '' }] : []),
+    ...recent.map(p => ({ kind: 'recent' as const, place: p, icon: <Clock aria-hidden />, meta: [t('route.recent'), p.cat].filter(Boolean).join(' · ') })),
     ...(around.length
       ? around.map(x => 'key' in x
-        ? { kind: 'spot', place: spot(x), icon: <Star aria-hidden />, meta: [formatDist(distM(me!, x)), t('route.sugPopular')].join(' · ') }
-        : { kind: 'near', place: { id: `att:${x.code}`, name: x.name, addr: '', cat: '', lng: x.lng, lat: x.lat, dist: x.dist },
+        ? { kind: 'spot' as const, place: spot(x), icon: <Star aria-hidden />, meta: [formatDist(distM(me!, x)), t('route.sugPopular')].join(' · ') }
+        : { kind: 'near' as const, place: { id: `att:${x.code}`, name: x.name, addr: '', cat: '', lng: x.lng, lat: x.lat, dist: x.dist },
             icon: <MapPin aria-hidden />, meta: [formatDist(x.dist), x.subway].filter(Boolean).join(' · ') })
-      : SPOTS.map(s => ({ kind: 'spot', place: spot(s), icon: <Star aria-hidden />, meta: t('route.sugPopular') }))),
-    ...AIRPORTS.map(s => ({ kind: 'airport', place: spot(s), icon: <Plane aria-hidden />, meta: t('route.sugAirport') })),
+      : SPOTS.map(s => ({ kind: 'spot' as const, place: spot(s), icon: <Star aria-hidden />, meta: t('route.sugPopular') }))
+    ).filter(x => !recentIds.has(x.place.id)),
+    ...AIRPORTS.map(s => ({ kind: 'airport' as const, place: spot(s), icon: <Plane aria-hidden />, meta: t('route.sugAirport') }))
+      .filter(x => !recentIds.has(x.place.id)),
   ] : null;
   /** Stations, places, then stops (lib/map-search.ts); every row opens a panel (stops: StationSheet). */
   const hits = mergeHits(subResults, places, results);
@@ -399,28 +493,55 @@ export default function BusMap() {
       meta: [stopKo(s), s.toward ? t('bus.dir', { dir: stopToward(s)! }) : side && t('bus.map.sideStop', { side }), t(s.region === 'seoul' ? 'bus.seoul' : 'bus.gyeonggi'), s.mobile_no?.trim(), s.dist_m != null ? formatDist(s.dist_m) : null]
         .filter(Boolean).join(' · ') };
   };
+  const pickSearch = (i: number) => {
+    if (sug) {
+      const it = sug[i];
+      if (!it) return;
+      if (it.kind === 'me') return pickOrigin(null);
+      if (picking === 'from') return pickOrigin(it.place!);
+      if (picking === 'to') return goTo(it.place!);
+      if (it.kind !== 'recent') track('tour_pick', { kind: it.kind });
+      return openDetail({ kind: 'place', p: it.place! });
+    }
+    const h = hits?.[i];
+    if (!h) return;
+    if (picking) {
+      const pl = h.kind === 'subway' ? stationPlace(h.v) : h.kind === 'place' ? h.v : stopPlace(h.v);
+      return picking === 'from' ? pickOrigin(pl) : goTo(pl);
+    }
+    if (h.kind === 'subway') openDetail({ kind: 'subway', s: h.v });
+    else if (h.kind === 'place') openDetail({ kind: 'place', p: h.v });
+    else pick(h.v); // a stop: its sheet at once, arrivals and 길찾기 there
+  };
   return (
     <>
       <div ref={el} className="map" />
       {!find && !mapReady && <div className="map-loading" role="status"><span className="spinner" />{t('bus.map.loading')}</div>}
       <div className="searchbar" onFocus={e => { if (e.target === input.current) setFocused(true); }}
         onBlur={e => { if (e.target === input.current) setFocused(false); }}>
-        {dest ? (
+        {dest && !picking ? (
           <div className="card ts-ends">
-            <span className="ts-from"><i className="live-dot" />{t('route.myPlace')}</span>
-            <span className="ts-to"><MapPin size={15} aria-hidden /><b>{dest.name}</b></span>
-            <button className="ts-x" onClick={endTrip} aria-label={t('route.end')}><X size={18} aria-hidden /></button>
+            <button type="button" className="ts-end-btn ts-from" onClick={() => startPick('from')} aria-label={t('route.changeFrom')}>
+              {fromPlace ? <MapPin size={15} aria-hidden /> : <i className="live-dot" />}
+              <span>{fromPlace ? fromPlace.name : t('route.myPlace')}</span>
+            </button>
+            <button type="button" className="ts-end-btn ts-to" onClick={() => startPick('to')} aria-label={t('route.changeTo')}>
+              <MapPin size={15} aria-hidden />
+              <b>{dest.name}</b>
+            </button>
+            {effectiveFrom && <button type="button" className="ts-swap" onClick={swapEnds} aria-label={t('route.swap')}><ArrowUpDown size={17} aria-hidden /></button>}
+            <button type="button" className="ts-x" onClick={endTrip} aria-label={t('route.end')}><X size={18} aria-hidden /></button>
           </div>
-        ) : <SearchSuggest inputRef={input} value={q} onChange={setQ} onClear={() => setQ('')} searching={searching || subSearching || placesSearching}
-          placeholder={t('bus.map.phAll')} ariaLabel={t('bus.map.searchAll')}
-          items={sug ? sug.map(x => ({ key: x.place.id, title: x.place.name, icon: x.icon, meta: x.meta })) : hits && hits.map(row)}
-          onPick={i => {
-            if (sug) { track('tour_pick', { kind: sug[i].kind }); return openDetail({ kind: 'place', p: sug[i].place }); }
-            const h = hits?.[i];
-            if (h?.kind === 'subway') openDetail({ kind: 'subway', s: h.v });
-            else if (h?.kind === 'place') openDetail({ kind: 'place', p: h.v });
-            else if (h) pick(h.v); // a stop: its sheet at once, arrivals and 길찾기 there
-          }} />}
+        ) : (
+          <div className={picking ? 'ts-pick-wrap' : undefined}>
+            <SearchSuggest inputRef={input} value={q} onChange={setQ} onClear={() => setQ('')} searching={searching || subSearching || placesSearching}
+              placeholder={t(picking === 'from' ? 'route.pickFrom' : picking === 'to' ? 'route.pickTo' : 'bus.map.phAll')}
+              ariaLabel={t(picking === 'from' ? 'route.pickFrom' : picking === 'to' ? 'route.pickTo' : 'bus.map.searchAll')}
+              items={sug ? sug.map(x => ({ key: x.place ? `${x.kind}-${x.place.id}` : 'me', title: x.title ?? x.place!.name, icon: x.icon, meta: x.meta })) : hits && hits.map(row)}
+              onPick={pickSearch} />
+            {picking && <button type="button" className="ts-pick-cancel" onClick={() => { setPicking(null); setQ(''); }} aria-label={t('common.close')}><X size={18} aria-hidden /></button>}
+          </div>
+        )}
         {!dest && !searchedOrSearching && (
           <div className="radius-chips">
             <span className="mode-chips" role="group" aria-label={t('bus.map.show')}>
@@ -473,15 +594,17 @@ export default function BusMap() {
       {selected && !dest && <StationSheet station={selected} onClose={closeSheet} onDirections={() => goTo(stopPlace(selected))} />}
       {detail && !selected && !dest && <PlaceSheet detail={detail} me={me} onClose={closeDetail} onPickNear={pickNear}
         onDirections={() => goTo(detail.kind === 'place' ? detail.p : stationPlace(detail.s))} />}
-      {dest && (me ? <TripSheet from={me} to={dest} view={engine ? view.current : null} onPickPlace={goTo} onRide={rideOn} />
-        : <section className="ts" aria-label={t('route.title')}><div className="ts-body">
+      {dest && (effectiveFrom ? <TripSheet from={effectiveFrom} fromName={fromPlace?.name ?? null} to={dest} view={engine ? view.current : null} onPickPlace={goTo} onRide={rideOn} onRoutine={makeRoutine} routineBusy={routineBusy} />
+        : <section className="ts" aria-label={t('route.title')}><div className="ts-body ts-no-from">
           {geoOff ? <p className="muted rp-msg">{t('route.fromOff')}</p>
             : <button className="btn" onClick={locate}><MapPin size={16} aria-hidden /> {t('route.fromAsk')}</button>}
+          <button className="btn ghost" onClick={() => startPick('from')}><LocateFixed size={16} aria-hidden /> {t('route.pickFromBtn')}</button>
         </div></section>)}
       {rideFor && <BusRideSheet bus={rideFor} onClose={() => setRideFor(null)} onSaved={() => setRideFor(null)} />}
       {busPick && <TripBusPick board={busPick.board} routes={busPick.routes} onClose={() => setBusPick(null)}
         onPick={x => { setRideFor({ ...busPick.ride, ...x }); setBusPick(null); }} />}
       {subRide && <TripSubwayRide board={subRide.board} dest={subRide.dest} onClose={() => setSubRide(null)} onSaved={() => setSubRide(null)} />}
+      {routinePrefill && <RoutineBuilder prefill={routinePrefill} onClose={() => setRoutinePrefill(null)} onSaved={() => { setRoutinePrefill(null); setToast('route.routineSaved'); }} />}
     </>
   );
 

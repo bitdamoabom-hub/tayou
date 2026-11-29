@@ -12,6 +12,10 @@ export function inAppOf(ua: string): InApp {
 
 export const isAndroidUa = (ua: string) => /Android/i.test(ua);
 
+/** Auto-jumping straight to Google on ?go=1 only works outside in-app browsers (or in our native app, which uses native sign-in). */
+export const shouldAutoGoogle = (hasGo: boolean, lang: string, inApp: InApp, native: boolean) =>
+  hasGo && lang === 'ko' && (native || inApp === null);
+
 /** A link that leaves the in-app browser; null = no way out but the user's own menu (iPhone Instagram etc.). */
 export function externalUrl(inApp: InApp, ua: string, href: string): string | null {
   if (inApp === 'kakao') return `kakaotalk://web/openExternal?url=${encodeURIComponent(href)}`;
