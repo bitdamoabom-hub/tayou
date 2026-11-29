@@ -2,7 +2,7 @@
 // 길찾기 (2026-11-27, user): ways from my location to a place — straight (/api/route/direct) and with changes (/api/route/transfer),
 // each boarding stop's live arrivals every 30 s while visible, ranked soonest there first (lib/trip-options.ts). Moved out of
 // components/RoutePlanner.tsx (gone) for the 지도 tab's sheet, components/TripSheet.tsx.
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNow } from './use-now.ts';
 import { pollVisible } from './poll.ts';
 import { dataTime, secLeft } from './eta.ts';
@@ -17,7 +17,9 @@ type Live = Record<string, { data: Parameters<typeof optionSecs>[1]; at: number 
 const POLL_MS = 30_000;
 const ll = (p: LatLng) => `${p.lng.toFixed(6)},${p.lat.toFixed(6)}`;
 
-export type TripState = { state: 'idle' | 'finding' | 'done'; walk: number | null; err: string | null; options: TripOption[]; estimated: boolean };
+/** secsAt: a ride's live arrival seconds at its boarding stop (the cards' numbers), null = none yet. */
+export type TripState = { state: 'idle' | 'finding' | 'done'; walk: number | null; err: string | null; options: TripOption[]; estimated: boolean;
+  secsAt: (x: Pick<DirectOption, 'board' | 'routes'>) => number[] | null };
 
 /** from is snapped to ~100 m inside (one CDN copy for the people around). */
 export function useTrip(from: LatLng | null, to: LatLng | null): TripState {
@@ -54,11 +56,12 @@ export function useTrip(from: LatLng | null, to: LatLng | null): TripState {
     });
   }, [urls]);
 
-  const options = useMemo(() => rankOptions(res?.options ?? [], trips, x => {
+  const secsAt = useCallback((x: Pick<DirectOption, 'board' | 'routes'>) => {
     // Bus seconds were true when fetched: count them down. Subway trains carry their own times (secondsLeft inside).
     const l = live[nextUrl('', x.board)];
     return l ? optionSecs(x, l.data, now).map(s => (x.board.kind === 'bus' ? secLeft(s, l.at, now) : s)) : null;
-  }), [res, trips, live, now]);
+  }, [live, now]);
+  const options = useMemo(() => rankOptions(res?.options ?? [], trips, secsAt), [res, trips, secsAt]);
 
-  return { state: !fromKey || !toKey ? 'idle' : res ? 'done' : 'finding', walk: res?.walk ?? null, err, options, estimated: trips.length > 0 };
+  return { state: !fromKey || !toKey ? 'idle' : res ? 'done' : 'finding', walk: res?.walk ?? null, err, options, estimated: trips.length > 0, secsAt };
 }
