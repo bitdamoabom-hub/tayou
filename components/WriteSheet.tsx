@@ -17,6 +17,8 @@ import { CAT_ICON } from './PostList.tsx';
 import { track } from '@/lib/track.ts';
 import type { Key, Tr } from '@/lib/i18n/index.ts';
 import { rich, useT } from '@/lib/i18n/client.tsx';
+import { stopLabel } from '@/lib/stop-names-client.ts';
+import { useStopNames } from '@/lib/use-stop-names.ts';
 import { Bus, Car, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock, Heart, ImagePlus, Info, Landmark, MapPin, MapPinned, Megaphone,
   MessageCircleMore, PenLine, Send, ShieldCheck, ShoppingBag, Smile, TrainFront, TriangleAlert, UserRound, Utensils, X, type LucideIcon } from 'lucide-react';
 
@@ -38,6 +40,7 @@ type Props = { places: MyPlace[]; place?: string | null; category?: string; kaka
 
 export default function WriteSheet({ places, place, category, kakao = false, me: myPos = null, board = false, onClose, onSaved }: Props) {
   const t = useT();
+  useStopNames();
   const { me, reload } = useCommunityMe();
   const first = board ? 2 : 0; // the board skips 무엇을 and 어디예요
   const [step, setStep] = useState(first);
@@ -125,7 +128,7 @@ export default function WriteSheet({ places, place, category, kakao = false, me:
   const placeChooser = (
     places.length ? (
       <div className="ws-chips">
-        {places.map(x => <button key={x.key} className="ws-chip" aria-pressed={key === x.key} onClick={() => setKey(x.key)}><PlaceIcon mode={x.mode} /> {x.name}</button>)}
+        {places.map(x => <button key={x.key} className="ws-chip" aria-pressed={key === x.key} onClick={() => setKey(x.key)}><PlaceIcon mode={x.mode} /> {stopLabel(x.name)}</button>)}
       </div>
     ) : <p className="ws-empty">{t('town.ws.noPlaces')}</p>
   );
@@ -288,7 +291,7 @@ export default function WriteSheet({ places, place, category, kakao = false, me:
       {step === 4 && (
         <>
           <article className="ws-card ws-preview">
-            <div className="ws-pv-kind"><span className={`ws-ic sm ${cat}`}><KindIcon size={13} aria-hidden /></span> <b>{kindLabel(cat, t)}</b> · {where?.name}</div>
+            <div className="ws-pv-kind"><span className={`ws-ic sm ${cat}`}><KindIcon size={13} aria-hidden /></span> <b>{kindLabel(cat, t)}</b> · {stopLabel(where?.name ?? '')}</div>
             <h3>{title}</h3>
             {withMap && picked && <div className="ws-pv-spot"><MapPin size={13} aria-hidden /> {picked.spot}</div>}
             {body && <p>{body}</p>}

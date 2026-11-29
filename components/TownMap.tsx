@@ -13,6 +13,8 @@ import type { LatLng } from '@/lib/geo.ts';
 import { accName, type AccPin } from '@/lib/city.ts';
 import type { Tr } from '@/lib/i18n/index.ts';
 import { useT } from '@/lib/i18n/client.tsx';
+import { stopLabel } from '@/lib/stop-names-client.ts';
+import { useStopNames } from '@/lib/use-stop-names.ts';
 
 // Kakao zoom per radius: close in on the streets around me (1km → level 3, a 50m scale bar; the user asked 11-23). The radius circle
 // can run past the screen; pins in it still load.
@@ -32,9 +34,9 @@ const clean = (s: string) => s.replace(/[<&]/g, '');
 function stopEl(p: TownPin, on: boolean, onPick: () => void, t: Tr) {
   const b = document.createElement('button');
   b.className = `tw-stop${on ? ' on' : ''}`;
-  b.innerHTML = `<span class="tw-ic ${p.mode}"></span>${p.mode === 'subway' || on ? `<span>${clean(p.name.replace(/\(.*\)$/, ''))}</span>` : ''}`
+  b.innerHTML = `<span class="tw-ic ${p.mode}"></span>${p.mode === 'subway' || on ? `<span>${clean(stopLabel(p.name).replace(/\s*\(.*\)$/, ''))}</span>` : ''}`
     + `${p.reports ? `<b class="r">${p.reports}</b>` : ''}${p.posts ? `<b class="p">${p.posts}</b>` : ''}`;
-  b.setAttribute('aria-label', [p.name, p.reports ? t('town.mapReports', { n: p.reports }) : '', p.posts ? t('town.mapPosts', { n: p.posts }) : ''].filter(Boolean).join(' '));
+  b.setAttribute('aria-label', [stopLabel(p.name),p.reports ? t('town.mapReports', { n: p.reports }) : '', p.posts ? t('town.mapPosts', { n: p.posts }) : ''].filter(Boolean).join(' '));
   b.onclick = onPick;
   return b;
 }
@@ -75,6 +77,7 @@ export default function TownMap({ kakao, at, radius, pins, spots, stories, accs,
   picked: string | null; onPick: (key: string | null) => void; lift: number; recenter: number;
 }) {
   const t = useT();
+  const names = useStopNames(); // pins redraw once the stop-name file is in
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<any>(null);
   const me = useRef<any[]>([]), dots = useRef<any[]>([]);
@@ -120,7 +123,7 @@ export default function TownMap({ kakao, at, radius, pins, spots, stories, accs,
       ...(layers.spot ? spots.map(s => { const k = `spot:${s.id}`; return add(s, k === picked ? 7 : 5, spotEl(s, k === picked, tap(k), t)); }) : []),
       ...(layers.acc ? accs.map(a => { const k = `acc:${a.id}`; return add(a, k === picked ? 7 : 5, accEl(a, k === picked, tap(k), t)); }) : []),
     ];
-  }, [kakao, pins, spots, stories, accs, layers, picked, t]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [kakao, pins, spots, stories, accs, layers, picked, t, names]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <div ref={box} className="tw-map-box" />;
 }

@@ -1,6 +1,7 @@
 // Favorite subway stations: login only, saved to the account (/api/favorites/subway). Same store as bus favorites.
 import { createFavStore, notify, requestLogin } from './fav-store.ts';
 import type { SubwayStation } from './subway.ts';
+import { stopLabel } from './stop-names-client.ts';
 
 export type SubwayFav = SubwayStation & { alias?: string; walkMin?: number };
 
@@ -12,7 +13,7 @@ const store = createFavStore<SubwayFav>({
 });
 
 export const useSubwayFavorites = store.use;
-export const subwayFavLabel = (f: { name: string; alias?: string }) => f.alias || f.name;
+export const subwayFavLabel = (f: { name: string; alias?: string }) => f.alias || stopLabel(f.name); // stopLabel falls back to the station table
 const current = (s: { name: string }) => store.get().find(f => f.name === s.name);
 
 export async function toggleSubwayFavorite(s: SubwayStation) {

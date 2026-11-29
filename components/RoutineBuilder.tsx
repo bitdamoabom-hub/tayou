@@ -8,7 +8,7 @@ import { DAY_KEYS, dayText } from '@/lib/alerts-client.ts';
 import { rich, useLang, useT } from '@/lib/i18n/client.tsx';
 import { stopLabel, stopToward } from '@/lib/stop-names-client.ts';
 import { useStopNames } from '@/lib/use-stop-names.ts';
-import { lineMark } from '@/lib/station-names.ts';
+import { lineMark, lineName } from '@/lib/station-names.ts';
 import type { Tr } from '@/lib/i18n/index.ts';
 import type { Arrival } from '@/lib/alert-logic.ts';
 import { DEFAULT_STOPS, MAX_ALSO } from '@/lib/alert-logic.ts';
@@ -157,7 +157,7 @@ function PlaceList({ items, kind, label, picked, onPick }: { items: OffItem[]; k
       <div className="rb-xlist">
         {shown.map(o => (
           <button key={`${o.seq ?? ''}${o.name}`} className="rb-xrow" aria-pressed={picked(o)} onClick={() => onPick(o)}>
-            <span className="rb-xno">{o.n}</span><span className="grow"><b>{kind === 'bus' ? stopLabel(o.name) : o.name}</b></span><OffBadges o={o} max={2} />
+            <span className="rb-xno">{o.n}</span><span className="grow"><b>{stopLabel(o.name)}</b></span><OffBadges o={o} max={2} />
             <small>{t('alerts.routine.aboutMin', { n: offMinutes(kind, o.n) })}</small><i className="rb-radio" />
           </button>
         ))}
@@ -264,6 +264,7 @@ function useReverse(go: Draft, on: boolean): Rev | null {
 export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetLeg[]; onClose: () => void; onSaved: () => void }) {
   const t = useT();
   useStopNames();
+  const lang = useLang();
   const [leg, setLeg] = useState<'go' | 'back'>('go');
   const [step, setStep] = useState<0 | 1 | 2 | 3>(0);
   const [sub, setSub] = useState<XferStep>('ask'); // ④'s page (lib/routine-transfer.ts)
@@ -438,7 +439,7 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
               {d.place && !(d.place.kind === 'bus' ? busAll.some(f => f.id === (d.place!.f as Favorite).id) : subwayAll.some(f => f.name === d.place!.f.name)) && (
                 <button className="rb-opt" aria-pressed onClick={next}> {/* filled from the way out (출근 반대로), not a favorite */}
                   <span className={`rb-oic ${d.place.kind}`}>{d.place.kind === 'bus' ? <Bus size={20} aria-hidden /> : <TrainFront size={20} aria-hidden />}</span>
-                  <span className="grow"><b>{d.place.kind === 'bus' ? stopLabel(d.place.f.name) : d.place.f.name}</b></span><i className="rb-radio" />
+                  <span className="grow"><b>{stopLabel(d.place.f.name)}</b></span><i className="rb-radio" />
                 </button>
               )}
               {bus.map(f => (
@@ -448,7 +449,7 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
               ))}
               {subway.map(f => (
                 <button key={`s${f.name}`} className="rb-opt" aria-pressed={d.place?.kind === 'subway' && d.place.f.name === f.name} onClick={() => pickPlace({ kind: 'subway', f })}>
-                  <span className="rb-oic subway"><TrainFront size={20} aria-hidden /></span><span className="grow"><b>{subwayFavLabel(f)}</b><small>{f.lines?.join(' · ')}</small></span><i className="rb-radio" />
+                  <span className="rb-oic subway"><TrainFront size={20} aria-hidden /></span><span className="grow"><b>{subwayFavLabel(f)}</b><small>{f.lines?.map(l => lineName(l, lang)).join(' · ')}</small></span><i className="rb-radio" />
                 </button>
               ))}
             </div>
@@ -502,7 +503,7 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
                     <div className="rb-xpicks">
                       {picks.map(o => (
                         <button key={`${o.seq ?? ''}${o.name}`} className="rb-xpick" aria-pressed={isOff(o)} onClick={() => pickOff(o)}>
-                          <OffBadges o={o} max={3} /><b>{d.what?.kind === 'bus' ? stopLabel(o.name) : o.name}</b><small>{t('alerts.routine.pickInfo', { n: o.n, m: offMinutes(d.what!.kind, o.n) })}</small>
+                          <OffBadges o={o} max={3} /><b>{stopLabel(o.name)}</b><small>{t('alerts.routine.pickInfo', { n: o.n, m: offMinutes(d.what!.kind, o.n) })}</small>
                         </button>
                       ))}
                     </div>
@@ -519,12 +520,12 @@ export default function RoutineBuilder({ edit, onClose, onSaved }: { edit?: SetL
             {near === null && x.off.lat ? <div className="skeleton card-skel" style={{ marginTop: 12 }} /> : !near?.length && !x.place ? <p className="muted">{t('alerts.routine.nearNone')}</p> : (
               <div className="rb-opts">
                 {x.place && !near?.some(isNear) && (
-                  <button className="rb-opt" aria-pressed onClick={() => setSub('what')}><span className="grow"><b>{x.place.f.name}</b></span><i className="rb-radio" /></button>
+                  <button className="rb-opt" aria-pressed onClick={() => setSub('what')}><span className="grow"><b>{stopLabel(x.place.f.name)}</b></span><i className="rb-radio" /></button>
                 )}
                 {(near ?? []).map(n => (
                   <button key={`${n.kind}${n.kind === 'bus' ? n.f.id : n.f.name}`} className="rb-opt" onClick={() => pickNear(n)} aria-pressed={isNear(n)}>
                     <span className={`rb-oic ${n.kind}`}>{n.kind === 'bus' ? <Bus size={20} aria-hidden /> : <TrainFront size={20} aria-hidden />}</span>
-                    <span className="grow"><b>{n.kind === 'bus' ? stopLabel(n.f.name) : n.f.name}</b><small>{n.kind === 'bus' ? [n.f.toward && t('alerts.toward', { name: stopToward(n.f)! }), n.f.mobile_no?.trim()].filter(Boolean).join(' · ') || t('alerts.stop') : n.f.lines?.join(' · ')} · {formatDist(n.dist)}</small></span><i className="rb-radio" />
+                    <span className="grow"><b>{stopLabel(n.f.name)}</b><small>{n.kind === 'bus' ? [n.f.toward && t('alerts.toward', { name: stopToward(n.f)! }), n.f.mobile_no?.trim()].filter(Boolean).join(' · ') || t('alerts.stop') : n.f.lines?.map(l => lineName(l, lang)).join(' · ')} · {formatDist(n.dist)}</small></span><i className="rb-radio" />
                   </button>
                 ))}
               </div>

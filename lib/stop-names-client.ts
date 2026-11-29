@@ -35,8 +35,19 @@ export function stopTr(ko: string | null | undefined): string | null {
   if (!ko || !active) return null;
   const bare = ko.replace(/\uC5ED$/, ''); // without a trailing "station" syllable: the subway table's key
   const t = (shown === active && map?.[koKey(ko)]) || stationShort(bare, active);
-  return t === ko || t === bare ? null : t;
+  if (t !== ko && t !== bare && !HANGUL.test(t)) return t; // the subway table drops "(\u2026)" and hands back Korean ("\uC0AC\uB2F9\uC5ED(\uC911)" \u2192 "\uC0AC\uB2F9\uC5ED")
+  // Route-stop APIs (GBIS, and every route with a stop missing from our DB) add a qualifier the tables don't have: translate the rest.
+  const q = QUAL.exec(ko);
+  if (q?.[1] === '경유') return stopTr(ko.slice(0, q.index) + '(미정차)'); // GBIS "(경유)" is the tables' "(미정차)"
+  const base = q && stopTr(ko.slice(0, q.index));
+  if (!base) return null;
+  const n = /^([\d-]+)\uBC88(\uD648|\uC2B9\uAC15\uC7A5)$/.exec(q[1])?.[1];
+  return base + (/^(\uBBF8\uC815\uCC28|\uACBD\uC720|\uAC00\uC0C1)$/.test(q[1]) ? NO_STOP[active] : n ? PLATFORM[active](n) : ''); // "(\uC911)" (median lane) and the rest: dropped
 }
+const HANGUL = /[\uAC00-\uD7A3]/;
+const QUAL = /\s*\(([^()]*)\)$/;
+const NO_STOP: Record<NameLang, string> = { en: ' (No Stop)', zh: '(\u4E0D\u505C\u8F66)', ja: '(\u505C\u8ECA\u306A\u3057)' }; // as the stop tables write "(\uBBF8\uC815\uCC28)"
+const PLATFORM: Record<NameLang, (n: string) => string> = { en: n => ` (Platform ${n})`, zh: n => `(${n}\u53F7\u7AD9\u53F0)`, ja: n => `(${n}\u756A\u4E57\u308A\u5834)` };
 /** A bare stop name ("행당동", an alert's stop, a bus's last stop) as shown: translated, else as it is. */
 export const stopLabel = (ko: string): string => stopTr(ko) ?? ko;
 

@@ -44,10 +44,22 @@ export const EXTRA_NAMES: StationNames = {
   뚝섬유원지: ['Ttukseom Resort', '纛岛游园地', 'トゥクソムユウォンジ'], 다산: ['Dasan', '茶山', 'タサン'],
   동구릉: ['Donggureung', '东九陵', 'トングルン'], 장자호수공원: ['Jangja Lake Park', '长者湖水公园', 'チャンジャホスゴンウォン'],
   운정중앙: ['Unjeong Jungang', '云井中央', 'ウンジョンチュンアン'], 킨텍스: ['KINTEX', 'KINTEX', 'キンテックス'], 동탄: ['Dongtan', '东滩', 'トンタン'],
+  // 11-29: stations in subway_stations the portal doesn't list
+  별내별가람: ['Byeollae Byeolgaram', '别内星佳蓝', 'ピョルネピョルガラム'], 서구청: ['Seo-gu Office', '西区厅', 'ソグチョン'],
+  오남: ['Onam', '梧南', 'オナム'], 운동장송담대: ['Stadium·Songdam College', '运动场·松潭大学', 'ウンドンジャン・ソンダムデ'],
+  원곡: ['Wongok', '元谷', 'ウォンゴク'], 이수: ['Isu', '梨水', 'イス'], 진접: ['Jinjeop', '榛接', 'チンジョプ'], 화전: ['Hwajeon', '花田', 'ファジョン'],
 };
 
-/** Portal spellings that differ from the station signs. */
-export const FIX_NAMES: StationNames = { 서울: ['Seoul Station', '首尔站', 'ソウル駅'] };
+/** Portal spellings that differ from the station signs, and its empty, Korean or broken values (11-29). */
+export const FIX_NAMES: StationNames = {
+  서울: ['Seoul Station', '首尔站', 'ソウル駅'],
+  아라: ['Ara', '阿拉', 'アラ'], 송도달빛축제공원: ['Songdo Moonlight Festival Park', '松岛月光庆典公园', 'ソンドダルビッチュクチェゴンウォン'],
+  신길온천: ['Neunggil', '陵吉', 'ヌンギル'], '419민주묘지': ["April 19th National Cemetery (Duksung Women's Univ.)", '四一九民主墓地', '4・19民主墓地'],
+  굴포천: ['Gulpocheon', '堀浦川', 'クルポチョン'], 까치울: ['Kkachiul', '喜鹊村', 'カチウル'], 부천시청: ['Bucheon City Hall', '富川市厅', 'プチョンシチョン'],
+  부천종합운동장: ['Bucheon Stadium', '富川综合运动场', 'プチョンジョンハブンドンジャン'], 산곡: ['Sangok', '山谷', 'サンゴク'],
+  삼산체육관: ['Samsan Gymnasium', '三山体育馆', 'サムサン・チェユックァン'], 상동: ['Sang-dong', '上洞', 'サンドン'],
+  신중동: ['Sinjung-dong', '新中洞', 'シンジュンドン'], 운천: ['Uncheon', '云川', 'ウンチョン'], 춘의: ['Chunui', '春衣', 'チュニ'],
+};
 
 /** Some English names come all lower case ("soyosan"): capitalise each word then. */
 export function fixEn(s: string): string {

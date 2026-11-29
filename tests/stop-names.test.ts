@@ -60,6 +60,14 @@ test('stop-names-client: Korean until the file is in, then the translation; Kore
     assert.equal(c.stopTitle(s), 'Myeong-dong Station Exit 5');
     assert.equal(c.stopKo(s), '명동역5번출구');
     assert.equal(c.stopToward(s), '없는정류장');
+    // route-stop API spellings: qualifier translated or dropped; unknown names stay Korean (not the subway table's bracket-less Korean)
+    assert.equal(c.stopLabel('명동역5번출구(중)'), 'Myeong-dong Station Exit 5');
+    assert.equal(c.stopLabel('명동역5번출구(미정차)'), 'Myeong-dong Station Exit 5 (No Stop)');
+    assert.equal(c.stopLabel('명동역5번출구(2번홈)'), 'Myeong-dong Station Exit 5 (Platform 2)');
+    assert.equal(c.stopLabel('명동역5번출구(경유)'), 'Myeong-dong Station Exit 5 (No Stop)');
+    assert.equal(c.stopLabel('명동역5번출구(가상)'), 'Myeong-dong Station Exit 5 (No Stop)');
+    assert.equal(c.stopLabel('없는정류장(중)'), '없는정류장(중)');
+    assert.equal(c.stopKo({ name: '없는정류장(중)' }), null);
     c.showStopNames(null);
     assert.equal(c.stopTitle(s), '명동역5번출구');
     assert.equal(c.stopKo(s), null);

@@ -2,7 +2,8 @@
 // lib/stop-names-files.json (which file is current). Screens fetch the file once and translate every stop name in the browser
 // (lib/stop-names-client.ts), so translated names cost the server and DB nothing. Hashed names: cached for a year (next.config).
 // Re-run after scripts/import-stop-names.ts --write, then deploy. Reads the DB only. Usage: npm run export-stop-names
-// Bus last stops that aren't stops (동 names, 차고지, 아파트 …) come from scripts/data/bus-terminal-names.json (11-28, 526 names);
+// Bus last stops that aren't stops (동 names, 차고지, 아파트 …) come from scripts/data/bus-terminal-names.json (11-28, 526 names; 11-29 +873
+// route-API-only stops: expressway points, airport platforms, stops missing from the DB, stored without (경유)/(미정차)/(가상)/(중));
 // a stop's own translation wins when both have the name. scripts/data/stop-name-fixes.json wins over both (11-29).
 import { createHash } from 'node:crypto';
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
