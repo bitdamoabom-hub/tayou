@@ -1665,6 +1665,9 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .ts-first b { font-size: 20px; letter-spacing: -0.03em; line-height: 1.15; }
 .ts-card.top .ts-first b { color: var(--accent); }
 .ts-mid { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.ts-tags { display: flex; gap: 4px; } /* 빠른 길 · 적게 걷기 */
+.ts-tags i { font-style: normal; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; color: var(--accent-ink); background: var(--accent); }
+.ts-tags i.walk { color: var(--text); background: var(--card-2); }
 .ts-end { display: flex; flex-direction: column; align-items: flex-end; font-size: 12px; white-space: nowrap; } .ts-end b { font-size: 16px; }
 .ts-bar { grid-column: 1 / -1; display: flex; gap: 2px; height: 6px; border-radius: 3px; overflow: hidden; margin-top: 6px; }
 .ts-bar i { flex-basis: 0; min-width: 4px; }

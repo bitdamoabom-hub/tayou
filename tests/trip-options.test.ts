@@ -1,7 +1,7 @@
 // 길찾기: 카드 순서 (lib/trip-options.ts) — 바로 가는 노선과 갈아타기를 한 줄로, 빨리 도착하는 순.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rankOptions } from '../lib/trip-options.ts';
+import { rankOptions, tagOptions, type TripOption } from '../lib/trip-options.ts';
 import type { DirectOption } from '../lib/direct-route.ts';
 import type { Trip } from '../lib/transit-trips.ts';
 
@@ -33,4 +33,20 @@ test('rank: trips sort with direct', () => {
   const got = rankOptions([d], [t], x => secs.get(x) ?? null);
   assert.deepEqual(got.map(o => [o.key, o.kind]), [['t', 'trip'], ['d', 'direct']]);
   assert.equal(got[0].first, 120);
+});
+
+test('tagOptions: fastest and least walking; ties go to the faster card', () => {
+  const o = (key: string, total: number, walk: number) => ({ key, total, walk, tags: [] }) as unknown as TripOption;
+  const out = tagOptions([o('a', 1800, 600), o('b', 2000, 200), o('c', 2100, 700)]);
+  assert.deepEqual(out.map(x => [x.key, x.tags]), [['a', ['fast']], ['b', ['walk']], ['c', []]]);
+  const tie = tagOptions([o('a', 1800, 300), o('b', 1900, 300)]);
+  assert.deepEqual(tie.map(x => x.tags), [['fast', 'walk'], []]);
+});
+test('tagOptions: one card, no tags', () => {
+  assert.deepEqual(tagOptions([{ key: 'a', total: 1, walk: 1, tags: [] } as unknown as TripOption])[0].tags, []);
+});
+test('rankOptions: walk is every walk of the card, and the cards are tagged', () => {
+  const out = rankOptions([opt('d', 600)], [trip('t', 300)], () => null);
+  assert.deepEqual(out.map(x => [x.key, x.walk]), [['t', 120], ['d', 120]]);
+  assert.deepEqual(out.map(x => x.tags), [['fast', 'walk'], []]);
 });

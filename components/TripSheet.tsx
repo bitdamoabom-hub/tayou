@@ -8,7 +8,7 @@ import { Bell, ChevronLeft, ChevronRight, Footprints, Landmark, X } from 'lucide
 import { useTrip } from '@/lib/use-trip.ts';
 import { fetchRoad } from '@/lib/route-line.ts';
 import { walkSec, type DirectOption } from '@/lib/direct-route.ts';
-import type { TripOption } from '@/lib/trip-options.ts';
+import type { TripOption, WayTag } from '@/lib/trip-options.ts';
 import type { TripLeg } from '@/lib/transit-trips.ts';
 import type { TransferNext } from '@/lib/routine-transfer.ts';
 import type { MapView } from '@/lib/map-view.ts';
@@ -22,6 +22,7 @@ import { stopLabel } from '@/lib/stop-names-client.ts';
 import { useStopNames } from '@/lib/use-stop-names.ts';
 
 type Ride = DirectOption | TripLeg;
+const TAG_KEY = { fast: 'route.tagFast', walk: 'route.tagWalk' } as const satisfies Record<WayTag, string>;
 const mins = (s: number) => Math.max(1, Math.round(s / 60));
 export const boardHref = (b: TransferNext) => (b.kind === 'bus'
   ? `/bus?route=${b.routeId}&name=${encodeURIComponent(b.routeName)}&s=${b.stationId}&rg=${b.region}`
@@ -103,6 +104,7 @@ export default function TripSheet({ from, to, view, onPickPlace, onRide }: Props
               <button key={o.key} className={`card ts-card${i === 0 ? ' top' : ''}`} onClick={() => setSel(o.key)}>
                 <span className="ts-first"><span className="muted">{t('route.firstLabel')}</span><b>{firstText(t, o.first)}</b></span>
                 <span className="ts-mid">
+                  {o.tags.length > 0 && <span className="ts-tags">{o.tags.map(g => <i key={g} className={g}>{t(TAG_KEY[g])}</i>)}</span>}
                   <Chips rides={o.rides} />
                   <span className="muted">{o.kind === 'direct'
                     ? t('route.ride', { from: boardName(o.o, lang), to: offName(o.o, lang), n: o.o.stops })
