@@ -18,7 +18,7 @@ import { stationTitle } from '@/lib/subway.ts';
 import { stationLabel } from '@/lib/station-names.ts';
 import PostList from '@/components/PostList.tsx';
 import WriteSheet from '@/components/WriteSheet.tsx';
-import TownMap from '@/components/TownMap.tsx';
+import TownMap, { type FoodPin } from '@/components/TownMap.tsx';
 import TownSheet, { PEEK } from '@/components/TownSheet.tsx';
 import StationSheet, { type Station } from '@/components/StationSheet.tsx';
 import { ReportList } from '@/components/ReportSheet.tsx';
@@ -182,7 +182,9 @@ export default function TownPage() {
   const StoryIcon = story ? chipIcon(story.category) : null;
   // 주인장 픽 맛집 (2026-11-29, user): under the 맛집 chip when I'm around 서울역·회현·명동 (lib/food-picks.ts picksInArea)
   const foodOn = cat === 'food' && near && !pick, allPicks = usePicks(foodOn);
-  const picks = foodOn && pos && allPicks ? picksInArea(allPicks, pos) : [];
+  const picks = useMemo(() => (foodOn && pos && allPicks ? picksInArea(allPicks, pos) : []), [foodOn, pos, allPicks]);
+  const foods = useMemo<FoodPin[]>(() => picks.map(p => ({ id: p.id, lat: p.lat, lng: p.lng, name: p.t[lang].name, rating: p.rating })), [picks, lang]);
+  const foodPin = picks.find(p => `food:${p.id}` === picked) ?? null;
 
   return (
     <div className="page tw-page">
@@ -205,10 +207,10 @@ export default function TownPage() {
         {CHIPS.map(([k, label, Icon]) => <button key={k} aria-pressed={cat === k} onClick={() => { setCat(k); setPicked(null); }}><Icon size={15} aria-hidden /> {t(label)}</button>)}
       </div>
 
-      <div className={`tw-stage${up || fixed ? ' up' : ''}${pin || spot || story || acc ? ' carded' : ''}`}>
+      <div className={`tw-stage${up || fixed ? ' up' : ''}${pin || spot || story || acc || foodPin ? ' carded' : ''}`}>
         {hasMap ? (
           <div className="tw-map">
-            {!writing && <TownMap kakao={kakao} at={pos as LatLng} radius={radius} pins={pins} spots={spots} stories={stories} accs={accs} layers={layers}
+            {!writing && <TownMap kakao={kakao} at={pos as LatLng} radius={radius} pins={pins} spots={spots} stories={stories} accs={accs} foods={foods} layers={layers}
               picked={picked} onPick={pickMarker} lift={PEEK / 2} recenter={recenter} />}
           </div>
         ) : !fixed && <div className="tw-map skeleton" />}
@@ -250,6 +252,16 @@ export default function TownPage() {
             </div>
             <span className="btn ghost">{t('town.view')} <ChevronRight size={14} aria-hidden /></span>
           </Link>
+        )}
+        {foodPin && (
+          <button className="tw-peek" onClick={() => setFood(foodPin)}>
+            <span className="tw-peek-ic food"><Utensils size={20} aria-hidden /></span>
+            <div className="grow">
+              <b>{foodPin.t[lang].name}</b>
+              <div className="muted">{[foodPin.t[lang].cat, `★${foodPin.rating}`, formatDist(foodPin.dist)].join(' · ')}</div>
+            </div>
+            <span className="btn ghost">{t('town.view')} <ChevronRight size={14} aria-hidden /></span>
+          </button>
         )}
         {acc && (
           <div className="tw-peek tw-peek-acc">

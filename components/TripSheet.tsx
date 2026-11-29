@@ -20,6 +20,7 @@ import { lineName, stationLabel, stationName } from '@/lib/station-names.ts';
 import { clock, type Lang, type Tr } from '@/lib/i18n/index.ts';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
 import { stopLabel } from '@/lib/stop-names-client.ts';
+import { signKo } from '@/lib/sign-name.ts';
 import { useStopNames } from '@/lib/use-stop-names.ts';
 import { loadMe } from '@/lib/alerts-client.ts';
 
@@ -31,6 +32,11 @@ export const boardHref = (b: TransferNext) => (b.kind === 'bus'
   : `/subway?station=${encodeURIComponent(b.name)}`);
 const boardName = (r: Ride, lang: Lang) => (r.board.kind === 'bus' ? stopLabel(r.board.stationName) : stationLabel(r.board.name, lang));
 const offName = (r: Ride, lang: Lang) => (r.board.kind === 'bus' ? stopLabel(r.off.name) : stationLabel(r.off.name, lang));
+// the Korean as the sign says it, big beside a translated name (lib/sign-name.ts); null on the Korean screen
+const boardKo = (r: Ride, lang: Lang) => signKo(r.board.kind, r.board.kind === 'bus' ? r.board.stationName : r.board.name, boardName(r, lang));
+const offKo = (r: Ride, lang: Lang) => signKo(r.board.kind, r.off.name, offName(r, lang));
+const placeKo = (p: Place) => (p.ko && p.ko !== p.name ? p.ko : null);
+const Ko = ({ ko, big }: { ko: string | null; big?: boolean }) => (ko ? <span className={big ? 'tg-ko' : 'ts-ko'} lang="ko">{ko}</span> : null);
 const firstText = (t: Tr, s: number | null) => (s === null ? t('route.noLive') : s < 60 ? t('route.firstSoon') : t('route.firstIn', { n: mins(s) }));
 /** Seconds door to door: live when known, else the estimate. */
 const secsOf = (o: TripOption) => o.total ?? (o.kind === 'direct' ? o.o.walkIn + o.o.ride + o.o.walkOut : o.timing.total);
@@ -170,17 +176,17 @@ function Steps({ o, to, onBack, onRide, onGuide }: { o: TripOption; to: Place; o
         {o.rides.map((r, i) => (
           <Fragment key={i}>
             <li className="ride" style={{ '--c': r.color ?? 'var(--c-bus)' } as CSSProperties}>
-              <b>{t('route.getOn', { name: boardName(r, lang) })}</b>
+              <b>{t('route.getOn', { name: boardName(r, lang) })}</b><Ko ko={boardKo(r, lang)} />
               <span className="ts-live"><Chips rides={[r]} />{i === 0 && <b className="eta">{firstText(t, o.first)}</b>}</span>
               <span className="muted">{t('route.stopsMin', { n: r.stops, m: mins(r.ride) })}</span>
             </li>
             <li className="off" style={{ '--c': r.color ?? 'var(--c-bus)' } as CSSProperties}>
-              <b>{t('route.getOff', { name: offName(r, lang) })}</b>
+              <b>{t('route.getOff', { name: offName(r, lang) })}</b><Ko ko={offKo(r, lang)} />
               <span className="muted">{t('route.walk', { n: mins(ps[2 * i + 2].s) })}</span>
             </li>
           </Fragment>
         ))}
-        <li className="end"><b>{to.name}</b><span className="muted">{t('route.arrive', { time: clock(lang, Date.now() + sec * 1000) })}</span></li>
+        <li className="end"><b>{to.name}</b><Ko ko={placeKo(to)} /><span className="muted">{t('route.arrive', { time: clock(lang, Date.now() + sec * 1000) })}</span></li>
       </ol>
       <div className="ts-acts">
         <button className="btn" onClick={onGuide}><Navigation size={18} aria-hidden /> {t('route.guideStart')}</button>
@@ -250,6 +256,7 @@ function Guide({ o, to, from, view, secsAt, onRide, onClose }: { o: TripOption; 
         const next = step.next === null ? null : o.rides[step.next], d = distM(before(step.next), step.to);
         return <>
           <b className="tg-main"><Footprints size={22} aria-hidden /> {t('route.guideWalkTo', { name: next ? boardName(next, lang) : to.name })}</b>
+          <Ko big ko={next ? boardKo(next, lang) : placeKo(to)} />
           <span className="tg-sub">{t('route.guideLeft', { dist: formatDist(d), n: mins(step.sec) })}</span>
           {next && <span className="tg-next"><span className="muted">{t('route.guideNext')}</span><Chips rides={[next]} />{eta(next)}</span>}
         </>;
@@ -258,6 +265,7 @@ function Guide({ o, to, from, view, secsAt, onRide, onClose }: { o: TripOption; 
         const r = o.rides[step.ride];
         return <>
           <b className="tg-main">{t('route.getOn', { name: boardName(r, lang) })}</b>
+          <Ko big ko={boardKo(r, lang)} />
           <span className="tg-next"><Chips rides={[r]} />
             {r.board.kind === 'subway' && <span>{t('alerts.toward', { name: stationName(r.board.heading, lang) })}</span>}{eta(r)}</span>
           {door && <span className="tg-door">{t('route.guideDoor', door)}</span>}
@@ -267,10 +275,12 @@ function Guide({ o, to, from, view, secsAt, onRide, onClose }: { o: TripOption; 
       })()}
       {step.kind === 'ride' && <>
         <b className="tg-main">{t('route.getOff', { name: offName(o.rides[step.ride], lang) })}</b>
+        <Ko big ko={offKo(o.rides[step.ride], lang)} />
         <span className="tg-sub">{t('route.stopsMin', { n: o.rides[step.ride].stops, m: mins(o.rides[step.ride].ride) })}</span>
       </>}
       {step.kind === 'end' && <>
         <b className="tg-main">{t('route.guideArrived', { name: to.name })}</b>
+        <Ko big ko={placeKo(to)} />
         <button className="btn" onClick={onClose}>{t('route.guideEnd')}</button>
       </>}
       {noGps && <p className="muted tg-gps">{t('route.guideNoGps')}</p>}

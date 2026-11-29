@@ -3,7 +3,8 @@
 // (spec docs/superpowers/specs/2026-11-25-town-map-sheet-design.md):
 //   이야기 = a teardrop in its kind's color (posts with an exact location), 제보 = live map reports (kind colors),
 //   정류장·역 = small white pills, counts in orange (교통 제보) and accent (posts), 사고·통제 = 서울시 incidents, a red circle with ⚠
-//   (long closures and 기타 grey; spec 2026-11-25-seoul-citydata-design.md §3-3).
+//   (long closures and 기타 grey; spec 2026-11-25-seoul-citydata-design.md §3-3), 맛집 = 주인장 픽 (lib/food-picks.ts) under the 맛집 chip,
+//   an orange pill with a fork and its rating, the name once picked.
 // Reuses the 지도 tab's Kakao map (keptMap 'stops'): Kakao bills per map made, so switching tabs makes none.
 import { useEffect, useRef } from 'react';
 import { keptMap } from '@/lib/kakao.ts';
@@ -60,6 +61,19 @@ function spotEl(s: SpotPin, on: boolean, onPick: () => void, t: Tr) { // a map r
   return b;
 }
 
+/** A 주인장 픽 맛집 on the map (the page passes them only under the 맛집 chip, around 서울역·회현·명동). */
+export type FoodPin = { id: string; lat: number; lng: number; name: string; rating: number };
+
+function foodEl(f: FoodPin, on: boolean, onPick: () => void, t: Tr) {
+  const b = document.createElement('button');
+  b.className = `tw-pin food${on ? ' on' : ''}`;
+  b.innerHTML = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON.food}</svg>`
+    + `<span>★${f.rating}</span>${on ? `<span>${clean(f.name.slice(0, 14))}</span>` : ''}`;
+  b.setAttribute('aria-label', t('town.mapFood', { name: f.name, rating: f.rating }));
+  b.onclick = onPick;
+  return b;
+}
+
 function accEl(a: AccPin, on: boolean, onPick: () => void, t: Tr) { // lucide triangle-alert
   const b = document.createElement('button');
   b.className = `tw-acc${a.kind === 'live' ? '' : ' dim'}${on ? ' on' : ''}`;
@@ -71,9 +85,9 @@ function accEl(a: AccPin, on: boolean, onPick: () => void, t: Tr) { // lucide tr
 }
 
 /** lift: px to keep me above the centre (half the peeking sheet), so I sit in the part of the map I can see. recenter: bump to come
- *  back to me without moving. Order (z): 정류장 2, me 3, 이야기 4, 제보·사고 5, the picked one 6–7. */
-export default function TownMap({ kakao, at, radius, pins, spots, stories, accs, layers, picked, onPick, lift, recenter }: {
-  kakao: any; at: LatLng; radius: number; pins: TownPin[]; spots: SpotPin[]; stories: StoryPin[]; accs: AccPin[]; layers: TownLayers;
+ *  back to me without moving. Order (z): 정류장 2, me 3, 이야기·맛집 4, 제보·사고 5, the picked one 6–7. */
+export default function TownMap({ kakao, at, radius, pins, spots, stories, accs, foods, layers, picked, onPick, lift, recenter }: {
+  kakao: any; at: LatLng; radius: number; pins: TownPin[]; spots: SpotPin[]; stories: StoryPin[]; accs: AccPin[]; foods: FoodPin[]; layers: TownLayers;
   picked: string | null; onPick: (key: string | null) => void; lift: number; recenter: number;
 }) {
   const t = useT();
@@ -122,8 +136,9 @@ export default function TownMap({ kakao, at, radius, pins, spots, stories, accs,
       ...(layers.story ? stories.map(s => { const k = `story:${s.id}`; return add(s, k === picked ? 7 : 4, storyEl(s, k === picked, tap(k), t), 1); }) : []),
       ...(layers.spot ? spots.map(s => { const k = `spot:${s.id}`; return add(s, k === picked ? 7 : 5, spotEl(s, k === picked, tap(k), t)); }) : []),
       ...(layers.acc ? accs.map(a => { const k = `acc:${a.id}`; return add(a, k === picked ? 7 : 5, accEl(a, k === picked, tap(k), t)); }) : []),
+      ...foods.map(f => { const k = `food:${f.id}`; return add(f, k === picked ? 7 : 4, foodEl(f, k === picked, tap(k), t)); }),
     ];
-  }, [kakao, pins, spots, stories, accs, layers, picked, t, names]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [kakao, pins, spots, stories, accs, foods, layers, picked, t, names]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <div ref={box} className="tw-map-box" />;
 }

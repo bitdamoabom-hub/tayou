@@ -7,6 +7,7 @@ import { alertStopName, stopMatches, wayStopSeq } from '@/lib/bus-ride.ts';
 import { useFavorites } from '@/lib/favorites.ts';
 import { Bell, History, Route, Star } from 'lucide-react';
 import { stopLabel } from '@/lib/stop-names-client.ts';
+import { signKo } from '@/lib/sign-name.ts';
 import { useStopNames } from '@/lib/use-stop-names.ts';
 import { once } from './BusView.tsx';
 import Sheet from './Sheet.tsx';
@@ -137,14 +138,15 @@ export default function BusRideSheet({ bus, onClose, onSaved }: Props) {
           <ol className={`br-line${searching ? ' found' : ''}`}>
             {!searching && <li className="br-row board"><span className="br-dot" /><span className="br-name">{t('bus.ride.board', { name: stopLabel(stops?.find(s => s.seq === boardSeq)?.name ?? '') })}</span></li>}
             {shown.map(s => {
-              const i = ahead.indexOf(s), m = mark(s);
+              const i = ahead.indexOf(s), m = mark(s), ko = signKo('bus', s.name, stopLabel(s.name)); // the sign's Hangul under a translation
               const cls = i === destIdx ? ' on' : destIdx > i ? ' past' : '';
               return (
                 <li key={s.seq} id={`br-${s.seq}`} className={`br-row${cls}`}>
                   <button aria-pressed={i === destIdx} onClick={() => pick(s.seq, searching)}>
                     <span className="br-dot" />
                     <span className="br-name">{stopLabel(s.name)}{m && <span className="br-mark">{m === 'fav' ? <Star size={13} aria-label={t('bus.my.fav')} /> : t(m === 'routine' ? 'bus.ride.routine' : 'bus.ride.recent')}</span>}
-                      {destIdx >= 0 && before > 0 && i === destIdx - before && <span className="br-mark bell"><Bell size={13} aria-label={t('bus.ride.alertHere')} /></span>}</span>
+                      {destIdx >= 0 && before > 0 && i === destIdx - before && <span className="br-mark bell"><Bell size={13} aria-label={t('bus.ride.alertHere')} /></span>}
+                      {ko && <span className="br-ko" lang="ko">{ko}</span>}</span>
                     <span className="br-n">{t('bus.ride.nStops', { n: i + 1 })}</span>
                   </button>
                 </li>

@@ -13,6 +13,7 @@ import { PassCard } from './PassGate.tsx';
 import { nearestAhead, rideDests } from '@/lib/routine-transfer.ts';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
 import { lineName, stationName } from '@/lib/station-names.ts';
+import { signKo } from '@/lib/sign-name.ts';
 import { TRIP_KEY, takeStashed } from '@/lib/trip-guide.ts';
 
 export type Ride = { lineId: string; updn: string; trainNo: string; destName: string; before: 0 | 1 | 2 };
@@ -81,13 +82,14 @@ export default function RideSheet({ name, line, dir, train, from, pre, onClose, 
             <ol className="br-line" aria-labelledby="ride-dest">
               <li className="br-row board"><span className="br-dot" /><span className="br-name">{t('bus.ride.board', { name: stationName(from ?? name, lang) })}</span></li>
               {stops.map((s, i) => {
-                const at = stops.indexOf(dest);
+                const at = stops.indexOf(dest), ko = signKo('subway', s, stationName(s, lang)); // the sign's Hangul under a translation
                 return (
                   <li key={s} className={`br-row${i === at ? ' on' : at > i ? ' past' : ''}`}>
                     <button aria-pressed={i === at} onClick={() => { setDest(s); setError(null); }}>
                       <span className="br-dot" />
                       <span className="br-name">{stationName(s, lang)}{mine.includes(s) && <span className="br-mark">{t('bus.ride.routine')}</span>}
-                        {at >= 0 && before > 0 && i === at - before && <span className="br-mark bell"><Bell size={13} aria-label={t('bus.ride.alertHere')} /></span>}</span>
+                        {at >= 0 && before > 0 && i === at - before && <span className="br-mark bell"><Bell size={13} aria-label={t('bus.ride.alertHere')} /></span>}
+                        {ko && <span className="br-ko" lang="ko">{ko}</span>}</span>
                       <span className="br-n">{t('bus.sride.nStops', { n: i + 1 })}</span>
                     </button>
                   </li>
