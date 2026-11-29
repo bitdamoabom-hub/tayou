@@ -5,22 +5,14 @@ import type { LatLng } from './geo.ts';
 import { BUS_RADIUS_M, STATION_SEC, SUBWAY_RADIUS_M, catchSec, walkOnly, walkSec } from './direct-route.ts';
 import { nearStops, type Net, type NetRoute } from './transit-graph.ts';
 
-export const XFER_RADIUS_M = 250, XFER_SLACK_SEC = 60, MAX_RIDES = 3, MAX_WAYS = 5, SLOWER_SEC = 900, SLOWER_PCT = 0.3;
+export const XFER_RADIUS_M = 250, XFER_SLACK_SEC = 60, MAX_RIDES = 3, MAX_WAYS = 5, SLOWER_SEC = 900, SLOWER_PCT = 0.3, ADD_BUS_RADIUS_M = 400;
+const LONG_WALK_SEC = walkSec(400);
 
 /** One ride: route and stops are indexes into the network; walkAfter = seconds walking after getting off (to the next stop or the end). */
 export type RawLeg = { route: number; board: number; off: number; boardPos: number; offPos: number; walkAfter: number };
 /** arrive: real seconds from leaving, waiting half a headway at each boarding; walk: real seconds on foot (station ↔ street included).
  *  rides 0 = walking the whole way (legs empty). */
 export type Journey = { rides: number; walkIn: number; legs: RawLeg[]; arrive: number; walk: number };
-
-/** How raptor weighs a way (2026-11-29, user: 빠른 길 + 적게 걷기): walk maps real walking seconds to what they count as, xfer is added per
- *  change, maxRides caps the vehicles. Only the choosing uses it; arrive/walk stay real. Spec: docs/superpowers/specs/2026-11-29-route-alternatives-design.md */
-export type Cost = { walk: (sec: number) => number; xfer: number; maxRides: number };
-const SHORT_WALK_SEC = walkSec(400);
-export const FAST: Cost = { walk: sec => sec, xfer: 0, maxRides: MAX_RIDES };
-/** 적게 걷기: a walk up to 400 m counts as it is, every second past it three times, so a long last walk loses to one more bus.
- *  Changes still walk 250 m at most: with 400 m a long last walk split into change + egress (each under 400 m) dodged the penalty (11-29). */
-export const LESS_WALK: Cost = { walk: sec => (sec <= SHORT_WALK_SEC ? sec : SHORT_WALK_SEC + 3 * (sec - SHORT_WALK_SEC)), xfer: 0, maxRides: 4 };
 
 type Ride = { route: number; boardPos: number; offPos: number };
 type Label = ({ kind: 'ride' } & Ride) | { kind: 'walk'; from: number; sec: number; ride: Ride };
@@ -35,8 +27,8 @@ const reach = (net: Net, p: LatLng) =>
   [...nearStops(net, p, BUS_RADIUS_M, 'bus'), ...nearStops(net, p, SUBWAY_RADIUS_M, 'subway')]
     .map(x => ({ stop: x.stop, sec: walkSec(x.d) + (net.stops[x.stop].sub ? STATION_SEC : 0) }));
 
-/** The best way under cost for each number of rides (walking only, then 1–cost.maxRides rides), each one better than the one before. */
-export function raptor(net: Net, from: LatLng, to: LatLng, minuteOfDay: number, cost: Cost = FAST): Journey[] {
+/** The fastest way for each number of rides (walking only, then 1–3 rides), each one faster than the one before. */
+export function raptor(net: Net, from: LatLng, to: LatLng, minuteOfDay: number): Journey[] {
   const out: Journey[] = [];
   const walk = walkOnly(from, to);
   if (walk !== null) out.push({ rides: 0, walkIn: walk, legs: [], arrive: walk, walk });
@@ -52,13 +44,10 @@ export function raptor(net: Net, from: LatLng, to: LatLng, minuteOfDay: number, 
   const parent: Map<number, Label>[] = [new Map()];
   const walkIn = new Map<number, number>();
   let marked = new Set<number>();
-  for (const a of access) {
-    const c = cost.walk(a.sec);
-    if (c < tau[0][a.stop]) { tau[0][a.stop] = best[a.stop] = c; walkIn.set(a.stop, a.sec); marked.add(a.stop); }
-  }
+  for (const a of access) if (a.sec < tau[0][a.stop]) { tau[0][a.stop] = best[a.stop] = a.sec; walkIn.set(a.stop, a.sec); marked.add(a.stop); }
   let target = Infinity;
 
-  for (let k = 1; k <= cost.maxRides && marked.size; k++) {
+  for (let k = 1; k <= MAX_RIDES && marked.size; k++) {
     const prev = tau[k - 1], cur = Float64Array.from(prev), par = new Map<number, Label>();
     tau.push(cur); parent.push(par);
     const queue = new Map<number, number>(); // route → first position of a stop improved last round
@@ -78,7 +67,7 @@ export function raptor(net: Net, from: LatLng, to: LatLng, minuteOfDay: number, 
           if (arr < best[s] && arr < target) { cur[s] = best[s] = arr; par.set(s, { kind: 'ride', route: r, boardPos, offPos: p }); rode.add(s); }
         }
         if (prev[s] < Infinity) {
-          const cand = prev[s] + (k > 1 ? XFER_SLACK_SEC + cost.xfer : 0) + R.headway / 2 - R.cum[p];
+          const cand = prev[s] + (k > 1 ? XFER_SLACK_SEC : 0) + R.headway / 2 - R.cum[p];
           if (cand < et) { et = cand; boardPos = p; }
         }
       }
@@ -92,7 +81,7 @@ export function raptor(net: Net, from: LatLng, to: LatLng, minuteOfDay: number, 
       for (const nb of nearStops(net, S, XFER_RADIUS_M)) {
         if (nb.stop === s) continue;
         const sec = walkSec(nb.d) + (S.sub ? STATION_SEC : 0) + (net.stops[nb.stop].sub ? STATION_SEC : 0); // same-name platforms: 2 min
-        const arr = cur[s] + cost.walk(sec);
+        const arr = cur[s] + sec;
         if (arr < best[nb.stop] && arr < target) {
           cur[nb.stop] = best[nb.stop] = arr;
           par.set(nb.stop, { kind: 'walk', from: s, sec, ride: { route: lab.route, boardPos: lab.boardPos, offPos: lab.offPos } });
@@ -101,22 +90,44 @@ export function raptor(net: Net, from: LatLng, to: LatLng, minuteOfDay: number, 
       }
     }
     let end = -1, arrive = Infinity;
-    for (const [s, sec] of egress) if (par.has(s) && cur[s] + cost.walk(sec) < arrive) { arrive = cur[s] + cost.walk(sec); end = s; }
+    for (const [s, sec] of egress) if (par.has(s) && cur[s] + sec < arrive) { arrive = cur[s] + sec; end = s; }
     if (end >= 0 && arrive < target) {
       target = arrive;
       const legs = rebuild(net, parent, k, end, egress.get(end)!);
       const wIn = walkIn.get(net.routes[legs[0].route].stops[legs[0].boardPos]) ?? 0;
-      out.push({ rides: legs.length, walkIn: wIn, legs, arrive: Math.round(realSec(net, wIn, legs)), walk: wIn + legs.reduce((t, l) => t + l.walkAfter, 0) });
+      out.push({ rides: legs.length, walkIn: wIn, legs, arrive: Math.round(arrive), walk: wIn + legs.reduce((t, l) => t + l.walkAfter, 0) });
     }
   }
   return out;
 }
 
-/** Real seconds door to door for legs found under any cost: the walk in, then per ride a change's slack, half a headway, the ride and the walk after. */
-const realSec = (net: Net, walkIn: number, legs: RawLeg[]) => legs.reduce((t, l, i) => {
-  const R = net.routes[l.route];
-  return t + (i ? XFER_SLACK_SEC : 0) + R.headway / 2 + R.cum[l.offPos] - R.cum[l.boardPos] + l.walkAfter;
-}, walkIn);
+/** 적게 걷기 (2026-11-29, user: 빠른 길 끝에 버스를 하나 덧붙여서, 지하철이 안 닿는 곳은 버스로): when a way ends with more than 400 m on foot,
+ *  the same way up to where I get off, then a running bus from a stop within 400 m of there to a stop near the end — the one arriving
+ *  first among those that walk less in all. Not a tour bus (its own fare) or the route I just rode. null = none. */
+export function addBus(net: Net, j: Journey, to: LatLng, minuteOfDay: number): Journey | null {
+  const last = j.legs.at(-1);
+  if (!last || last.walkAfter <= LONG_WALK_SEC) return null;
+  const egress = new Map(nearStops(net, to, BUS_RADIUS_M, 'bus').map(x => [x.stop, walkSec(x.d)]));
+  const off = net.stops[last.off];
+  let best: Journey | null = null;
+  for (const b of nearStops(net, off, ADD_BUS_RADIUS_M, 'bus')) {
+    const change = walkSec(b.d) + (off.sub ? STATION_SEC : 0);
+    for (const r of net.at[b.stop]) {
+      const R = net.routes[r];
+      if (r === last.route || R.name.startsWith('TOUR') || !runs(R, minuteOfDay)) continue;
+      const p0 = net.pos[r].get(b.stop)!;
+      for (let p = p0 + 1; p < R.stops.length; p++) {
+        const end = egress.get(R.stops[p]);
+        if (end === undefined || change + end >= last.walkAfter) continue;
+        const arrive = Math.round(j.arrive - last.walkAfter + change + XFER_SLACK_SEC + R.headway / 2 + R.cum[p] - R.cum[p0] + end);
+        if (best && arrive >= best.arrive) continue;
+        best = { rides: j.rides + 1, walkIn: j.walkIn, arrive, walk: j.walk - last.walkAfter + change + end,
+          legs: [...j.legs.slice(0, -1), { ...last, walkAfter: change }, { route: r, board: b.stop, off: R.stops[p], boardPos: p0, offPos: p, walkAfter: end }] };
+      }
+    }
+  }
+  return best;
+}
 
 /** Back from the stop I end at: each round's label says which ride got there (and the walk after it). */
 function rebuild(net: Net, parent: Map<number, Label>[], k: number, end: number, egressSec: number): RawLeg[] {
@@ -141,13 +152,17 @@ const wayKey = (j: Journey) => j.legs.map(l => `${l.route}@${l.board}`).join('>'
 const beats = (a: Journey, b: Journey) => a.arrive <= b.arrive && a.walk <= b.walk && a.rides <= b.rides
   && (a.arrive < b.arrive || a.walk < b.walk || a.rides < b.rides);
 
-/** Ways with changes to show, from every cost's run (빠른 길, 적게 걷기): one per way, none another way beats on every count (walking and
- *  one-ride ways count here but are shown by step 1), none more than max(15 min, 30 %) slower than the quickest, quickest first. */
-export function pickWays(runs: Journey[][]): Journey[] {
-  const all = [...new Map(runs.flat().map(j => [wayKey(j) || `walk:${j.arrive}`, j])).values()];
+/** Ways with changes to show: the fastest ways and the ones addBus made, one per way, none another way beats on every count (walking
+ *  and one-ride ways count here but are shown by step 1), none but the added ones more than max(15 min, 30 %) slower than the quickest
+ *  (an added bus is slower by nature: the user wants it shown, 11-29) — an added one only when it walks less than every fastest way. Quickest first. */
+export function pickWays(ways: Journey[], added: Journey[] = []): Journey[] {
+  const leastWalk = Math.min(...ways.map(j => j.walk));
+  const extra = new Set(added.filter(j => j.walk < leastWalk).map(wayKey)); // 적게 걷기 only when it is: else it is just slower
+  const all = [...new Map([...ways, ...added.filter(j => extra.has(wayKey(j)))].map(j => [wayKey(j) || `walk:${j.arrive}`, j])).values()];
   if (!all.length) return [];
   const quickest = Math.min(...all.map(j => j.arrive));
-  return all.filter(j => j.rides >= 2 && j.arrive <= quickest + Math.max(SLOWER_SEC, SLOWER_PCT * quickest) && !all.some(o => beats(o, j)))
+  const quickEnough = (j: Journey) => extra.has(wayKey(j)) || j.arrive <= quickest + Math.max(SLOWER_SEC, SLOWER_PCT * quickest);
+  return all.filter(j => j.rides >= 2 && quickEnough(j) && !all.some(o => beats(o, j)))
     .sort((a, b) => a.arrive - b.arrive).slice(0, MAX_WAYS);
 }
 
