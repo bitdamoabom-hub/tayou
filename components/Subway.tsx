@@ -29,7 +29,7 @@ import { VERDICT } from './MyBusHero.tsx';
 import WalkSheet from './WalkSheet.tsx';
 import SubwayAlertSheet from './SubwayAlertSheet.tsx';
 import AlertKindSheet from './AlertKindSheet.tsx';
-import RideSheet, { BEFORE_KEY, type Ride } from './RideSheet.tsx';
+import RideSheet, { SUB_BEFORE_KEY, type Ride } from './RideSheet.tsx';
 import PlaceTicker, { usePlace } from './PlaceTicker.tsx';
 import { CityChips, CitySheet, incidentTicks } from './CityInfo.tsx';
 import { cityQuery, useCity } from '@/lib/use-city.ts';
@@ -407,7 +407,7 @@ export default function Subway() {
         {ride === null && <AfterRideAsk mode="subway" riding={false} />}
         {ride && (
           <div className="card ride-banner" role="status">
-            <span className="grow"><TrainFront {...IC} /> {rich(tr('subway.ride.getOff', { dest: stationName(ride.destName, lang) }))} <span className="muted">· {tr('subway.ride.info', { line: lineName(LINES[ride.lineId]?.name ?? '', lang), no: ride.trainNo, before: tr(BEFORE_KEY[ride.before]) })}</span></span>
+            <span className="grow"><TrainFront {...IC} /> {rich(tr('subway.ride.getOff', { dest: stationName(ride.destName, lang) }))} <span className="muted">· {tr('subway.ride.info', { line: lineName(LINES[ride.lineId]?.name ?? '', lang), no: ride.trainNo, before: tr(SUB_BEFORE_KEY[ride.before]) })}</span></span>
             <button className="pill tap-pill" onClick={cancelRide}>{tr('subway.ride.stop')}</button>
           </div>
         )}

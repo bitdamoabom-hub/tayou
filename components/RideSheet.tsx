@@ -1,6 +1,7 @@
 'use client';
 // 하차 알림: "탔어요" on a train → pick where to get off and when to be told. Plan: docs/superpowers/plans/2026-11-17-subway-ride-alert.md
 import { useEffect, useState } from 'react';
+import { Bell } from 'lucide-react';
 import { kindText, type SubwayDirection, type SubwayLine, type SubwayTrain } from '@/lib/subway.ts';
 import { isExpressKind } from '@/lib/subway-express.ts';
 import { markTransfer, myRoutines } from '@/lib/routine.ts';
@@ -16,6 +17,8 @@ import { TRIP_KEY, takeStashed } from '@/lib/trip-guide.ts';
 
 export type Ride = { lineId: string; updn: string; trainNo: string; destName: string; before: 0 | 1 | 2 };
 export const BEFORE_KEY = { 2: 'bus.before2', 1: 'bus.before1', 0: 'bus.before0' } as const;
+/** The same choice for a train: stations, not bus stops (ja 停留所 is a bus stop only). */
+export const SUB_BEFORE_KEY = { 2: 'bus.sbefore2', 1: 'bus.sbefore1', 0: 'bus.sbefore0' } as const;
 
 type Props = { name: string; line: SubwayLine; dir: SubwayDirection; train: SubwayTrain; from?: string; onClose: () => void; onSaved: (r: Ride) => void };
 
@@ -70,20 +73,32 @@ export default function RideSheet({ name, line, dir, train, from, onClose, onSav
       <h2>{t('bus.sride.title')}</h2>
       <div className="muted">{lineName(line.name, lang)} {t('bus.sride.bound', { dest: stationName(train.dest, lang) })}{express ? ` ${kindText(train.kind, t)}` : ''} · {t('bus.sride.train', { no: train.no })}</div>
       <div className="field rt-form">
-        <label htmlFor="ride-dest">{t('bus.ride.where')}</label>
+        <label id="ride-dest">{t('bus.ride.where')}</label>
         {stops === undefined ? <div className="skeleton pick-skel" />
           : !stops?.length ? <p className="muted">{t('bus.sride.noStops')}</p>
-          : (
-            <select id="ride-dest" value={dest} onChange={e => setDest(e.target.value)}>
-              <option value="" disabled>{t('bus.sride.pick')}</option>
-              {stops.map(s => <option key={s} value={s}>{s}</option>)}
-            </select>
+          : ( // the stations ahead as a line, like the bus sheet: names in the screen's language (was a <select> of Korean names)
+            <ol className="br-line" aria-labelledby="ride-dest">
+              <li className="br-row board"><span className="br-dot" /><span className="br-name">{t('bus.ride.board', { name: stationName(from ?? name, lang) })}</span></li>
+              {stops.map((s, i) => {
+                const at = stops.indexOf(dest);
+                return (
+                  <li key={s} className={`br-row${i === at ? ' on' : at > i ? ' past' : ''}`}>
+                    <button aria-pressed={i === at} onClick={() => { setDest(s); setError(null); }}>
+                      <span className="br-dot" />
+                      <span className="br-name">{stationName(s, lang)}{mine.includes(s) && <span className="br-mark">{t('bus.ride.routine')}</span>}
+                        {at >= 0 && before > 0 && i === at - before && <span className="br-mark bell"><Bell size={13} aria-label={t('bus.ride.alertHere')} /></span>}</span>
+                      <span className="br-n">{t('bus.sride.nStops', { n: i + 1 })}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
           )}
       </div>
       <div className="field">
         <label>{t('bus.ride.when')}</label>
-        <div className="seg">
-          {([2, 1, 0] as const).map(b => <button key={b} aria-pressed={before === b} onClick={() => setBefore(b)}>{t(BEFORE_KEY[b])}</button>)}
+        <div className="seg pick" role="group" aria-label={t('bus.ride.when')}>
+          {([2, 1, 0] as const).map(b => <button key={b} aria-pressed={before === b} onClick={() => setBefore(b)}>{t(SUB_BEFORE_KEY[b])}</button>)}
         </div>
         <p className="when-hint">{t(before === 0 ? 'bus.sride.hint0' : 'bus.sride.hint')}</p>
       </div>

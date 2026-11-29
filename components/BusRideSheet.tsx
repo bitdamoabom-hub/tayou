@@ -157,7 +157,7 @@ export default function BusRideSheet({ bus, onClose, onSaved }: Props) {
       <p className="muted" style={{ fontSize: 13 }}>{t('bus.ride.note')}</p>
       <div style={{ display: 'grid', gap: 8 }}><PushButton quiet /></div>
       <div className="sheet-actions br-foot">
-        <div className="seg" role="group" aria-label={t('bus.ride.when')}>
+        <div className="seg pick" role="group" aria-label={t('bus.ride.when')}>
           {([2, 1, 0] as const).map(b => <button key={b} aria-pressed={before === b} onClick={() => setBefore(b)}>{t(BEFORE_KEY[b])}</button>)}
         </div>
         <p className="br-recap" role="status">
