@@ -53,6 +53,7 @@ const ko = {
   'route.guideNoGps': '위치를 받지 못해 자동으로 넘기지 않아요. 버튼으로 넘겨 주세요.',
   'route.guidePaid': '구독하면 내릴 때 갈아탈 차까지 알려 줘요',
   'route.pickTrain': '어느 열차를 탔나요?',
+  'route.pickBus': '어느 버스를 탔나요?',
 };
 
 export default {
@@ -113,6 +114,7 @@ export default {
     'route.guideNoGps': "Can't get your location, so steps won't move on by themselves. Use the buttons.",
     'route.guidePaid': 'Subscribers also hear which ride to catch next when getting off',
     'route.pickTrain': 'Which train are you on?',
+    'route.pickBus': 'Which bus are you on?',
   },
   zh: {
     'route.title': '路线',
@@ -166,6 +168,7 @@ export default {
     'route.guideNoGps': '无法获取位置，不会自动进入下一步，请点按钮。',
     'route.guidePaid': '订阅后，下车时还会提醒换乘的车',
     'route.pickTrain': '您乘坐的是哪趟列车？',
+    'route.pickBus': '您乘坐的是哪路公交？',
   },
   ja: {
     'route.title': '経路検索',
@@ -219,5 +222,6 @@ export default {
     'route.guideNoGps': '位置が取得できないため自動では進みません。ボタンで進めてください。',
     'route.guidePaid': 'サブスクなら降りるときに乗り換えの便もお知らせします',
     'route.pickTrain': 'どの列車に乗りましたか？',
+    'route.pickBus': 'どのバスに乗りましたか？',
   },
 } satisfies Part<typeof ko>;

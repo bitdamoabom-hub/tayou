@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pickBoardedBus, busRideDecision, busRideMessage, parseBusRideInput, alertStopName, stopMatches, planRideFeeds, type BusRideRow } from '../lib/bus-ride.ts';
+import { pickBoardedBus, busRideDecision, busRideMessage, parseBusRideInput, alertStopName, stopMatches, planRideFeeds, wayStopSeq, type BusRideRow } from '../lib/bus-ride.ts';
 import type { BusPos } from '../lib/bus-position.ts';
 
 const bus = (plate: string, seq: number, at = false): BusPos => ({ plate, seq, at, seats: null, crowd: null, low: false });
@@ -85,4 +85,13 @@ test('planRideFeeds: 서울 노선을 혼자 타고 차량 ID를 알면 그 버�
   ]);
   assert.deepEqual([...vehicles], [['100100022', '107012107']]);
   assert.deepEqual(routes.sort(), ['100100049', '100100075', '233000031']);
+});
+
+test('wayStopSeq: the way stop on the route I picked — same name, else the nearest within 150 m (routes name one stop differently)', () => {
+  const st = (seq: number, name: string, x: number, y: number) => ({ seq, id: String(seq), name, x, y });
+  const ahead = [st(5, '남태령역(중)', 126.99, 37.465), st(9, '사당역(중)', 126.9817, 37.4768), st(10, '이수역(중)', 126.982, 37.486)];
+  assert.equal(wayStopSeq(ahead, '이수역(중)', { lng: 0, lat: 0 }), 10);
+  assert.equal(wayStopSeq(ahead, '사당역.사당역14번출구', { lng: 126.9816, lat: 37.4766 }), 9);
+  assert.equal(wayStopSeq(ahead, '먼 곳', { lng: 127.1, lat: 37.6 }), undefined);
+  assert.equal(wayStopSeq(ahead, undefined, undefined), undefined);
 });

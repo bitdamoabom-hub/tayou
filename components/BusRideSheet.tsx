@@ -3,7 +3,7 @@
 // Plan: docs/superpowers/plans/2026-11-19-alerts-hub-and-bus-ride.md §3
 import { useEffect, useState } from 'react';
 import { findMySeq, type RouteStop } from '@/lib/bus-position.ts';
-import { alertStopName, stopMatches } from '@/lib/bus-ride.ts';
+import { alertStopName, stopMatches, wayStopSeq } from '@/lib/bus-ride.ts';
 import { useFavorites } from '@/lib/favorites.ts';
 import { Bell, History, Route, Star } from 'lucide-react';
 import { stopLabel } from '@/lib/stop-names-client.ts';
@@ -25,7 +25,7 @@ export type BusRide = { routeId: string; routeName: string; plate: string; destN
 /** destName: the stop to get off at, picked for me when it is ahead (길찾기 knows it). */
 /** transfer: the 길찾기 way's next ride (lib/trip-guide.ts tripTransfer), sent only when I get off where the way changes; the server keeps it for subscribers. */
 export type BusRideFor = { routeId: string; routeName: string; stationId: string; staOrder: number | null; plate?: string | null; destName?: string;
-  transfer?: ReturnType<typeof tripTransfer> };
+  destAt?: { lng: number; lat: number }; transfer?: ReturnType<typeof tripTransfer> };
 
 /** The bus I'm on now: null = none, undefined = logged out (or failed: no 탔어요 then). */
 export const loadBusRide = (): Promise<BusRide | null | undefined> =>
@@ -81,7 +81,7 @@ export default function BusRideSheet({ bus, onClose, onSaved }: Props) {
   const at = alertStopName(ahead, destIdx, before);
 
   useEffect(() => { // nothing picked yet: my routine's stop, the first one still ahead (nearest first: round routes count past the turnaround)
-    const seq = (bus.destName ? ahead.find(s => s.name === bus.destName)?.seq : undefined) ?? ridePick(ahead, mine, mineAt);
+    const seq = wayStopSeq(ahead, bus.destName, bus.destAt) ?? ridePick(ahead, mine, mineAt);
     if (dest === null && seq !== undefined) pick(seq, !q.trim()); // a search I already typed stays
   }, [ahead.length, routine.join()]); // eslint-disable-line react-hooks/exhaustive-deps -- once the stops and my routines are in
 
@@ -95,7 +95,7 @@ export default function BusRideSheet({ bus, onClose, onSaved }: Props) {
 
   async function save() {
     if (dest === null || boardSeq === null) return setError(t('bus.ride.pickDest'));
-    const tr = bus.transfer && ahead.find(s => s.seq === dest)?.name === bus.destName ? { ...bus.transfer, off: { ...bus.transfer.off, seq: dest } } : undefined;
+    const tr = bus.transfer && dest === wayStopSeq(ahead, bus.destName, bus.destAt) ? { ...bus.transfer, off: { ...bus.transfer.off, seq: dest } } : undefined;
     setBusy(true); setError(null);
     const r = await fetch('/api/bus/rides', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },

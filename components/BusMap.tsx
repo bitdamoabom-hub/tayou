@@ -13,6 +13,7 @@ import PlaceSheet, { type Detail, type Near } from './PlaceSheet.tsx';
 import { mergeHits, PLACES_N } from '@/lib/map-search.ts';
 import BusRideSheet, { type BusRideFor } from './BusRideSheet.tsx';
 import TripSubwayRide from './TripSubwayRide.tsx';
+import TripBusPick from './TripBusPick.tsx';
 import { loadMe } from '@/lib/alerts-client.ts';
 import { requestLogin } from '@/lib/fav-store.ts';
 import type { NearPlace, Place } from '@/lib/attractions.ts';
@@ -86,6 +87,7 @@ export default function BusMap() {
   const [me, setMe] = useState<LatLng | null>(null); // myPos as state: TripSheet starts from it
   const [geoOff, setGeoOff] = useState(false);
   const [rideFor, setRideFor] = useState<BusRideFor | null>(null);
+  const [busPick, setBusPick] = useState<{ ride: BusRideFor; board: Extract<TransferNext, { kind: 'bus' }>; routes: { routeId: string; routeName: string }[] } | null>(null); // 길찾기: which of the leg's buses
   const [subRide, setSubRide] = useState<{ board: Extract<TransferNext, { kind: 'subway' }>; dest: string } | null>(null); // 길찾기's subway 탔어요, over the map
   const destRef = useRef<Place | null>(null); // dest for callbacks (locate) made before it changed
   // 근처 갈만한 곳 (2026-11-29, user): the empty search box, focused, lists sights near me (else popular ones) and the airports.
@@ -343,7 +345,10 @@ export default function BusMap() {
       // the line is known and the guide stays (user, 11-29): the train I'm on is found here and its 하차 sheet opens over the map
       return setSubRide({ board: b, dest: r.off.name });
     }
-    setRideFor({ routeId: b.routeId, routeName: b.routeName, stationId: b.stationId, staOrder: null, destName: r.off.name, transfer });
+    const ride: BusRideFor = { routeId: b.routeId, routeName: b.routeName, stationId: b.stationId, staOrder: null, destName: r.off.name, destAt: r.off, transfer };
+    // several routes run this leg (user, 11-29: 어떤 버스를 탔는지 고르게): ask which, then that route's sheet
+    if ((r.routes?.length ?? 0) > 1) return setBusPick({ ride, board: b, routes: r.routes! });
+    setRideFor(ride);
   }
 
   function pick(s: Station) {
@@ -469,6 +474,8 @@ export default function BusMap() {
             : <button className="btn" onClick={locate}><MapPin size={16} aria-hidden /> {t('route.fromAsk')}</button>}
         </div></section>)}
       {rideFor && <BusRideSheet bus={rideFor} onClose={() => setRideFor(null)} onSaved={() => setRideFor(null)} />}
+      {busPick && <TripBusPick board={busPick.board} routes={busPick.routes} onClose={() => setBusPick(null)}
+        onPick={x => { setRideFor({ ...busPick.ride, ...x }); setBusPick(null); }} />}
       {subRide && <TripSubwayRide board={subRide.board} dest={subRide.dest} onClose={() => setSubRide(null)} onSaved={() => setSubRide(null)} />}
     </>
   );

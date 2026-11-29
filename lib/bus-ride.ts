@@ -1,6 +1,7 @@
 // 버스 하차 알림: the bus I'm on (by plate, from the route's position feed), one push near my stop. The subway's lib/subway-ride.ts
 // for buses. Plan: docs/superpowers/plans/2026-11-19-alerts-hub-and-bus-ride.md §3. Pure.
-import { isSeoulRoute, type BusPos } from './bus-position.ts';
+import { isSeoulRoute, type BusPos, type RouteStop } from './bus-position.ts';
+import { distM } from './geo.ts';
 import { tFor, type Lang } from './i18n/index.ts';
 
 export type BusRideRow = { routeName: string; plate: string; destSeq: number; destName: string; before: 0 | 1 | 2; seenAt: number; expiresAt: number };
@@ -80,4 +81,13 @@ export function planRideFeeds(rides: { routeId: string; vehId: string | null }[]
     else routes.push(id);
   }
   return { routes, vehicles };
+}
+
+/** 길찾기's stop to get off at, on the route I picked: same name, else the nearest stop ahead within 150 m (a leg several routes run
+ *  names its stop after one of them; others call it differently, e.g. 사당역(중)). */
+export function wayStopSeq(ahead: RouteStop[], name?: string, at?: { lng: number; lat: number }): number | undefined {
+  const same = name ? ahead.find(s => s.name === name) : undefined;
+  if (same || !at) return same?.seq;
+  const near = ahead.map(s => ({ s, d: distM({ lng: s.x, lat: s.y }, at) })).filter(x => x.d <= 150).sort((a, b) => a.d - b.d)[0];
+  return near?.s.seq;
 }
