@@ -2,20 +2,21 @@
 // 길찾기 on the 지도 tab (2026-11-27, user; 시안 B+D): the ways to a place, soonest first catchable on top, drawn on the tab's one map;
 // a way opens to its steps with the live first ride and "탔어요". 서울 관광 명소 near the destination show as markers.
 // Spec: docs/superpowers/specs/2026-11-27-map-route-design.md · Plan: docs/superpowers/plans/2026-11-27-map-route.md
-import { Fragment, useEffect, useState, type CSSProperties } from 'react';
+import { Fragment, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
-import { Bell, ChevronLeft, ChevronRight, Footprints, Landmark, X } from 'lucide-react';
-import { useTrip } from '@/lib/use-trip.ts';
+import { Bell, ChevronLeft, ChevronRight, Footprints, Landmark, Navigation, X } from 'lucide-react';
+import { useTrip, type TripState } from '@/lib/use-trip.ts';
+import { arrivedAt, guideSteps, transferDoor } from '@/lib/trip-guide.ts';
 import { fetchRoad } from '@/lib/route-line.ts';
 import { walkSec, type DirectOption } from '@/lib/direct-route.ts';
 import type { TripOption, WayTag } from '@/lib/trip-options.ts';
 import type { TripLeg } from '@/lib/transit-trips.ts';
 import type { TransferNext } from '@/lib/routine-transfer.ts';
 import type { MapView } from '@/lib/map-view.ts';
-import type { LatLng } from '@/lib/geo.ts';
+import { distM, formatDist, type LatLng } from '@/lib/geo.ts';
 import type { NearPlace, Place } from '@/lib/attractions.ts';
 import { LINES } from '@/lib/subway.ts';
-import { lineName, stationLabel } from '@/lib/station-names.ts';
+import { lineName, stationLabel, stationName } from '@/lib/station-names.ts';
 import { clock, type Lang, type Tr } from '@/lib/i18n/index.ts';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
 import { stopLabel } from '@/lib/stop-names-client.ts';
@@ -45,9 +46,10 @@ export default function TripSheet({ from, to, view, onPickPlace, onRide }: Props
   useStopNames(); // bus stop names in the screen's language; redraws when the file comes in
   const trip = useTrip(from, to);
   const [sel, setSel] = useState<string | null>(null); // the way opened to its steps
+  const [guide, setGuide] = useState(false); // that way as 단계별 안내
   const [places, setPlaces] = useState<NearPlace[]>([]);
   const [picked, setPicked] = useState<NearPlace | null>(null);
-  useEffect(() => setSel(null), [to.id]);
+  useEffect(() => { setSel(null); setGuide(false); }, [to.id]);
 
   const open = trip.options.find(o => o.key === sel) ?? null;
   const shown = open ?? trip.options[0] ?? null; // the way on the map: the opened one, else the first
@@ -92,7 +94,8 @@ export default function TripSheet({ from, to, view, onPickPlace, onRide }: Props
         </div>
       )}
       <div className="ts-body">
-        {open ? <Steps o={open} to={to} onBack={() => setSel(null)} onRide={() => onRide(open)} />
+        {open && guide ? <Guide o={open} to={to} from={from} view={view} secsAt={trip.secsAt} onRide={() => onRide(open)} onClose={() => setGuide(false)} />
+          : open ? <Steps o={open} to={to} onBack={() => setSel(null)} onRide={() => onRide(open)} onGuide={() => setGuide(true)} />
           : trip.state !== 'done' ? <p className="muted rp-msg" role="status">{t('route.finding')}</p>
           : <>
             <div className="ts-head">
@@ -150,7 +153,7 @@ function Bar({ o }: { o: TripOption }) {
 }
 
 /** 시안 D: one way's steps, top to bottom, and 탔어요 for its first ride. */
-function Steps({ o, to, onBack, onRide }: { o: TripOption; to: Place; onBack: () => void; onRide: () => void }) {
+function Steps({ o, to, onBack, onRide, onGuide }: { o: TripOption; to: Place; onBack: () => void; onRide: () => void; onGuide: () => void }) {
   const t = useT();
   const lang = useLang();
   const ps = parts(o), sec = secsOf(o), first = o.rides[0];
@@ -179,9 +182,96 @@ function Steps({ o, to, onBack, onRide }: { o: TripOption; to: Place; onBack: ()
         <li className="end"><b>{to.name}</b><span className="muted">{t('route.arrive', { time: clock(lang, Date.now() + sec * 1000) })}</span></li>
       </ol>
       <div className="ts-acts">
-        <button className="btn" onClick={onRide}><Bell size={18} aria-hidden /> {t('route.rideAlert')}</button>
+        <button className="btn" onClick={onGuide}><Navigation size={18} aria-hidden /> {t('route.guideStart')}</button>
+        <button className="btn ghost" onClick={onRide}><Bell size={18} aria-hidden /> {t('route.rideAlert')}</button>
         <Link className="rp-live" href={boardHref(first.board)}>{t('route.live', { name: boardName(first, lang) })}<ChevronRight size={16} aria-hidden /></Link>
       </div>
     </>
+  );
+}
+
+/** 단계별 안내 (2026-11-29, user: 처음 쓰는 외국인도 내비게이션처럼): the one thing to do now, big; GPS moves it on (lib/trip-guide.ts),
+ *  the buttons always do. No new calls but one /api/subway/fast at a subway→subway change (the door nearest the change). */
+function Guide({ o, to, from, view, secsAt, onRide, onClose }: { o: TripOption; to: Place; from: LatLng; view: MapView | null;
+  secsAt: TripState['secsAt']; onRide: (i: number) => void; onClose: () => void }) {
+  const t = useT();
+  const lang = useLang();
+  const steps = useMemo(() => guideSteps(o, to), [o.key, to.id]); // eslint-disable-line react-hooks/exhaustive-deps -- o is re-ranked every 15 s, its way isn't
+  const [i, setI] = useState(0);
+  const [pos, setPos] = useState<{ lng: number; lat: number; accuracy: number } | null>(null);
+  const [noGps, setNoGps] = useState(false);
+  const [door, setDoor] = useState<{ car: number; door: number } | null>(null);
+  const step = steps[Math.min(i, steps.length - 1)];
+
+  // Only while the guide is open. One step per fix at most: a fix inside two circles moves one step, the next fix the next.
+  useEffect(() => {
+    if (!navigator.geolocation) { setNoGps(true); return; }
+    const id = navigator.geolocation.watchPosition(p => {
+      const q = { lng: p.coords.longitude, lat: p.coords.latitude, accuracy: p.coords.accuracy };
+      setPos(q); setNoGps(false);
+      setI(k => (k < steps.length - 1 && arrivedAt(steps[k], q) ? k + 1 : k));
+    }, () => setNoGps(true), { enableHighAccuracy: true, maximumAge: 5000 });
+    return () => navigator.geolocation.clearWatch(id);
+  }, [steps]);
+
+  // Where a walk starts when there's no fix: home, or where the ride before it gets off.
+  const before = (k: number | null) => (k === null ? o.rides[o.rides.length - 1].off : k === 0 ? from : o.rides[k - 1].off);
+  useEffect(() => {
+    if (!view) return;
+    const pt = ([lng, lat]: [number, number]) => ({ lng, lat });
+    view.frame(step.kind === 'ride' ? o.rides[step.ride].path.map(pt)
+      : step.kind === 'board' ? [pt(o.rides[step.ride].path[0]), o.rides[step.ride].off]
+      : [pos ?? before(step.kind === 'walk' ? step.next : null), step.to]);
+  }, [view, i]); // eslint-disable-line react-hooks/exhaustive-deps -- reframed when the step changes, not on every fix
+
+  // Subway → subway: the car and door nearest the change, when the station's rows agree on one.
+  const prev = step.kind === 'board' && step.ride > 0 ? o.rides[step.ride - 1] : null, cur = step.kind === 'board' ? o.rides[step.ride] : null;
+  const change = prev?.board.kind === 'subway' && cur?.board.kind === 'subway' ? { prev: prev.board, cur: cur.board } : null;
+  useEffect(() => {
+    setDoor(null);
+    if (!change) return;
+    const c = new AbortController();
+    fetch(`/api/subway/fast?name=${encodeURIComponent(change.cur.name)}`, { signal: c.signal }).then(r => (r.ok ? r.json() : null))
+      .then(d => d && setDoor(transferDoor(d.transfers ?? [], LINES[change.prev.lineId]?.name ?? '', LINES[change.cur.lineId]?.name ?? '', change.cur.heading)), () => {});
+    return () => c.abort();
+  }, [change?.cur.name, change?.prev.lineId]); // eslint-disable-line react-hooks/exhaustive-deps -- the change names it
+
+  const eta = (r: Ride) => <b className="eta">{firstText(t, secsAt(r)?.find(s => s >= 0) ?? null)}</b>;
+  return (
+    <div className="tg">
+      <button className="link-btn ts-back" onClick={onClose}><X size={16} aria-hidden /> {t('route.guideEnd')}</button>
+      <span className="tg-count">{i + 1}/{steps.length}</span>
+      {step.kind === 'walk' && (() => {
+        const next = step.next === null ? null : o.rides[step.next], d = pos ? distM(pos, step.to) : null;
+        return <>
+          <b className="tg-main"><Footprints size={22} aria-hidden /> {t('route.guideWalkTo', { name: next ? boardName(next, lang) : to.name })}</b>
+          <span className="tg-sub">{d !== null ? t('route.guideLeft', { dist: formatDist(d), n: mins(walkSec(d)) }) : t('route.walk', { n: mins(step.sec) })}</span>
+          {next && <span className="tg-next"><span className="muted">{t('route.guideNext')}</span><Chips rides={[next]} />{eta(next)}</span>}
+        </>;
+      })()}
+      {step.kind === 'board' && (() => {
+        const r = o.rides[step.ride];
+        return <>
+          <b className="tg-main">{t('route.getOn', { name: boardName(r, lang) })}</b>
+          <span className="tg-next"><Chips rides={[r]} />
+            {r.board.kind === 'subway' && <span>{t('alerts.toward', { name: stationName(r.board.heading, lang) })}</span>}{eta(r)}</span>
+          {door && <span className="tg-door">{t('route.guideDoor', door)}</span>}
+          <button className="btn" onClick={() => onRide(step.ride)}><Bell size={18} aria-hidden /> {t('route.rideAlert')}</button>
+        </>;
+      })()}
+      {step.kind === 'ride' && <>
+        <b className="tg-main">{t('route.getOff', { name: offName(o.rides[step.ride], lang) })}</b>
+        <span className="tg-sub">{t('route.stopsMin', { n: o.rides[step.ride].stops, m: mins(o.rides[step.ride].ride) })}</span>
+      </>}
+      {step.kind === 'end' && <>
+        <b className="tg-main">{t('route.guideArrived', { name: to.name })}</b>
+        <button className="btn" onClick={onClose}>{t('route.guideEnd')}</button>
+      </>}
+      {noGps && <p className="muted tg-gps">{t('route.guideNoGps')}</p>}
+      <div className="tg-nav">
+        {i > 0 && <button className="btn ghost" onClick={() => setI(i - 1)}><ChevronLeft size={18} aria-hidden /> {t('route.guidePrev')}</button>}
+        {i < steps.length - 1 && <button className="btn ghost" onClick={() => setI(i + 1)}>{t('route.guideNextBtn')} <ChevronRight size={18} aria-hidden /></button>}
+      </div>
+    </div>
   );
 }
