@@ -18,14 +18,16 @@ import { LINES } from '@/lib/subway.ts';
 import { lineName, stationLabel } from '@/lib/station-names.ts';
 import { clock, type Lang, type Tr } from '@/lib/i18n/index.ts';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
+import { stopLabel } from '@/lib/stop-names-client.ts';
+import { useStopNames } from '@/lib/use-stop-names.ts';
 
 type Ride = DirectOption | TripLeg;
 const mins = (s: number) => Math.max(1, Math.round(s / 60));
 export const boardHref = (b: TransferNext) => (b.kind === 'bus'
   ? `/bus?route=${b.routeId}&name=${encodeURIComponent(b.routeName)}&s=${b.stationId}&rg=${b.region}`
   : `/subway?station=${encodeURIComponent(b.name)}`);
-const boardName = (r: Ride, lang: Lang) => (r.board.kind === 'bus' ? r.board.stationName : stationLabel(r.board.name, lang));
-const offName = (r: Ride, lang: Lang) => (r.board.kind === 'bus' ? r.off.name : stationLabel(r.off.name, lang));
+const boardName = (r: Ride, lang: Lang) => (r.board.kind === 'bus' ? stopLabel(r.board.stationName) : stationLabel(r.board.name, lang));
+const offName = (r: Ride, lang: Lang) => (r.board.kind === 'bus' ? stopLabel(r.off.name) : stationLabel(r.off.name, lang));
 const firstText = (t: Tr, s: number | null) => (s === null ? t('route.noLive') : s < 60 ? t('route.firstSoon') : t('route.firstIn', { n: mins(s) }));
 /** Seconds door to door: live when known, else the estimate. */
 const secsOf = (o: TripOption) => o.total ?? (o.kind === 'direct' ? o.o.walkIn + o.o.ride + o.o.walkOut : o.timing.total);
@@ -39,6 +41,7 @@ type Props = { from: LatLng; to: Place; view: MapView | null; onPickPlace: (p: P
 export default function TripSheet({ from, to, view, onPickPlace, onRide }: Props) {
   const t = useT();
   const lang = useLang();
+  useStopNames(); // bus stop names in the screen's language; redraws when the file comes in
   const trip = useTrip(from, to);
   const [sel, setSel] = useState<string | null>(null); // the way opened to its steps
   const [places, setPlaces] = useState<NearPlace[]>([]);
