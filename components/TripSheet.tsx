@@ -246,10 +246,11 @@ function Guide({ o, to, from, view, secsAt, onRide, onClose }: { o: TripOption; 
       <button className="link-btn ts-back" onClick={onClose}><X size={16} aria-hidden /> {t('route.guideEnd')}</button>
       <span className="tg-count">{i + 1}/{steps.length}</span>
       {step.kind === 'walk' && (() => {
-        const next = step.next === null ? null : o.rides[step.next], d = pos ? distM(pos, step.to) : null;
+        // the walk itself, stop (or home) to target, as the way planned it — not from wherever the phone is (11-29: 16 km when stepped ahead)
+        const next = step.next === null ? null : o.rides[step.next], d = distM(before(step.next), step.to);
         return <>
           <b className="tg-main"><Footprints size={22} aria-hidden /> {t('route.guideWalkTo', { name: next ? boardName(next, lang) : to.name })}</b>
-          <span className="tg-sub">{d !== null ? t('route.guideLeft', { dist: formatDist(d), n: mins(walkSec(d)) }) : t('route.walk', { n: mins(step.sec) })}</span>
+          <span className="tg-sub">{t('route.guideLeft', { dist: formatDist(d), n: mins(step.sec) })}</span>
           {next && <span className="tg-next"><span className="muted">{t('route.guideNext')}</span><Chips rides={[next]} />{eta(next)}</span>}
         </>;
       })()}
