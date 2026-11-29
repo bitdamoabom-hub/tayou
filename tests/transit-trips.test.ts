@@ -17,7 +17,7 @@ const file: TransitFile = {
 const net = buildNet(file, g, { run: {}, dwell: {} });
 const sub = net.routes.findIndex(r => r.kind === 'subway');
 const p = (name: string) => net.stops.findIndex(s => s.sub?.name === name);
-const journey: Journey = { rides: 2, walkIn: 100, arrive: 1500, legs: [
+const journey: Journey = { rides: 2, walkIn: 100, arrive: 1500, walk: 280, legs: [
   { route: 0, board: 0, off: 1, boardPos: 0, offPos: 1, walkAfter: 120 },
   { route: sub, board: p('시청'), off: p('을지로입구'), boardPos: 0, offPos: 1, walkAfter: 60 },
 ] };
