@@ -27,6 +27,17 @@ export function toRows(raw: RawAttraction[]): Map<string, AttractionRow[]> {
   return out;
 }
 
+export type FillRow = Pick<AttractionRow, 'name' | 'addr' | 'useTime' | 'closed' | 'subwayInfo'>;
+/** Adds the languages the API left out from our own translations (scripts/data/attraction-fill.json); never replaces an API row. */
+export function fillMissing(places: Map<string, AttractionRow[]>, fill: Record<string, Record<string, FillRow>>) {
+  for (const [code, langs] of Object.entries(fill)) {
+    const list = places.get(code);
+    if (!list) continue; // gone from the API
+    for (const [lang, f] of Object.entries(langs)) if (!list.some(r => r.lang === lang)) list.push({ code, lang, ...f, tags: '', url: list[0].url });
+  }
+  return places;
+}
+
 /** Kakao lookups to try in order: a Seoul address in Korean (any language's row may carry one), then the Korean and English names. */
 export function geocodeQueries(rows: AttractionRow[]): { kind: 'address' | 'keyword'; q: string }[] {
   const addr = rows.map(r => r.addr).find(a => a.startsWith('서울') && /[가-힣]/.test(a));

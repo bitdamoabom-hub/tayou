@@ -1,0 +1,107 @@
+{
+ "_why": "서울 관광 자연(TbVwNature) 23곳이 일부 언어 없이 와서 채운 번역 (2026-11-29, user). import-attractions가 API에 없는 언어만 이걸로 채움 (API 값을 덮어쓰지 않음).",
+ "P001789": {
+  "zh-CN": {"name": "岛山公园", "addr": "06020 首尔江南区新沙洞 649-9", "useTime": "公园24小时开放 岛山安昌浩纪念馆：每日10:00～18:00", "closed": "岛山安昌浩纪念馆：1月1日、春节及中秋连休", "subwayInfo": "地铁3号线 狎鸥亭站 3号出口, 882m"}
+ },
+ "Pzqpv74": {
+  "ko": {"name": "난지 거울분수", "addr": "서울 마포구 한강난지로 162", "useTime": "5·6·9·10월: 12:00, 17:00, 18:00, 19:00, 20:00 / 7~8월: 12:00~21:00 매시 정각 (회당 20분)", "closed": "월요일, 11월~4월", "subwayInfo": "지하철 6호선 마포구청역 7번 출구, 1,300m"},
+  "zh-CN": {"name": "兰芝镜面喷泉", "addr": "首尔麻浦区汉江兰芝路162", "useTime": "5、6、9、10月：12:00、17:00、18:00、19:00、20:00 / 7～8月：12:00～21:00 每小时整点（每场20分钟）", "closed": "周一，11月～4月", "subwayInfo": "地铁6号线 麻浦区厅站 7号出口, 1,300m"},
+  "zh-TW": {"name": "蘭芝鏡面噴泉", "addr": "首爾麻浦區漢江蘭芝路162", "useTime": "5、6、9、10月：12:00、17:00、18:00、19:00、20:00 / 7～8月：12:00～21:00 每小時整點（每場20分鐘）", "closed": "週一，11月～4月", "subwayInfo": "地鐵6號線 麻浦區廳站 7號出口, 1,300m"},
+  "ja": {"name": "ナンジ(蘭芝)ミラー噴水", "addr": "ソウル市麻浦区漢江蘭芝路162", "useTime": "5・6・9・10月：12:00、17:00、18:00、19:00、20:00 / 7～8月：12:00～21:00 毎正時（1回20分）", "closed": "月曜日、11月～4月", "subwayInfo": "地下鉄6号線「マポグチョン」駅7番出口, 1,300m"}
+ },
+ "P009991": {
+  "zh-CN": {"name": "晚霞公园露营场", "addr": "首尔麻浦区上岩洞478-1", "useTime": "当天14:00～次日12:00（当天22:00前完成入场）", "closed": "周一休息（周一为节假日时次日休息，连休时连休结束次日休息）", "subwayInfo": "地铁6号线 世界杯竞技场站 1号出口, 至电动车售票处814m（乘电动车前往露营场）"},
+  "zh-TW": {"name": "晚霞公園露營場", "addr": "首爾麻浦區上岩洞478-1", "useTime": "當天14:00～隔天12:00（當天22:00前完成入場）", "closed": "週一休息（週一為假日時隔天休息，連假時連假結束隔天休息）", "subwayInfo": "地鐵6號線 世界盃競技場站 1號出口, 至電動車售票處814m（搭電動車前往露營場）"},
+  "ja": {"name": "ノウル(夕焼け)公園キャンプ場", "addr": "ソウル市麻浦区上岩洞478-1", "useTime": "当日14:00～翌日12:00（入場は当日22:00まで）", "closed": "月曜日（月曜が祝日の場合は翌日、連休の場合は連休明けの翌日）", "subwayInfo": "地下鉄6号線「ワールドカップ・キョンギジャン」駅1番出口, 電動カート乗り場まで814m（キャンプ場へは電動カート利用）"}
+ },
+ "P011395": {
+  "ja": {"name": "トゥクソム(纛島)漢江公園", "addr": "ソウル市広津区紫陽洞704-1 トゥクソム漢江公園", "useTime": "24時間開放", "closed": "", "subwayInfo": "地下鉄7号線「チャヤン」駅2番出口, 192m"}
+ },
+ "P016321": {
+  "en": {"name": "N Seoul Tower at Night", "addr": "San 1-3, Yongsan-dong 2-ga, Yongsan-gu, Seoul", "useTime": "Weekdays 10:00-22:30, weekends and holidays 10:00-23:00 (last entry 30 minutes before closing; restaurant hours vary, see the website)", "closed": "Open year-round", "subwayInfo": "Subway Lines 3/4 Chungmuro Station or Line 3 Dongguk Univ. Station, then Namsan Circular Bus 01 to the 'Namsan Seoul Tower' stop, 357m; or the Seoul City Tour Bus to the 'N Seoul Tower' stop"},
+  "zh-TW": {"name": "南山首爾塔夜景", "addr": "首爾龍山區龍山洞2街山1-3", "useTime": "平日 10:00-22:30 週末及國定假日 10:00-23:00 * 閉館前30分鐘可入場 * 各餐廳營業時間不同，請參考官網", "closed": "全年無休", "subwayInfo": "地鐵3/4號線 忠武路站、地鐵3號線 東大入口站, 搭循環公車01(南山循環)至「南山首爾塔」站下車, 357m 或搭首爾城市觀光巴士至「N首爾塔」站下車"}
+ },
+ "Pqsaooa": {
+  "en": {"name": "Inwangsan Forest Shelter", "addr": "San 3-1, Ogin-dong, Jongno-gu, Seoul", "useTime": "10:00-17:00", "closed": "Mondays, Lunar New Year and Chuseok holidays", "subwayInfo": "Subway Line 3 Gyeongbokgung Station Exit 3, Bus 1020, 7212 or 7022 to the 'Jahamun Pass, Yun Dong-ju Literary Museum' stop, 780m"},
+  "zh-CN": {"name": "仁王山林中休憩所", "addr": "首尔钟路区玉仁洞山3-1", "useTime": "10:00～17:00", "closed": "每周一、春节及中秋连休", "subwayInfo": "地铁3号线 景福宫站 3号出口, 乘1020、7212、7022路公交至「紫霞门岭·尹东柱文学馆」站下车, 780m"},
+  "zh-TW": {"name": "仁王山林中休憩所", "addr": "首爾鍾路區玉仁洞山3-1", "useTime": "10:00～17:00", "closed": "每週一、春節及中秋連假", "subwayInfo": "地鐵3號線 景福宮站 3號出口, 搭1020、7212、7022路公車至「紫霞門嶺·尹東柱文學館」站下車, 780m"},
+  "ja": {"name": "インワンサン(仁王山)森の休憩所", "addr": "ソウル市鍾路区玉仁洞山3-1", "useTime": "10:00～17:00", "closed": "毎週月曜日、旧正月・秋夕の連休", "subwayInfo": "地下鉄3号線「キョンボックン」駅3番出口, 1020・7212・7022番バスで「紫霞門峠・尹東柱文学館」停留所下車, 780m"}
+ },
+ "P998h6q": {
+  "en": {"name": "Yongmasan Skywalk Observatory", "addr": "Yongmasan Skywalk Observatory, Seoul Trail Course 4 (Mangu-Yongmasan), Myeonmok-dong, Jungnang-gu, Seoul", "useTime": "", "closed": "", "subwayInfo": "Subway Line 7 Sagajeong Station Exit 4, 2.4km"}
+ },
+ "P032823": {
+  "zh-CN": {"name": "开花山", "addr": "首尔江西区傍花洞846", "useTime": "", "closed": "", "subwayInfo": "地铁5号线 开花山站 2号出口, 186m"}
+ },
+ "P038858": {
+  "ko": {"name": "가을 단풍길 (월드컵로)", "addr": "서울 마포구 상암동 1730", "useTime": "", "closed": "", "subwayInfo": ""},
+  "zh-CN": {"name": "秋季赏枫路（世界杯路）", "addr": "首尔麻浦区上岩洞1730", "useTime": "", "closed": "", "subwayInfo": ""},
+  "zh-TW": {"name": "秋季賞楓路（世界盃路）", "addr": "首爾麻浦區上岩洞1730", "useTime": "", "closed": "", "subwayInfo": ""}
+ },
+ "P9jn7zj": {
+  "en": {"name": "Namsan Dulle-gil Trail", "addr": "126 Namsangongwon-gil, Yongsan-gu, Seoul (Namsan Park Information Center)", "useTime": "", "closed": "Open year-round", "subwayInfo": "Subway Line 4 Hoehyeon Station Exit 4, 2.6km"}
+ },
+ "P016322": {
+  "en": {"name": "Haneul Park at Night", "addr": "482 Sangam-dong, Mapo-gu, Seoul", "useTime": "Jan-Mar, Oct-Dec 06:00-21:00 / Apr-Sep 06:00-22:00 (night access is limited to protect wildlife; closing time changes with sunset, see the website)", "closed": "", "subwayInfo": "Subway Line 6 World Cup Stadium Station Exit 1, 803m to the electric cart ticket office, 1.9km to Haneul Park"}
+ },
+ "P037771": {
+  "ko": {"name": "세빛섬", "addr": "서울 서초구 반포동 650", "useTime": "11:00~22:00", "closed": "연중무휴", "subwayInfo": "지하철 3·7·9호선 고속터미널역 8-1번 출구, 650m"},
+  "en": {"name": "Some Sevit (Floating Islands)", "addr": "650 Banpo-dong, Seocho-gu, Seoul", "useTime": "11:00-22:00", "closed": "Open year-round", "subwayInfo": "Subway Lines 3/7/9 Express Bus Terminal Station Exit 8-1, 650m"}
+ },
+ "P024645": {
+  "ko": {"name": "세빛섬", "addr": "서울 서초구 반포동 650", "useTime": "섬마다 달라 홈페이지 참고", "closed": "연중무휴", "subwayInfo": "지하철 3·7·9호선 고속터미널역 8-1번 출구, 650m"},
+  "en": {"name": "Some Sevit (Floating Islands)", "addr": "650 Banpo-dong, Seocho-gu, Seoul", "useTime": "Varies by island, see the website", "closed": "Open year-round", "subwayInfo": "Subway Lines 3/7/9 Express Bus Terminal Station Exit 8-1, 650m"}
+ },
+ "P042009": {
+  "zh-CN": {"name": "南山艺场公园", "addr": "04628 首尔中区艺场洞4-1", "useTime": "全天开放", "closed": "全年无休", "subwayInfo": "地铁4号线 明洞站 1号出口, 211m"},
+  "zh-TW": {"name": "南山藝場公園", "addr": "04628 首爾中區藝場洞4-1", "useTime": "全天開放", "closed": "全年無休", "subwayInfo": "地鐵4號線 明洞站 1號出口, 211m"},
+  "ja": {"name": "ナムサン(南山)イェジャン(芸場)公園", "addr": "04628 ソウル市中区芸場洞4-1", "useTime": "常時開放", "closed": "年中無休", "subwayInfo": "地下鉄4号線「ミョンドン」駅1番出口, 211m"}
+ },
+ "P032125": {
+  "ko": {"name": "항동철길", "addr": "서울 구로구 오류동 223-5", "useTime": "", "closed": "", "subwayInfo": "지하철 7호선 천왕역 3번 출구, 470m"},
+  "en": {"name": "Hangdong Railroad", "addr": "223-5 Oryu-dong, Guro-gu, Seoul", "useTime": "", "closed": "", "subwayInfo": "Subway Line 7 Cheonwang Station Exit 3, 470m"},
+  "ja": {"name": "ハンドン(航洞)鉄道", "addr": "ソウル市九老区梧柳洞223-5", "useTime": "", "closed": "", "subwayInfo": "地下鉄7号線「チョンワン」駅3番出口, 470m"}
+ },
+ "P019540": {
+  "ko": {"name": "위안부 '기억의 터'", "addr": "서울 중구 예장동 2-1 서울종합방재센터", "useTime": "24시간", "closed": "연중무휴", "subwayInfo": "지하철 4호선 명동역 1번 출구, 511m"},
+  "en": {"name": "Memorial to the Comfort Women (Site of Memory)", "addr": "Seoul Comprehensive Disaster Prevention Center, 2-1 Yejang-dong, Jung-gu, Seoul", "useTime": "24 hours", "closed": "Open year-round", "subwayInfo": "Subway Line 4 Myeong-dong Station Exit 1, 511m"},
+  "zh-CN": {"name": "慰安妇「记忆之地」", "addr": "首尔中区艺场洞2-1 首尔综合防灾中心", "useTime": "24小时", "closed": "全年无休", "subwayInfo": "地铁4号线 明洞站 1号出口, 511m"},
+  "zh-TW": {"name": "慰安婦「記憶之地」", "addr": "首爾中區藝場洞2-1 首爾綜合防災中心", "useTime": "24小時", "closed": "全年無休", "subwayInfo": "地鐵4號線 明洞站 1號出口, 511m"}
+ },
+ "P042170": {
+  "zh-CN": {"name": "儿童大公园 梦之岭", "addr": "首尔广津区陵洞18", "useTime": "咖啡馆营业时间请另行确认", "closed": "", "subwayInfo": "地铁7号线 儿童大公园站 1号出口, 434m"},
+  "zh-TW": {"name": "兒童大公園 夢之嶺", "addr": "首爾廣津區陵洞18", "useTime": "咖啡館營業時間請另行確認", "closed": "", "subwayInfo": "地鐵7號線 兒童大公園站 1號出口, 434m"},
+  "ja": {"name": "子ども大公園 クムマル(夢の嶺)", "addr": "ソウル市広津区陵洞18", "useTime": "カフェの営業時間は別途ご確認ください", "closed": "", "subwayInfo": "地下鉄7号線「オリニデゴンウォン」駅1番出口, 434m"}
+ },
+ "P023601": {
+  "ko": {"name": "경춘선숲길", "addr": "서울 노원구 하계동", "useTime": "24시간", "closed": "", "subwayInfo": "지하철 1호선 월계역 1번 출구 도보 5분, 6호선 화랑대역 2·4번 출구 도보 1분"},
+  "en": {"name": "Gyeongchun Line Forest Trail", "addr": "Hagye-dong, Nowon-gu, Seoul", "useTime": "24 hours", "closed": "", "subwayInfo": "Subway Line 1 Wolgye Station Exit 1, 5 min walk; Line 6 Hwarangdae Station Exits 2/4, 1 min walk"}
+ },
+ "P001753": {
+  "en": {"name": "Seodaemun Independence Park", "addr": "03732 Around 101 Hyeonjeo-dong, Seodaemun-gu, Seoul", "useTime": "24 hours", "closed": "Open year-round", "subwayInfo": "Subway Line 3 Dongnimmun Station Exit 4, 150m"},
+  "zh-CN": {"name": "西大门独立公园", "addr": "03732 首尔西大门区岘底洞101一带", "useTime": "24小时", "closed": "全年无休", "subwayInfo": "地铁3号线 独立门站 4号出口, 150m"},
+  "zh-TW": {"name": "西大門獨立公園", "addr": "03732 首爾西大門區峴底洞101一帶", "useTime": "24小時", "closed": "全年無休", "subwayInfo": "地鐵3號線 獨立門站 4號出口, 150m"},
+  "ja": {"name": "ソデムン(西大門)独立公園", "addr": "03732 ソウル市西大門区峴底洞101一帯", "useTime": "24時間", "closed": "年中無休", "subwayInfo": "地下鉄3号線「トンニンムン」駅4番出口, 150m"}
+ },
+ "P015873": {
+  "en": {"name": "Seoul Trail Course Guide", "addr": "4-1 Dobong-dong, Dobong-gu, Seoul", "useTime": "", "closed": "", "subwayInfo": "Subway Lines 1/7 Dobongsan Station Exit 2, 63m"},
+  "zh-CN": {"name": "首尔步道路线指南", "addr": "首尔道峰区道峰洞4-1", "useTime": "", "closed": "", "subwayInfo": "地铁1/7号线 道峰山站 2号出口, 63m"},
+  "zh-TW": {"name": "首爾步道路線指南", "addr": "首爾道峰區道峰洞4-1", "useTime": "", "closed": "", "subwayInfo": "地鐵1/7號線 道峰山站 2號出口, 63m"},
+  "ja": {"name": "ソウルトゥルレギル コース案内", "addr": "ソウル市道峰区道峰洞4-1", "useTime": "", "closed": "", "subwayInfo": "地下鉄1号線/7号線「トボンサン」駅2番出口, 63m"}
+ },
+ "P002116": {
+  "en": {"name": "World Cup Park", "addr": "481-6 Sangam-dong, Mapo-gu, Seoul", "useTime": "Apr-Sep 06:00-22:00 / Oct-Mar 06:00-21:00", "closed": "Open year-round", "subwayInfo": "Subway Line 6 World Cup Stadium Station Exit 1, 565m; Line 6 Mapo-gu Office Station Exit 8, 637m"},
+  "zh-CN": {"name": "世界杯公园", "addr": "首尔麻浦区上岩洞481-6", "useTime": "4月～9月：06:00～22:00／10月～3月：06:00～21:00", "closed": "全年无休", "subwayInfo": "地铁6号线 世界杯竞技场站 1号出口, 565m 地铁6号线 麻浦区厅站 8号出口, 637m"}
+ },
+ "P035307": {
+  "en": {"name": "Jungnang Camping Forest", "addr": "76 Mangu-dong, Jungnang-gu, Seoul", "useTime": "Campsite check-in 13:00, check-out 11:00 next day; barbecue area 11:00-21:00", "closed": "Open year-round", "subwayInfo": "Subway Gyeongui-Jungang Line Yangwon Station Exit 2, 140m"},
+  "zh-CN": {"name": "中浪露营森林", "addr": "首尔中浪区忘忧洞76", "useTime": "露营场入住13:00～次日11:00退房 烧烤场11:00～当天21:00", "closed": "全年无休", "subwayInfo": "京义中央线 养源站 2号出口, 140m"},
+  "zh-TW": {"name": "中浪露營森林", "addr": "首爾中浪區忘憂洞76", "useTime": "露營場入住13:00～隔天11:00退房 烤肉場11:00～當天21:00", "closed": "全年無休", "subwayInfo": "京義中央線 養源站 2號出口, 140m"},
+  "ja": {"name": "チュンナン(中浪)キャンプの森", "addr": "ソウル市中浪区忘憂洞76", "useTime": "キャンプ場 チェックイン13:00～翌日チェックアウト11:00 バーベキュー場 11:00～当日21:00", "closed": "年中無休", "subwayInfo": "京義・中央線「ヤンウォン」駅2番出口, 140m"}
+ },
+ "Pqpz1gt": {
+  "zh-CN": {"name": "玉流轩 Relax咖啡馆", "addr": "01000 首尔江北区牛耳洞236", "useTime": "11:00～22:00", "closed": "", "subwayInfo": "牛耳新设线 北汉山牛耳站 1号出口, 824m"},
+  "zh-TW": {"name": "玉流軒 Relax咖啡館", "addr": "01000 首爾江北區牛耳洞236", "useTime": "11:00～22:00", "closed": "", "subwayInfo": "牛耳新設線 北漢山牛耳站 1號出口, 824m"},
+  "ja": {"name": "オンニュホン(玉流軒)リラックス", "addr": "01000 ソウル市江北区牛耳洞236", "useTime": "11:00～22:00", "closed": "", "subwayInfo": "牛耳新設線「プカンサンウイ」駅1番出口, 824m"}
+ }
+}
