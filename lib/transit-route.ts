@@ -5,7 +5,7 @@ import type { LatLng } from './geo.ts';
 import { BUS_RADIUS_M, STATION_SEC, SUBWAY_RADIUS_M, catchSec, walkOnly, walkSec } from './direct-route.ts';
 import { nearStops, type Net, type NetRoute } from './transit-graph.ts';
 
-export const XFER_RADIUS_M = 250, XFER_SLACK_SEC = 60, MAX_RIDES = 3, WORTH_SEC = 300, MAX_TRIPS = 3;
+export const XFER_RADIUS_M = 250, XFER_SLACK_SEC = 60, MAX_RIDES = 3, MAX_WAYS = 5, SLOWER_SEC = 900, SLOWER_PCT = 0.3;
 
 /** One ride: route and stops are indexes into the network; walkAfter = seconds walking after getting off (to the next stop or the end). */
 export type RawLeg = { route: number; board: number; off: number; boardPos: number; offPos: number; walkAfter: number };
@@ -18,7 +18,8 @@ export type Journey = { rides: number; walkIn: number; legs: RawLeg[]; arrive: n
 export type Cost = { walk: (sec: number) => number; xfer: number; maxRides: number };
 const SHORT_WALK_SEC = walkSec(400);
 export const FAST: Cost = { walk: sec => sec, xfer: 0, maxRides: MAX_RIDES };
-/** 적게 걷기: a walk up to 400 m counts as it is, every second past it three times, so a long last walk loses to one more bus. */
+/** 적게 걷기: a walk up to 400 m counts as it is, every second past it three times, so a long last walk loses to one more bus.
+ *  Changes still walk 250 m at most: with 400 m a long last walk split into change + egress (each under 400 m) dodged the penalty (11-29). */
 export const LESS_WALK: Cost = { walk: sec => (sec <= SHORT_WALK_SEC ? sec : SHORT_WALK_SEC + 3 * (sec - SHORT_WALK_SEC)), xfer: 0, maxRides: 4 };
 
 type Ride = { route: number; boardPos: number; offPos: number };
@@ -135,10 +136,19 @@ function rebuild(net: Net, parent: Map<number, Label>[], k: number, end: number,
   return legs;
 }
 
-/** Ways with changes worth showing: each extra ride must save WORTH_SEC on the quickest way with fewer (walking counts as none). */
-export function pickJourneys(js: Journey[]): Journey[] {
-  return js.filter(j => j.rides >= 2 && j.arrive + WORTH_SEC <= Math.min(...js.filter(x => x.rides < j.rides).map(x => x.arrive)))
-    .slice(0, MAX_TRIPS);
+const wayKey = (j: Journey) => j.legs.map(l => `${l.route}@${l.board}`).join('>');
+/** a is no worse than b on time, walking and rides, and better on one of them. */
+const beats = (a: Journey, b: Journey) => a.arrive <= b.arrive && a.walk <= b.walk && a.rides <= b.rides
+  && (a.arrive < b.arrive || a.walk < b.walk || a.rides < b.rides);
+
+/** Ways with changes to show, from every cost's run (빠른 길, 적게 걷기): one per way, none another way beats on every count (walking and
+ *  one-ride ways count here but are shown by step 1), none more than max(15 min, 30 %) slower than the quickest, quickest first. */
+export function pickWays(runs: Journey[][]): Journey[] {
+  const all = [...new Map(runs.flat().map(j => [wayKey(j) || `walk:${j.arrive}`, j])).values()];
+  if (!all.length) return [];
+  const quickest = Math.min(...all.map(j => j.arrive));
+  return all.filter(j => j.rides >= 2 && j.arrive <= quickest + Math.max(SLOWER_SEC, SLOWER_PCT * quickest) && !all.some(o => beats(o, j)))
+    .sort((a, b) => a.arrive - b.arrive).slice(0, MAX_WAYS);
 }
 
 /** Every running route that passes the leg's two stops in that order (the route itself too): whichever comes first will do. */

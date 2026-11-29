@@ -2,10 +2,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildNet, type TransitFile } from '../lib/transit-graph.ts';
-import { LESS_WALK, pickJourneys, raptor, sameLegRoutes, tripTiming, XFER_SLACK_SEC } from '../lib/transit-route.ts';
+import { LESS_WALK, pickWays, raptor, sameLegRoutes, tripTiming, XFER_SLACK_SEC } from '../lib/transit-route.ts';
 import { walkSec } from '../lib/direct-route.ts';
 import { distM } from '../lib/geo.ts';
 import type { Graph } from '../lib/subway-graph.ts';
+import type { Journey } from '../lib/transit-route.ts';
 
 const noSubway = { stations: {}, next: {}, express: [], posUpdn: {} } as Graph;
 const LNG = (i: number) => 127 + i * 0.01;
@@ -21,17 +22,17 @@ const at = (i: number) => ({ lng: LNG(i), lat: 37.5 });
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 const NOON = 12 * 60;
 
-test('direct beats a transfer that is not 5 min faster', () => {
+test('a faster change shows even when only 2 min faster (no 5 min rule since 11-29)', () => {
   const n = net([{ id: 'A', stops: range(0, 9), perStop: 100, term: 10 }, { id: 'B', stops: range(0, 5), perStop: 100, term: 2 },
     { id: 'C', stops: range(5, 9), perStop: 100, term: 2 }]);
   const js = raptor(n, at(0), at(9), NOON);
   assert.deepEqual(js.map(j => [j.rides, j.arrive]), [[1, 300 + 900], [2, 60 + 500 + XFER_SLACK_SEC + 60 + 400]]); // 2 min faster only
-  assert.deepEqual(pickJourneys(js), []);
+  assert.deepEqual(pickWays([js]).map(j => j.rides), [2]);
 });
 
 test('one transfer when nothing goes straight', () => {
   const n = net([{ id: 'A', stops: range(0, 5), perStop: 100, term: 10 }, { id: 'B', stops: range(5, 9), perStop: 120, term: 8 }]);
-  const [j] = pickJourneys(raptor(n, at(0), at(9), NOON));
+  const [j] = pickWays([raptor(n, at(0), at(9), NOON)]);
   assert.equal(j.rides, 2);
   assert.equal(j.legs[0].off, j.legs[1].board);
   assert.equal(n.stops[j.legs[0].off].bus!.id, '5');
@@ -41,7 +42,7 @@ test('one transfer when nothing goes straight', () => {
 
 test('walk transfer within 250 m', () => {
   const n = net([{ id: 'A', stops: range(0, 5), perStop: 100, term: 10 }, { id: 'B', stops: [10, 6, 7, 8, 9], perStop: 100, term: 10 }]);
-  const [j] = pickJourneys(raptor(n, at(0), at(9), NOON));
+  const [j] = pickWays([raptor(n, at(0), at(9), NOON)]);
   const walk = walkSec(distM(n.stops[5], n.stops[10]));
   assert.equal(j.legs[0].walkAfter, walk);
   assert.equal(n.stops[j.legs[1].board].bus!.id, '10');
@@ -51,7 +52,7 @@ test('walk transfer within 250 m', () => {
 test('two transfers, never three', () => {
   const three = net([{ id: 'A', stops: range(0, 3), perStop: 100, term: 4 }, { id: 'B', stops: range(3, 6), perStop: 100, term: 4 },
     { id: 'C', stops: range(6, 9), perStop: 100, term: 4 }]);
-  assert.deepEqual(pickJourneys(raptor(three, at(0), at(9), NOON)).map(j => j.rides), [3]);
+  assert.deepEqual(pickWays([raptor(three, at(0), at(9), NOON)]).map(j => j.rides), [3]);
   const four = net([{ id: 'A', stops: range(0, 2), perStop: 100, term: 4 }, { id: 'B', stops: range(2, 4), perStop: 100, term: 4 },
     { id: 'C', stops: range(4, 6), perStop: 100, term: 4 }, { id: 'D', stops: range(6, 9), perStop: 100, term: 4 }]);
   assert.deepEqual(raptor(four, at(0), at(9), NOON), []);
@@ -59,9 +60,9 @@ test('two transfers, never three', () => {
 
 test('service window: a night bus only at night, across midnight', () => {
   const n = net([{ id: 'A', stops: range(0, 5), perStop: 100, term: 10 }, { id: 'N', stops: range(5, 9), perStop: 100, term: 30, first: '2330', last: '0400' }]);
-  assert.deepEqual(pickJourneys(raptor(n, at(0), at(9), NOON)), []);
-  assert.equal(pickJourneys(raptor(n, at(0), at(9), 30)).length, 1);
-  assert.equal(pickJourneys(raptor(n, at(0), at(9), 23 * 60 + 45)).length, 1);
+  assert.deepEqual(pickWays([raptor(n, at(0), at(9), NOON)]), []);
+  assert.equal(pickWays([raptor(n, at(0), at(9), 30)]).length, 1);
+  assert.equal(pickWays([raptor(n, at(0), at(9), 23 * 60 + 45)]).length, 1);
 });
 
 test('no transfer when walking', () => {
@@ -70,7 +71,7 @@ test('no transfer when walking', () => {
   const js = raptor(n, at(0), to, NOON);
   assert.equal(js[0].rides, 0);
   assert.equal(js[0].arrive, walkSec(distM(at(0), to)));
-  assert.deepEqual(pickJourneys(js), []);
+  assert.deepEqual(pickWays([js]), []);
 });
 
 test('outside coverage: no stop near the start, no error', () => {
@@ -115,4 +116,30 @@ test('arrive and walk are real seconds, not the penalised ones', () => {
   const b = raptor(n, at(0), at(9), NOON, LESS_WALK).find(j => j.rides === 2)!;
   assert.equal(b.arrive, a.arrive);
   assert.equal(a.walk, a.walkIn + a.legs.reduce((s, l) => s + l.walkAfter, 0));
+});
+
+const J = (rides: number, arrive: number, walk: number, key = `${rides}-${arrive}-${walk}`): Journey =>
+  ({ rides, arrive, walk, walkIn: 0, legs: Array.from({ length: rides }, (_, i) => ({ route: i, board: key.length + i, off: 0, boardPos: 0, offPos: 1, walkAfter: 0 })) });
+
+test('pickWays: same way from two costs is one', () => {
+  const a = J(2, 1800, 300, 'x');
+  assert.equal(pickWays([[a], [{ ...a }]]).length, 1);
+});
+test('pickWays: worse on every count is dropped; better on one count stays', () => {
+  const fast = J(2, 1800, 600, 'a'), lessWalk = J(3, 2100, 200, 'bb'), worse = J(3, 2200, 700, 'ccc');
+  assert.deepEqual(pickWays([[fast, worse], [lessWalk]]).map(j => j.arrive), [1800, 2100]);
+});
+test('pickWays: one-ride and walking ways compete but are not returned', () => {
+  const walkOnly = J(0, 1500, 1500, ''), one = J(1, 1600, 400, 'o'), two = J(2, 1700, 500, 'tt');
+  assert.deepEqual(pickWays([[walkOnly, one, two]]), []); // two is worse than one on every count
+});
+test('pickWays: slow trips dropped against walking', () => {
+  assert.deepEqual(pickWays([[J(0, 1200, 1200, ''), J(2, 2200, 100, 'zz')]]), []); // 1000 s slower > max(900, 360)
+});
+test('pickWays: empty in, empty out; at most five, by arrive', () => {
+  assert.deepEqual(pickWays([[], []]), []);
+  const many = Array.from({ length: 8 }, (_, i) => J(2 + (i % 2), 1800 + i * 60, 900 - i * 100, 'k'.repeat(i + 1)));
+  const out = pickWays([many]);
+  assert.equal(out.length, 5);
+  assert.deepEqual(out.map(j => j.arrive), [...out.map(j => j.arrive)].sort((a, b) => a - b));
 });
