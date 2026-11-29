@@ -2,6 +2,7 @@
 // 지도 tab: bus stops around me (radius chips), or subway stations within 3km with the closest one framed.
 // Kakao bills each map it creates, so: one Kakao map per visit (lib/kakao.ts keptMap), "정류장·역 찾기" links (?find=1)
 // open the search alone until 지도로 보기, and if Kakao can't load the same screen runs on OpenStreetMap, then as a list.
+// 2026-11-29 시안 B: one search for stations, places and stops; a row opens its panel (PlaceSheet, or StationSheet for a stop) with 길찾기 there.
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import StationSheet, { type Station } from './StationSheet.tsx';
