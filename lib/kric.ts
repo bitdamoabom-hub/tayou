@@ -52,6 +52,15 @@ export const EXTRA_NAMES: StationNames = {
 
 /** Portal spellings that differ from the station signs, and its empty, Korean or broken values (11-29). */
 export const FIX_NAMES: StationNames = {
+  // 11-29 second pass: "Station"/站/駅 suffixes, traditional 驛/區廳, kanji-only or wrong Japanese, '-' for 'ー'
+  간석: ['Ganseok', '间石', 'カンソク'], 강매: ['Gangmae', '江梅', 'カンメ'], 걸포북변: ['Geolpo Bukbyeon', '杰浦北边', 'コルポブクピョン'],
+  검암: ['Geomam', '黔岩', 'コマム'], 계양: ['Gyeyang', '桂阳', 'ケヤン'], 구로: ['Guro', '九老', 'クロ'], 대공원: ['Seoul Grand Park', '首尔大公园', 'テゴンウォン'],
+  대야미: ['Daeyami', '大夜味', 'テヤミ'], 동천: ['Dongcheon', '东川', 'トンチョン'], 상현: ['Sanghyeon', '上岘', 'サンヒョン'],
+  서정리: ['Seojeong-ri', '西井里', 'ソジョンニ'], 서해구청: ['Seohae-gu Office', '西海区厅', 'ソヘグチョン'], 센트럴파크: ['Central Park', '中央公园', 'セントラルパーク'],
+  수지구청: ['Suji-gu Office', '水枝区厅', 'スジグチョン'], 시흥능곡: ['Siheung Neunggok', '始兴陵谷', 'シフンヌンゴク'], 신방화: ['Sinbanghwa', '新傍花', 'シンバンファ'],
+  아시아드경기장: ['Asiad Stadium (Gongchon Sageori)', '亚运会赛场(公村十字路口)', 'アシアードキョンギジャン'], 영종: ['Yeongjong', '永宗', 'ヨンジョン'],
+  운서: ['Unseo', '云西', 'ウンソ'], 인천터미널: ['Incheon Bus Terminal', '仁川客运站', 'インチョンターミナル'], 청계산입구: ['Cheonggyesan', '清溪山入口', 'チョンゲサンイック'],
+  청라국제도시: ["Cheongna Int'l City", '青罗国际城', 'チョンナ国際都市'], 테크노파크: ['Technopark', '科技公园', 'テクノパーク'], 파주: ['Paju', '坡州', 'パジュ'],
   서울: ['Seoul Station', '首尔站', 'ソウル駅'],
   아라: ['Ara', '阿拉', 'アラ'], 송도달빛축제공원: ['Songdo Moonlight Festival Park', '松岛月光庆典公园', 'ソンドダルビッチュクチェゴンウォン'],
   신길온천: ['Neunggil', '陵吉', 'ヌンギル'], '419민주묘지': ["April 19th National Cemetery (Duksung Women's Univ.)", '四一九民主墓地', '4・19民主墓地'],
