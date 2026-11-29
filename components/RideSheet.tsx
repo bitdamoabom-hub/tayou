@@ -20,9 +20,10 @@ export const BEFORE_KEY = { 2: 'bus.before2', 1: 'bus.before1', 0: 'bus.before0'
 /** The same choice for a train: stations, not bus stops (ja 停留所 is a bus stop only). */
 export const SUB_BEFORE_KEY = { 2: 'bus.sbefore2', 1: 'bus.sbefore1', 0: 'bus.sbefore0' } as const;
 
-type Props = { name: string; line: SubwayLine; dir: SubwayDirection; train: SubwayTrain; from?: string; onClose: () => void; onSaved: (r: Ride) => void };
+/** pre: where to get off, picked for me (길찾기 knows it) when the train stops there. */
+type Props = { name: string; line: SubwayLine; dir: SubwayDirection; train: SubwayTrain; from?: string; pre?: string; onClose: () => void; onSaved: (r: Ride) => void };
 
-export default function RideSheet({ name, line, dir, train, from, onClose, onSaved }: Props) {
+export default function RideSheet({ name, line, dir, train, from, pre, onClose, onSaved }: Props) {
   const t = useT();
   const lang = useLang();
   const express = isExpressKind(train.kind);
@@ -43,7 +44,7 @@ export default function RideSheet({ name, line, dir, train, from, onClose, onSav
   useEffect(() => {
     myRoutines().then(rs => setMine(rideDests(rs, { kind: 'subway', lineId: line.id, updn: dir.updn }).map(d => d.name)));
   }, [line.id, dir.updn]);
-  useEffect(() => { const n = nearestAhead(stops ?? [], mine); if (n) setDest(d => d || n); }, [stops, mine]);
+  useEffect(() => { const n = (pre && stops?.includes(pre) ? pre : null) ?? nearestAhead(stops ?? [], mine); if (n) setDest(d => d || n); }, [stops, mine, pre]);
 
   async function save() {
     if (!dest) return setError(t('bus.sride.pickDest'));

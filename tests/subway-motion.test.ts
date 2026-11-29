@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { cardTrack, justPassed, legStatus, lineView, passedMine, trainPoint } from '../lib/subway-motion.ts';
+import { boardedTrain, cardTrack, justPassed, legStatus, lineView, passedMine, trainPoint } from '../lib/subway-motion.ts';
 import type { Graph } from '../lib/subway-graph.ts';
 import type { Times } from '../lib/subway-segments.ts';
 import type { LiveTrain } from '../lib/subway-live.ts';
@@ -125,4 +125,12 @@ test('legStatus: where the position feed has the train, in words (stops counted 
   assert.equal(legStatus({ at: 5 }, rows, mine, now), '도착');
   assert.equal(legStatus({ a: 5, b: 6, t: now - 1000, sec: 120 }, rows, mine, now), null); // already left mine
   assert.equal(legStatus({ at: 9 }, rows, mine, now), null);
+});
+
+test('boardedTrain: the train standing at my station, else one that left it under a row ago; none when only an earlier one is far on', () => {
+  const tr = (no: string, p: number) => ({ t: { no }, p });
+  assert.equal(boardedTrain([tr('coming', 7.3), tr('at', 8.1), tr('left', 8.6)], 8)?.t.no, 'at'); // 탔어요 at the platform: the one in
+  assert.equal(boardedTrain([tr('entering', 7.9), tr('left', 8.6)], 8)?.t.no, 'entering');
+  assert.equal(boardedTrain([tr('coming', 7.3), tr('left', 8.6)], 8)?.t.no, 'left'); // tapped after it pulled out
+  assert.equal(boardedTrain([tr('coming', 7.3), tr('gone', 9.4)], 8), null); // the earlier train is too far on to be mine: pick by hand
 });

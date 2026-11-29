@@ -330,15 +330,16 @@ export default function BusMap() {
    *  The way's next ride goes along (the server keeps it for subscribers): in the sheet for a bus, in sessionStorage for the station screen. */
   async function rideOn(o: TripOption, i: number) {
     const r = o.rides[i], b = r.board, transfer = o.kind === 'trip' ? tripTransfer(o.trip.legs, i) ?? undefined : undefined;
+    // /api/me, not the ride API: it also drops a session whose account is gone, which the ride and push APIs would take and then fail on
+    if (!(await loadMe().catch(() => null))) return requestLogin(t('route.loginRide'));
     if (b.kind !== 'bus') {
       try {
         if (transfer) sessionStorage.setItem(TRIP_KEY, JSON.stringify({ lineId: b.lineId, updn: b.updn, board: b.name, transfer }));
         else sessionStorage.removeItem(TRIP_KEY);
       } catch { /* private mode: the 하차 알림 goes out alone */ }
-      return router.push(boardHref(b));
+      // the line is known (user, 11-29): the station screen finds the train I'm on and opens its 하차 sheet with my stop picked
+      return router.push(`${boardHref(b)}&line=${b.lineId}&updn=${encodeURIComponent(b.updn)}&dest=${encodeURIComponent(r.off.name)}&boarded=1`);
     }
-    // /api/me, not the ride API: it also drops a session whose account is gone, which the ride and push APIs would take and then fail on
-    if (!(await loadMe().catch(() => null))) return requestLogin(t('route.loginRide'));
     setRideFor({ routeId: b.routeId, routeName: b.routeName, stationId: b.stationId, staOrder: null, destName: r.off.name, transfer });
   }
 

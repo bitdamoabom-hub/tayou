@@ -119,3 +119,9 @@ export const passedMine = <T extends { no: string }>(trains: { t: T; p: number }
 /** The train that left my station last, while it is at most 2 rows on: 탔어요 for it after it pulled out (방금 떠난 열차). */
 export const justPassed = <T extends { no: string }>(trains: { t: T; p: number }[], mine: number): { t: T; p: number } | null =>
   trains.filter(x => x.p >= mine + PASSED_AT && x.p <= mine + 2).sort((a, b) => a.p - b.p)[0] ?? null;
+
+/** The train I'm on when 길찾기's 탔어요 names only the line (2026-11-29, user: 노선은 정해져 있으니 그 노선 탔다고 하면 되지): the one at my
+ *  station or pulling in, else one that left it under a row ago. An earlier train further on is somebody else's: null, pick by hand. */
+export const boardedTrain = <T extends { no: string }>(trains: { t: T; p: number }[], mine: number): { t: T; p: number } | null =>
+  trains.filter(x => x.p > mine - 0.2 && x.p < mine + PASSED_AT).sort((a, b) => b.p - a.p)[0]
+  ?? trains.filter(x => x.p >= mine + PASSED_AT && x.p <= mine + 1).sort((a, b) => a.p - b.p)[0] ?? null;
