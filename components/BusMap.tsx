@@ -7,10 +7,12 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import StationSheet, { type Station } from './StationSheet.tsx';
 import SearchSuggest, { type Suggestion } from './SearchSuggest.tsx';
-import TripSheet, { boardHref } from './TripSheet.tsx';
+import TripSheet from './TripSheet.tsx';
+import type { TransferNext } from '@/lib/routine-transfer.ts';
 import PlaceSheet, { type Detail, type Near } from './PlaceSheet.tsx';
 import { mergeHits, PLACES_N } from '@/lib/map-search.ts';
 import BusRideSheet, { type BusRideFor } from './BusRideSheet.tsx';
+import TripSubwayRide from './TripSubwayRide.tsx';
 import { loadMe } from '@/lib/alerts-client.ts';
 import { requestLogin } from '@/lib/fav-store.ts';
 import type { NearPlace, Place } from '@/lib/attractions.ts';
@@ -84,6 +86,7 @@ export default function BusMap() {
   const [me, setMe] = useState<LatLng | null>(null); // myPos as state: TripSheet starts from it
   const [geoOff, setGeoOff] = useState(false);
   const [rideFor, setRideFor] = useState<BusRideFor | null>(null);
+  const [subRide, setSubRide] = useState<{ board: Extract<TransferNext, { kind: 'subway' }>; dest: string } | null>(null); // 길찾기's subway 탔어요, over the map
   const destRef = useRef<Place | null>(null); // dest for callbacks (locate) made before it changed
   // 근처 갈만한 곳 (2026-11-29, user): the empty search box, focused, lists sights near me (else popular ones) and the airports.
   const [nearby, setNearby] = useState<NearPlace[] | null>(null);
@@ -337,8 +340,8 @@ export default function BusMap() {
         if (transfer) sessionStorage.setItem(TRIP_KEY, JSON.stringify({ lineId: b.lineId, updn: b.updn, board: b.name, transfer }));
         else sessionStorage.removeItem(TRIP_KEY);
       } catch { /* private mode: the 하차 알림 goes out alone */ }
-      // the line is known (user, 11-29): the station screen finds the train I'm on and opens its 하차 sheet with my stop picked
-      return router.push(`${boardHref(b)}&line=${b.lineId}&updn=${encodeURIComponent(b.updn)}&dest=${encodeURIComponent(r.off.name)}&boarded=1`);
+      // the line is known and the guide stays (user, 11-29): the train I'm on is found here and its 하차 sheet opens over the map
+      return setSubRide({ board: b, dest: r.off.name });
     }
     setRideFor({ routeId: b.routeId, routeName: b.routeName, stationId: b.stationId, staOrder: null, destName: r.off.name, transfer });
   }
@@ -466,6 +469,7 @@ export default function BusMap() {
             : <button className="btn" onClick={locate}><MapPin size={16} aria-hidden /> {t('route.fromAsk')}</button>}
         </div></section>)}
       {rideFor && <BusRideSheet bus={rideFor} onClose={() => setRideFor(null)} onSaved={() => setRideFor(null)} />}
+      {subRide && <TripSubwayRide board={subRide.board} dest={subRide.dest} onClose={() => setSubRide(null)} onSaved={() => setSubRide(null)} />}
     </>
   );
 

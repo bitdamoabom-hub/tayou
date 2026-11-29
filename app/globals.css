@@ -1711,6 +1711,9 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .tg .btn { height: 52px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; }
 .tg-gps { margin: 0; font-size: 13px; }
 .tg-nav { display: flex; gap: 8px; } .tg-nav .btn { flex: 1; }
+/* 길찾기 지하철 탔어요: which train (components/TripSubwayRide.tsx) */
+.tsr-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.tsr-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 12px 14px; text-align: left; font-size: 15px; }
 /* 길찾기 지도: 서울 관광 명소 near the destination (lib/map-view.ts placePin) */
 .att-pin { display: flex; flex-direction: column; align-items: center; gap: 2px; border: 0; background: transparent; padding: 0; font: inherit; cursor: pointer; }
 .att-ico { width: 32px; height: 32px; box-sizing: border-box; border-radius: 50%; background: #f4e3c8; color: #7a4b12; border: 3px solid #fff;

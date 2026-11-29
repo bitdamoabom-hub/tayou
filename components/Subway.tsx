@@ -50,8 +50,8 @@ import LineSheet from './LineSheet.tsx';
 import RouteMapSheet from './RouteMapSheet.tsx';
 import ExpressNext from './ExpressNext.tsx';
 import LateRideButton from './LateRideButton.tsx';
-import { useLineView, type LineTrain } from './useLineView.ts';
-import { boardedTrain, cardTrack, justPassed, legStatus, passedMine, PASSED_AT } from '@/lib/subway-motion.ts';
+import { asTrain, useLineView } from './useLineView.ts';
+import { cardTrack, justPassed, legStatus, passedMine, PASSED_AT } from '@/lib/subway-motion.ts';
 import { isExpressKind, isExpressStop } from '@/lib/subway-express.ts';
 import expressJson from '@/lib/subway-express.json';
 import { useWeather } from '@/lib/use-weather.ts';
@@ -66,11 +66,6 @@ const NEAR_WALK_M = 2000; // a searched station farther than this gets no walk e
 const EXPRESS_KEY = 'tayou.subway.expressOnly';
 const DIR_KEY = 'tayou.subway.dir'; // "station|line" → the 방면 (updn) last opened there
 const readDirs = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(DIR_KEY) ?? '{}'); } catch { return {}; } };
-
-/** A train from the position feed as an arrival row, for RideSheet (방금 떠난 열차, an arrival push after it left). */
-const asTrain = (t: LineTrain, at: string): SubwayTrain => ({
-  no: t.no, dest: t.dest, kind: t.itx ? 'ITX' : t.express ? '급행' : '일반', last: t.last, rawSec: null, stops: null, arriving: false, status: '', now: at, at: Date.now(),
-});
 
 /** Minutes left, or the status line when there's no countdown. */
 const timeText = (s: ReturnType<typeof secondsLeft>, status: string, tr: Tr) =>
@@ -96,10 +91,9 @@ export default function Subway() {
   const [kinds, setKinds] = useState<SubwayDirection | null>(null); // 알림 받기 sheet for this 방면
   const [flash, setFlash] = useState<string | null>(null);
   const [ride, setRide] = useState<Ride | null | undefined>(undefined); // the train I'm on (하차 알림; undefined = not known yet)
-  const [rideForm, setRideForm] = useState<{ dir: SubwayDirection; train: SubwayTrain; from?: string; dest?: string } | null>(null); // from: where a train that already left is now; dest: picked for me (길찾기)
+  const [rideForm, setRideForm] = useState<{ dir: SubwayDirection; train: SubwayTrain; from?: string } | null>(null); // from: where a train that already left is now
   const [stopsFor, setStopsFor] = useState<{ dir: SubwayDirection; train: SubwayTrain } | null>(null); // 급행 정차역 시트
   const [rideParam, setRideParam] = useState<{ no: string; line: string | null; updn: string | null } | null>(null); // ?ride=<train no>&line&updn from an arrival push
-  const [boardParam, setBoardParam] = useState<{ line: string; updn: string; dest: string | null } | null>(null); // ?boarded=1&line&updn&dest from 길찾기's 탔어요
   const [mapOpen, setMapOpen] = useState(false); // 전체 노선도
   const [lineSheet, setLineSheet] = useState<string | null>(null); // updn of the direction whose 노선 보기 is open
   const [passed, setPassed] = useState<Record<string, string>>({}); // line|updn → trains the position feed saw leave this station
@@ -115,8 +109,6 @@ export default function Subway() {
     saveMode('subway');
     const q = new URLSearchParams(location.search), no = q.get('ride');
     setRideParam(no ? { no, line: q.get('line'), updn: q.get('updn') } : null);
-    const bl = q.get('line'), bu = q.get('updn');
-    setBoardParam(!no && q.has('boarded') && bl && bu ? { line: bl, updn: bu, dest: q.get('dest') } : null);
   }, []);
   // /subway?station=강남 (from the map): open that station; nothing else loads until it's known (saves arrival calls).
   const [urlName, setUrlName] = useState<string | null | undefined>(undefined);
@@ -242,28 +234,6 @@ export default function Subway() {
     }
     setRideParam(null);
   }, [rideParam, me, arr.lines, line?.id, dir?.updn, lv0.view, lv1.view]); // eslint-disable-line react-hooks/exhaustive-deps -- arr.lines changes with the station
-
-  // 길찾기's 탔어요 names the line, the direction and where to get off: open that line, find the train I'm on in its position feed
-  // (lib/subway-motion.ts boardedTrain) and open the 하차 sheet with my stop picked. Not sure which train: the list stays for me to pick.
-  useEffect(() => {
-    if (!boardParam || !me || !arr.lines) return;
-    const l = arr.lines.find(x => x.id === boardParam.line), d = l?.directions.find(x => x.updn === boardParam.updn);
-    if (!l || !d) return setBoardParam(null);
-    if (line?.id !== l.id || dir?.updn !== d.updn) {
-      setLineId(l.id); setDirPick(d.updn);
-      try { localStorage.setItem(DIR_KEY, JSON.stringify({ ...readDirs(), [`${sel?.name}|${l.id}`]: d.updn })); } catch { /* private mode */ }
-      return; // runs again once that line's feed is in
-    }
-    if (!POSITION_LINES[l.id]) return setBoardParam(null);
-    const feed = [lv0, lv1][l.directions.indexOf(d)], view = feed?.view;
-    if (!view) return;
-    const b = boardedTrain(view.trains.map(t => ({ t, p: feed.place(t, Date.now()) })), view.mine);
-    if (b) {
-      const at = view.rows[Math.floor(b.p)] ?? '';
-      setRideForm({ dir: d, train: asTrain(b.t, at), from: b.p >= view.mine + PASSED_AT ? at : undefined, dest: boardParam.dest ?? undefined });
-    }
-    setBoardParam(null);
-  }, [boardParam, me, arr.lines, line?.id, dir?.updn, lv0.view, lv1.view]); // eslint-disable-line react-hooks/exhaustive-deps -- as above
   const cancelRide = async () => { await fetch('/api/subway/rides', { method: 'DELETE' }).catch(() => null); setRide(null); buzz(); };
 
   const hasAlert = (d: SubwayDirection, kind: 'last' | 'first' | 'arrival') =>
@@ -502,7 +472,7 @@ export default function Subway() {
           onRide={stopsFor.train.no && POSITION_LINES[line.id] ? () => { const f = stopsFor; setStopsFor(null); onRide(f.dir, f.train); } : undefined} />
       )}
       {rideForm && sel && line && (
-        <RideSheet name={sel.name} line={line} dir={rideForm.dir} train={rideForm.train} from={rideForm.from} pre={rideForm.dest} onClose={() => setRideForm(null)}
+        <RideSheet name={sel.name} line={line} dir={rideForm.dir} train={rideForm.train} from={rideForm.from} onClose={() => setRideForm(null)}
           onSaved={r => { setRide(r); if (placeKey) rememberRide('subway', { place: placeKey, placeName: stationTitle(sel.name), targetId: `${r.lineId}:${r.updn}`, targetName: `${line.name} ${rideForm.dir.heading}`.slice(0, 20) }); setRideForm(null); setFlash(tr('subway.rideSaved', { name: stationName(r.destName, lang) })); setTimeout(() => setFlash(null), 3000); }} />
       )}
       {report !== undefined && sel && placeKey && (

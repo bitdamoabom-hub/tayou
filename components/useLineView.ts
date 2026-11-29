@@ -4,10 +4,15 @@ import { useEffect, useRef, useState } from 'react';
 import { pollVisible } from '@/lib/poll.ts';
 import { legPoint, type Leg } from '@/lib/subway-motion.ts';
 import { useT } from '@/lib/i18n/client.tsx';
+import type { SubwayTrain } from '@/lib/subway.ts';
 
 const POLL_MS = 5_000; // the server keeps a line 5 s
 
 export type LineTrain = { no: string; dest: string; express: boolean; itx: boolean; last: boolean; leg: Leg };
+/** A train from the position feed as an arrival row, for RideSheet (방금 떠난 열차, an arrival push after it left, 길찾기's 탔어요). */
+export const asTrain = (t: LineTrain, at: string): SubwayTrain => ({
+  no: t.no, dest: t.dest, kind: t.itx ? 'ITX' : t.express ? '급행' : '일반', last: t.last, rawSec: null, stops: null, arriving: false, status: '', now: at, at: Date.now(),
+});
 export type LineView = { at: number; rows: string[]; express: number[] | null; special: boolean; mine: number; branches: { at: number; from: string }[]; trains: LineTrain[] };
 
 /** `tick` refetches now. `place` is a train's row now (fractions between stations), never moved back: a poll can land on another
