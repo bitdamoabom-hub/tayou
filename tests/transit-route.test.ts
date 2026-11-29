@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildNet, type TransitFile } from '../lib/transit-graph.ts';
-import { pickJourneys, raptor, sameLegRoutes, tripTiming, XFER_SLACK_SEC } from '../lib/transit-route.ts';
+import { LESS_WALK, pickJourneys, raptor, sameLegRoutes, tripTiming, XFER_SLACK_SEC } from '../lib/transit-route.ts';
 import { walkSec } from '../lib/direct-route.ts';
 import { distM } from '../lib/geo.ts';
 import type { Graph } from '../lib/subway-graph.ts';
@@ -14,6 +14,8 @@ const STOPS: TransitFile['stops'] = [...Array.from({ length: 10 }, (_, i) => [St
   ['10', Math.round(LNG(5) * 1e5), 3750180, 2], ['11', 12800000, 3800000, 2]];
 type R = { id: string; stops: number[]; perStop: number; term: number; first?: string; last?: string };
 const net = (routes: R[]) => buildNet({ built: '', stops: STOPS, subway: {}, routes: routes.map(r =>
+  [r.id, r.id, '3', 1, r.term, r.first ?? null, r.last ?? null, r.stops, r.stops.map((_, i) => i * r.perStop)]) }, noSubway, { run: {}, dwell: {} });
+const netWith = (extra: TransitFile['stops'], routes: R[]) => buildNet({ built: '', stops: [...STOPS, ...extra], subway: {}, routes: routes.map(r =>
   [r.id, r.id, '3', 1, r.term, r.first ?? null, r.last ?? null, r.stops, r.stops.map((_, i) => i * r.perStop)]) }, noSubway, { run: {}, dwell: {} });
 const at = (i: number) => ({ lng: LNG(i), lat: 37.5 });
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
@@ -90,4 +92,27 @@ test('tripTiming: live arrivals where they reach, else half a headway', () => {
   const ready = 900 + 600 + 120 + XFER_SLACK_SEC;
   assert.deepEqual(tripTiming(300, legs, [[120, 900], [ready - 100, ready + 200]]), { total: ready + 200 + 300 + 60, first: 900, estimated: false });
   assert.deepEqual(tripTiming(300, legs, [null, null]), { total: 300 + 300 + 600 + 120 + XFER_SLACK_SEC + 240 + 300 + 60, first: null, estimated: true });
+});
+
+// '12': ~480 m east of '5' (= destination; inside the 500 m stop radius). '13': 30 m from '5'. Bus A 0→5, bus B 13→12 every 12 min:
+// FAST: walking ~460 s beats 30 m + 60 slack + 360 wait + 60 ride; LESS_WALK: 80 m past 400 m ×3 makes the walk ~610 → bus.
+test('LESS_WALK takes a bus for a long last walk that FAST walks', () => {
+  const n = netWith([['12', Math.round((LNG(5) + 0.0054) * 1e5), 3750000, 2], ['13', Math.round(LNG(5) * 1e5), 3750027, 2]],
+    [{ id: 'A', stops: range(0, 5), perStop: 100, term: 10 }, { id: 'B', stops: [13, 12], perStop: 60, term: 12 }]);
+  const dest = { lng: LNG(5) + 0.0054, lat: 37.5 };
+  const fast = raptor(n, at(0), dest, NOON);
+  assert.deepEqual(fast.map(j => j.rides), [1]); // walks ~480 m at the end
+  const less = raptor(n, at(0), dest, NOON, LESS_WALK);
+  const two = less.find(j => j.rides === 2)!;
+  assert.equal(n.routes[two.legs[1].route].id, 'B');
+  assert.ok(two.walk < fast[0].walk);
+  assert.equal(two.arrive, two.walkIn + 300 + 500 + two.legs[0].walkAfter + XFER_SLACK_SEC + 360 + 60 + two.legs[1].walkAfter);
+});
+
+test('arrive and walk are real seconds, not the penalised ones', () => {
+  const n = net([{ id: 'A', stops: range(0, 5), perStop: 100, term: 10 }, { id: 'B', stops: range(5, 9), perStop: 120, term: 8 }]);
+  const a = raptor(n, at(0), at(9), NOON).find(j => j.rides === 2)!;
+  const b = raptor(n, at(0), at(9), NOON, LESS_WALK).find(j => j.rides === 2)!;
+  assert.equal(b.arrive, a.arrive);
+  assert.equal(a.walk, a.walkIn + a.legs.reduce((s, l) => s + l.walkAfter, 0));
 });
