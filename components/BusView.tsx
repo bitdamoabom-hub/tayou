@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { approaching, findMySeq, isSeoulRoute, stopWindow, withSeats, type BusPos, type RouteStop } from '@/lib/bus-position.ts';
 import { KAKAO_KEY, keptMap, loadKakao } from '@/lib/kakao.ts';
 import { buzz } from '@/lib/haptics.ts';
@@ -27,6 +27,7 @@ export type BusTarget = { routeId: string; routeName: string; dest?: string | nu
 type Coming = BusPos & { left: number };
 
 const ROW = 52; // px per stop in the strip; keep in sync with .bv-stop height
+const STEP = 20; // stops per 더 보기 tap
 const POLL_MS = 30_000;
 const SEATS_POLL_MS = 60_000; // GBIS seats (10,000/day): only while the chosen Gyeonggi bus is near
 const SEATS_NEAR = 2; // stops
@@ -46,6 +47,11 @@ export function once<T>(url: string): Promise<T> {
 }
 
 const tail = (plate: string) => plate.slice(-4);
+/** The nearest box that scrolls (the sheet), else the page. */
+const scroller = (el: Element): Element => {
+  for (let p = el.parentElement; p; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight) return p;
+  return document.scrollingElement ?? document.documentElement;
+};
 const badges = (t: Tr, b: BusPos) => [b.seats !== null ? t('bus.view.seats', { n: b.seats }) : null, b.crowd ? t(CROWD[b.crowd]) : null, b.low ? t('bus.view.low') : null].filter(Boolean).join(' · ');
 const hms = (t: number) => new Date(t).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
 
@@ -101,8 +107,11 @@ export default function BusView({ target, onBack, onAlert }: Props) {
     const b = buses.find(x => x.plate === target.plate);
     if (b && b.seq >= mySeq - 1 && b.seq <= mySeq + LATE_STOPS && ride?.plate !== b.plate) setRiding(b.plate);
   }, [target.ride, target.plate, ride, buses, mySeq]);
-  const win = stops && mySeq !== null ? stopWindow(stops, mySeq, chosen?.seq) : [];
-  const first = win[0]?.seq ?? 0;
+  const [more, setMore] = useState({ before: 0, after: 0 }); // 더 보기: stops added above and below the window
+  useEffect(() => setMore({ before: 0, after: 0 }), [base]);
+  const win = stops && mySeq !== null ? stopWindow(stops, mySeq, chosen?.seq, more.before, more.after) : [];
+  const first = win[0]?.seq ?? 0, last = win.at(-1)?.seq ?? 0;
+  const restBefore = stops?.filter(s => s.seq < first).length ?? 0, restAfter = stops?.filter(s => s.seq > last).length ?? 0;
   const farther = coming?.filter(b => b.seq < first).length ?? 0;
   const myName = stops?.find(s => s.seq === mySeq)?.name;
   const unsupported = !!stops && mySeq === null;
@@ -129,6 +138,20 @@ export default function BusView({ target, onBack, onAlert }: Props) {
     if (!el) return;
     scrolled.current = true;
     el.scrollIntoView({ block: 'center' });
+  });
+  // 이전 정류장 더 보기 adds rows above: keep the stop that was on top where it was on screen.
+  const anchor = useRef<{ seq: number; top: number } | null>(null);
+  const showEarlier = () => {
+    const el = strip.current?.querySelector(`[data-seq="${first}"]`);
+    anchor.current = el ? { seq: first, top: el.getBoundingClientRect().top } : null;
+    setMore(m => ({ ...m, before: m.before + STEP }));
+  };
+  useLayoutEffect(() => {
+    const a = anchor.current;
+    const el = a && strip.current?.querySelector(`[data-seq="${a.seq}"]`);
+    if (!a || !el) return;
+    anchor.current = null;
+    scroller(el).scrollBy(0, el.getBoundingClientRect().top - a.top);
   });
 
   const summary = !chosen ? null
@@ -193,13 +216,21 @@ export default function BusView({ target, onBack, onAlert }: Props) {
 
       {tab === 'line' && win.length > 0 && (
         <>
-          {farther > 0 && <p className="muted bv-more">{t('bus.view.farther', { n: farther })}</p>}
+          {restBefore > 0 && (
+            <button className="link-btn bv-more" onClick={showEarlier}>
+              {t('bus.view.moreBefore', { n: Math.min(STEP, restBefore) })}{farther > 0 && <span className="muted"> · {t('bus.view.farther', { n: farther })}</span>}
+            </button>
+          )}
           <div className="bv-line" ref={strip} style={{ height: win.length * ROW }}>
             {win.map(s => (
-              <div key={s.seq} className={`bv-stop${s.seq === mySeq ? ' mine' : s.seq > mySeq! ? ' after' : ''}`}>
+              <div key={s.seq} data-seq={s.seq} className={`bv-stop${s.seq === mySeq ? ' mine' : s.seq > mySeq! ? ' after' : ''}`}>
                 <i className="dot" aria-hidden />
-                {/* mine: the badge goes under the name so the name never gets cut for it */}
-                <span className="bv-nm"><span className="nm ellipsis">{stopLabel(s.name)}</span>{s.seq === mySeq && <span className="me">{t('bus.view.mine')}</span>}</span>
+                {/* mine and 기점/종점: the badge goes under the name so the name never gets cut for it */}
+                <span className="bv-nm"><span className="nm ellipsis">{stopLabel(s.name)}</span>
+                  {s.seq === mySeq ? <span className="me">{t('bus.view.mine')}</span>
+                    : s === stops![0] ? <span className="end">{t('bus.view.firstStop')}</span>
+                    : s === stops!.at(-1) ? <span className="end">{t('bus.view.lastStop')}</span> : null}
+                </span>
               </div>
             ))}
             {coming?.filter(b => b.seq >= first).map(b => (
@@ -211,6 +242,11 @@ export default function BusView({ target, onBack, onAlert }: Props) {
               </div>
             ))}
           </div>
+          {restAfter > 0 && (
+            <button className="link-btn bv-more" onClick={() => setMore(m => ({ ...m, after: m.after + STEP }))}>
+              {t('bus.view.moreAfter', { n: Math.min(STEP, restAfter), left: restAfter })}
+            </button>
+          )}
         </>
       )}
 

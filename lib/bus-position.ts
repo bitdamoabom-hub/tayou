@@ -81,10 +81,11 @@ export function approaching(buses: BusPos[], mySeq: number): (BusPos & { left: n
 
 const BEFORE = 12, MAX_BEFORE = 30, AFTER = 10;
 
-/** The stops to draw: 12 before mine (more, up to 30, when the chosen bus is farther), mine, and 10 after it (where the bus goes). */
-export function stopWindow(stops: RouteStop[], mySeq: number, busSeq?: number): RouteStop[] {
-  const from = Math.max(mySeq - MAX_BEFORE, Math.min(mySeq - BEFORE, busSeq ?? Infinity));
-  return stops.filter(s => s.seq >= from && s.seq <= mySeq + AFTER);
+/** The stops to draw: 12 before mine (more, up to 30, when the chosen bus is farther), mine, and 10 after it (where the bus goes).
+ *  more/moreAfter: stops the user added with 더 보기 (2026-11-29, user: 조금씩 더 보여 주고 종점까지). */
+export function stopWindow(stops: RouteStop[], mySeq: number, busSeq?: number, more = 0, moreAfter = 0): RouteStop[] {
+  const from = Math.max(mySeq - MAX_BEFORE, Math.min(mySeq - BEFORE, busSeq ?? Infinity)) - more;
+  return stops.filter(s => s.seq >= from && s.seq <= mySeq + AFTER + moreAfter);
 }
 
 // Seoul: headerCd '0' ok, '4' 결과 없음; every field is a string.

@@ -61,6 +61,14 @@ test('stopWindow: 12 stops before mine and 10 after, stretched to show the chose
   assert.equal(stopWindow(many, 4)[0].seq, 1);
 });
 
+test('stopWindow: 더 보기 adds stops before and after, up to the first and last stop', () => {
+  const many = Array.from({ length: 70 }, (_, i) => ({ seq: i + 1, id: `${i + 1}`, name: '', x: 0, y: 0 }));
+  assert.equal(stopWindow(many, 50, undefined, 20)[0].seq, 18);
+  assert.equal(stopWindow(many, 50, 30, 20)[0].seq, 10); // from the stretched start
+  assert.equal(stopWindow(many, 50, undefined, 0, 20).at(-1)!.seq, 70); // 80 asked, the route ends at 70
+  assert.equal(stopWindow(many, 50, undefined, 100, 100).length, 70);
+});
+
 // Seoul (ws.bus.go.kr): string fields, headerCd '0' ok / '4' none.
 const seoul = (items: object[] | null, headerCd = '0') => ({ msgHeader: { headerCd }, msgBody: { itemList: items } });
 

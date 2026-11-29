@@ -371,7 +371,7 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .bv-tabs { margin: 12px 0; gap: 4px; padding: 4px; border-radius: 12px; background: var(--card-2); } /* a view switch, not a main action */
 .bv-tabs button { padding: 9px 0; border: 0; border-radius: 9px; font-size: 14px; color: var(--sub); display: flex; align-items: center; justify-content: center; gap: 6px; }
 .bv-tabs button[aria-selected='true'] { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgb(var(--shadow-rgb) / calc(.35 * var(--shadow-k))); }
-.bv-more { margin: 0 0 4px; font-size: 13px; }
+.bv-more { display: block; width: 100%; padding: 10px 0; text-align: left; color: var(--accent); font-size: 13px; font-weight: 600; } /* 더 보기 above/below the strip */
 .bv-line { position: relative; }
 .bv-line::before { content: ''; position: absolute; left: 15px; top: 26px; bottom: 26px; width: 4px; border-radius: 2px; background: var(--card-2); }
 .bv-stop { height: 52px; display: flex; align-items: center; gap: 12px; position: relative; padding-right: 150px; }
@@ -382,6 +382,7 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .bv-stop.after .nm { color: var(--faint); } .bv-stop.after .dot { border-color: var(--line); } /* past my stop: where the bus goes next */
 .bv-nm { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
 .bv-stop .me { align-self: flex-start; font-size: 11px; font-weight: 700; color: var(--accent-ink); background: var(--accent); border-radius: 999px; padding: 2px 7px; flex: none; }
+.bv-stop .end { align-self: flex-start; font-size: 11px; font-weight: 600; color: var(--sub); border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px; }
 .bv-bus { position: absolute; left: 0; right: 0; top: 12px; height: 28px; display: flex; align-items: center; justify-content: flex-end;
   pointer-events: none; transition: transform .6s ease; z-index: 2; }
 .bv-bus .mk { position: absolute; left: 3px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-style: normal;
