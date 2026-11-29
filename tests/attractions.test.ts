@@ -1,7 +1,7 @@
 // 길찾기 관광지 검색: 서울시 관광 명소 데이터 다루기 (lib/attractions.ts). Plan: docs/superpowers/plans/2026-11-27-attraction-search.md
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fillMissing, geocodeQueries, likePattern, mergePlaces, nearAttractions, pickName, placeCode, subwayShort, toRows, type NearRow, type Place, type RawAttraction } from '../lib/attractions.ts';
+import { fillMissing, fromKakao, geocodeQueries, likePattern, mergePlaces, nearAttractions, pickName, placeCode, subwayShort, toRows, type NearRow, type Place, type RawAttraction } from '../lib/attractions.ts';
 
 const raw = (lang: string, prefix: string, name: string, addr: string): RawAttraction => ({
   POST_URL: `https://x.visitseoul.net/attractions/63SkyPicnic/${prefix}P5pejiz?utm_source=seoulopendata`, LANG_CODE_ID: lang, POST_SJ: ` ${name} `,
@@ -57,11 +57,23 @@ test('mergePlaces: attractions first, same place from Kakao once, Kakao failing 
   assert.deepEqual(mergePlaces([], []), []);
 });
 
-test('mergePlaces: an attraction shown in Japanese still swallows Kakao\'s Korean-named copy, and ko stays out of the answer', () => {
+test('mergePlaces: an attraction shown in Japanese still swallows Kakao\'s Korean-named copy, and keeps its Korean name for the detail panel', () => {
   const att = { id: 'att:1', name: 'キョンボックン(景福宮)', ko: '경복궁', addr: '', cat: '', lng: 126.977, lat: 37.5796, dist: null };
   const out = mergePlaces([att], [{ id: 'k1', name: '경복궁', addr: '', cat: '', lng: 126.9775, lat: 37.5796, dist: null }])!;
   assert.deepEqual(out.map(x => x.id), ['att:1']);
-  assert.equal('ko' in out[0], false);
+  assert.equal(out[0].ko, '경복궁');
+});
+
+test('fromKakao: subway stations (SW8) dropped, others mapped', () => {
+  const docs = [
+    { id: '1', place_name: '사당역 2호선', category_group_code: 'SW8', category_group_name: '지하철역', x: '126.98', y: '37.47', road_address_name: '', address_name: 'a', distance: '120' },
+    { id: '2', place_name: '사당역 스타벅스', category_group_code: 'CE7', category_group_name: '카페', x: '126.98', y: '37.47', road_address_name: 'r', address_name: 'a', distance: '' },
+  ];
+  const out = fromKakao(docs);
+  assert.deepEqual(out.map(p => p.id), ['2']);
+  assert.equal(out[0].dist, null);
+  assert.equal(out[0].cat, '카페');
+  assert.equal(out[0].addr, 'r');
 });
 
 // 도착지 근처 볼거리 (/api/places/near)

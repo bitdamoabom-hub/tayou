@@ -1,6 +1,6 @@
 import { distM, parseLngLat, snapNear } from '@/lib/geo.ts';
 import { getSql } from '@/lib/db.ts';
-import { likePattern, mergePlaces, pickName, type Place } from '@/lib/attractions.ts';
+import { fromKakao, likePattern, mergePlaces, pickName, type Place } from '@/lib/attractions.ts';
 import { pickLang, t } from '@/lib/i18n/index.ts';
 import { errText } from '@/lib/i18n/server.ts';
 
@@ -29,16 +29,13 @@ async function kakaoPlaces(q: string, near: ReturnType<typeof parseLngLat>): Pro
     .catch(() => null);
   if (!r?.ok) { console.error('places', r?.status); return null; }
   const d = (await r.json()) as { documents: Record<string, string>[] };
-  return d.documents.map(x => ({
-    id: x.id, name: x.place_name, addr: x.road_address_name || x.address_name,
-    cat: x.category_group_name || x.category_name?.split(' > ').pop() || '', lng: Number(x.x), lat: Number(x.y), dist: x.distance ? Number(x.distance) : null,
-  }));
+  return fromKakao(d.documents);
 }
 
 type Row = { code: string; lang: string; name: string; addr: string | null; lng: number; lat: number };
 
 /** Places whose name in any language holds q, each shown in the app's language. A DB failure only drops them. */
-async function attractions(q: string, near: ReturnType<typeof parseLngLat>, lang: ReturnType<typeof pickLang>): Promise<(Place & { ko?: string })[]> {
+async function attractions(q: string, near: ReturnType<typeof parseLngLat>, lang: ReturnType<typeof pickLang>): Promise<Place[]> {
   const rows = await getSql()<Row[]>`
     select code, lang, name, addr, lng, lat from attractions
     where lng is not null and code in (select code from attractions where name ilike ${likePattern(q)} group by code order by min(length(name)) limit ${ATTRACTIONS})` // shortest name first: 경복궁 before 경복궁 물품보관소

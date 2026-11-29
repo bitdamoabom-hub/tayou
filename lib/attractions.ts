@@ -5,7 +5,7 @@ import { distM, type LatLng } from './geo.ts';
 import type { Lang } from './i18n/index.ts';
 
 /** A destination in the 길찾기 search list: a Kakao place or an attraction (id 'att:'+code). */
-export type Place = { id: string; name: string; addr: string; cat: string; lng: number; lat: number; dist: number | null };
+export type Place = { id: string; name: string; ko?: string; addr: string; cat: string; lng: number; lat: number; dist: number | null };
 
 export type RawAttraction = { POST_URL: string; LANG_CODE_ID: string; POST_SJ: string; ADDRESS: string; NEW_ADDRESS: string;
   CMMN_USE_TIME: string; CMMN_RSTDE: string; SUBWAY_INFO: string; TAG: string };
@@ -63,10 +63,19 @@ const norm = (s: string) => s.replace(/\s+/g, '');
 
 /** Attractions first; a Kakao result named like the attraction (shown name or Korean name) within 300 m is the same place.
  *  null only when Kakao failed and no attraction matched. */
-export function mergePlaces(attr: (Place & { ko?: string })[], kakao: Place[] | null): Place[] | null {
+export function mergePlaces(attr: Place[], kakao: Place[] | null): Place[] | null {
   if (!kakao && !attr.length) return null;
   const dup = (k: Place) => attr.some(a => (norm(a.name) === norm(k.name) || (a.ko && norm(a.ko) === norm(k.name))) && distM(a, k) <= SAME_PLACE_M);
-  return [...attr.map(({ ko: _, ...a }) => a), ...(kakao ?? []).filter(k => !dup(k))];
+  return [...attr, ...(kakao ?? []).filter(k => !dup(k))];
+}
+
+/** Kakao keyword-search documents as places. Subway stations (SW8) are left out: the map search lists our own station rows,
+ *  whose panel has 길찾기 (2026-11-29 시안 B). */
+export function fromKakao(docs: Record<string, string>[]): Place[] {
+  return docs.filter(x => x.category_group_code !== 'SW8').map(x => ({
+    id: x.id, name: x.place_name, addr: x.road_address_name || x.address_name,
+    cat: x.category_group_name || x.category_name?.split(' > ').pop() || '', lng: Number(x.x), lat: Number(x.y), dist: x.distance ? Number(x.distance) : null,
+  }));
 }
 
 // 도착지 근처 볼거리 (2026-11-27, user): markers around the 길찾기 destination. Plan: docs/superpowers/plans/2026-11-27-map-route.md
