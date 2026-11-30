@@ -33,8 +33,8 @@ test('toPicks: one pick per row with every language, numbers parsed, menu split'
   assert.deepEqual(p.t.ko.menu, ['A: 1원', 'B: 2원']);
 });
 
-test('the shipped picks: 19, each with coordinates and every language filled', () => {
-  assert.equal(PICKS.length, 19);
+test('the shipped picks: 26 (서울역·남대문·명동 19, 경동시장 7), each with coordinates and every language filled', () => {
+  assert.equal(PICKS.length, 26);
   for (const p of PICKS) {
     assert.ok(p.lat > 37.5 && p.lat < 37.6 && p.lng > 126.9 && p.lng < 127.1, p.id);
     for (const l of LANGS) for (const k of ['name', 'cat', 'addr', 'hours', 'intro'] as const) assert.ok(p.t[l][k], `${p.id} ${l} ${k}`);
@@ -64,13 +64,23 @@ test('searchPicks: unrelated words and one letter find nothing', () => {
   assert.deepEqual(searchPicks(PICKS, '명', MYEONGDONG), []);
 });
 
-test('picksInArea: around 서울역·회현·명동 all of them nearest first; elsewhere none', () => {
+test('picksInArea: around 서울역·회현·명동 that cluster nearest first; elsewhere none', () => {
   const at = picksInArea(PICKS, SEOUL_STN);
   assert.equal(at.length, 19);
   assert.ok(at[0].dist <= at[1].dist && at[0].dist < 400);
   assert.equal(picksInArea(PICKS, { lng: 126.9784, lat: 37.5587 }).length, 19); // 회현역
   assert.deepEqual(picksInArea(PICKS, GANGNAM), []);
   assert.deepEqual(picksInArea(PICKS, { lng: 126.9707, lat: 37.5795 }), []); // 경복궁 서쪽, 1 km 넘게
+});
+
+test('picksInArea: at 경동시장·제기동 the 7 market picks only, not the 서울역 ones 7 km away', () => {
+  for (const at of [{ lng: 127.039, lat: 37.58 }, { lng: 127.0349, lat: 37.5781 }]) { // 경동시장, 제기동역
+    const got = picksInArea(PICKS, at);
+    assert.equal(got.length, 7);
+    assert.ok(got.every(p => p.dist <= 3000));
+  }
+  assert.ok(searchPicks(PICKS, 'restaurant', { lng: 127.039, lat: 37.58 }).length === 7);
+  assert.ok(searchPicks(PICKS, '경동연탄', GANGNAM).length === 1);
 });
 
 test('pickPlace: the search row in the app language with its Korean name and distance', () => {

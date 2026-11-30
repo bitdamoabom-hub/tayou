@@ -61,15 +61,15 @@ function spotEl(s: SpotPin, on: boolean, onPick: () => void, t: Tr) { // a map r
   return b;
 }
 
-/** A 주인장 픽 맛집 on the map (the page passes them only under the 맛집 chip, around 서울역·회현·명동). */
+/** A 주인장 픽 맛집 on the map (the page passes them only under the 맛집 chip, near a cluster of them). */
 export type FoodPin = { id: string; lat: number; lng: number; name: string; rating: number };
 
 function foodEl(f: FoodPin, on: boolean, onPick: () => void, t: Tr) {
   const b = document.createElement('button');
   b.className = `tw-pin food${on ? ' on' : ''}`;
   b.innerHTML = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON.food}</svg>`
-    + `<span>★${f.rating}</span>${on ? `<span>${clean(f.name.slice(0, 14))}</span>` : ''}`;
-  b.setAttribute('aria-label', t('town.mapFood', { name: f.name, rating: f.rating }));
+    + (f.rating ? `<span>★${f.rating}</span>` : '') + (on ? `<span>${clean(f.name.slice(0, 14))}</span>` : '');
+  b.setAttribute('aria-label', f.rating ? t('town.mapFood', { name: f.name, rating: f.rating }) : `${t('town.picks')} ${f.name}`); // rating 0 = none shown
   b.onclick = onPick;
   return b;
 }

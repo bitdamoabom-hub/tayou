@@ -182,7 +182,7 @@ export default function TownPage() {
     if (p.region && p.id) setStop({ region: p.region, id: p.id, name: p.name, mobile_no: p.mobile_no, lng: p.lng, lat: p.lat });
   }
   const StoryIcon = story ? chipIcon(story.category) : null;
-  // 주인장 픽 맛집 (2026-11-29, user): under the 맛집 chip when I'm around 서울역·회현·명동 (lib/food-picks.ts picksInArea)
+  // 주인장 픽 맛집 (2026-11-29, user): under the 맛집 chip near 서울역·회현·명동 or 경동시장 (lib/food-picks.ts picksInArea)
   const foodOn = cat === 'food' && near && !pick, allPicks = usePicks(foodOn);
   const picks = useMemo(() => (foodOn && pos && allPicks ? picksInArea(allPicks, pos) : []), [foodOn, pos, allPicks]);
   const foods = useMemo<FoodPin[]>(() => picks.map(p => ({ id: p.id, lat: p.lat, lng: p.lng, name: p.t[lang].name, rating: p.rating })), [picks, lang]);
@@ -260,7 +260,7 @@ export default function TownPage() {
             <span className="tw-peek-ic food"><Utensils size={20} aria-hidden /></span>
             <div className="grow">
               <b>{foodPin.t[lang].name}</b>
-              <div className="muted">{[foodPin.t[lang].cat, `★${foodPin.rating}`, formatDist(foodPin.dist)].join(' · ')}</div>
+              <div className="muted">{[foodPin.t[lang].cat, foodPin.rating ? `★${foodPin.rating}` : '', formatDist(foodPin.dist)].filter(Boolean).join(' · ')}</div>
             </div>
             <span className="btn ghost">{t('town.view')} <ChevronRight size={14} aria-hidden /></span>
           </button>
@@ -337,7 +337,7 @@ export default function TownPage() {
                   <div className="pk-list">{picks.map(p => (
                     <button key={p.id} className="card pk-row" onClick={() => setFood(p)}>
                       <div className="grow"><b>{p.t[lang].name}</b><div className="muted">{p.t[lang].cat}</div></div>
-                      <span className="pk-star"><Star size={13} aria-hidden fill="currentColor" /> {p.rating}</span>
+                      {p.rating > 0 && <span className="pk-star"><Star size={13} aria-hidden fill="currentColor" /> {p.rating}</span>}
                       <span className="muted">{formatDist(p.dist)}</span>
                     </button>
                   ))}</div>

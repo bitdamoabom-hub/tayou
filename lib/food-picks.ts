@@ -1,6 +1,7 @@
-// 주인장 픽 맛집 (2026-11-29, user): 19 restaurants around 서울역·남대문·명동 that Koreans go to and rate well, in four languages.
+// 주인장 픽 맛집 (2026-11-29, user): restaurants Koreans go to and rate well, in four languages — 19 around 서울역·남대문·명동,
+// 7 at 경동시장 (청량리·제기동, 2026-11-30). rating 0 = Naver shows none.
 // The data is lib/food-picks.json, made from scripts/data/food-picks.csv by `npm run import-food-picks` — no DB, no API call.
-// Shown in the place search (/api/places) and, around 서울역·회현·명동, under the 동네 tab's 맛집 chip.
+// Shown in the place search (/api/places) and, near one of them, under the 동네 tab's 맛집 chip.
 import { distM, type LatLng } from './geo.ts';
 import type { Lang } from './i18n/index.ts';
 import type { Place } from './attractions.ts';
@@ -75,9 +76,9 @@ export function searchPicks(picks: FoodPick[], q: string, near: LatLng | null): 
   return [...byName, ...byKind].sort((a, b) => d(a) - d(b));
 }
 
-/** Around 서울역·회현·명동 (one pick within 1 km): all of them, nearest first, with their distance. Elsewhere none. */
+/** Near a cluster (one pick within 1 km): that cluster's picks within 3 km, nearest first, with their distance. Elsewhere none. */
 export function picksInArea(picks: FoodPick[], me: LatLng): (FoodPick & { dist: number })[] {
-  const list = picks.map(p => ({ ...p, dist: Math.round(distM(me, p)) })).sort((a, b) => a.dist - b.dist);
+  const list = picks.map(p => ({ ...p, dist: Math.round(distM(me, p)) })).filter(p => p.dist <= NEAR_M).sort((a, b) => a.dist - b.dist);
   return list.length && list[0].dist <= AREA_M ? list : [];
 }
 

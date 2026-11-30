@@ -28,7 +28,7 @@ export default function PickInfo({ pick }: { pick: FoodPick }) {
     <div className="pk">
       <div className="pk-score">
         <span className="pk-badge">{t('route.pick')}</span>
-        <span className="pk-star"><Star size={14} aria-hidden fill="currentColor" /> {pick.rating}</span>
+        {pick.rating > 0 && <span className="pk-star"><Star size={14} aria-hidden fill="currentColor" /> {pick.rating}</span>}
         <span className="muted">{t('route.pickReviews', { n: pick.reviews.toLocaleString() })}</span>
       </div>
       <p className="pk-intro">{x.intro}</p>

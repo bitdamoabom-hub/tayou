@@ -1439,5 +1439,427 @@
     ]
    }
   }
+ },
+ {
+  "id": "p20",
+  "lat": 37.58029,
+  "lng": 127.044031,
+  "phone": "02-964-8844",
+  "rating": 0,
+  "reviews": 2340,
+  "t": {
+   "ko": {
+    "name": "고향집",
+    "cat": "한식 (순대/순댓국)",
+    "addr": "서울특별시 동대문구 왕산로37길 7",
+    "hours": "라스트오더 21:00 / 쉬는 날은 가기 전에 확인하세요",
+    "intro": "청량리역 1번 출구 150m, 경동시장 입구의 순대·순댓국집. 친절한 직원과 푸짐한 순대정식으로 리뷰가 2,000개 넘게 쌓인 곳.",
+    "menu": [
+     "순대정식: 13,000원 (대표메뉴)",
+     "순대국정식: 16,000원",
+     "순대국 (특): 12,000원",
+     "공기밥 추가: 1,000원"
+    ]
+   },
+   "en": {
+    "name": "Gohyang-jip",
+    "cat": "Korean (Blood Sausage / Sundae Soup)",
+    "addr": "7 Wangsan-ro 37-gil, Dongdaemun-gu, Seoul",
+    "hours": "Last order 21:00 / Check closing days before you go",
+    "intro": "A blood sausage and sundae soup spot 150 m from Cheongnyangni Station Exit 1, by Gyeongdong Market, with over 2,000 reviews for its friendly staff and generous sundae sets.",
+    "menu": [
+     "Sundae Set Meal: KRW 13,000 (Popular)",
+     "Sundae Soup Set Meal: KRW 16,000",
+     "Sundae Soup (Large): KRW 12,000",
+     "Extra Rice: KRW 1,000"
+    ]
+   },
+   "zh": {
+    "name": "故乡家",
+    "cat": "韩餐（血肠/血肠汤）",
+    "addr": "首尔特别市东大门区旺山路37街7号",
+    "hours": "最后点餐 21:00 / 休息日请出发前确认",
+    "intro": "距清凉里站1号出口150米、京东市场旁的血肠和血肠汤店，服务亲切、血肠套餐分量足，评论超过2,000条。",
+    "menu": [
+     "血肠套餐：13,000韩元（主打）",
+     "血肠汤套餐：16,000韩元",
+     "血肠汤（特大）：12,000韩元",
+     "加米饭：1,000韩元"
+    ]
+   },
+   "ja": {
+    "name": "コヒャンジプ（故郷の家）",
+    "cat": "韓国料理（スンデ/スンデクッ）",
+    "addr": "ソウル特別市東大門区旺山路37キル7",
+    "hours": "ラストオーダー 21:00 / 定休日はお出かけ前にご確認ください",
+    "intro": "清凉里駅1番出口から150m、京東市場そばのスンデ・スンデクッの店。親切なスタッフとボリュームのあるスンデ定食で口コミが2,000件以上。",
+    "menu": [
+     "スンデ定食：13,000ウォン（人気メニュー）",
+     "スンデクッ定食：16,000ウォン",
+     "スンデクッ（特）：12,000ウォン",
+     "ご飯追加：1,000ウォン"
+    ]
+   }
+  }
+ },
+ {
+  "id": "p21",
+  "lat": 37.581423,
+  "lng": 127.043243,
+  "phone": "",
+  "rating": 4.48,
+  "reviews": 833,
+  "t": {
+   "ko": {
+    "name": "짱구네 야끼만두",
+    "cat": "분식 (야끼만두/떡볶이)",
+    "addr": "서울특별시 동대문구 경동시장로10길 45",
+    "hours": "19:00까지 / 쉬는 날은 가기 전에 확인하세요",
+    "intro": "청량리에서 매일 그날 손으로 빚은 야끼만두를 3개 1,000원에 파는 경동시장 분식집. 가게 앞에 줄이 서는 곳.",
+    "menu": [
+     "수제 야끼만두 3개: 1,000원 (대표메뉴)",
+     "떡볶이 밀키트: 4,000원 (야끼만두 2개 포함, 오리지널·로제)"
+    ]
+   },
+   "en": {
+    "name": "Jjanggu-ne Yakimandu",
+    "cat": "Snack Bar (Fried Dumplings / Tteokbokki)",
+    "addr": "45 Gyeongdongsijang-ro 10-gil, Dongdaemun-gu, Seoul",
+    "hours": "Until 19:00 / Check closing days before you go",
+    "intro": "A Gyeongdong Market snack stall selling fried dumplings handmade in Cheongnyangni every day, 3 for KRW 1,000. Expect a line out front.",
+    "menu": [
+     "Handmade Fried Dumplings (3 pcs): KRW 1,000 (Popular)",
+     "Tteokbokki Meal Kit: KRW 4,000 (Incl. 2 fried dumplings, original or rosé)"
+    ]
+   },
+   "zh": {
+    "name": "Jjanggu家 炸饺子",
+    "cat": "小吃（炸饺子/炒年糕）",
+    "addr": "首尔特别市东大门区京东市场路10街45号",
+    "hours": "营业至 19:00 / 休息日请出发前确认",
+    "intro": "京东市场的小吃摊，炸饺子每天在清凉里当天手工制作，3个只要1,000韩元，店门口常常排队。",
+    "menu": [
+     "手工炸饺子（3个）：1,000韩元（主打）",
+     "炒年糕料理包：4,000韩元（含炸饺子2个，原味·奶油辣酱）"
+    ]
+   },
+   "ja": {
+    "name": "チャングネ ヤキマンドゥ（揚げ餃子）",
+    "cat": "粉食（揚げ餃子/トッポッキ）",
+    "addr": "ソウル特別市東大門区京東市場路10キル45",
+    "hours": "19:00まで / 定休日はお出かけ前にご確認ください",
+    "intro": "清凉里で毎日その日に手作りする揚げ餃子を3個1,000ウォンで売る京東市場の粉食店。店の前に行列ができます。",
+    "menu": [
+     "手作り揚げ餃子（3個）：1,000ウォン（人気メニュー）",
+     "トッポッキミールキット：4,000ウォン（揚げ餃子2個付き、オリジナル・ロゼ）"
+    ]
+   }
+  }
+ },
+ {
+  "id": "p22",
+  "lat": 37.579903,
+  "lng": 127.039596,
+  "phone": "",
+  "rating": 0,
+  "reviews": 55,
+  "t": {
+   "ko": {
+    "name": "연서네떡갈비 경동시장점",
+    "cat": "햄버거 (떡갈비 버거)",
+    "addr": "서울특별시 동대문구 고산자로38길 18 1층",
+    "hours": "19:00까지 / 쉬는 날은 가기 전에 확인하세요",
+    "intro": "경동시장 청년몰 건물 1층 옆. 한돈으로 직접 만든 떡갈비를 구워 4,000원 버거로 내는 곳. 짜지 않아 좋다는 평이 많고 포장 가능.",
+    "menu": [
+     "떡갈비 햄버거: 4,000원 (대표메뉴)",
+     "수제 한돈 떡갈비 3장 1팩: 8,000원",
+     "수제 한돈 떡갈비 1장: 3,000원"
+    ]
+   },
+   "en": {
+    "name": "Yeonseo-ne Tteokgalbi Gyeongdong Market Branch",
+    "cat": "Burgers (Tteokgalbi Patty Burger)",
+    "addr": "1F, 18 Gosanja-ro 38-gil, Dongdaemun-gu, Seoul",
+    "hours": "Until 19:00 / Check closing days before you go",
+    "intro": "Next to the youth mall building at Gyeongdong Market, grilling handmade Korean-pork tteokgalbi patties into a KRW 4,000 burger. Reviewers like that it is not too salty. Takeout available.",
+    "menu": [
+     "Tteokgalbi Burger: KRW 4,000 (Popular)",
+     "Handmade Korean-Pork Tteokgalbi (pack of 3): KRW 8,000",
+     "Handmade Korean-Pork Tteokgalbi (1 pc): KRW 3,000"
+    ]
+   },
+   "zh": {
+    "name": "Yeonseo家 韩式肉饼 京东市场店",
+    "cat": "汉堡（韩式肉饼汉堡）",
+    "addr": "首尔特别市东大门区高山子路38街18号 1层",
+    "hours": "营业至 19:00 / 休息日请出发前确认",
+    "intro": "位于京东市场青年商场大楼1层旁，用韩国猪肉手工制作韩式肉饼，现烤做成4,000韩元的汉堡。顾客称赞口味不咸。可外带。",
+    "menu": [
+     "韩式肉饼汉堡：4,000韩元（主打）",
+     "手工韩国猪肉饼（3片1盒）：8,000韩元",
+     "手工韩国猪肉饼（1片）：3,000韩元"
+    ]
+   },
+   "ja": {
+    "name": "ヨンソネ トッカルビ 京東市場店",
+    "cat": "ハンバーガー（トッカルビバーガー）",
+    "addr": "ソウル特別市東大門区高山子路38キル18 1階",
+    "hours": "19:00まで / 定休日はお出かけ前にご確認ください",
+    "intro": "京東市場の青年モール建物1階横。韓国産豚肉で手作りしたトッカルビを焼いて4,000ウォンのバーガーに。塩辛くないと好評。テイクアウト可。",
+    "menu": [
+     "トッカルビバーガー：4,000ウォン（人気メニュー）",
+     "手作り韓国産豚トッカルビ（3枚1パック）：8,000ウォン",
+     "手作り韓国産豚トッカルビ（1枚）：3,000ウォン"
+    ]
+   }
+  }
+ },
+ {
+  "id": "p23",
+  "lat": 37.580306,
+  "lng": 127.042319,
+  "phone": "02-967-8449",
+  "rating": 0,
+  "reviews": 564,
+  "t": {
+   "ko": {
+    "name": "종구네통닭",
+    "cat": "치킨 (간장치킨/닭똥집 튀김)",
+    "addr": "서울특별시 동대문구 홍릉로1길 47",
+    "hours": "라스트오더 21:00 / 쉬는 날은 가기 전에 확인하세요",
+    "intro": "경동시장 옛날 통닭집. 겉은 바삭하고 속은 촉촉하며 간장치킨과 닭똥집 튀김이 대표. KBS VJ특공대(2017)에 나왔고 포장 가능.",
+    "menu": [
+     "간장치킨: 21,000원 (대표메뉴)",
+     "닭똥집 튀김: 13,000원",
+     "후라이드 (대): 19,000원",
+     "양념통닭 (대): 21,000원"
+    ]
+   },
+   "en": {
+    "name": "Jonggu-ne Tongdak",
+    "cat": "Fried Chicken (Soy Chicken / Fried Gizzards)",
+    "addr": "47 Hongneung-ro 1-gil, Dongdaemun-gu, Seoul",
+    "hours": "Last order 21:00 / Check closing days before you go",
+    "intro": "An old-school fried chicken shop at Gyeongdong Market: crispy outside, juicy inside, best known for soy chicken and fried gizzards. Featured on KBS \"VJ Special Forces\" (2017). Takeout available.",
+    "menu": [
+     "Soy Chicken: KRW 21,000 (Popular)",
+     "Fried Chicken Gizzards: KRW 13,000",
+     "Fried Chicken (Large): KRW 19,000",
+     "Sweet & Spicy Chicken (Large): KRW 21,000"
+    ]
+   },
+   "zh": {
+    "name": "Jonggu家 炸鸡",
+    "cat": "炸鸡（酱油炸鸡/炸鸡胗）",
+    "addr": "首尔特别市东大门区洪陵路1街47号",
+    "hours": "最后点餐 21:00 / 休息日请出发前确认",
+    "intro": "京东市场的老式炸鸡店，外酥里嫩，招牌是酱油炸鸡和炸鸡胗。曾登上KBS《VJ特攻队》（2017）。可外带。",
+    "menu": [
+     "酱油炸鸡：21,000韩元（主打）",
+     "炸鸡胗：13,000韩元",
+     "原味炸鸡（大）：19,000韩元",
+     "甜辣炸鸡（大）：21,000韩元"
+    ]
+   },
+   "ja": {
+    "name": "チョングネ トンダク（丸鶏チキン）",
+    "cat": "チキン（醤油チキン/砂肝の唐揚げ）",
+    "addr": "ソウル特別市東大門区洪陵路1キル47",
+    "hours": "ラストオーダー 21:00 / 定休日はお出かけ前にご確認ください",
+    "intro": "京東市場の昔ながらの丸鶏チキン店。外はカリッと中はジューシー、醤油チキンと砂肝の唐揚げが看板。KBS「VJ特攻隊」（2017）で紹介。テイクアウト可。",
+    "menu": [
+     "醤油チキン：21,000ウォン（人気メニュー）",
+     "砂肝の唐揚げ：13,000ウォン",
+     "フライドチキン（大）：19,000ウォン",
+     "ヤンニョムチキン（大）：21,000ウォン"
+    ]
+   }
+  }
+ },
+ {
+  "id": "p24",
+  "lat": 37.581615,
+  "lng": 127.042773,
+  "phone": "0507-1328-5226",
+  "rating": 0,
+  "reviews": 140,
+  "t": {
+   "ko": {
+    "name": "원조 참새방앗간",
+    "cat": "한식 (다슬기/술안주)",
+    "addr": "서울특별시 동대문구 왕산로35길 43 1층",
+    "hours": "11:00부터 / 쉬는 날은 가기 전에 확인하세요",
+    "intro": "다슬기 요리와 술안주를 내는 경동시장 밥집 겸 술집. 가성비와 맛을 다 잡았다는 평이 많은 곳.",
+    "menu": [
+     "다슬기해장국: 10,000원",
+     "다슬기 전: 18,000원",
+     "다슬기무침: 25,000원",
+     "우렁이 무침: 30,000원"
+    ]
+   },
+   "en": {
+    "name": "Wonjo Chamsae Bangatgan",
+    "cat": "Korean (River Snails / Pub Food)",
+    "addr": "1F, 43 Wangsan-ro 35-gil, Dongdaemun-gu, Seoul",
+    "hours": "From 11:00 / Check closing days before you go",
+    "intro": "A Gyeongdong Market eatery and pub serving river snail dishes and Korean drinking food, praised for both value and taste.",
+    "menu": [
+     "River Snail Hangover Soup: KRW 10,000",
+     "River Snail Pancake: KRW 18,000",
+     "Spicy River Snail Salad: KRW 25,000",
+     "Spicy Mud Snail Salad: KRW 30,000"
+    ]
+   },
+   "zh": {
+    "name": "元祖麻雀磨坊",
+    "cat": "韩餐（川螺/下酒菜）",
+    "addr": "首尔特别市东大门区旺山路35街43号 1层",
+    "hours": "11:00 开始营业 / 休息日请出发前确认",
+    "intro": "京东市场的饭馆兼小酒馆，主打川螺料理和下酒菜，性价比和味道都广受好评。",
+    "menu": [
+     "川螺解酒汤：10,000韩元",
+     "川螺煎饼：18,000韩元",
+     "凉拌川螺：25,000韩元",
+     "凉拌田螺：30,000韩元"
+    ]
+   },
+   "ja": {
+    "name": "ウォンジョ チャムセパンアッカン",
+    "cat": "韓国料理（カワニナ/おつまみ）",
+    "addr": "ソウル特別市東大門区旺山路35キル43 1階",
+    "hours": "11:00から / 定休日はお出かけ前にご確認ください",
+    "intro": "カワニナ料理とおつまみを出す京東市場の食堂兼居酒屋。コスパも味も良いと評判です。",
+    "menu": [
+     "カワニナのヘジャンクッ：10,000ウォン",
+     "カワニナのチヂミ：18,000ウォン",
+     "カワニナの和え物：25,000ウォン",
+     "タニシの和え物：30,000ウォン"
+    ]
+   }
+  }
+ },
+ {
+  "id": "p25",
+  "lat": 37.580169,
+  "lng": 127.039862,
+  "phone": "",
+  "rating": 0,
+  "reviews": 207,
+  "t": {
+   "ko": {
+    "name": "그시절그맛",
+    "cat": "도넛 (꽈배기/찹쌀도너츠)",
+    "addr": "서울특별시 동대문구 고산자로38길 25",
+    "hours": "08:00부터 / 쉬는 날은 가기 전에 확인하세요",
+    "intro": "40년 전통의 경동시장 꽈배기·찹쌀도너츠 가게. 꽈배기 3개 2,000원. 행정안전부 착한가격업소이고 MBC 나 혼자 산다(2026)에 나왔다.",
+    "menu": [
+     "꽈배기 3개: 2,000원 (대표메뉴)",
+     "팥 찹쌀도너츠 3개: 2,000원",
+     "팥 없는 미니 찹쌀도너츠 8개: 2,000원",
+     "찐빵 4개: 3,000원"
+    ]
+   },
+   "en": {
+    "name": "Geusijeol Geumat",
+    "cat": "Donuts (Twisted Donuts / Rice Donuts)",
+    "addr": "25 Gosanja-ro 38-gil, Dongdaemun-gu, Seoul",
+    "hours": "From 08:00 / Check closing days before you go",
+    "intro": "A 40-year-old Gyeongdong Market stall for twisted donuts and glutinous rice donuts, 3 twisted donuts for KRW 2,000. A government-certified Good-Price Shop, featured on MBC \"I Live Alone\" (2026).",
+    "menu": [
+     "Twisted Donuts (3 pcs): KRW 2,000 (Popular)",
+     "Red Bean Rice Donuts (3 pcs): KRW 2,000",
+     "Mini Rice Donuts, no filling (8 pcs): KRW 2,000",
+     "Steamed Buns (4 pcs): KRW 3,000"
+    ]
+   },
+   "zh": {
+    "name": "那时的味道",
+    "cat": "甜甜圈（麻花/糯米甜甜圈）",
+    "addr": "首尔特别市东大门区高山子路38街25号",
+    "hours": "08:00 开始营业 / 休息日请出发前确认",
+    "intro": "京东市场40年老店，卖麻花和糯米甜甜圈，麻花3个2,000韩元。韩国行政安全部认证“良心价格店”，曾登上MBC《我独自生活》（2026）。",
+    "menu": [
+     "麻花（3个）：2,000韩元（主打）",
+     "红豆糯米甜甜圈（3个）：2,000韩元",
+     "无馅迷你糯米甜甜圈（8个）：2,000韩元",
+     "蒸包（4个）：3,000韩元"
+    ]
+   },
+   "ja": {
+    "name": "クシジョル クマッ（あの頃の味）",
+    "cat": "ドーナツ（クァベギ/もち米ドーナツ）",
+    "addr": "ソウル特別市東大門区高山子路38キル25",
+    "hours": "08:00から / 定休日はお出かけ前にご確認ください",
+    "intro": "40年続く京東市場のクァベギ（ねじりドーナツ）ともち米ドーナツの店。クァベギ3個2,000ウォン。行政安全部の「良心価格店」で、MBC「私は一人で暮らす」（2026）に登場。",
+    "menu": [
+     "クァベギ（3個）：2,000ウォン（人気メニュー）",
+     "あん入りもち米ドーナツ（3個）：2,000ウォン",
+     "あんなしミニもち米ドーナツ（8個）：2,000ウォン",
+     "蒸しパン（4個）：3,000ウォン"
+    ]
+   }
+  }
+ },
+ {
+  "id": "p26",
+  "lat": 37.580012,
+  "lng": 127.036455,
+  "phone": "02-960-3360",
+  "rating": 4.25,
+  "reviews": 2435,
+  "t": {
+   "ko": {
+    "name": "경동연탄돼지갈비",
+    "cat": "한식 (연탄 돼지갈비)",
+    "addr": "서울특별시 동대문구 약령서1길 34 1층",
+    "hours": "21:30까지 / 쉬는 날은 가기 전에 확인하세요",
+    "intro": "제기동역 2번 출구 202m, 국내산 돼지갈비를 연탄불에 굽는 집. 연탄불 향 가득한 부드러운 갈비가 대표. 농림축산식품부 안심식당, SBS 생방송 투데이(2023)에 나왔고 예약·단체 가능.",
+    "menu": [
+     "연탄불 돼지갈비 (300g, 국내산): 17,000원 (대표메뉴)",
+     "잔치국수: 8,000원",
+     "비빔국수: 9,000원",
+     "물냉면: 10,000원"
+    ]
+   },
+   "en": {
+    "name": "Gyeongdong Yeontan Dwaeji Galbi",
+    "cat": "Korean (Coal-Briquette Pork Ribs)",
+    "addr": "1F, 34 Yangnyeongseo 1-gil, Dongdaemun-gu, Seoul",
+    "hours": "Until 21:30 / Check closing days before you go",
+    "intro": "A pork rib house 202 m from Jegi-dong Station Exit 2, grilling Korean pork ribs over coal briquettes for a smoky, tender bite. A government-certified Safe Restaurant, featured on SBS \"Live Today\" (2023). Reservations and groups welcome.",
+    "menu": [
+     "Coal-Briquette Pork Ribs (300 g, Korean pork): KRW 17,000 (Popular)",
+     "Janchi Guksu (Warm Noodle Soup): KRW 8,000",
+     "Bibim Guksu (Spicy Mixed Noodles): KRW 9,000",
+     "Mul Naengmyeon (Cold Noodle Soup): KRW 10,000"
+    ]
+   },
+   "zh": {
+    "name": "京东煤球猪排骨",
+    "cat": "韩餐（煤球烤猪排骨）",
+    "addr": "首尔特别市东大门区药令西1街34号 1层",
+    "hours": "营业至 21:30 / 休息日请出发前确认",
+    "intro": "距祭基洞站2号出口202米，用煤球火烤韩国产猪排骨，烟熏香气浓郁、肉质软嫩。韩国农林畜产食品部认证“安心食堂”，曾登上SBS《直播今日》（2023）。可预约、可接待团体。",
+    "menu": [
+     "煤球烤猪排骨（300克，韩国产）：17,000韩元（主打）",
+     "宴席面：8,000韩元",
+     "拌面：9,000韩元",
+     "水冷面：10,000韩元"
+    ]
+   },
+   "ja": {
+    "name": "キョンドン ヨンタン テジカルビ（京東練炭豚カルビ）",
+    "cat": "韓国料理（練炭焼き豚カルビ）",
+    "addr": "ソウル特別市東大門区薬令西1キル34 1階",
+    "hours": "21:30まで / 定休日はお出かけ前にご確認ください",
+    "intro": "祭基洞駅2番出口から202m、国産豚カルビを練炭火で焼く店。練炭の香りたっぷりの柔らかいカルビが看板。農林畜産食品部の「安心食堂」で、SBS「生放送トゥデイ」（2023）で紹介。予約・団体可。",
+    "menu": [
+     "練炭焼き豚カルビ（300g・国産）：17,000ウォン（人気メニュー）",
+     "チャンチグクス：8,000ウォン",
+     "ピビムグクス：9,000ウォン",
+     "水冷麺：10,000ウォン"
+    ]
+   }
+  }
  }
 ]
