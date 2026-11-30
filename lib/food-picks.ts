@@ -1,5 +1,5 @@
 // 주인장 픽 맛집 (2026-11-29, user): restaurants Koreans go to and rate well, in four languages — 19 around 서울역·남대문·명동,
-// 7 at 경동시장 (청량리·제기동, 2026-11-30). rating 0 = Naver shows none.
+// 10 at 경동시장 (청량리·제기동, 2026-12-01). rating 0 = Naver shows none.
 // The data is lib/food-picks.json, made from scripts/data/food-picks.csv by `npm run import-food-picks` — no DB, no API call.
 // Shown in the place search (/api/places) and, near one of them, under the 동네 tab's 맛집 chip.
 import { distM, type LatLng } from './geo.ts';
