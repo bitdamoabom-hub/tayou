@@ -524,7 +524,8 @@ details.card summary { cursor: pointer; font-weight: 700; }
 
 /* 지도: bus/subway toggle, subway pins, closest-station card */
 .radius-chips { flex-wrap: wrap; }
-.mode-chips { display: flex; gap: 6px; }
+.mode-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.mode-chips button { display: inline-flex; align-items: center; gap: 5px; }
 .mode-chips + .mode-chips { padding-left: 6px; border-left: 1px solid var(--line); }
 .sub-pin { border: 2px solid #fff; border-radius: 999px; padding: 4px 10px; background: var(--card); color: var(--text);
   font-size: 12px; font-weight: 700; white-space: nowrap; box-shadow: 0 2px 8px rgb(var(--shadow-rgb) / calc(.45 * var(--shadow-k))); cursor: pointer; }
@@ -2024,8 +2025,6 @@ a.tw-peek { color: inherit; text-decoration: none; }
 :root[data-theme='dark'] .hh-card-v2 .hq-ico.food { background: rgba(249, 115, 22, .22); color: #fb923c; }
 .mn-ic.food { background: #fff0e6; color: #ea580c; }
 :root[data-theme='dark'] .mn-ic.food { background: rgba(249, 115, 22, .22); color: #fb923c; }
-.mode-chips { flex-wrap: wrap; }
-.mode-chips button { display: inline-flex; align-items: center; gap: 5px; }
 
 .food-pin { position: relative; display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border: 2px solid #fff;
   border-radius: 999px; background: #ea580c; color: #fff; font: 800 12px/1.1 inherit; white-space: nowrap; cursor: pointer;
