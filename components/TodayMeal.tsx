@@ -8,7 +8,7 @@ import Sheet from './Sheet.tsx';
 import GemDetailSheet from './GemDetailSheet.tsx';
 import JudgeDeck from './JudgeDeck.tsx';
 import LocationPicker, { type Picked } from './LocationPicker.tsx';
-import { defaultNeed, lunchLeftMin, NEEDS, type HiddenGemPick, type NeedId } from '@/lib/food-tier.ts';
+import { defaultNeed, firstNeedWithShops, lunchLeftMin, NEEDS, type HiddenGemPick, type NeedId } from '@/lib/food-tier.ts';
 import { devPos, type LatLng } from '@/lib/geo.ts';
 import { KAKAO_KEY, loadKakao } from '@/lib/kakao.ts';
 import { loadNaver, NAVER_KEY } from '@/lib/naver.ts';
@@ -21,6 +21,7 @@ export default function TodayMeal() {
   const t = useT();
   const lang = useLang();
   const [need, setNeed] = useState<NeedId>(() => defaultNeed(new Date()));
+  const [auto, setAuto] = useState(true); // need still the time-based default: an empty list may move to a need that has shops
   const [lunch, setLunch] = useState<number | null>(null);
   const [at, setAt] = useState<LatLng | null | undefined>(undefined); // undefined = still locating
   const [place, setPlace] = useState<string | null>(null); // picked 동 name; null = my location
@@ -48,7 +49,16 @@ export default function TodayMeal() {
     if (at) qs.set('at', `${at.lng},${at.lat}`);
     let alive = true;
     fetch(`/api/picks?${qs}`).then(r => r.ok ? r.json() : Promise.reject())
-      .then(d => { if (alive) setRows(d.picks); }, () => { if (alive) setRows(false); });
+      .then(async d => {
+        if (!alive) return;
+        if (auto && !d.picks.length) { // e.g. 11:30 with no 점심특선 shops yet: show a need that has some instead of an empty home
+          setAuto(false);
+          const all = await fetch(`/api/picks?${qs.toString().replace(/need=[^&]*&?/, '')}`).then(r => r.ok ? r.json() : null).catch(() => null);
+          const next = all && firstNeedWithShops(all.picks);
+          if (alive && next && next !== need) return setNeed(next);
+        }
+        setRows(d.picks);
+      }, () => { if (alive) setRows(false); });
     return () => { alive = false; };
   }, [need, at, seq]);
 
@@ -90,7 +100,7 @@ export default function TodayMeal() {
 
       <div className="tm-needs" role="group" aria-label={t('today.needs')}>
         {NEEDS.map(n => (
-          <button key={n.id} aria-pressed={need === n.id} onClick={() => setNeed(n.id)} style={{ '--c': n.color } as React.CSSProperties}>
+          <button key={n.id} aria-pressed={need === n.id} onClick={() => { setAuto(false); setNeed(n.id); }} style={{ '--c': n.color } as React.CSSProperties}>
             <b>{t(`need.${n.id}`)}</b><small>{t(`need.${n.id}.sub`)}</small>
           </button>
         ))}

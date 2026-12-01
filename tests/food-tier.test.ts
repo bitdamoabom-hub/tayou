@@ -5,6 +5,7 @@ import {
   aggregatePick,
   againRate,
   defaultNeed,
+  firstNeedWithShops,
   isVerified,
   judgeQueue,
   kstDayStartUtc,
@@ -141,4 +142,11 @@ test('judgeQueue: drops excluded, unverified first then nearest, caps at left', 
 test('visibleInLists hides unverified', () => {
   assert.equal(visibleInLists({ verified: false }), false);
   assert.equal(visibleInLists({ verified: true }), true);
+});
+
+test('firstNeedWithShops: first need in NEEDS order that any shop carries, null when none', () => {
+  assert.equal(firstNeedWithShops([{ needs: ['hidden'] }, { needs: ['owner', 'value'] }]), 'value');
+  assert.equal(firstNeedWithShops([{ needs: ['hidden'] }]), 'hidden');
+  assert.equal(firstNeedWithShops([{ needs: [] }]), null);
+  assert.equal(firstNeedWithShops([]), null);
 });

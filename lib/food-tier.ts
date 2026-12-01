@@ -263,6 +263,10 @@ const LUNCH_FROM = 11 * 60, LUNCH_TO = 14 * 60;
 
 export const defaultNeed = (now: Date): NeedId => { const m = kstMinutes(now); return m >= LUNCH_FROM && m < LUNCH_TO ? 'lunch' : 'value'; };
 
+/** The first need (NEEDS order) any of these shops carries: the home's fallback when the time-based default has no shops. */
+export const firstNeedWithShops = (picks: readonly { needs: readonly NeedId[] }[]): NeedId | null =>
+  NEEDS.find(n => picks.some(p => p.needs.includes(n.id)))?.id ?? null;
+
 /** Minutes left until 14:00 KST during 11:00–13:59, else null. */
 export const lunchLeftMin = (now: Date): number | null => { const m = kstMinutes(now); return m >= LUNCH_FROM && m < LUNCH_TO ? LUNCH_TO - m : null; };
 
