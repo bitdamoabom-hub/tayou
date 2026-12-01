@@ -28,6 +28,8 @@ const ko = {
   'gem.trust': '서로 다른 {n}명이 인정', 'gem.again': '또 갈래요 {n}%', 'gem.order': '이렇게 시켜요',
   'gem.unverified': '아직 미검증 · 2명이 더 추천하면 정식', 'gem.visited': '가봤어요?',
   'gem.agree': '가봤는데 인정', 'gem.nope': '나랑 안 맞음', 'gem.myRec': '내 추천', 'gem.directions': '가는 길',
+  'gem.by': '{name}님이 올림', 'gem.saved': '내 지도에 담았어요', 'gem.removed': '내 지도에서 뺐어요', 'gem.bookmark': '가볼게요 찜',
+  'gem.login': '로그인하면 추천과 판정을 남길 수 있어요', 'gem.belief': '사장님의 장사 신념', 'gem.notes': '다녀온 한마디 ({n})',
 
   'judge.title': '판정해 줘', 'judge.left': '오늘 {n}건 남음',
   'judge.sub': '근처 사람들이 꽂은 집이에요. 가 봤다면 판정해 주세요.', 'judge.people': '추천한 사람 {n}명',
@@ -78,6 +80,8 @@ export default {
     'gem.trust': 'Backed by {n} different people', 'gem.again': '{n}% would go again', 'gem.order': 'Order this',
     'gem.unverified': 'Not verified yet · 2 more recommendations make it official', 'gem.visited': 'Been there?',
     'gem.agree': 'Been there, agree', 'gem.nope': 'Not for me', 'gem.myRec': 'My recommendation', 'gem.directions': 'Directions',
+    'gem.by': 'Added by {name}', 'gem.saved': 'Added to your map', 'gem.removed': 'Removed from your map', 'gem.bookmark': 'Save to try',
+    'gem.login': 'Log in to recommend or give a verdict', 'gem.belief': "The owner's creed", 'gem.notes': 'Notes from visitors ({n})', 'gem.trust_one': 'Backed by {n} person',
 
     'judge.title': 'Your verdict', 'judge.left': '{n} left today',
     'judge.sub': 'Places people nearby pinned. Been there? Give your verdict.', 'judge.people': '{n} recommend it', 'judge.people_one': '{n} person recommends it',
@@ -125,6 +129,8 @@ export default {
     'gem.trust': '{n}位不同的人认可', 'gem.again': '{n}%还会再去', 'gem.order': '这样点',
     'gem.unverified': '尚未验证 · 再有2人推荐即可正式收录', 'gem.visited': '去过吗？',
     'gem.agree': '去过，认可', 'gem.nope': '不适合我', 'gem.myRec': '我的推荐', 'gem.directions': '路线',
+    'gem.by': '{name}添加', 'gem.saved': '已加入我的地图', 'gem.removed': '已从我的地图移除', 'gem.bookmark': '想去收藏',
+    'gem.login': '登录后可推荐和评判', 'gem.belief': '老板的经营信念', 'gem.notes': '去过的人留言（{n}）',
 
     'judge.title': '来评判', 'judge.left': '今天还剩{n}个',
     'judge.sub': '附近的人标记的店。去过的话请评判。', 'judge.people': '{n}人推荐',
@@ -172,6 +178,8 @@ export default {
     'gem.trust': '{n}人の別々の人が認めた', 'gem.again': 'また行きたい {n}%', 'gem.order': 'こう頼もう',
     'gem.unverified': '未確認 · あと2人おすすめすると正式掲載', 'gem.visited': '行ったことある？',
     'gem.agree': '行った、認める', 'gem.nope': '自分には合わない', 'gem.myRec': '私のおすすめ', 'gem.directions': '行き方',
+    'gem.by': '{name}さんが追加', 'gem.saved': 'マイ地図に追加しました', 'gem.removed': 'マイ地図から外しました', 'gem.bookmark': '行きたい保存',
+    'gem.login': 'ログインするとおすすめや判定ができます', 'gem.belief': '店主のこだわり', 'gem.notes': '行った人のひとこと（{n}）',
 
     'judge.title': '判定して', 'judge.left': '今日あと{n}件',
     'judge.sub': '近くの人がピンを立てたお店です。行ったことがあれば判定してください。', 'judge.people': 'おすすめ{n}人',
