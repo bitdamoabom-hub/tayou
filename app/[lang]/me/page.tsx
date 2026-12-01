@@ -2,7 +2,7 @@
 // 마이 (design 2026-12-01): profile, 교통약자 모드, the main list (저장한 장소·알림 설정·언어·고객센터·앱 정보), then the settings (⚙): 앱처럼 쓰기 (홈 화면에 추가), 휴대폰 알림, 교통 알림 설정 (내 알림 관리 → 알림 설정, 지하철 운행 알림), 동네, 화면 테마, 도움말·계정.
 // Design: docs/design/me-tab.html (A–D). 문의·건의 goes to the 타유 운영 board (app/town/board).
 import { useEffect, useState, type ReactNode } from 'react';
-import { Bell, BookOpen, ChevronDown, CircleHelp, FileText, Globe, Headphones, Heart, Info, ListChecks, LogOut, MapPin, Settings, Smartphone, Star, TrainFront, Trash2 } from 'lucide-react';
+import { Bell, BookOpen, Bus, ChevronDown, CircleHelp, CreditCard, FileText, Globe, Headphones, Heart, Info, ListChecks, LogOut, MapPin, Settings, Smartphone, Star, TrainFront, Trash2 } from 'lucide-react';
 import { ONBOARDED_KEY } from '@/components/Onboarding.tsx';
 import { loadMe, type Me } from '@/lib/alerts-client.ts';
 import { kstNow } from '@/lib/alert-logic.ts';
@@ -17,12 +17,14 @@ import { isNativeApp, nativeSignOut } from '@/lib/native.ts';
 import { useAlertSummary } from '@/components/alerts/useAlertSummary.ts';
 import ProfileCard from '@/components/me/ProfileCard.tsx';
 import PushCard from '@/components/me/PushCard.tsx';
+import ScoutCard from '@/components/me/ScoutCard.tsx';
 import SettingRow from '@/components/me/SettingRow.tsx';
 import TownCard from '@/components/me/TownCard.tsx';
 import ThemePicker from '@/components/me/ThemePicker.tsx';
 import LangRow from '@/components/me/LangSheet.tsx';
 import LoadError from '@/components/LoadError.tsx';
 import { useAccessible } from '@/components/useAccessible.ts';
+import { useCommunityMe } from '@/lib/community-client.ts';
 import { rich, useLang, useT } from '@/lib/i18n/client.tsx';
 import { LANG_NAMES } from '@/lib/i18n/index.ts';
 import type { Tr } from '@/lib/i18n/index.ts';
@@ -48,6 +50,7 @@ export default function MePage() {
   const [geoOpen, setGeoOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const [accessible, setAccessible] = useAccessible();
+  const { me: cme } = useCommunityMe();
   const reload = () => { setFailed(false); loadMe().then(setMe, () => setFailed(true)); };
   useEffect(() => { setWelcome(new URLSearchParams(location.search).has('welcome')); setIos(isIos()); setCanInstall(installable(isNativeApp())); setPc(!isIos() && !isAndroidUa(navigator.userAgent)); reload(); }, []);
   const sum = useAlertSummary(!!me);
@@ -95,6 +98,7 @@ export default function MePage() {
           </section>
         )}
       </div>
+      <ScoutCard loggedIn={!!me} isAdmin={!!cme?.admin} />
       <section className={`me-acc-banner${accessible ? ' on' : ''}`} aria-labelledby="acc-label">
         <div className="me-acc-tx">
           <div className="me-acc-top">
@@ -106,9 +110,15 @@ export default function MePage() {
         </div>
         <img className="me-acc-art" src="/art/barrier-free.jpg" alt="" aria-hidden="true" />
       </section>
+      <Section title="교통 · 여행 부가 도구">
+        <div className="me-card me-list">
+          <SettingRow icon={Bus} title="실시간 버스 정류장" href="/buses" />
+          <SettingRow icon={TrainFront} tone="subway" title="지하철 · 에스컬레이터 출구" href="/subway" />
+          <SettingRow icon={Bell} title="버스 · 지하철 도착 알림" href="/alerts" />
+          <SettingRow icon={CreditCard} title="교통카드 10초 추천 (기후동행·티머니)" href="/card" />
+        </div>
+      </Section>
       <div className="me-card me-list me-main">
-        <SettingRow icon={Heart} title={t('me.v2.saved')} href="/buses" />
-        <SettingRow icon={Bell} title={t('me.v2.alertSet')} href="/alerts/settings" />
         <SettingRow icon={Globe} title={t('me.v2.lang')} onClick={() => setLangOpen(o => !o)}
           right={<span className="me-right">{lang === 'zh' ? '中文' : LANG_NAMES[lang]} <ChevronDown size={16} aria-hidden /></span>} />
         {langOpen && <div className="me-lang-in"><LangRow bare /></div>}

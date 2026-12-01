@@ -2,7 +2,7 @@
 import type { Part } from '../part.ts';
 
 const ko = {
-  'tab.home': '홈', 'tab.map': '지도', 'tab.town': '동네', 'tab.alerts': '알림', 'tab.me': '마이',
+  'tab.home': '홈', 'tab.map': '지도', 'tab.town': '제보', 'tab.alerts': '알림', 'tab.me': '마이',
   'tab.menu': '메뉴', 'tab.newReply': '새 댓글', 'tab.newAlert': '새 알림',
   'common.close': '닫기',
   'common.loadError': '{what} 불러오지 못했어요. 인터넷 연결을 확인해 주세요.',
@@ -130,7 +130,7 @@ const ko = {
 export default {
   ko,
   en: {
-    'tab.home': 'Home', 'tab.map': 'Map', 'tab.town': 'Town', 'tab.alerts': 'Alerts', 'tab.me': 'Me',
+    'tab.home': 'Home', 'tab.map': 'Map', 'tab.town': 'Tips', 'tab.alerts': 'Alerts', 'tab.me': 'Me',
     'tab.menu': 'Menu', 'tab.newReply': 'New reply', 'tab.newAlert': 'New alert',
     'common.close': 'Close',
     'common.loadError': "Couldn't load {what}. Please check your internet connection.",
@@ -240,7 +240,7 @@ export default {
     'search.count': '{n} results', 'search.count_one': '{n} result', 'search.none': 'No results', 'search.clear': 'Clear search',
   },
   zh: {
-    'tab.home': '首页', 'tab.map': '地图', 'tab.town': '社区', 'tab.alerts': '提醒', 'tab.me': '我的',
+    'tab.home': '首页', 'tab.map': '地图', 'tab.town': '推荐', 'tab.alerts': '提醒', 'tab.me': '我的',
     'tab.menu': '菜单', 'tab.newReply': '新回复', 'tab.newAlert': '新提醒',
     'common.close': '关闭',
     'common.loadError': '无法加载{what}。请检查网络连接。',
@@ -350,7 +350,7 @@ export default {
     'search.count': '{n}个结果', 'search.none': '没有搜索结果', 'search.clear': '清除搜索词',
   },
   ja: {
-    'tab.home': 'ホーム', 'tab.map': '地図', 'tab.town': '近所', 'tab.alerts': '通知', 'tab.me': 'マイ',
+    'tab.home': 'ホーム', 'tab.map': '地図', 'tab.town': '情報', 'tab.alerts': '通知', 'tab.me': 'マイ',
     'tab.menu': 'メニュー', 'tab.newReply': '新しいコメント', 'tab.newAlert': '新しい通知',
     'common.close': '閉じる',
     'common.loadError': '{what}を読み込めませんでした。インターネット接続を確認してください。',

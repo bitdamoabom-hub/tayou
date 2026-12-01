@@ -26,10 +26,11 @@ import { ReportList } from '@/components/ReportSheet.tsx';
 import Sheet from '@/components/Sheet.tsx';
 import PickInfo, { usePicks } from '@/components/PickInfo.tsx';
 import ShowCard from '@/components/ShowCard.tsx';
+import TipSheet from '@/components/TipSheet.tsx';
 import { picksInArea, type FoodPick } from '@/lib/food-picks.ts';
 import type { Key } from '@/lib/i18n/index.ts';
 import { rich, useLang, useT } from '@/lib/i18n/client.tsx';
-import { Bus, ChevronRight, List, Map as MapIcon, TriangleAlert, CircleHelp, Heart, House, Layers, LocateFixed, MapPin, Maximize2, Megaphone, Navigation, PenLine, ShoppingBag, Star,
+import { Bus, ChevronRight, List, Map as MapIcon, TriangleAlert, CircleHelp, Heart, House, Layers, LocateFixed, MapPin, Maximize2, Megaphone, Navigation, PenLine, ShoppingBag, Sparkles, Star,
   TrainFront, Utensils, X, type LucideIcon } from 'lucide-react';
 
 type Feed = { groups: ReportGroup[]; posts: PostRow[]; more: boolean };
@@ -76,6 +77,7 @@ export default function TownPage() {
   const [toast, setToast] = useState<Key | null>(null);
   const [food, setFood] = useState<(FoodPick & { dist: number }) | null>(null); // 주인장 픽 맛집 sheet
   const [showFoodCard, setShowFoodCard] = useState(false);
+  const [tipOpen, setTipOpen] = useState(false);
   const [view, setView] = useState<'feed' | 'map'>('feed'); // design 2026-12-01: the feed first, the map a tap away
 
   function locate(again = false) {
@@ -289,7 +291,19 @@ export default function TownPage() {
         {CHIPS.map(([k, label, Icon]) => <button key={k} aria-pressed={cat === k} onClick={() => { setCat(k); setPicked(null); }}><Icon size={15} aria-hidden /> {t(label)}</button>)}
       </div>
 
-      {view === 'feed' ? <div className="tw-feed">{list}</div> : (
+      {view === 'feed' ? (
+        <div className="tw-feed">
+          <button type="button" className="card tw-tip-cta" onClick={() => setTipOpen(true)}>
+            <span className="tw-tip-ic"><Sparkles size={19} aria-hidden /></span>
+            <span className="grow">
+              <b>나만 아는 숨은 맛집 제보하기</b>
+              <small>채택되면 내 닉네임 크레딧 + 추천(+1) 티어가 쌓여요</small>
+            </span>
+            <ChevronRight size={18} aria-hidden />
+          </button>
+          {list}
+        </div>
+      ) : (
       <div className={`tw-stage${up || fixed ? ' up' : ''}${pin || spot || story || acc || foodPin ? ' carded' : ''}`}>
         {hasMap ? (
           <div className="tw-map">
@@ -410,6 +424,7 @@ export default function TownPage() {
         <ShowCard ko={food.t.ko.name} sub={[food.t[lang].name !== food.t.ko.name ? food.t[lang].name : null, food.t.ko.addr].filter(Boolean).join(' · ')}
           prompt={t('route.showGo')} onClose={() => setShowFoodCard(false)} />
       )}
+      {tipOpen && <TipSheet onClose={() => setTipOpen(false)} />}
     </div>
   );
 }

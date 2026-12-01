@@ -22,7 +22,7 @@ export function usePicks(on = true): FoodPick[] | null {
   return picks;
 }
 
-export default function PickInfo({ pick }: { pick: FoodPick }) {
+export default function PickInfo({ pick, compact = false }: { pick: FoodPick; compact?: boolean }) {
   const t = useT();
   const lang = useLang();
   const x = pick.t[lang];
@@ -62,14 +62,22 @@ export default function PickInfo({ pick }: { pick: FoodPick }) {
 
   return (
     <div className="pk">
-      <div className="pk-score">
-        <span className="pk-badge">{t('route.pick')}</span>
-        {pick.rating > 0 && <span className="pk-star"><Star size={14} aria-hidden fill="currentColor" /> {pick.rating}</span>}
-        <span className="muted">{t('route.pickReviews', { n: pick.reviews.toLocaleString() })}</span>
-      </div>
-      <p className="pk-intro">{x.intro}</p>
-      <h3 className="ps-h">{t('route.pickHours')}</h3>
-      <ul className="pk-lines">{splitList(x.hours).map(h => <li key={h}>{h}</li>)}</ul>
+      {!compact && (
+        <>
+          <div className="pk-score">
+            <span className="pk-badge">{t('route.pick')}</span>
+            {pick.rating > 0 && <span className="pk-star"><Star size={14} aria-hidden fill="currentColor" /> {pick.rating}</span>}
+            <span className="muted">{t('route.pickReviews', { n: pick.reviews.toLocaleString() })}</span>
+          </div>
+          <p className="pk-intro">{x.intro}</p>
+        </>
+      )}
+      {x.hours && (
+        <>
+          <h3 className="ps-h">{t('route.pickHours')}</h3>
+          <ul className="pk-lines">{splitList(x.hours).map(h => <li key={h}>{h}</li>)}</ul>
+        </>
+      )}
 
       <div className="pk-menu-head">
         <h3 className="ps-h">{t('route.pickMenu')}</h3>
