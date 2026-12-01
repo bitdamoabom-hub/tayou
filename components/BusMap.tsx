@@ -45,8 +45,10 @@ import { useLang, useT } from '@/lib/i18n/client.tsx';
 import type { Key } from '@/lib/i18n/index.ts';
 import { TRIP_KEY, tripTransfer } from '@/lib/trip-guide.ts';
 import { pickPlace, type FoodPick } from '@/lib/food-picks.ts';
-import type { HiddenGemPick } from '@/lib/food-tier.ts';
+import { NEEDS, type HiddenGemPick, type MyMap, type NeedId } from '@/lib/food-tier.ts';
 import GemDetailSheet from './GemDetailSheet.tsx';
+import MyMapBar, { type Scope } from './food/MyMapBar.tsx';
+import PublicMapsSheet from './food/PublicMapsSheet.tsx';
 import { readRecent, saveRecent } from '@/lib/recent-places.ts';
 
 const RADIUS_KEY = 'tayou.radiusM';
@@ -58,6 +60,7 @@ const LIST_N = 30;         // the list shown when no map can load
 type Found = Station & { dist_m?: number };
 type Engine = 'naver' | 'kakao' | 'osm' | 'list';
 type MapMode = Mode | 'food';
+const NEED_COLOR = new Map(NEEDS.map(n => [n.id, n.color]));
 
 const readRadius = () => { try { return pickRadius(localStorage.getItem(RADIUS_KEY)); } catch { return pickRadius(null); } };
 
@@ -88,7 +91,12 @@ export default function BusMap() {
   const router = useRouter();
   const modeRef = useRef<MapMode>('food');
   const [mode, setModeState] = useState<MapMode>('food');
-  const [foodArea, setFoodArea] = useState<string>('all');
+  const [foodNeed, setFoodNeed] = useState<NeedId | 'all'>('all');
+  const [scope, setScope] = useState<Scope | null>(null); // null until we know whether I have a map (내 지도 first when it has shops)
+  const [myMap, setMyMap] = useState<MyMap | null>(null);
+  const [other, setOther] = useState<{ token: string; title: string; handle: string } | null>(null); // ?m=<token>: someone's map, read only
+  const [otherToken, setOtherToken] = useState<string | null>(null);
+  const [publicOpen, setPublicOpen] = useState(false);
   const [pendingFood, setPendingFood] = useState<string | null>(null);
   const [pendingSpot, setPendingSpot] = useState<string | null>(null);
   const [dbPicks, setDbPicks] = useState<HiddenGemPick[] | null>(null);
@@ -296,6 +304,8 @@ export default function BusMap() {
     const mParam = sp0.get('mode');
     const initOpen = sp0.get('open');
     const initSpot = sp0.get('spot');
+    const initMap = sp0.get('m');
+    if (initMap) setOtherToken(initMap);
     const f = sp0.has('find');
     const initMode: MapMode = mParam === 'bus' || mParam === 'subway' ? mParam : f ? readMode() : 'food';
     modeRef.current = initMode;
@@ -351,29 +361,47 @@ export default function BusMap() {
     return () => clearTimeout(id);
   }, [toast]);
 
-  // Load DB-backed Hidden Gems when map is in food mode.
+  // 맛집 모드 데이터: 남의 지도 (?m=) → 내 지도 (?mine=1) → 모두의 맛집 (?at=, 검증된 집만 가까운 순).
   useEffect(() => {
-    if (mode !== 'food' || dbPicks !== null) return;
+    if (mode !== 'food' || scope !== null) return;
+    fetch('/api/maps/me').then(r => (r.ok ? r.json() : null)).then(d => {
+      setMyMap(d?.map ?? null);
+      setScope(d?.map?.count ? 'mine' : 'all');
+    }, () => setScope('all'));
+  }, [mode, scope]);
+  useEffect(() => {
+    if (mode !== 'food' || (scope === null && !otherToken)) return;
     let alive = true;
-    fetch('/api/picks')
-      .then(r => (r.ok ? r.json() : null))
-      .then(d => { if (alive && d?.picks) setDbPicks(d.picks); }, () => {});
+    setDbPicks(null);
+    const o = myPos.current ?? START;
+    const url = otherToken ? `/api/maps/${otherToken}` : scope === 'mine' ? '/api/picks?mine=1' : `/api/picks?at=${o.lng},${o.lat}`;
+    fetch(url).then(r => (r.ok ? r.json() : null)).then(d => {
+      if (!alive) return;
+      if (otherToken) setOther(d?.map ? { token: otherToken, title: d.map.title, handle: d.map.handle } : null);
+      setDbPicks(d?.picks ?? []);
+    }, () => { if (alive) setDbPicks([]); });
     return () => { alive = false; };
-  }, [mode, dbPicks]);
+  }, [mode, scope, otherToken]);
 
-  const foodAreas = useMemo(() => {
-    if (!dbPicks) return ['all', 'namdaemun', 'gyeongdong'];
-    return ['all', ...[...new Set(dbPicks.map(p => p.area))].sort()];
-  }, [dbPicks]);
+  const changeScope = (next: Scope) => {
+    if (next === 'mine' && !myMap) return requestLogin('mymap.loginMine');
+    setOtherToken(null); setOther(null); setScope(next);
+  };
+  const changeVisibility = (visibility: MyMap['visibility']) =>
+    fetch('/api/maps/me', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ visibility }) })
+      .then(r => (r.ok ? r.json() : null)).then(d => { if (d?.map) setMyMap(d.map); }, () => {});
+  const closeOther = () => { setOtherToken(null); setOther(null); history.replaceState(null, '', '/map'); if (scope === null) setScope('all'); };
 
-  // Local food mode: filtered by area and sorted nearest-first from my position (or Seoul Station).
+  const pinColor = (p: HiddenGemPick) => (p.needs[0] ? NEED_COLOR.get(p.needs[0]) : undefined) ?? p.tier.color;
+
+  // Local food mode: filtered by need and sorted nearest-first from my position (or Seoul Station).
   const foodList = useMemo(() => {
     if (!dbPicks) return [];
     const o = me ?? START;
-    return (foodArea === 'all' ? dbPicks : dbPicks.filter(p => p.area === foodArea))
+    return (foodNeed === 'all' ? dbPicks : dbPicks.filter(p => p.needs.includes(foodNeed)))
       .map(p => ({ ...p, dist: Math.round(distM(o, p)) }))
       .sort((a, b) => a.dist - b.dist);
-  }, [dbPicks, foodArea, me]);
+  }, [dbPicks, foodNeed, me]);
   const activeFoodId = selectedGem ? String(selectedGem.id) : detail?.kind === 'place' ? detail.p.pick ?? null : null;
 
   const gemDisplayName = (p: HiddenGemPick) => (lang === 'ko' ? p.name : p.i18n?.[lang]?.name ?? p.name);
@@ -406,10 +434,9 @@ export default function BusMap() {
       lat: p.lat,
       lng: p.lng,
       name: gemDisplayName(p),
-      rating: p.rating,
-      tierEmoji: p.tier.emoji,
-      tierColor: p.tier.color,
-      votes: p.votesCount,
+      rating: 0,
+      tierColor: pinColor(p),
+      votes: p.trust,
     }));
     view.current.showFoods(mapFoods, id => {
       const hit = foodList.find(x => String(x.id) === id);
@@ -421,9 +448,9 @@ export default function BusMap() {
   // In 'all' mode, frame the 10 nearest picks so street-level pins don't clump together across 6 km.
   useEffect(() => {
     if (!engine || !view.current || mode !== 'food' || !foodList.length || dest || detail || selectedGem || pendingFood) return;
-    const targets = foodArea === 'all' ? foodList.slice(0, 10) : foodList;
+    const targets = foodNeed === 'all' ? foodList.slice(0, 10) : foodList;
     view.current.fit(targets);
-  }, [engine, mode, Boolean(dbPicks), foodArea]); // eslint-disable-line react-hooks/exhaustive-deps -- reframe on mode/area change only
+  }, [engine, mode, Boolean(dbPicks), foodNeed, scope, otherToken]); // eslint-disable-line react-hooks/exhaustive-deps -- reframe on mode/need/source change only
 
   // Open a deep-linked local food pick (?mode=food&open=p3 or id) once map + picks are ready (StrictMode-safe).
   useEffect(() => {
@@ -789,11 +816,20 @@ export default function BusMap() {
                 ))}
               </span>
             )}
+            {mode === 'food' && !find && (other ? (
+              <span className="mode-chips mm-other">
+                <b>{other.title || t('mymap.whose', { name: other.handle })}</b>
+                <button onClick={closeOther}><X size={15} aria-hidden /> {t('mymap.closeOther')}</button>
+              </span>
+            ) : scope && (
+              <MyMapBar scope={scope} onScope={changeScope} map={myMap} onVisibility={changeVisibility} onOpenPublic={() => setPublicOpen(true)} />
+            ))}
             {mode === 'food' && !find && (
-              <span className="mode-chips" role="group" aria-label={t('food.area.label')}>
-                {foodAreas.map(a => (
-                  <button key={a} aria-pressed={foodArea === a} onClick={() => setFoodArea(a)}>
-                    {a === 'all' ? t('food.area.all') : a === 'namdaemun' ? t('food.area.namdaemun') : a === 'gyeongdong' ? t('food.area.gyeongdong') : a}
+              <span className="mode-chips" role="group" aria-label={t('mymap.needs')}>
+                <button aria-pressed={foodNeed === 'all'} onClick={() => setFoodNeed('all')}>{t('mymap.needAll')}</button>
+                {NEEDS.map(n => (
+                  <button key={n.id} aria-pressed={foodNeed === n.id} onClick={() => setFoodNeed(n.id)}>
+                    <i className="mm-dot" style={{ background: n.color }} aria-hidden />{t(`need.${n.id}`)}
                   </button>
                 ))}
               </span>
@@ -823,8 +859,8 @@ export default function BusMap() {
             ))}
             {mode === 'food' && foodList.map(p => (
               <button key={p.id} onClick={() => openGem(p)}>
-                <div>{p.tier.emoji} {gemDisplayName(p)}</div>
-                <div className="muted">{[p.votesCount > 0 ? `+${p.votesCount}` : null, p.rating > 0 ? `★${p.rating}` : null, gemDisplayCat(p), formatDist(p.dist)].filter(Boolean).join(' · ')}</div>
+                <div>{gemDisplayName(p)}</div>
+                <div className="muted">{[p.needs[0] ? t(`need.${p.needs[0]}`) : null, p.trust > 0 ? t('gem.trust', { n: p.trust }) : null, gemDisplayCat(p), formatDist(p.dist)].filter(Boolean).join(' · ')}</div>
               </button>
             ))}
           </div>
@@ -846,10 +882,10 @@ export default function BusMap() {
         <div className="map-near" role="group" aria-label={t('food.nearLabel')}>
           {foodList.slice(0, 2).map(p => (
             <button key={p.id} onClick={() => openGem(p)}>
-              <span className="mn-ic food" style={{ background: `${p.tier.color}1a`, color: p.tier.color }}>{p.tier.emoji}</span>
+              <span className="mn-ic food" style={{ background: `${pinColor(p)}1a`, color: pinColor(p) }}><Utensils size={17} aria-hidden /></span>
               <span className="grow">
                 <b>{gemDisplayName(p)}</b>
-                <small>{[p.tier.label, p.votesCount > 0 ? `+${p.votesCount}` : null, p.rating > 0 ? `★${p.rating}` : null, formatDist(p.dist)].filter(Boolean).join(' · ')}</small>
+                <small>{[p.needs[0] ? t(`need.${p.needs[0]}`) : null, p.trust > 0 ? t('gem.trust', { n: p.trust }) : null, formatDist(p.dist)].filter(Boolean).join(' · ')}</small>
               </span>
               <ChevronRight size={18} aria-hidden />
             </button>
@@ -938,6 +974,7 @@ export default function BusMap() {
           onClose={() => setSelectedGem(null)}
         />
       )}
+      {publicOpen && <PublicMapsSheet onClose={() => setPublicOpen(false)} onPick={tok => { setPublicOpen(false); setOtherToken(tok); history.replaceState(null, '', `/map?m=${tok}`); }} />}
       {detail && !selected && !selectedGem && !dest && <PlaceSheet detail={detail} me={me} view={engine ? view.current : null} initialExit={initExit} onClose={closeDetail} onPickNear={pickNear}
         onDirections={() => goTo(detail.kind === 'place' ? detail.p : stationPlace(detail.s))} />}
       {dest && (effectiveFrom ? <TripSheet from={effectiveFrom} fromName={fromPlace?.name ?? null} to={dest} view={engine ? view.current : null} onPickPlace={goTo} onRide={rideOn} onRoutine={makeRoutine} routineBusy={routineBusy} />
