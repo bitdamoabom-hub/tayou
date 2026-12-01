@@ -2,6 +2,19 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   SCOUT_APPROVAL_BONUS,
+  aggregatePick,
+  againRate,
+  defaultNeed,
+  isVerified,
+  judgeQueue,
+  kstDayStartUtc,
+  lunchLeftMin,
+  needBadges,
+  parseNewShop,
+  parseRecInput,
+  similarName,
+  visibleInLists,
+  walkMinutes,
   parseTipInput,
   parseVoteInput,
   scoutScore,
@@ -108,4 +121,81 @@ test('parseTipInput validates required fields and Korea coordinates', () => {
     assert.equal(noCoord.value.lat, null);
     assert.equal(noCoord.value.lng, null);
   }
+});
+
+// 맛집 1단계 (plan 2026-12-02-hidden-gems-phase1, Task 1)
+test('parseRecInput keeps voted needs only, max 3, requires verdict', () => {
+  assert.deepEqual(parseRecInput({ needs: ['value', 'hidden', 'lunch', 'owner', 'local'], verdict: 'again', menu: ' 제육 ', note: '' }),
+    { needs: ['value', 'lunch', 'owner'], verdict: 'again', menu: '제육', note: null });
+  assert.equal(parseRecInput({ needs: ['value'] }), null);
+  assert.equal(parseRecInput({ needs: [], verdict: 'again', menu: 'x'.repeat(61) }), null);
+  assert.equal(parseRecInput({ needs: [], verdict: 'again', note: 'x'.repeat(161) }), null);
+});
+
+test('parseNewShop validates name, Korea bounds and kakao id', () => {
+  assert.equal(parseNewShop({ name: '', lat: 37.5, lng: 127 }).ok, false);
+  assert.equal(parseNewShop({ name: '국밥', lat: 10, lng: 127 }).ok, false);
+  assert.equal(parseNewShop({ name: '국밥', lat: 37.5, lng: 127, kakaoId: 'abc' }).ok, false);
+  const ok = parseNewShop({ name: ' 국밥 ', lat: 37.5, lng: 127, kakaoId: '12345' });
+  assert.ok(ok.ok && ok.value.name === '국밥' && ok.value.kakaoId === '12345' && ok.value.address === '');
+});
+
+test('needBadges: 30% rule, hidden only when verified and trust <= 30, none at 0 recs', () => {
+  assert.deepEqual(needBadges({ value: 3, lunch: 2, owner: 1 }, 10, 40, true), ['value']);
+  assert.deepEqual(needBadges({ value: 3 }, 10, 30, true), ['value', 'hidden']);
+  assert.deepEqual(needBadges({ value: 3 }, 10, 30, false), ['value']);
+  assert.deepEqual(needBadges({}, 0, 0, true), ['hidden']);
+  assert.deepEqual(needBadges({ value: 1 }, 0, 0, false), []);
+});
+
+test('againRate rounds and returns null on empty', () => {
+  assert.equal(againRate(0, 0), null);
+  assert.equal(againRate(2, 3), 67);
+});
+
+test('isVerified: legacy picks are verified, creator does not count, needs 2 others', () => {
+  assert.equal(isVerified(null, []), true);
+  assert.equal(isVerified(7, [7, 8]), false);
+  assert.equal(isVerified(7, [7, 8, 8, 9]), true);
+});
+
+test('aggregatePick: trust = distinct recommenders ∪ agree judges', () => {
+  const r = aggregatePick(
+    [{ userId: 1, needs: ['value'], verdict: 'again', menu: '제육' }, { userId: 2, needs: ['value', 'lunch'], verdict: 'no', menu: '제육' }],
+    [{ userId: 2, verdict: 'agree' }, { userId: 3, verdict: 'agree' }, { userId: 4, verdict: 'nope' }],
+    { verified: true, uid: 3 });
+  assert.equal(r.trust, 3);
+  assert.deepEqual(r.needs, ['value', 'lunch', 'hidden']);
+  assert.equal(r.againRate, 60); // again 1 + agree 2 of 5 rows
+  assert.equal(r.topMenu, '제육');
+  assert.equal(r.myRec, null);
+  assert.equal(r.myJudgment, 'agree');
+});
+
+test('walkMinutes, defaultNeed, lunchLeftMin, kstDayStartUtc use KST', () => {
+  assert.equal(walkMinutes(0), 1);
+  assert.equal(walkMinutes(600), 10); // 600*1.3/80 = 9.75
+  assert.equal(defaultNeed(new Date('2026-12-02T02:30:00Z')), 'lunch'); // 11:30 KST
+  assert.equal(defaultNeed(new Date('2026-12-02T05:00:00Z')), 'value'); // 14:00 KST
+  assert.equal(lunchLeftMin(new Date('2026-12-02T04:04:00Z')), 56); // 13:04 KST
+  assert.equal(lunchLeftMin(new Date('2026-12-02T01:59:00Z')), null); // 10:59 KST
+  assert.equal(kstDayStartUtc(new Date('2026-12-02T14:59:00Z')).toISOString(), '2026-12-01T15:00:00.000Z'); // 23:59 KST
+  assert.equal(kstDayStartUtc(new Date('2026-12-02T15:00:00Z')).toISOString(), '2026-12-02T15:00:00.000Z'); // 00:00 KST
+});
+
+test('similarName ignores spaces/case and matches containment or shared bigrams', () => {
+  assert.equal(similarName('을지 골목 백반', '을지골목백반집'), true);
+  assert.equal(similarName('바지락 칼국수', '2층 바지락칼국수'), true);
+  assert.equal(similarName('돈가스', '쌀국수'), false);
+});
+
+test('judgeQueue: drops excluded, unverified first then nearest, caps at left', () => {
+  const c = [{ id: 1, verified: true, dist: 100 }, { id: 2, verified: false, dist: 900 }, { id: 3, verified: true, dist: 50 }, { id: 4, verified: false, dist: 10 }];
+  assert.deepEqual(judgeQueue(c, new Set([4]), 2).map(x => x.id), [2, 3]);
+  assert.deepEqual(judgeQueue(c, new Set(), 0), []);
+});
+
+test('visibleInLists hides unverified', () => {
+  assert.equal(visibleInLists({ verified: false }), false);
+  assert.equal(visibleInLists({ verified: true }), true);
 });
