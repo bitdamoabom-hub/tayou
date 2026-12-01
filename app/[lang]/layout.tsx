@@ -28,7 +28,7 @@ async function pageLang(): Promise<Lang> {
   return l;
 }
 
-// Link previews (KakaoTalk etc.): the image is public/og.png (built from docs/brand/tayou-og.svg).
+// Link previews (KakaoTalk etc.): the image is public/og.png (rendered from docs/brand/tayou-og.html, see its header).
 // KakaoTalk caches previews: after changing them, clear tayou.co.kr at developers.kakao.com/tool/debugger/sharing.
 export async function generateMetadata(): Promise<Metadata> {
   const l = await pageLang();
