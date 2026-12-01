@@ -2,7 +2,7 @@ import { getSql } from '@/lib/db.ts';
 import { getUserId } from '@/lib/session.ts';
 import { blockedText } from '@/lib/community.ts';
 import { ensureHandle, json, login, writeBlock } from '@/lib/community-server.ts';
-import { loadHiddenGems, loadPickNotes, resolvePickId, syncPickVotesCount } from '@/lib/food-picks-server.ts';
+import { loadHiddenGems, loadPickNotes, resolvePickId, syncPickTrust } from '@/lib/food-picks-server.ts';
 import { parseVoteInput } from '@/lib/food-tier.ts';
 
 // PUT /api/picks/[id]/vote — 1 user = 1 recommendation (+1) + up to 3 keywords + situation/value poll + short note.
@@ -36,10 +36,10 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
       note = excluded.note,
       updated_at = now()
   `;
-  await syncPickVotesCount(sql, pickId);
+  await syncPickTrust(sql, pickId);
 
   const [pick] = await loadHiddenGems(sql, { uid, pickId });
-  const notes = await loadPickNotes(sql, pickId);
+  const notes = await loadPickNotes(sql, pickId, uid);
   return json({ pick, notes });
 }
 
@@ -54,9 +54,9 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   if (!pickId) return json({ error: 'not_found' }, 404);
 
   await sql`delete from food_votes where pick_id = ${pickId} and user_id = ${uid}`;
-  await syncPickVotesCount(sql, pickId);
+  await syncPickTrust(sql, pickId);
 
   const [pick] = await loadHiddenGems(sql, { uid, pickId });
-  const notes = await loadPickNotes(sql, pickId);
+  const notes = await loadPickNotes(sql, pickId, uid);
   return json({ pick, notes });
 }

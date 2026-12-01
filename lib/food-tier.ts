@@ -205,6 +205,18 @@ export type HiddenGemPick = {
   myVote: VoteInput | null;
   bookmarked: boolean;
   createdAt: string;
+  // 맛집 1단계
+  kakaoId: string | null;
+  verified: boolean;
+  /** I registered this shop. */
+  mine: boolean;
+  /** Distinct people who recommended or agreed (same value as votesCount). */
+  trust: number;
+  needs: NeedId[];
+  againRate: number | null;
+  topMenu: string | null;
+  myRec: RecInput | null;
+  myJudgment: Judgment | null;
 };
 
 export type PickNoteRow = {

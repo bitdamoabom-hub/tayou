@@ -4,17 +4,20 @@ import {
   PICK_KEYWORD_SET,
   PICK_SITUATION_SET,
   VALUE_FEEL_SET,
+  aggregatePick,
   scoutScore,
   scoutTierOf,
   shopTierOf,
   type CountStat,
   type HiddenGemPick,
+  type JudgeRow,
   type PickKeywordId,
   type PickNoteRow,
   type PickSituationId,
   type ScoutLeaderRow,
   type ValueFeelId,
   type VoteInput,
+  VERIFY_MIN_OTHERS,
 } from './food-tier.ts';
 import type { Lang } from './i18n/index.ts';
 import type { PickText } from './food-picks.ts';
@@ -40,6 +43,9 @@ type RawPickRow = {
   submitter_handle: string | null;
   votes_count: number;
   created_at: string | Date;
+  kakao_place_id: string | null;
+  created_by: number | null;
+  verified: boolean;
 };
 
 type RawVoteRow = {
@@ -49,6 +55,9 @@ type RawVoteRow = {
   situation: string | null;
   value_feel: string | null;
   note: string | null;
+  needs: string[] | null;
+  verdict: string | null;
+  menu: string | null;
   updated_at: string | Date;
 };
 
@@ -70,16 +79,19 @@ function topStats<T extends string>(map: Map<T, number>, limit = 5): CountStat<T
 /** Load published picks with aggregated vote stats (tier, top keywords, situations, value feel) and optional user state. */
 export async function loadHiddenGems(
   sql: Sql,
-  opts: { uid?: number | null; pickId?: number; slug?: string; includeHidden?: boolean } = {},
+  opts: { uid?: number | null; pickId?: number; slug?: string; includeHidden?: boolean; kakaoId?: string; onlyVerified?: boolean; recBy?: number } = {},
 ): Promise<HiddenGemPick[]> {
   const uid = opts.uid ?? null;
   const rows = await sql<RawPickRow[]>`
     select id::int, slug, name, category, area, lat, lng, address, phone, hours,
            rating, reviews, owner_belief, story, menus, i18n, editor_tags,
-           submitter_handle, votes_count, created_at
+           submitter_handle, votes_count, created_at, kakao_place_id, created_by::int, verified
     from food_picks
     where 1 = 1
       ${opts.includeHidden ? sql`` : sql`and status = 'published'`}
+      ${opts.onlyVerified ? sql`and verified` : sql``}
+      ${opts.kakaoId ? sql`and kakao_place_id = ${opts.kakaoId}` : sql``}
+      ${opts.recBy ? sql`and id in (select pick_id from food_votes where user_id = ${opts.recBy})` : sql``}
       ${opts.pickId ? sql`and id = ${opts.pickId}` : sql``}
       ${opts.slug ? sql`and slug = ${opts.slug}` : sql``}
     order by votes_count desc, id asc
@@ -88,10 +100,20 @@ export async function loadHiddenGems(
 
   const ids = rows.map(r => r.id);
   const votes = await sql<RawVoteRow[]>`
-    select pick_id::int, user_id::int, keywords, situation, value_feel, note, updated_at
+    select pick_id::int, user_id::int, keywords, situation, value_feel, note, needs, verdict, menu, updated_at
     from food_votes
     where pick_id = any(${ids})
   `;
+  const judgeRows = await sql<{ pick_id: number; user_id: number; verdict: string }[]>`
+    select pick_id::int, user_id::int, verdict from food_judgments where pick_id = any(${ids})
+  `;
+  const judgesByPick = new Map<number, JudgeRow[]>();
+  for (const j of judgeRows) {
+    const row = { userId: j.user_id, verdict: j.verdict };
+    const list = judgesByPick.get(j.pick_id);
+    if (list) list.push(row);
+    else judgesByPick.set(j.pick_id, [row]);
+  }
 
   let bookmarkedSet = new Set<number>();
   if (uid) {
@@ -140,7 +162,12 @@ export async function loadHiddenGems(
       }
     }
 
-    const votesCount = pv.length;
+    const agg = aggregatePick(
+      pv.map(v => ({ userId: v.user_id, needs: v.needs ?? [], verdict: v.verdict, menu: v.menu, note: v.note })),
+      judgesByPick.get(r.id) ?? [],
+      { verified: r.verified, uid },
+    );
+    const votesCount = agg.trust;
     const editorTags = (r.editor_tags ?? []).filter((k): k is PickKeywordId => PICK_KEYWORD_SET.has(k));
     return {
       id: r.id,
@@ -169,12 +196,16 @@ export async function loadHiddenGems(
       myVote,
       bookmarked: bookmarkedSet.has(r.id),
       createdAt: r.created_at instanceof Date ? r.created_at.toISOString() : String(r.created_at),
+      kakaoId: r.kakao_place_id,
+      verified: r.verified,
+      mine: uid !== null && r.created_by === uid,
+      ...agg,
     };
   });
 }
 
 /** Recent short cheering notes left by visitors who recommended a pick. */
-export async function loadPickNotes(sql: Sql, pickId: number, limit = 30): Promise<PickNoteRow[]> {
+export async function loadPickNotes(sql: Sql, pickId: number, viewer: number | null, limit = 30): Promise<PickNoteRow[]> {
   const rows = await sql<{
     user_id: number;
     handle: string | null;
@@ -187,7 +218,10 @@ export async function loadPickNotes(sql: Sql, pickId: number, limit = 30): Promi
     select v.user_id::int, u.handle, v.note, v.keywords, v.situation, v.value_feel, v.updated_at
     from food_votes v
     left join users u on u.id = v.user_id
+    left join food_maps m on m.user_id = v.user_id
     where v.pick_id = ${pickId} and v.note is not null and btrim(v.note) <> ''
+      -- 나만 보기 지도의 메모·닉네임은 본인에게만 (spec §5 신뢰도)
+      and (coalesce(m.visibility, 'private') <> 'private' or v.user_id = ${viewer ?? 0})
     order by v.updated_at desc
     limit ${limit}
   `;
@@ -275,14 +309,21 @@ export async function resolvePickId(sql: Sql, idOrSlug: string): Promise<number 
   return r?.id ?? null;
 }
 
-/** Sync food_picks.votes_count from food_votes after an insert or delete. */
-export async function syncPickVotesCount(sql: Sql, pickId: number): Promise<number> {
-  const [r] = await sql<{ votes_count: number }[]>`
-    update food_picks
-    set votes_count = (select count(*)::int from food_votes where pick_id = ${pickId}),
+/** Recount trust (distinct recommenders ∪ agree judges) into votes_count and promote to verified once 2 others back it (never demoted). */
+export async function syncPickTrust(sql: Sql, pickId: number): Promise<{ trust: number; verified: boolean }> {
+  const [r] = await sql<{ trust: number; verified: boolean }[]>`
+    with people as (
+      select user_id from food_votes where pick_id = ${pickId}
+      union
+      select user_id from food_judgments where pick_id = ${pickId} and verdict = 'agree'
+    )
+    update food_picks p
+    set votes_count = (select count(*)::int from people),
+        verified = p.verified or p.created_by is null
+          or (select count(*) from people where user_id is distinct from p.created_by) >= ${VERIFY_MIN_OTHERS},
         updated_at = now()
-    where id = ${pickId}
-    returning votes_count
+    where p.id = ${pickId}
+    returning votes_count as trust, verified
   `;
-  return r?.votes_count ?? 0;
+  return r ?? { trust: 0, verified: false };
 }

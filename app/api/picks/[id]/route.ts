@@ -14,6 +14,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const [pick] = await loadHiddenGems(sql, { uid, pickId });
   if (!pick) return json({ error: 'not_found' }, 404);
 
-  const notes = await loadPickNotes(sql, pickId);
+  const notes = await loadPickNotes(sql, pickId, uid);
   return json({ pick, notes });
 }
