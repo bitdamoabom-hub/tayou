@@ -2,12 +2,6 @@ import { getSql } from '@/lib/db.ts';
 import { getUserId } from '@/lib/session.ts';
 import { ensureHandle, isAdmin, json } from '@/lib/community-server.ts';
 import { loadHiddenGems } from '@/lib/food-picks-server.ts';
-import { PICK_KEYWORD_SET, type PickKeywordId } from '@/lib/food-tier.ts';
-
-function cleanTags(raw: unknown): PickKeywordId[] {
-  if (!Array.isArray(raw)) return [];
-  return [...new Set(raw.filter((k): k is PickKeywordId => typeof k === 'string' && PICK_KEYWORD_SET.has(k)))].slice(0, 4);
-}
 
 function cleanMenus(raw: unknown): string[] {
   if (Array.isArray(raw)) return raw.map(x => String(x).trim()).filter(Boolean).slice(0, 60);
@@ -75,16 +69,15 @@ export async function POST(req: Request) {
   const ownerBelief = typeof b.ownerBelief === 'string' && b.ownerBelief.trim() ? b.ownerBelief.trim() : null;
   const story = typeof b.story === 'string' ? b.story.trim() : '';
   const menus = cleanMenus(b.menus);
-  const editorTags = cleanTags(b.editorTags);
 
   const [created] = await sql<{ id: number }[]>`
     insert into food_picks (
       name, category, area, lat, lng, address, phone, hours,
-      rating, reviews, owner_belief, story, menus, editor_tags,
+      rating, reviews, owner_belief, story, menus,
       submitted_by, submitter_handle
     ) values (
       ${name}, ${category}, ${area}, ${lat}, ${lng}, ${address}, ${phone}, ${hours},
-      ${rating}, ${reviews}, ${ownerBelief}, ${story}, ${sql.json(menus)}, ${editorTags},
+      ${rating}, ${reviews}, ${ownerBelief}, ${story}, ${sql.json(menus)},
       ${submittedBy}, ${submitterHandle}
     )
     returning id::int
@@ -141,7 +134,6 @@ export async function PATCH(req: Request) {
   const ownerBelief = b.ownerBelief !== undefined ? (typeof b.ownerBelief === 'string' && b.ownerBelief.trim() ? b.ownerBelief.trim() : null) : cur.owner_belief;
   const story = typeof b.story === 'string' ? b.story.trim() : cur.story;
   const menus = b.menus !== undefined ? cleanMenus(b.menus) : cur.menus;
-  const editorTags = b.editorTags !== undefined ? cleanTags(b.editorTags) : cur.editor_tags;
   const status = b.status === 'hidden' || b.status === 'published' ? b.status : cur.status;
 
   await sql`
@@ -151,7 +143,7 @@ export async function PATCH(req: Request) {
       lat = ${lat}, lng = ${lng}, rating = ${rating}, reviews = ${reviews},
       owner_belief = ${ownerBelief}, story = ${story},
       menus = ${sql.json(Array.isArray(menus) ? menus : [])},
-      editor_tags = ${editorTags}, status = ${status}, updated_at = now()
+      status = ${status}, updated_at = now()
     where id = ${pickId}
   `;
 

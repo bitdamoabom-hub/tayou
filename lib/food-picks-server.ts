@@ -1,22 +1,14 @@
 // Server-side Hidden Gems query & aggregation helpers (Supabase pooler-safe: sequential low-concurrency queries).
 import type { Sql } from 'postgres';
 import {
-  PICK_KEYWORD_SET,
-  PICK_SITUATION_SET,
-  VALUE_FEEL_SET,
   aggregatePick,
   scoutScore,
   scoutTierOf,
   shopTierOf,
-  type CountStat,
   type HiddenGemPick,
   type JudgeRow,
-  type PickKeywordId,
   type PickNoteRow,
-  type PickSituationId,
   type ScoutLeaderRow,
-  type ValueFeelId,
-  type VoteInput,
   VERIFY_MIN_OTHERS,
 } from './food-tier.ts';
 import type { Lang } from './i18n/index.ts';
@@ -39,7 +31,6 @@ type RawPickRow = {
   story: string;
   menus: string[] | string;
   i18n: Partial<Record<Exclude<Lang, 'ko'>, PickText>> | string | null;
-  editor_tags: string[] | null;
   submitter_handle: string | null;
   votes_count: number;
   created_at: string | Date;
@@ -51,9 +42,6 @@ type RawPickRow = {
 type RawVoteRow = {
   pick_id: number;
   user_id: number;
-  keywords: string[] | null;
-  situation: string | null;
-  value_feel: string | null;
   note: string | null;
   needs: string[] | null;
   verdict: string | null;
@@ -69,14 +57,7 @@ function parseJson<T>(v: T | string | null | undefined, fallback: T): T {
   return v;
 }
 
-function topStats<T extends string>(map: Map<T, number>, limit = 5): CountStat<T>[] {
-  return [...map.entries()]
-    .map(([id, count]) => ({ id, count }))
-    .sort((a, b) => b.count - a.count)
-    .slice(0, limit);
-}
-
-/** Load published picks with aggregated vote stats (tier, top keywords, situations, value feel) and optional user state. */
+/** Load published picks with trust, needs, verdicts and the viewer's own state. */
 export async function loadHiddenGems(
   sql: Sql,
   opts: { uid?: number | null; pickId?: number; slug?: string; includeHidden?: boolean; kakaoId?: string; onlyVerified?: boolean; recBy?: number } = {},
@@ -84,7 +65,7 @@ export async function loadHiddenGems(
   const uid = opts.uid ?? null;
   const rows = await sql<RawPickRow[]>`
     select id::int, slug, name, category, area, lat, lng, address, phone, hours,
-           rating, reviews, owner_belief, story, menus, i18n, editor_tags,
+           rating, reviews, owner_belief, story, menus, i18n,
            submitter_handle, votes_count, created_at, kakao_place_id, created_by::int, verified
     from food_picks
     where 1 = 1
@@ -100,7 +81,7 @@ export async function loadHiddenGems(
 
   const ids = rows.map(r => r.id);
   const votes = await sql<RawVoteRow[]>`
-    select pick_id::int, user_id::int, keywords, situation, value_feel, note, needs, verdict, menu, updated_at
+    select pick_id::int, user_id::int, note, needs, verdict, menu, updated_at
     from food_votes
     where pick_id = any(${ids})
   `;
@@ -132,43 +113,12 @@ export async function loadHiddenGems(
 
   return rows.map(r => {
     const pv = byPick.get(r.id) ?? [];
-    const kwCounts = new Map<PickKeywordId, number>();
-    const sitCounts = new Map<PickSituationId, number>();
-    const valCounts = new Map<ValueFeelId, number>();
-    let myVote: VoteInput | null = null;
-
-    for (const v of pv) {
-      for (const k of v.keywords ?? []) {
-        if (PICK_KEYWORD_SET.has(k)) {
-          const id = k as PickKeywordId;
-          kwCounts.set(id, (kwCounts.get(id) ?? 0) + 1);
-        }
-      }
-      if (v.situation && PICK_SITUATION_SET.has(v.situation)) {
-        const s = v.situation as PickSituationId;
-        sitCounts.set(s, (sitCounts.get(s) ?? 0) + 1);
-      }
-      if (v.value_feel && VALUE_FEEL_SET.has(v.value_feel)) {
-        const vf = v.value_feel as ValueFeelId;
-        valCounts.set(vf, (valCounts.get(vf) ?? 0) + 1);
-      }
-      if (uid && v.user_id === uid) {
-        myVote = {
-          keywords: (v.keywords ?? []).filter((k): k is PickKeywordId => PICK_KEYWORD_SET.has(k)),
-          situation: v.situation && PICK_SITUATION_SET.has(v.situation) ? (v.situation as PickSituationId) : null,
-          valueFeel: v.value_feel && VALUE_FEEL_SET.has(v.value_feel) ? (v.value_feel as ValueFeelId) : null,
-          note: v.note ?? null,
-        };
-      }
-    }
-
     const agg = aggregatePick(
       pv.map(v => ({ userId: v.user_id, needs: v.needs ?? [], verdict: v.verdict, menu: v.menu, note: v.note })),
       judgesByPick.get(r.id) ?? [],
       { verified: r.verified, uid },
     );
     const votesCount = agg.trust;
-    const editorTags = (r.editor_tags ?? []).filter((k): k is PickKeywordId => PICK_KEYWORD_SET.has(k));
     return {
       id: r.id,
       slug: r.slug,
@@ -186,14 +136,9 @@ export async function loadHiddenGems(
       story: r.story,
       menus: parseJson<string[]>(r.menus, []),
       i18n: parseJson<Partial<Record<Exclude<Lang, 'ko'>, PickText>> | null>(r.i18n, null),
-      editorTags,
-      submitterHandle: r.submitter_handle,
+        submitterHandle: r.submitter_handle,
       votesCount,
       tier: shopTierOf(votesCount),
-      topKeywords: topStats(kwCounts, 6),
-      situations: topStats(sitCounts, 5),
-      valueFeels: topStats(valCounts, 3),
-      myVote,
       bookmarked: bookmarkedSet.has(r.id),
       createdAt: r.created_at instanceof Date ? r.created_at.toISOString() : String(r.created_at),
       kakaoId: r.kakao_place_id,
@@ -210,12 +155,9 @@ export async function loadPickNotes(sql: Sql, pickId: number, viewer: number | n
     user_id: number;
     handle: string | null;
     note: string;
-    keywords: string[] | null;
-    situation: string | null;
-    value_feel: string | null;
     updated_at: string | Date;
   }[]>`
-    select v.user_id::int, u.handle, v.note, v.keywords, v.situation, v.value_feel, v.updated_at
+    select v.user_id::int, u.handle, v.note, v.updated_at
     from food_votes v
     left join users u on u.id = v.user_id
     left join food_maps m on m.user_id = v.user_id
@@ -229,9 +171,6 @@ export async function loadPickNotes(sql: Sql, pickId: number, viewer: number | n
     id: `${pickId}-${r.user_id}`,
     handle: r.handle ?? '익명 미식가',
     note: r.note,
-    keywords: (r.keywords ?? []).filter((k): k is PickKeywordId => PICK_KEYWORD_SET.has(k)),
-    situation: r.situation && PICK_SITUATION_SET.has(r.situation) ? (r.situation as PickSituationId) : null,
-    valueFeel: r.value_feel && VALUE_FEEL_SET.has(r.value_feel) ? (r.value_feel as ValueFeelId) : null,
     updatedAt: r.updated_at instanceof Date ? r.updated_at.toISOString() : String(r.updated_at),
   }));
 }

@@ -26,7 +26,6 @@ import { ReportList } from '@/components/ReportSheet.tsx';
 import Sheet from '@/components/Sheet.tsx';
 import PickInfo, { usePicks } from '@/components/PickInfo.tsx';
 import ShowCard from '@/components/ShowCard.tsx';
-import TipSheet from '@/components/TipSheet.tsx';
 import { picksInArea, type FoodPick } from '@/lib/food-picks.ts';
 import type { Key } from '@/lib/i18n/index.ts';
 import { rich, useLang, useT } from '@/lib/i18n/client.tsx';
@@ -77,7 +76,6 @@ export default function TownPage() {
   const [toast, setToast] = useState<Key | null>(null);
   const [food, setFood] = useState<(FoodPick & { dist: number }) | null>(null); // 주인장 픽 맛집 sheet
   const [showFoodCard, setShowFoodCard] = useState(false);
-  const [tipOpen, setTipOpen] = useState(false);
   const [view, setView] = useState<'feed' | 'map'>('feed'); // design 2026-12-01: the feed first, the map a tap away
 
   function locate(again = false) {
@@ -293,14 +291,14 @@ export default function TownPage() {
 
       {view === 'feed' ? (
         <div className="tw-feed">
-          <button type="button" className="card tw-tip-cta" onClick={() => setTipOpen(true)}>
+          <Link className="card tw-tip-cta" href="/add">
             <span className="tw-tip-ic"><Sparkles size={19} aria-hidden /></span>
             <span className="grow">
               <b>나만 아는 숨은 맛집 제보하기</b>
-              <small>채택되면 내 닉네임 크레딧 + 추천(+1) 티어가 쌓여요</small>
+              <small>로그인하면 바로 내 지도에 올라가요</small>
             </span>
             <ChevronRight size={18} aria-hidden />
-          </button>
+          </Link>
           {list}
         </div>
       ) : (
@@ -424,7 +422,6 @@ export default function TownPage() {
         <ShowCard ko={food.t.ko.name} sub={[food.t[lang].name !== food.t.ko.name ? food.t[lang].name : null, food.t.ko.addr].filter(Boolean).join(' · ')}
           prompt={t('route.showGo')} onClose={() => setShowFoodCard(false)} />
       )}
-      {tipOpen && <TipSheet onClose={() => setTipOpen(false)} />}
     </div>
   );
 }

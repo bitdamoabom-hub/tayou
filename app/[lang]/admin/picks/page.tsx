@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Check, Edit3, MapPin, Plus, Search, X } from 'lucide-react';
-import { PICK_KEYWORDS, type HiddenGemPick, type PickKeywordId } from '@/lib/food-tier.ts';
+import type { HiddenGemPick } from '@/lib/food-tier.ts';
 import type { Place } from '@/lib/attractions.ts';
 
 type AdminTip = {
@@ -42,7 +42,6 @@ type FormState = {
   ownerBelief: string;
   story: string;
   menusText: string;
-  editorTags: PickKeywordId[];
   status: 'published' | 'hidden';
 };
 
@@ -63,7 +62,6 @@ const EMPTY_FORM: FormState = {
   ownerBelief: '',
   story: '',
   menusText: '',
-  editorTags: ['real'],
   status: 'published',
 };
 
@@ -119,7 +117,6 @@ export default function AdminPicksPage() {
       ownerBelief: tp.ownerPoint ?? '',
       story: tp.reason,
       menusText: tp.signatureMenu ?? '',
-      editorTags: ['real', 'owner'],
     });
   }
 
@@ -142,17 +139,7 @@ export default function AdminPicksPage() {
       ownerBelief: p.ownerBelief ?? '',
       story: p.story,
       menusText: p.menus.join('\n'),
-      editorTags: [...p.editorTags],
       status: 'published',
-    });
-  }
-
-  function toggleTag(id: PickKeywordId) {
-    setForm(prev => {
-      if (!prev) return prev;
-      const has = prev.editorTags.includes(id);
-      const next = has ? prev.editorTags.filter(x => x !== id) : [...prev.editorTags, id].slice(0, 4);
-      return { ...prev, editorTags: next };
     });
   }
 
@@ -179,7 +166,6 @@ export default function AdminPicksPage() {
         ownerBelief: form.ownerBelief,
         story: form.story,
         menus: form.menusText,
-        editorTags: form.editorTags,
         status: form.status,
       };
       const r = await fetch('/api/admin/picks', {
@@ -303,16 +289,6 @@ export default function AdminPicksPage() {
               <div className="tip-field">
                 <label>메뉴 목록 (한 줄에 하나, 예: 갈치조림: 14,000원 (대표메뉴))</label>
                 <textarea rows={4} value={form.menusText} onChange={e => setForm({ ...form, menusText: e.target.value })} />
-              </div>
-              <div className="tip-field">
-                <label>에디터 추천 키워드 (최대 4개)</label>
-                <div className="gd-chips">
-                  {PICK_KEYWORDS.map(k => (
-                    <button key={k.id} type="button" aria-pressed={form.editorTags.includes(k.id)} onClick={() => toggleTag(k.id)}>
-                      {k.emoji} {k.label}
-                    </button>
-                  ))}
-                </div>
               </div>
 
               <button type="submit" className="btn block" disabled={busy}>

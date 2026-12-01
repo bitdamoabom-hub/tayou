@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Award, Bookmark, ChevronRight, Plus, ShieldCheck, ThumbsUp } from 'lucide-react';
 import GemDetailSheet from '@/components/GemDetailSheet.tsx';
-import TipSheet from '@/components/TipSheet.tsx';
 import type { HiddenGemPick, ScoutLeaderRow } from '@/lib/food-tier.ts';
 
 type MyTip = {
@@ -31,7 +30,6 @@ export default function ScoutCard({ loggedIn, isAdmin }: { loggedIn: boolean; is
   const [tips, setTips] = useState<MyTip[]>([]);
   const [tab, setTab] = useState<'saved' | 'voted' | 'tips'>('saved');
   const [openPick, setOpenPick] = useState<HiddenGemPick | null>(null);
-  const [tipOpen, setTipOpen] = useState(false);
 
   const load = () => {
     if (!loggedIn) return;
@@ -112,9 +110,9 @@ export default function ScoutCard({ loggedIn, isAdmin }: { loggedIn: boolean; is
                 </div>
               </div>
             ))}
-            <button type="button" className="btn block sc-tip-btn" onClick={() => setTipOpen(true)}>
+            <Link className="btn block sc-tip-btn" href="/add">
               <Plus size={16} aria-hidden /> 숨은 맛집 제보하기
-            </button>
+            </Link>
           </div>
         ) : (
           <div className="sc-list">
@@ -151,7 +149,6 @@ export default function ScoutCard({ loggedIn, isAdmin }: { loggedIn: boolean; is
           onClose={() => setOpenPick(null)}
         />
       )}
-      {tipOpen && <TipSheet onSubmitted={load} onClose={() => setTipOpen(false)} />}
     </>
   );
 }

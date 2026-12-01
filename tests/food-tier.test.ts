@@ -15,8 +15,6 @@ import {
   similarName,
   visibleInLists,
   walkMinutes,
-  parseTipInput,
-  parseVoteInput,
   scoutScore,
   scoutTierOf,
   shopTierOf,
@@ -69,61 +67,6 @@ test('scoutScore & scoutTierOf combine approved picks and received votes on the 
   assert.equal(scoutTierOf(scoutScore(10, 99800)).level, 5); // 100,000
 });
 
-test('parseVoteInput deduplicates keywords, caps at 3, and strips unknown values', () => {
-  const v = parseVoteInput({
-    keywords: ['value', 'real', 'value', 'unknown', 'owner', 'nopo'],
-    situation: 'solo',
-    valueFeel: 'great',
-    note: '  사장님이   너무   친절하세요!  ',
-  });
-  assert.ok(v);
-  assert.deepEqual(v.keywords, ['value', 'real', 'owner']);
-  assert.equal(v.situation, 'solo');
-  assert.equal(v.valueFeel, 'great');
-  assert.equal(v.note, '사장님이 너무 친절하세요!');
-
-  // Empty vote (pure +1 recommendation) is valid.
-  const bare = parseVoteInput({});
-  assert.deepEqual(bare, { keywords: [], situation: null, valueFeel: null, note: null });
-
-  // Over-length note is rejected.
-  assert.equal(parseVoteInput({ note: '가'.repeat(161) }), null);
-});
-
-test('parseTipInput validates required fields and Korea coordinates', () => {
-  const bad = parseTipInput({ name: '', reason: '짧음' });
-  assert.equal(bad.ok, false);
-
-  const ok = parseTipInput({
-    name: '할매국밥',
-    address: '서울 종로구 123',
-    lat: 37.57,
-    lng: 126.98,
-    reason: '사장님이 매일 새벽 직접 육수 끓이시고 7,000원에 푸짐하게 주세요.',
-    signatureMenu: '순대국밥 7,000원',
-    ownerPoint: '혼밥 손님한테 항상 따뜻하게 말 걸어주심',
-  });
-  assert.equal(ok.ok, true);
-  if (ok.ok) {
-    assert.equal(ok.value.name, '할매국밥');
-    assert.equal(ok.value.lat, 37.57);
-  }
-
-  // Out-of-Korea coords become null rather than corrupting map bounds.
-  const noCoord = parseTipInput({
-    name: '골목식당',
-    reason: '정말 정직하게 장사하시는 숨은 동네 맛집입니다!',
-    lat: 0,
-    lng: 0,
-  });
-  assert.equal(noCoord.ok, true);
-  if (noCoord.ok) {
-    assert.equal(noCoord.value.lat, null);
-    assert.equal(noCoord.value.lng, null);
-  }
-});
-
-// 맛집 1단계 (plan 2026-12-02-hidden-gems-phase1, Task 1)
 test('parseRecInput keeps voted needs only, max 3, requires verdict', () => {
   assert.deepEqual(parseRecInput({ needs: ['value', 'hidden', 'lunch', 'owner', 'local'], verdict: 'again', menu: ' 제육 ', note: '' }),
     { needs: ['value', 'lunch', 'owner'], verdict: 'again', menu: '제육', note: null });

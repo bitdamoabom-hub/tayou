@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import postgres from 'postgres';
 import type { FoodPick } from '../lib/food-picks.ts';
 import { pickArea } from '../lib/food-order.ts';
-import type { PickKeywordId } from '../lib/food-tier.ts';
+type PickKeywordId = string; // editor_tags are no longer shown (맛집 1단계); the seed still fills the column
 
 if (!process.env.DATABASE_URL) {
   console.error('DATABASE_URL이 필요해요 (.env 확인)');
