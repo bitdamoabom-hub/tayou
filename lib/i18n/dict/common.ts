@@ -3,9 +3,9 @@ import type { Part } from '../part.ts';
 
 const ko = {
   // app/[lang]/layout.tsx
-  'meta.title': 'TAYOU · 버스·지하철 도착 알림',
-  'meta.shareTitle': 'TAYOU · 지금 나가면 탈 수 있을까?',
-  'meta.desc': '검색 없이 내 근처 역·정류장 도착 시간이 바로 뜨고, 버스는 원하는 정거장 수(1~10)만큼 미리, 지하철은 도착 전에 알려 드려요.',
+  'meta.title': 'TAYOU · 나만 알고 싶은 동네 맛집',
+  'meta.shareTitle': 'TAYOU · 오늘 한 끼, 어디서 먹지?',
+  'meta.desc': '광고 말고 사람들이 진짜 다시 가는 집만. 서로 다른 사람들이 인정한 동네 맛집을 니즈별로 찾고, 나만의 맛집 지도를 만들어 보세요.',
 
   // components/me/LangSheet.tsx, components/LangHint.tsx
   'lang.title': '언어 · Language',
@@ -18,9 +18,9 @@ const ko = {
 export default {
   ko,
   en: {
-    'meta.title': 'TAYOU · Bus & Subway Arrival Alerts',
-    'meta.shareTitle': 'TAYOU · Can I make it if I leave now?',
-    'meta.desc': 'See arrival times at stops and stations near you without searching. Buses alert you 1–10 stops ahead (you choose), subways before they arrive.',
+    'meta.title': 'TAYOU · Hidden local eats',
+    'meta.shareTitle': 'TAYOU · Where to eat today?',
+    'meta.desc': 'No ads, only places people really go back to. Find local spots backed by different people, by what you need, and build your own food map.',
     'lang.title': 'Language · 언어',
     'lang.changing': 'Switching…',
     'lang.hint': 'Showing {name} to match your phone',
@@ -28,9 +28,9 @@ export default {
     'lang.close': 'Close',
   },
   zh: {
-    'meta.title': 'TAYOU · 公交·地铁到站提醒',
-    'meta.shareTitle': 'TAYOU · 现在出发能赶上吗？',
-    'meta.desc': '无需搜索，附近车站的到站时间一目了然。公交可提前1~10站提醒，地铁到站前提醒。',
+    'meta.title': 'TAYOU · 只想自己知道的街区美食',
+    'meta.shareTitle': 'TAYOU · 今天这顿吃哪儿？',
+    'meta.desc': '不看广告，只看大家真的会再去的店。按需求寻找被不同的人认可的街区美食，打造你自己的美食地图。',
     'lang.title': '语言 · Language',
     'lang.changing': '正在切换…',
     'lang.hint': '已根据手机语言显示为{name}',
@@ -38,9 +38,9 @@ export default {
     'lang.close': '关闭',
   },
   ja: {
-    'meta.title': 'TAYOU · バス・地下鉄の到着通知',
-    'meta.shareTitle': 'TAYOU · 今出れば間に合う？',
-    'meta.desc': '検索しなくても近くの駅・バス停の到着時刻がすぐ分かります。バスは1〜10個前の停留所（選べます）で、地下鉄は到着前にお知らせします。',
+    'meta.title': 'TAYOU · 自分だけが知りたい街の名店',
+    'meta.shareTitle': 'TAYOU · 今日のごはん、どこにする？',
+    'meta.desc': '広告ではなく、みんなが本当にまた行くお店だけ。いろいろな人が認めた街の名店をニーズ別に探して、自分だけのグルメ地図を作りましょう。',
     'lang.title': '言語 · Language',
     'lang.changing': '切り替え中…',
     'lang.hint': 'スマホの言語に合わせて{name}で表示しています',
