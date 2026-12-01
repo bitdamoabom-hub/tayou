@@ -241,6 +241,11 @@ export type ScoutLeaderRow = {
 // ── 맛집 1단계: 니즈·추천·판정·신뢰도 규칙 (spec docs/superpowers/specs/2026-12-02-hidden-gems-pivot-design.md §5) ──
 
 export type NeedId = 'value' | 'worth' | 'lunch' | 'local' | 'hidden' | 'owner';
+
+export type MapVisibility = 'private' | 'link' | 'public';
+export const MAP_VISIBILITIES: readonly MapVisibility[] = ['private', 'link', 'public'];
+export const MAX_MAP_TITLE = 30;
+export type MyMap = { title: string; visibility: MapVisibility; shareToken: string; count: number };
 /** 6 needs in screen order; labels live in the i18n dictionary as need.<id> / need.<id>.sub. */
 export const NEEDS: readonly { id: NeedId; color: string }[] = [
   { id: 'value', color: '#C2361C' },
