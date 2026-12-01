@@ -58,6 +58,9 @@ a { color: inherit; text-decoration: none; }
   font-size: 11.5px; font-weight: 500; color: var(--sub); }
 .tabbar a[aria-current='page'] { color: var(--accent); font-weight: 700; }
 .tabbar svg { width: 22px; height: 22px; }
+.tabbar a.tab-add span { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink);
+  box-shadow: 0 4px 12px rgb(var(--shadow-rgb) / calc(.5 * var(--shadow-k))); }
+.tabbar a.tab-add svg { width: 24px; height: 24px; stroke-width: 2.4; }
 
 /* map screen */
 .map { position: absolute; inset: 0; }
@@ -2457,3 +2460,23 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .ap-reason { margin: 0; font-size: 13.5px; line-height: 1.5; }
 .ap-acts { display: flex; gap: 8px; margin-top: 4px; }
 .ap-acts .btn { display: inline-flex; align-items: center; gap: 5px; padding: 8px 12px; font-size: 13px; }
+
+/* + 올리기 (components/AddShop.tsx, RecForm.tsx) */
+.add-shop h1 { display: flex; align-items: center; gap: 4px; }
+.add-back { border: 0; background: none; padding: 4px; margin-left: -8px; color: var(--text); display: grid; }
+.add-search { display: flex; gap: 8px; }
+.add-search .btn { flex: none; width: 52px; display: grid; place-items: center; padding: 0; }
+.add-list { list-style: none; margin: 12px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.add-list button { width: 100%; text-align: left; border: 1px solid var(--line); border-radius: 14px; background: var(--card); padding: 12px 14px;
+  display: flex; flex-direction: column; gap: 3px; color: var(--text); }
+.add-list b { font-size: 15px; }
+.add-manual { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 12px; }
+.add-name { margin-top: 12px; }
+.add-name + .btn { margin-top: 12px; }
+.add-q { font-weight: 700; font-size: 16px; margin: 4px 2px 0; }
+.add-shop-h { display: flex; flex-direction: column; gap: 4px; margin: 0 2px 12px; }
+.add-shop-h b { font-size: 19px; letter-spacing: -0.02em; }
+.add-tag { align-self: flex-start; margin-top: 4px; padding: 4px 10px; border-radius: 999px; background: var(--card-2); color: var(--accent); font-size: 12.5px; font-weight: 700; }
+.add-err { color: var(--danger); font-size: 14px; margin: 10px 2px; }
+.rec-form .ws-field + .btn { margin-top: 16px; }
+.rec-warn { color: var(--danger); margin: 8px 2px 0; }
