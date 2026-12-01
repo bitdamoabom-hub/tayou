@@ -15,7 +15,7 @@ import type { TripLeg } from '@/lib/transit-trips.ts';
 import type { TransferNext } from '@/lib/routine-transfer.ts';
 import { escArrow, type MapView } from '@/lib/map-view.ts';
 import type { ExitEscalator } from '@/lib/escalators.ts';
-import { distM, formatDist, type LatLng } from '@/lib/geo.ts';
+import { devPos, distM, formatDist, type LatLng } from '@/lib/geo.ts';
 import type { NearPlace, Place } from '@/lib/attractions.ts';
 import { LINES } from '@/lib/subway.ts';
 import { lineName, stationLabel, stationName } from '@/lib/station-names.ts';
@@ -302,6 +302,13 @@ function Guide({ o, to, from, view, secsAt, destExits, onRide, onClose }: { o: T
 
   // Only while the guide is open. One step per fix at most: a fix inside two circles moves one step, the next fix the next.
   useEffect(() => {
+    const dev = devPos();
+    if (dev) {
+      const q = { ...dev, accuracy: 10 };
+      setPos(q); setNoGps(false);
+      viewRef.current?.setMe(q);
+      return;
+    }
     if (!navigator.geolocation) { setNoGps(true); return; }
     const id = navigator.geolocation.watchPosition(p => {
       const q = { lng: p.coords.longitude, lat: p.coords.latitude, accuracy: p.coords.accuracy };

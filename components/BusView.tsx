@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { approaching, findMySeq, isSeoulRoute, stopWindow, withSeats, type BusPos, type RouteStop } from '@/lib/bus-position.ts';
 import { KAKAO_KEY, keptMap, loadKakao } from '@/lib/kakao.ts';
+import { keptNaverMap, loadNaver, NAVER_KEY, naverOverlay, naverPinBox } from '@/lib/naver.ts';
 import { buzz } from '@/lib/haptics.ts';
 import { pollVisible } from '@/lib/poll.ts';
 import { LATE_STOPS } from '@/lib/bus-ride.ts';
@@ -15,7 +16,7 @@ import { loadMe } from '@/lib/alerts-client.ts';
 import BusRideSheet, { BusRideBanner, cancelBusRide, loadBusRide, type BusRide } from './BusRideSheet.tsx';
 import LateRideButton from './LateRideButton.tsx';
 import { Bell, Bus, Map as MapIcon, Megaphone } from 'lucide-react';
-import { useT } from '@/lib/i18n/client.tsx';
+import { useLang, useT } from '@/lib/i18n/client.tsx';
 import { stopLabel } from '@/lib/stop-names-client.ts';
 import { useStopNames } from '@/lib/use-stop-names.ts';
 import type { Key, Tr } from '@/lib/i18n/index.ts';
@@ -274,30 +275,56 @@ function BusRouteMap({ base, stops, win, mySeq, coming, chosen }:
   { base: string; stops: RouteStop[]; win: RouteStop[]; mySeq: number; coming: Coming[]; chosen: Coming | null }) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<any>(null);
+  const engine = useRef<'naver' | 'kakao' | null>(null);
   const marks = useRef(new Map<string, any>());
   const t = useT();
+  const lang = useLang();
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!KAKAO_KEY) return setError(t('bus.view.noMap'));
+    if (!NAVER_KEY && !KAKAO_KEY) return setError(t('bus.view.noMap'));
     let alive = true;
     const drawn: any[] = []; // the kept map outlives this screen: take off what it drew
-    Promise.all([loadKakao(KAKAO_KEY), once<number[]>(`${base}/line`).catch(() => [])]).then(([kakao, line]) => {
-      if (!alive || !el.current) return;
-      const ll = (x: number, y: number) => new kakao.maps.LatLng(y, x);
-      const m = map.current = keptMap(kakao, 'route', el.current, { lat: win[0].y, lng: win[0].x }, 5).map;
-      const path = [];
-      for (let i = 0; i < line.length; i += 2) path.push(ll(line[i], line[i + 1]));
-      if (path.length) drawn.push(new kakao.maps.Polyline({ map: m, path, strokeWeight: 5, strokeColor: '#3ddcff', strokeOpacity: 0.55 }));
-      for (const s of win) {
-        const mine = s.seq === mySeq;
-        drawn.push(new kakao.maps.CustomOverlay({ map: m, position: ll(s.x, s.y), zIndex: mine ? 3 : 1, yAnchor: mine ? 1.3 : 0.5,
-          content: mine ? `<div class="bv-mk-mine">${t('bus.view.mine')}</div>` : `<div class="bv-mk-stop"></div>` }));
+    const loadSdk = async (): Promise<{ kind: 'naver' | 'kakao'; sdk: any }> => {
+      if (NAVER_KEY) {
+        try { return { kind: 'naver', sdk: await loadNaver(NAVER_KEY, lang) }; } catch { /* fall back to Kakao */ }
       }
-      const bounds = new kakao.maps.LatLngBounds();
-      for (const s of win) bounds.extend(ll(s.x, s.y));
-      m.setBounds(bounds, 40, 30, 40, 30);
+      if (KAKAO_KEY) return { kind: 'kakao', sdk: await loadKakao(KAKAO_KEY) };
+      throw new Error('no map');
+    };
+    Promise.all([loadSdk(), once<number[]>(`${base}/line`).catch(() => [])]).then(([{ kind, sdk }, line]) => {
+      if (!alive || !el.current) return;
+      engine.current = kind;
+      if (kind === 'naver') {
+        const ll = (x: number, y: number) => new sdk.maps.LatLng(y, x);
+        const m = map.current = keptNaverMap(sdk, 'route', el.current, { lat: win[0].y, lng: win[0].x }, 14).map;
+        const path = [];
+        for (let i = 0; i < line.length; i += 2) path.push(ll(line[i], line[i + 1]));
+        if (path.length) drawn.push(new sdk.maps.Polyline({ map: m, path, strokeWeight: 5, strokeColor: '#3ddcff', strokeOpacity: 0.55 }));
+        for (const s of win) {
+          const mine = s.seq === mySeq;
+          drawn.push(naverOverlay(sdk, m, { lat: s.y, lng: s.x },
+            mine ? `<div class="bv-mk-mine">${t('bus.view.mine')}</div>` : `<div class="bv-mk-stop"></div>`, mine ? 3 : 1, mine ? 1.3 : 0.5));
+        }
+        const bounds = new sdk.maps.LatLngBounds(ll(win[0].x, win[0].y), ll(win[0].x, win[0].y));
+        for (const s of win) bounds.extend(ll(s.x, s.y));
+        m.fitBounds(bounds, { top: 40, right: 30, bottom: 40, left: 30 });
+      } else {
+        const ll = (x: number, y: number) => new sdk.maps.LatLng(y, x);
+        const m = map.current = keptMap(sdk, 'route', el.current, { lat: win[0].y, lng: win[0].x }, 5).map;
+        const path = [];
+        for (let i = 0; i < line.length; i += 2) path.push(ll(line[i], line[i + 1]));
+        if (path.length) drawn.push(new sdk.maps.Polyline({ map: m, path, strokeWeight: 5, strokeColor: '#3ddcff', strokeOpacity: 0.55 }));
+        for (const s of win) {
+          const mine = s.seq === mySeq;
+          drawn.push(new sdk.maps.CustomOverlay({ map: m, position: ll(s.x, s.y), zIndex: mine ? 3 : 1, yAnchor: mine ? 1.3 : 0.5,
+            content: mine ? `<div class="bv-mk-mine">${t('bus.view.mine')}</div>` : `<div class="bv-mk-stop"></div>` }));
+        }
+        const bounds = new sdk.maps.LatLngBounds();
+        for (const s of win) bounds.extend(ll(s.x, s.y));
+        m.setBounds(bounds, 40, 30, 40, 30);
+      }
       setReady(true);
     }, () => alive && setError(t('bus.view.mapFail')));
     const bus = marks.current;
@@ -307,17 +334,32 @@ function BusRouteMap({ base, stops, win, mySeq, coming, chosen }:
 
   useEffect(() => {
     if (!ready) return;
-    const { kakao } = window;
     const seen = new Set<string>();
-    for (const b of coming) {
-      const p = busPoint(stops, b);
-      if (!p) continue;
-      seen.add(b.plate);
-      const pos = new kakao.maps.LatLng(p.y, p.x);
-      const html = `<div class="bv-mk${b === chosen ? ' chosen' : ''}">🚌 ${tail(b.plate)}</div>`;
-      const old = marks.current.get(b.plate);
-      if (old) { old.setPosition(pos); old.setContent(html); }
-      else marks.current.set(b.plate, new kakao.maps.CustomOverlay({ map: map.current, position: pos, content: html, zIndex: 5 }));
+    if (engine.current === 'naver') {
+      const { naver } = window;
+      if (!naver?.maps) return;
+      for (const b of coming) {
+        const p = busPoint(stops, b);
+        if (!p) continue;
+        seen.add(b.plate);
+        const pos = new naver.maps.LatLng(p.y, p.x);
+        const html = `<div class="bv-mk${b === chosen ? ' chosen' : ''}">🚌 ${tail(b.plate)}</div>`;
+        const old = marks.current.get(b.plate);
+        if (old) { old.setPosition(pos); old.setIcon({ content: naverPinBox(html, 0.5), anchor: new naver.maps.Point(0, 0) }); }
+        else marks.current.set(b.plate, naverOverlay(naver, map.current, { lat: p.y, lng: p.x }, html, 5, 0.5));
+      }
+    } else {
+      const { kakao } = window;
+      for (const b of coming) {
+        const p = busPoint(stops, b);
+        if (!p) continue;
+        seen.add(b.plate);
+        const pos = new kakao.maps.LatLng(p.y, p.x);
+        const html = `<div class="bv-mk${b === chosen ? ' chosen' : ''}">🚌 ${tail(b.plate)}</div>`;
+        const old = marks.current.get(b.plate);
+        if (old) { old.setPosition(pos); old.setContent(html); }
+        else marks.current.set(b.plate, new kakao.maps.CustomOverlay({ map: map.current, position: pos, content: html, zIndex: 5 }));
+      }
     }
     for (const [plate, o] of marks.current) if (!seen.has(plate)) { o.setMap(null); marks.current.delete(plate); }
   }, [ready, coming, chosen, stops]);

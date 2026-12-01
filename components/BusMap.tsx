@@ -28,8 +28,10 @@ import { AIRPORTS, SPOTS, nearbySights } from '@/lib/tour-spots.ts';
 import { track } from '@/lib/track.ts';
 import type { TripOption } from '@/lib/trip-options.ts';
 import { loadKakao } from '@/lib/kakao.ts';
+import { loadNaver, NAVER_KEY } from '@/lib/naver.ts';
+import { naverView } from '@/lib/naver-view.ts';
 import { escArrow, kakaoView, START, type MapView } from '@/lib/map-view.ts';
-import { RADIUS_OPTIONS, byDistance, distM, formatDist, pickRadius, planLoad, sideOf, snapNear, type LatLng } from '@/lib/geo.ts';
+import { RADIUS_OPTIONS, byDistance, devPos, distM, formatDist, pickRadius, planLoad, sideOf, snapNear, type LatLng } from '@/lib/geo.ts';
 import { readMode, saveMode, type Mode } from '@/lib/mode.ts';
 import { LINES, type SubwayStation } from '@/lib/subway.ts';
 import type { ExitEscalator, StationEscalators } from '@/lib/escalators.ts';
@@ -52,7 +54,7 @@ const SUB_RADIUS_M = 3000; // keep in sync with WIDE in app/api/subway/stations/
 const LIST_N = 30;         // the list shown when no map can load
 
 type Found = Station & { dist_m?: number };
-type Engine = 'kakao' | 'osm' | 'list';
+type Engine = 'naver' | 'kakao' | 'osm' | 'list';
 
 const readRadius = () => { try { return pickRadius(localStorage.getItem(RADIUS_KEY)); } catch { return pickRadius(null); } };
 
@@ -205,6 +207,14 @@ export default function BusMap() {
 
   function locate(manual = false) {
     if (manual) { pinnedStationRef.current = null; setShowEsc(false); setPickedExit(null); view.current?.showExits([], () => {}); }
+    const dev = devPos();
+    if (dev) {
+      const p = myPos.current = dev;
+      setMe(p); setGeoOff(false);
+      view.current?.setMe(p);
+      if (!destRef.current && !detailRef.current && !pinnedStationRef.current) { drawCircle(); view.current?.center(p); refresh(); }
+      return;
+    }
     const fallback = () => { setGeoOff(true); setToast('bus.map.noLoc'); if (!destRef.current && !detailRef.current && !pinnedStationRef.current) { drawCircle(); refresh(); } };
     if (!navigator.geolocation) return fallback();
     navigator.geolocation.getCurrentPosition(
@@ -219,13 +229,20 @@ export default function BusMap() {
     );
   }
 
-  /** Kakao, else OpenStreetMap, else a list. ?map=osm or ?map=list tries the fallbacks by hand. */
+  /** Naver (ko/en/ja/zh), else Kakao, else OpenStreetMap, else a list. ?map=kakao|osm|list tries the fallbacks by hand. */
   async function openMap() {
     const my = run.current, live = () => run.current === my && !!el.current;
     const force = new URLSearchParams(location.search).get('map');
     setMapReady(false);
     let v: MapView | null = null, used: Engine = 'list';
-    if (key && force !== 'osm' && force !== 'list') {
+    if (NAVER_KEY && force !== 'kakao' && force !== 'osm' && force !== 'list') {
+      try {
+        const naver = await loadNaver(NAVER_KEY, lang);
+        if (!live()) return;
+        v = naverView(naver, el.current!, () => setMapReady(true), t, lang); used = 'naver';
+      } catch (e) { console.error('naver map', e); }
+    }
+    if (!v && key && force !== 'osm' && force !== 'list') {
       try {
         const kakao = await loadKakao(key);
         if (!live()) return;
@@ -242,7 +259,7 @@ export default function BusMap() {
       } catch (e) { console.error('osm map', e); }
     }
     if (!live()) return;
-    if (used !== 'kakao') setMapReady(true);
+    if (used !== 'kakao' && used !== 'naver') setMapReady(true);
     view.current = v;
     setEngine(used);
     locate(); // the first load waits for the location (or its failure), so there's no wasted query around 서울역
@@ -266,7 +283,9 @@ export default function BusMap() {
     setFind(f);
     if (f) { // search only: my position is just for "nearest first"
       input.current?.focus();
-      navigator.geolocation?.getCurrentPosition(p => { setMe(myPos.current = { lat: p.coords.latitude, lng: p.coords.longitude }); }, () => setGeoOff(true), { timeout: 8000 });
+      const dev = devPos();
+      if (dev) setMe(myPos.current = dev);
+      else navigator.geolocation?.getCurrentPosition(p => { setMe(myPos.current = { lat: p.coords.latitude, lng: p.coords.longitude }); }, () => setGeoOff(true), { timeout: 8000 });
     } else {
       openMap();
       const sp = new URLSearchParams(location.search), pk = sp.get('pick'), stParam = sp.get('station'), exParam = sp.get('exit');

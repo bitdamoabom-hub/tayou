@@ -35,10 +35,10 @@ const pinFor = (h: number, t: Tr) => (h % 24 ? t('town.ws.hours', { n: h }) : t(
 type Shot = { blob: Blob; w: number; h: number; url: string };
 
 /** board: 문의·건의 on 타유 운영 (places = [that board]) — starts at 사진, a 질문, no kind or location steps. */
-type Props = { places: MyPlace[]; place?: string | null; category?: string; kakao?: any | false; me?: LatLng | null; board?: boolean;
+type Props = { places: MyPlace[]; place?: string | null; category?: string; naver?: any | false; kakao?: any | false; me?: LatLng | null; board?: boolean;
   onClose: () => void; onSaved: (id: number) => void };
 
-export default function WriteSheet({ places, place, category, kakao = false, me: myPos = null, board = false, onClose, onSaved }: Props) {
+export default function WriteSheet({ places, place, category, naver = false, kakao = false, me: myPos = null, board = false, onClose, onSaved }: Props) {
   const t = useT();
   useStopNames();
   const { me, reload } = useCommunityMe();
@@ -89,7 +89,7 @@ export default function WriteSheet({ places, place, category, kakao = false, me:
   function check(n: number): string | null { // what keeps step n from moving on
     if (n === 0 && !cat) return t(spotList ? 'town.ws.needSpotKind' : 'town.ws.needKind');
     if (n === 1) {
-      if (withMap && !picked) return t(kakao ? 'town.ws.needPin' : 'town.ws.needHere');
+      if (withMap && !picked) return t(naver || kakao ? 'town.ws.needPin' : 'town.ws.needHere');
       if (!where) return t(spot ? 'town.ws.needWhereSpot' : 'town.ws.needWhere');
     }
     if (n === 3 && !title.trim()) return t('town.ws.needTitle');
@@ -204,10 +204,10 @@ export default function WriteSheet({ places, place, category, kakao = false, me:
           {withMap && (
             <section className="ws-card">
               <div className="ws-card-h"><MapPinned size={16} aria-hidden /> <b>{t('town.ws.mapCard')}</b></div>
-              <LocationPicker kakao={kakao} start={picked?.at ?? myPos} onPick={setPicked} />
+              <LocationPicker naver={naver} kakao={kakao} start={picked?.at ?? myPos} onPick={setPicked} />
             </section>
           )}
-          {(!spot || !kakao || (picked && !picked.dong)) && (
+          {(!spot || (!naver && !kakao) || (picked && !picked.dong)) && (
             <section className="ws-card">
               <div className="ws-card-h"><MapPin size={16} aria-hidden /> <b>{t(spot ? 'town.ws.whereSpot' : 'town.ws.where')}</b></div>
               {placeChooser}

@@ -39,9 +39,10 @@ export async function osmView(parent: HTMLElement, t: Tr, lang: Lang): Promise<M
     });
   } catch (e) { map?.remove(); box.remove(); throw e; }
 
-  // Korean names first (the style shows "Seoul\n서울").
+  // Match the screen's language (ko/en/ja/zh), falling back to Korean/local name.
+  const nameKey = `name:${lang}`;
   for (const l of map.getStyle().layers) {
-    if (l.type === 'symbol' && l.layout?.['text-field']) map.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', 'name:ko'], ['get', 'name:nonlatin'], ['get', 'name']]);
+    if (l.type === 'symbol' && l.layout?.['text-field']) map.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', nameKey], ['get', 'name:ko'], ['get', 'name:nonlatin'], ['get', 'name']]);
   }
   const font = ['Noto Sans Regular'];
   map.addSource('area', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });

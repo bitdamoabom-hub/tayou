@@ -12,7 +12,8 @@ import { agoText, CATEGORIES, dongPlace, groupByPlace, kindEmoji, kindLabel, liv
 import { markTownSeen, takeTownNotice, useCommunityMe, useMyPlaces } from '@/lib/community-client.ts';
 import { requestLogin } from '@/lib/fav-store.ts';
 import { KAKAO_KEY, loadKakao } from '@/lib/kakao.ts';
-import { distM, formatDist, snapNear, type LatLng } from '@/lib/geo.ts';
+import { loadNaver, NAVER_KEY } from '@/lib/naver.ts';
+import { devPos, distM, formatDist, snapNear, type LatLng } from '@/lib/geo.ts';
 import { accName, clearText, startText, type AccPin } from '@/lib/city.ts';
 import { stationTitle } from '@/lib/subway.ts';
 import { stationLabel } from '@/lib/station-names.ts';
@@ -51,7 +52,8 @@ export default function TownPage() {
   const { me } = useCommunityMe();
   const [pos, setPos] = useState<LatLng | null | false>(null); // null = asking, false = no location
   const [scope, setScope] = useState<'near' | 'mine'>('near');
-  const [kakao, setKakao] = useState<any>(null); // null = loading, false = can't
+  const [naver, setNaver] = useState<any>(null); // null = loading, false = can't
+  const [kakao, setKakao] = useState<any>(null); // null = loading, false = can't (used for 동네 reverse geocode + fallback map)
   const [dong, setDong] = useState<Dong | null | undefined>(undefined); // undefined = looking it up
   const [radius, setRadius] = useState<number>(TOWN_RADIUS);
   const [pins, setPins] = useState<TownPin[]>([]);
@@ -76,6 +78,8 @@ export default function TownPage() {
   const [showFoodCard, setShowFoodCard] = useState(false);
 
   function locate(again = false) {
+    const dev = devPos();
+    if (dev) { setPos(snapNear(dev)); setRecenter(n => n + 1); return; }
     if (!navigator.geolocation) return setPos(false);
     navigator.geolocation.getCurrentPosition(p => { setPos(snapNear({ lat: p.coords.latitude, lng: p.coords.longitude })); setRecenter(n => n + 1); },
       () => { if (!again) setPos(false); }, { timeout: 8000, maximumAge: again ? 0 : 60_000 });
@@ -95,22 +99,25 @@ export default function TownPage() {
     return () => clearTimeout(id);
   }, [toast]);
   useEffect(() => { if (pos === false) { setScope('mine'); setDong(null); } }, [pos]);
-  useEffect(() => { // the map and my 동네's name (Kakao's address lookup; the location goes nowhere else)
+  useEffect(() => { // Naver map (in screen's lang) + Kakao reverse-geocode for my 동네 name
     if (!pos) return;
+    if (NAVER_KEY) loadNaver(NAVER_KEY, lang).then(setNaver, () => setNaver(false));
+    else setNaver(false);
     if (!KAKAO_KEY) { setKakao(false); setDong(null); return; }
     loadKakao(KAKAO_KEY).then(k => {
       setKakao(k);
       new k.maps.services.Geocoder().coord2RegionCode(pos.lng, pos.lat,
         (res: any, status: string) => setDong(status === k.maps.services.Status.OK ? dongPlace(res) : null));
     }, () => { setKakao(false); setDong(null); });
-  }, [pos]);
+  }, [pos, lang]);
 
   const near = scope === 'near' && !!pos;
   const posKey = pos ? `${pos.lng},${pos.lat}` : '';
   const mineKeys = (places ?? []).map(p => p.key).join(',');
   const ready = pick ? true : near ? dong !== undefined : scope === 'mine' && places !== undefined;
-  const hasMap = near && !!kakao;
-  const fixed = !hasMap && !(near ? kakao === null : pos === null); // no map coming: the sheet is the screen
+  const hasMap = near && (!!naver || !!kakao);
+  const mapLoading = naver === null || (!naver && kakao === null);
+  const fixed = !hasMap && !(near ? mapLoading : pos === null); // no map coming: the sheet is the screen
 
   async function load(before?: number) {
     const q = new URLSearchParams({ cat });
@@ -212,7 +219,7 @@ export default function TownPage() {
       <div className={`tw-stage${up || fixed ? ' up' : ''}${pin || spot || story || acc || foodPin ? ' carded' : ''}`}>
         {hasMap ? (
           <div className="tw-map">
-            {!writing && <TownMap kakao={kakao} at={pos as LatLng} radius={radius} pins={pins} spots={spots} stories={stories} accs={accs} foods={foods} layers={layers}
+            {!writing && <TownMap naver={naver ?? false} kakao={kakao ?? false} at={pos as LatLng} radius={radius} pins={pins} spots={spots} stories={stories} accs={accs} foods={foods} layers={layers}
               picked={picked} onPick={pickMarker} lift={PEEK / 2} recenter={recenter} />}
           </div>
         ) : !fixed && <div className="tw-map skeleton" />}
@@ -359,7 +366,7 @@ export default function TownPage() {
       </div>
 
       {writing && (
-        <WriteSheet places={writePlaces} place={pick ?? pin?.key ?? null} category={CATEGORIES[cat] ? cat : undefined} kakao={kakao ?? false} me={pos || null}
+        <WriteSheet places={writePlaces} place={pick ?? pin?.key ?? null} category={CATEGORIES[cat] ? cat : undefined} naver={naver ?? false} kakao={kakao ?? false} me={pos || null}
           onClose={() => setWriting(false)} onSaved={id => { setWriting(false); setToast('town.posted'); fresh.current = id; load(); }} />
       )}
       {stop && <StationSheet station={stop} onClose={() => setStop(null)} />}

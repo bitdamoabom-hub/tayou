@@ -3,6 +3,14 @@ import { tFor, type Tr } from './i18n/index.ts';
 
 export type LatLng = { lat: number; lng: number };
 
+/** Local dev-only GPS override (NEXT_PUBLIC_DEV_LAT / NEXT_PUBLIC_DEV_LNG in .env.local). Always null in production. */
+export function devPos(): LatLng | null {
+  if (process.env.NODE_ENV !== 'development') return null;
+  const lat = Number(process.env.NEXT_PUBLIC_DEV_LAT);
+  const lng = Number(process.env.NEXT_PUBLIC_DEV_LNG);
+  return Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 && lng !== 0 ? { lat, lng } : null;
+}
+
 /** Stop radius around the user's location: chips on the map, remembered per device. */
 export const RADIUS_OPTIONS = [1000, 2000, 3000, 5000] as const;
 export const DEFAULT_RADIUS_M = 1000;

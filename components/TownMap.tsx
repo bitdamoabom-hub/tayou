@@ -8,6 +8,7 @@
 // Reuses the 지도 tab's Kakao map (keptMap 'stops'): Kakao bills per map made, so switching tabs makes none.
 import { useEffect, useRef } from 'react';
 import { keptMap } from '@/lib/kakao.ts';
+import { keptNaverMap, naverOverlay } from '@/lib/naver.ts';
 import { CIRCLE, ME_HTML } from '@/lib/map-view.ts';
 import { kindEmoji, kindLabel, type SpotPin, type StoryPin, type TownLayers, type TownPin } from '@/lib/community.ts';
 import type { LatLng } from '@/lib/geo.ts';
@@ -20,6 +21,7 @@ import { useStopNames } from '@/lib/use-stop-names.ts';
 // Kakao zoom per radius: close in on the streets around me (1km → level 3, a 50m scale bar; the user asked 11-23). The radius circle
 // can run past the screen; pins in it still load.
 const LEVEL: Record<number, number> = { 500: 2, 1000: 3, 2000: 4 };
+const NAVER_ZOOM: Record<number, number> = { 500: 17, 1000: 16, 2000: 15 };
 
 // The chips' lucide icons as markup (Kakao overlays are plain DOM). From lucide-react 1.74: utensils, megaphone,
 // circle-question-mark, shopping-bag, heart.
@@ -86,8 +88,8 @@ function accEl(a: AccPin, on: boolean, onPick: () => void, t: Tr) { // lucide tr
 
 /** lift: px to keep me above the centre (half the peeking sheet), so I sit in the part of the map I can see. recenter: bump to come
  *  back to me without moving. Order (z): 정류장 2, me 3, 이야기·맛집 4, 제보·사고 5, the picked one 6–7. */
-export default function TownMap({ kakao, at, radius, pins, spots, stories, accs, foods, layers, picked, onPick, lift, recenter }: {
-  kakao: any; at: LatLng; radius: number; pins: TownPin[]; spots: SpotPin[]; stories: StoryPin[]; accs: AccPin[]; foods: FoodPin[]; layers: TownLayers;
+export default function TownMap({ naver, kakao, at, radius, pins, spots, stories, accs, foods, layers, picked, onPick, lift, recenter }: {
+  naver?: any | false; kakao?: any | false; at: LatLng; radius: number; pins: TownPin[]; spots: SpotPin[]; stories: StoryPin[]; accs: AccPin[]; foods: FoodPin[]; layers: TownLayers;
   picked: string | null; onPick: (key: string | null) => void; lift: number; recenter: number;
 }) {
   const t = useT();
@@ -97,9 +99,19 @@ export default function TownMap({ kakao, at, radius, pins, spots, stories, accs,
   const me = useRef<any[]>([]), dots = useRef<any[]>([]);
   const onPickRef = useRef(onPick);
   useEffect(() => { onPickRef.current = onPick; });
-  const ll = (p: LatLng) => new kakao.maps.LatLng(p.lat, p.lng);
+  const useNaver = !!naver;
+  const ll = (p: LatLng) => (useNaver ? new naver.maps.LatLng(p.lat, p.lng) : new kakao.maps.LatLng(p.lat, p.lng));
 
   useEffect(() => {
+    if (!useNaver && !kakao) return;
+    if (useNaver) {
+      const m = map.current = keptNaverMap(naver, 'stops', box.current!, at, NAVER_ZOOM[radius] ?? 16).map;
+      const l = naver.maps.Event.addListener(m, 'click', () => onPickRef.current(null));
+      return () => {
+        naver.maps.Event.removeListener(l);
+        [...me.current, ...dots.current].forEach(o => o.setMap(null)); me.current = []; dots.current = [];
+      };
+    }
     const m = map.current = keptMap(kakao, 'stops', box.current!, at, LEVEL[radius] ?? 3).map;
     const off = () => onPickRef.current(null); // a tap on the map, not a pin, closes the card
     kakao.maps.event.addListener(m, 'click', off);
@@ -107,11 +119,28 @@ export default function TownMap({ kakao, at, radius, pins, spots, stories, accs,
       kakao.maps.event.removeListener(m, 'click', off);
       [...me.current, ...dots.current].forEach(o => o.setMap(null)); me.current = []; dots.current = [];
     };
-  }, [kakao]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [naver, kakao]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { // me and the radius: the map comes back to me
     const m = map.current;
+    if (!m || (!useNaver && !kakao)) return;
     me.current.forEach(o => o.setMap(null));
+    if (useNaver) {
+      const w = box.current?.clientWidth || 360, h = box.current?.clientHeight || 640;
+      m.setSize(new naver.maps.Size(w, h));
+      m.setZoom(NAVER_ZOOM[radius] ?? 16, false);
+      m.setCenter(ll(at));
+      if (lift) {
+        const pr = m.getProjection(), p = pr.fromCoordToOffset(ll(at));
+        m.setCenter(pr.fromOffsetToCoord(new naver.maps.Point(p.x, p.y + lift)));
+      }
+      me.current = [
+        new naver.maps.Circle({ center: ll(at), radius, map: m, strokeWeight: 1.5, strokeColor: CIRCLE.color, strokeOpacity: CIRCLE.line,
+          fillColor: CIRCLE.color, fillOpacity: CIRCLE.fill }),
+        naverOverlay(naver, m, at, ME_HTML, 3, 0.5),
+      ];
+      return;
+    }
     m.relayout(); // this screen's size, not the 지도 tab's
     m.setLevel(LEVEL[radius] ?? 3);
     m.setCenter(ll(at));
@@ -124,12 +153,19 @@ export default function TownMap({ kakao, at, radius, pins, spots, stories, accs,
         fillColor: CIRCLE.color, fillOpacity: CIRCLE.fill }),
       new kakao.maps.CustomOverlay({ position: ll(at), map: m, zIndex: 3, content: ME_HTML }),
     ];
-  }, [kakao, at.lat, at.lng, radius, recenter]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [naver, kakao, at.lat, at.lng, radius, recenter]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { // markers: redrawn without moving the map
+    if (!map.current || (!useNaver && !kakao)) return;
     dots.current.forEach(o => o.setMap(null));
-    const add = (pos: LatLng, z: number, el: HTMLElement, yAnchor = 0.5) =>
-      new kakao.maps.CustomOverlay({ position: ll(pos), map: map.current, yAnchor, clickable: true, zIndex: z, content: el });
+    const add = (pos: LatLng, z: number, el: HTMLElement, yAnchor = 0.5) => {
+      if (useNaver) {
+        const orig = el.onclick;
+        el.onclick = e => { e.stopPropagation(); orig?.call(el, e); };
+        return naverOverlay(naver, map.current, pos, el, z, yAnchor);
+      }
+      return new kakao.maps.CustomOverlay({ position: ll(pos), map: map.current, yAnchor, clickable: true, zIndex: z, content: el });
+    };
     const tap = (k: string) => () => onPick(k === picked ? null : k);
     dots.current = [
       ...(layers.stop ? pins.map(p => add(p, p.key === picked ? 6 : 2, stopEl(p, p.key === picked, tap(p.key), t))) : []),
@@ -138,7 +174,7 @@ export default function TownMap({ kakao, at, radius, pins, spots, stories, accs,
       ...(layers.acc ? accs.map(a => { const k = `acc:${a.id}`; return add(a, k === picked ? 7 : 5, accEl(a, k === picked, tap(k), t)); }) : []),
       ...foods.map(f => { const k = `food:${f.id}`; return add(f, k === picked ? 7 : 4, foodEl(f, k === picked, tap(k), t)); }),
     ];
-  }, [kakao, pins, spots, stories, accs, foods, layers, picked, t, names]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [naver, kakao, pins, spots, stories, accs, foods, layers, picked, t, names]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <div ref={box} className="tw-map-box" />;
 }
