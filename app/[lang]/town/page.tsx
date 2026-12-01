@@ -29,7 +29,7 @@ import ShowCard from '@/components/ShowCard.tsx';
 import { picksInArea, type FoodPick } from '@/lib/food-picks.ts';
 import type { Key } from '@/lib/i18n/index.ts';
 import { rich, useLang, useT } from '@/lib/i18n/client.tsx';
-import { Bus, ChevronRight, TriangleAlert, CircleHelp, Heart, House, Layers, LocateFixed, MapPin, Maximize2, Megaphone, Navigation, PenLine, ShoppingBag, Star,
+import { Bus, ChevronRight, List, Map as MapIcon, TriangleAlert, CircleHelp, Heart, House, Layers, LocateFixed, MapPin, Maximize2, Megaphone, Navigation, PenLine, ShoppingBag, Star,
   TrainFront, Utensils, X, type LucideIcon } from 'lucide-react';
 
 type Feed = { groups: ReportGroup[]; posts: PostRow[]; more: boolean };
@@ -76,6 +76,7 @@ export default function TownPage() {
   const [toast, setToast] = useState<Key | null>(null);
   const [food, setFood] = useState<(FoodPick & { dist: number }) | null>(null); // 주인장 픽 맛집 sheet
   const [showFoodCard, setShowFoodCard] = useState(false);
+  const [view, setView] = useState<'feed' | 'map'>('feed'); // design 2026-12-01: the feed first, the map a tap away
 
   function locate(again = false) {
     const dev = devPos();
@@ -195,27 +196,100 @@ export default function TownPage() {
   const foods = useMemo<FoodPin[]>(() => picks.map(p => ({ id: p.id, lat: p.lat, lng: p.lng, name: p.t[lang].name, rating: p.rating })), [picks, lang]);
   const foodPin = picks.find(p => `food:${p.id}` === picked) ?? null;
 
+  const list = (
+    <>
+    {pos === false && <p className="muted tw-off">{t('town.off')}</p>}
+    {scope === 'mine' && places !== undefined && !places.length && !pick && (
+      <div className="card">
+        <p style={{ marginTop: 0, lineHeight: 1.6 }}>{rich(t('town.mineEmpty'))}</p>
+        <Link className="btn block" href="/">{t('town.mineEmptyGo')}</Link>
+      </div>
+    )}
+    {error && <p className="error">{t('town.loadFail')}</p>}
+
+    {ready && (feed === null ? <div className="skeleton card-skel" /> : (
+      <>
+        {showReports && accs.length > 0 && near && !pick && (
+          <>
+            <div className="section-title"><span><TriangleAlert size={15} aria-hidden /> {t('town.accNear')}</span><span className="muted" style={{ fontWeight: 500 }}>{t('town.seoul')}</span></div>
+            <div className="tw-acc-list">
+              {accs.slice(0, 3).map(a => (
+                <button key={a.id} type="button" className="card tw-acc-item" onClick={() => { setView('map'); pickMarker(`acc:${a.id}`); }}>
+                  <span className={`tw-peek-ic acc${a.kind === 'live' ? '' : ' dim'}`}><TriangleAlert size={17} aria-hidden /></span>
+                  <span className="grow">
+                    <b>{accName(a.type, t)}{a.clearAt !== null && a.clearAt > Date.now() && <small> · {clearText(a, Date.now(), t)}</small>}</b>
+                    <span className="muted ellipsis">{a.info}</span>
+                  </span>
+                  <ChevronRight size={16} aria-hidden />
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+        {showReports && (feed.groups.length > 0 || cat === 'report') && (
+          <>
+            <div className="section-title"><span>{t(near && !pick ? 'town.reportsNear' : 'town.reportsMine')}</span></div>
+            <ReportList groups={feed.groups} onChange={() => load()} />
+          </>
+        )}
+        {picks.length > 0 && (
+          <>
+            <div className="section-title"><span><Utensils size={16} aria-hidden /> {t('town.picks')}</span><span className="muted" style={{ fontWeight: 500 }}>{t('town.picksNote')}</span></div>
+            <div className="pk-list">{picks.map(p => (
+              <button key={p.id} className="card pk-row" onClick={() => setFood(p)}>
+                <div className="grow"><b>{p.t[lang].name}</b><div className="muted">{p.t[lang].cat}</div></div>
+                {p.rating > 0 && <span className="pk-star"><Star size={13} aria-hidden fill="currentColor" /> {p.rating}</span>}
+                <span className="muted">{formatDist(p.dist)}</span>
+              </button>
+            ))}</div>
+          </>
+        )}
+        {cat !== 'report' && (
+          <>
+            <div className="section-title"><span><Megaphone size={16} aria-hidden /> {label ? t('town.postsCat', { label }) : t('town.postsLive')}</span><span className="muted" style={{ fontWeight: 500 }}>{t('town.newest')}</span></div>
+            <PostList feed={view === 'feed'} posts={feed.posts} empty={label ? t('town.emptyCat', { label }) : t('town.emptyTown')}
+              more={feed.more && <button className="cm-more" onClick={() => load(feed.posts[feed.posts.length - 1]?.id)}>{t('town.more')}</button>} />
+          </>
+        )}
+      </>
+    ))}
+    </>
+  );
+
   return (
     <div className="page tw-page">
-      <header className="tw-head">
-        <span className="tw-head-ic"><MapPin size={20} aria-hidden /></span>
-        <div className="grow">
+      {view === 'feed' ? (
+        <header className="tw-head tw-head-feed">
+          <h1 className="grow">{t('tab.town')}</h1>
           <select className="tw-scope" value={near ? 'near' : 'mine'} onChange={e => pickScope(e.target.value)} aria-label={t('town.scope.label')}>
             <option value="near" disabled={pos === false}>{t(pos === false ? 'town.scope.nearOff' : 'town.scope.near')}</option>
             <option value="mine">{t('town.scope.mine')}</option>
           </select>
-          <b className="tw-dong">{near ? dong?.area ?? t('town.head.near') : t('town.head.mine')}</b>
-        </div>
-        {near && (
-          <select className="tw-radius" value={radius} onChange={e => pickRadius(Number(e.target.value))} aria-label={t('town.radius')}>
-            {TOWN_RADII.map(r => <option key={r} value={r}>{formatDist(r)}</option>)}
-          </select>
-        )}
-      </header>
+          <button className="tw-tool" onClick={() => setView('map')} aria-label={t('town.v2.map')} title={t('town.v2.map')}><MapIcon size={19} aria-hidden /></button>
+        </header>
+      ) : (
+        <header className="tw-head">
+          <span className="tw-head-ic"><MapPin size={20} aria-hidden /></span>
+          <div className="grow">
+            <select className="tw-scope" value={near ? 'near' : 'mine'} onChange={e => pickScope(e.target.value)} aria-label={t('town.scope.label')}>
+              <option value="near" disabled={pos === false}>{t(pos === false ? 'town.scope.nearOff' : 'town.scope.near')}</option>
+              <option value="mine">{t('town.scope.mine')}</option>
+            </select>
+            <b className="tw-dong">{near ? dong?.area ?? t('town.head.near') : t('town.head.mine')}</b>
+          </div>
+          {near && (
+            <select className="tw-radius" value={radius} onChange={e => pickRadius(Number(e.target.value))} aria-label={t('town.radius')}>
+              {TOWN_RADII.map(r => <option key={r} value={r}>{formatDist(r)}</option>)}
+            </select>
+          )}
+          <button className="tw-tool" onClick={() => setView('feed')} aria-label={t('town.v2.list')} title={t('town.v2.list')}><List size={19} aria-hidden /></button>
+        </header>
+      )}
       <div className="cm-cats tw-chips" role="group" aria-label={t('town.chipsLabel')}>
         {CHIPS.map(([k, label, Icon]) => <button key={k} aria-pressed={cat === k} onClick={() => { setCat(k); setPicked(null); }}><Icon size={15} aria-hidden /> {t(label)}</button>)}
       </div>
 
+      {view === 'feed' ? <div className="tw-feed">{list}</div> : (
       <div className={`tw-stage${up || fixed ? ' up' : ''}${pin || spot || story || acc || foodPin ? ' carded' : ''}`}>
         {hasMap ? (
           <div className="tw-map">
@@ -304,66 +378,17 @@ export default function TownPage() {
             ) : <><b>{t('town.sheetTitle')}</b>{live > 0 && <span className="tw-live">LIVE {live}</span>}</>}
           </div>
         }>
-          {pos === false && <p className="muted tw-off">{t('town.off')}</p>}
-          {scope === 'mine' && places !== undefined && !places.length && !pick && (
-            <div className="card">
-              <p style={{ marginTop: 0, lineHeight: 1.6 }}>{rich(t('town.mineEmpty'))}</p>
-              <Link className="btn block" href="/">{t('town.mineEmptyGo')}</Link>
-            </div>
-          )}
-          {error && <p className="error">{t('town.loadFail')}</p>}
-
-          {ready && (feed === null ? <div className="skeleton card-skel" /> : (
-            <>
-              {showReports && accs.length > 0 && near && !pick && (
-                <>
-                  <div className="section-title"><span><TriangleAlert size={15} aria-hidden /> {t('town.accNear')}</span><span className="muted" style={{ fontWeight: 500 }}>{t('town.seoul')}</span></div>
-                  <div className="tw-acc-list">
-                    {accs.slice(0, 3).map(a => (
-                      <button key={a.id} type="button" className="card tw-acc-item" onClick={() => pickMarker(`acc:${a.id}`)}>
-                        <span className={`tw-peek-ic acc${a.kind === 'live' ? '' : ' dim'}`}><TriangleAlert size={17} aria-hidden /></span>
-                        <span className="grow">
-                          <b>{accName(a.type, t)}{a.clearAt !== null && a.clearAt > Date.now() && <small> · {clearText(a, Date.now(), t)}</small>}</b>
-                          <span className="muted ellipsis">{a.info}</span>
-                        </span>
-                        <ChevronRight size={16} aria-hidden />
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-              {showReports && (feed.groups.length > 0 || cat === 'report') && (
-                <>
-                  <div className="section-title"><span>{t(near && !pick ? 'town.reportsNear' : 'town.reportsMine')}</span></div>
-                  <ReportList groups={feed.groups} onChange={() => load()} />
-                </>
-              )}
-              {picks.length > 0 && (
-                <>
-                  <div className="section-title"><span><Utensils size={16} aria-hidden /> {t('town.picks')}</span><span className="muted" style={{ fontWeight: 500 }}>{t('town.picksNote')}</span></div>
-                  <div className="pk-list">{picks.map(p => (
-                    <button key={p.id} className="card pk-row" onClick={() => setFood(p)}>
-                      <div className="grow"><b>{p.t[lang].name}</b><div className="muted">{p.t[lang].cat}</div></div>
-                      {p.rating > 0 && <span className="pk-star"><Star size={13} aria-hidden fill="currentColor" /> {p.rating}</span>}
-                      <span className="muted">{formatDist(p.dist)}</span>
-                    </button>
-                  ))}</div>
-                </>
-              )}
-              {cat !== 'report' && (
-                <>
-                  <div className="section-title"><span><Megaphone size={16} aria-hidden /> {label ? t('town.postsCat', { label }) : t('town.postsLive')}</span><span className="muted" style={{ fontWeight: 500 }}>{t('town.newest')}</span></div>
-                  <PostList posts={feed.posts} empty={label ? t('town.emptyCat', { label }) : t('town.emptyTown')}
-                    more={feed.more && <button className="cm-more" onClick={() => load(feed.posts[feed.posts.length - 1]?.id)}>{t('town.more')}</button>} />
-                </>
-              )}
-            </>
-          ))}
+          {list}
         </TownSheet>
 
         {toast && <div className="toast" role="status">{t(toast)}</div>}
         <button className="tw-fab" onClick={write}><PenLine size={18} aria-hidden /> {t('town.write')}</button>
       </div>
+      )}
+      {view === 'feed' && <>
+        {toast && <div className="toast" role="status">{t(toast)}</div>}
+        <button className="tw-fab tw-fab-round" onClick={write} aria-label={t('town.write')}><PenLine size={22} aria-hidden /></button>
+      </>}
 
       {writing && (
         <WriteSheet places={writePlaces} place={pick ?? pin?.key ?? null} category={CATEGORIES[cat] ? cat : undefined} naver={naver ?? false} kakao={kakao ?? false} me={pos || null}

@@ -2,6 +2,8 @@
 import type { Part } from '../part.ts';
 
 const ko = {
+  'bus.map.nearWalk': "도보 {min}분 · {dist}",
+  'bus.map.nearLabel': "가까운 정류장",
   // shared by the bus screens
   'bus.soon': '곧 도착',
   'bus.min': '{n}분',
@@ -228,6 +230,8 @@ const ko = {
 export default {
   ko,
   en: {
+    'bus.map.nearWalk': "{min} min walk · {dist}",
+    'bus.map.nearLabel': "Nearby stops",
     'bus.soon': 'Arriving soon',
     'bus.min': '{n} min',
     'bus.dir': 'toward {dir}',
@@ -441,6 +445,8 @@ export default {
 //@@EN
   },
   zh: {
+    'bus.map.nearWalk': "步行 {min} 分钟 · {dist}",
+    'bus.map.nearLabel': "附近车站",
     'bus.soon': '即将到站',
     'bus.min': '{n}分钟',
     'bus.dir': '开往{dir}',
@@ -652,6 +658,8 @@ export default {
 //@@ZH
   },
   ja: {
+    'bus.map.nearWalk': "徒歩{min}分 · {dist}",
+    'bus.map.nearLabel': "近くのバス停",
     'bus.soon': 'まもなく到着',
     'bus.min': '{n}分',
     'bus.dir': '{dir}方面',

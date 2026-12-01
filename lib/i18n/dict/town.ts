@@ -2,6 +2,9 @@
 import type { Part } from '../part.ts';
 
 const ko = {
+  'town.v2.map': "지도로 보기",
+  'town.v2.list': "목록으로 보기",
+  'town.v2.share': "공유",
   // lib/community.ts: report kinds (button text, chip word), post kinds, shared words, relative times
   'town.kind.full': '만차라 지나갔어요', 'town.kind.crowded': '붐벼요', 'town.kind.seats': '자리 있어요', 'town.kind.late': '배차가 늦어요',
   'town.kind.detour': '우회·공사 중', 'town.kind.closed': '정류장 이용 불가', 'town.kind.packed': '붐벼요', 'town.kind.roomy': '여유 있어요',
@@ -181,6 +184,9 @@ const ko = {
 export default {
   ko,
   en: {
+    'town.v2.map': "Map view",
+    'town.v2.list': "List view",
+    'town.v2.share': "Share",
     'town.kind.full': 'Full, passed by', 'town.kind.crowded': 'Crowded', 'town.kind.seats': 'Seats free', 'town.kind.late': 'Running late',
     'town.kind.detour': 'Detour / roadwork', 'town.kind.closed': 'Stop closed', 'town.kind.packed': 'Crowded', 'town.kind.roomy': 'Plenty of room',
     'town.kind.delay': 'Delayed', 'town.kind.cold': 'Too cold', 'town.kind.hot': 'Too hot', 'town.kind.stopped': 'Skipping / suspended',
@@ -350,6 +356,9 @@ export default {
     'town.ws.posting': 'Posting…',
   },
   zh: {
+    'town.v2.map': "地图模式",
+    'town.v2.list': "列表模式",
+    'town.v2.share': "分享",
     'town.kind.full': '满员未停', 'town.kind.crowded': '拥挤', 'town.kind.seats': '有座位', 'town.kind.late': '班次晚点',
     'town.kind.detour': '绕行·施工中', 'town.kind.closed': '车站无法使用', 'town.kind.packed': '拥挤', 'town.kind.roomy': '比较宽松',
     'town.kind.delay': '延误', 'town.kind.cold': '太冷了', 'town.kind.hot': '太热了', 'town.kind.stopped': '不停站·停运',
@@ -518,6 +527,9 @@ export default {
     'town.ws.posting': '发布中…',
   },
   ja: {
+    'town.v2.map': "地図で見る",
+    'town.v2.list': "リストで見る",
+    'town.v2.share': "共有",
     'town.kind.full': '満員で通過', 'town.kind.crowded': '混んでいます', 'town.kind.seats': '席があります', 'town.kind.late': '遅れています',
     'town.kind.detour': '迂回・工事中', 'town.kind.closed': 'バス停使用不可', 'town.kind.packed': '混んでいます', 'town.kind.roomy': '空いています',
     'town.kind.delay': '遅延しています', 'town.kind.cold': '寒すぎます', 'town.kind.hot': '暑すぎます', 'town.kind.stopped': '通過・運休',

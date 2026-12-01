@@ -2,6 +2,11 @@
 import type { Part } from '../part.ts';
 
 const ko = {
+  'alerts.v2.hero': "기다리지 말고,\n도착 전에 알림 받기!",
+  'alerts.v2.sub': "버스와 지하철의 도착 정보를 미리 알려드려요.",
+  'alerts.v2.saved': "저장한 노선 · 정류장",
+  'alerts.v2.tip': "알림을 받으면",
+  'alerts.v2.tipSub': "실시간으로 도착 정보를 확인할 수 있어요!",
   // shared words (several alert screens)
   'alerts.day.mon': '월', 'alerts.day.tue': '화', 'alerts.day.wed': '수', 'alerts.day.thu': '목', 'alerts.day.fri': '금', 'alerts.day.sat': '토', 'alerts.day.sun': '일',
   'alerts.days.weekdays': '평일', 'alerts.days.weekends': '주말', 'alerts.days.daily': '매일',
@@ -163,6 +168,11 @@ const ko = {
 export default {
   ko,
   en: {
+    'alerts.v2.hero': "Don't wait,\nget alerted before it arrives!",
+    'alerts.v2.sub': "We let you know before your bus or train arrives.",
+    'alerts.v2.saved': "Saved routes & stops",
+    'alerts.v2.tip': "When an alert comes",
+    'alerts.v2.tipSub': "you can check live arrivals right away!",
     'alerts.day.mon': 'Mon', 'alerts.day.tue': 'Tue', 'alerts.day.wed': 'Wed', 'alerts.day.thu': 'Thu', 'alerts.day.fri': 'Fri', 'alerts.day.sat': 'Sat', 'alerts.day.sun': 'Sun',
     'alerts.days.weekdays': 'Weekdays', 'alerts.days.weekends': 'Weekends', 'alerts.days.daily': 'Every day',
     'alerts.time.am': '{t} AM', 'alerts.time.pm': '{t} PM',
@@ -311,6 +321,11 @@ export default {
     'alerts.routine.saveGoOnly': 'Save to-work only', 'alerts.routine.prev': 'Back', 'alerts.routine.done': 'Done', 'alerts.routine.next': 'Next',
   },
   zh: {
+    'alerts.v2.hero': "不用干等，\n到站前收到提醒！",
+    'alerts.v2.sub': "提前告诉您公交和地铁的到站信息。",
+    'alerts.v2.saved': "已保存的线路 · 车站",
+    'alerts.v2.tip': "收到提醒后",
+    'alerts.v2.tipSub': "可以实时查看到站信息！",
     'alerts.day.mon': '周一', 'alerts.day.tue': '周二', 'alerts.day.wed': '周三', 'alerts.day.thu': '周四', 'alerts.day.fri': '周五', 'alerts.day.sat': '周六', 'alerts.day.sun': '周日',
     'alerts.days.weekdays': '工作日', 'alerts.days.weekends': '周末', 'alerts.days.daily': '每天',
     'alerts.time.am': '上午 {t}', 'alerts.time.pm': '下午 {t}',
@@ -456,6 +471,11 @@ export default {
     'alerts.routine.saveGoOnly': '仅保存上班', 'alerts.routine.prev': '上一步', 'alerts.routine.done': '完成', 'alerts.routine.next': '下一步',
   },
   ja: {
+    'alerts.v2.hero': "待たずに、\n到着前に通知を受け取ろう！",
+    'alerts.v2.sub': "バスと地下鉄の到着情報を前もってお知らせします。",
+    'alerts.v2.saved': "保存した路線・停留所",
+    'alerts.v2.tip': "通知が届いたら",
+    'alerts.v2.tipSub': "リアルタイムで到着情報を確認できます！",
     'alerts.day.mon': '月', 'alerts.day.tue': '火', 'alerts.day.wed': '水', 'alerts.day.thu': '木', 'alerts.day.fri': '金', 'alerts.day.sat': '土', 'alerts.day.sun': '日',
     'alerts.days.weekdays': '平日', 'alerts.days.weekends': '週末', 'alerts.days.daily': '毎日',
     'alerts.time.am': '午前 {t}', 'alerts.time.pm': '午後 {t}',

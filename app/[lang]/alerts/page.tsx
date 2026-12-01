@@ -3,7 +3,7 @@
 // with 되돌리기), then 휴대폰 알림 and 휴가 모드. Plan: docs/superpowers/plans/2026-11-20-alerts-one-page.md · Design: docs/design/alerts-one-page.html (C)
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import SkyHeader from '@/components/SkyHeader.tsx';
+import { Bell, Lightbulb } from 'lucide-react';
 import UpgradeLink from '@/components/UpgradeLink.tsx';
 import RoutineSets from '@/components/RoutineSets.tsx';
 import RoutineBuilder from '@/components/RoutineBuilder.tsx';
@@ -49,6 +49,7 @@ export default function AlertsPage() {
   const { me, sets } = m;
   const { items: got } = useNotifications(!!me);
   const [making, setMaking] = useState(false);
+  const [tab, setTab] = useState<'bus' | 'subway'>('bus');
   const [editing, setEditing] = useState<{ bus: AlertItem } | { subway: SubwayAlertItem } | { set: number } | null>(null);
   const saved = () => { setEditing(null); buzz(); m.loadSets(); m.load(); };
   const legs = sets.max ? sets.legs : []; // lapsed: the sets stay saved but their alerts are off
@@ -60,26 +61,28 @@ export default function AlertsPage() {
 
   return (
     <div className="page af al">
-      <SkyHeader className={`al-hero${me === null ? ' al-hero-out' : ''}`}>
-        <div className="af-eyebrow al-eyebrow">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" /><path d="M10 20.5a2 2 0 0 0 4 0" /></svg>
-          {t('tab.alerts')}
+      <h1 className="al-top"><Bell size={20} fill="currentColor" aria-hidden /> {t('tab.alerts')}</h1>
+      <header className="al-clean-hero">
+        <div className="al-clean-tx">
+          <h2 className="al-clean-h">{rich(t('alerts.v2.hero'))}</h2>
+          <p className="al-clean-sub">{t('alerts.v2.sub')}</p>
         </div>
-        {me === null ? <h1 className="al-out-h">{rich(t('alerts.heroOut'))}</h1> : <h1>{t('alerts.hero')}</h1>}
-      </SkyHeader>
+        <img className="al-clean-art" src="/art/alerts-bus.jpg" alt="" aria-hidden="true" />
+      </header>
       {m.failed ? <div className="al-sec"><LoadError what={t('alerts.err.load')} onRetry={m.load} /></div>
         : me === undefined || (me && m.alerts === null) ? <div className="skeleton af-card-skel" /> : !me ? <LoginCard /> : (
         <>
           {m.msg && <p className="error">{m.msg}</p>}
           {m.msg && m.upgrade && <UpgradeLink />}
-          <Section title={t('alerts.sec.today')}><TodayCard items={today} /></Section>
-          <Section title={t('alerts.routine.title')}>
-            {card && <RoutineCard card={card} />}
-            <RoutineSets legs={sets.legs} max={sets.max} onMake={() => setMaking(true)} onEdit={no => setEditing({ set: no })} onChange={() => { m.loadSets(); m.load(); }} onError={m.setMsg} />
-          </Section>
-          <Section title={t('alerts.sec.bus')} count={bus.length} add="/map?find=1">
-            {bus.length ? (
+          <div className="al-tabs" role="tablist">
+            {(['bus', 'subway'] as const).map(k => (
+              <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
+                {t(k === 'bus' ? 'alerts.sec.bus' : 'alerts.sec.subway')}{(k === 'bus' ? bus : subway).length ? <span className="al-n">{(k === 'bus' ? bus : subway).length}</span> : null}
+              </button>
+            ))}
+          </div>
+          <Section title={t('alerts.v2.saved')} add={tab === 'bus' ? '/map?find=1' : '/subway'}>
+            {tab === 'bus' ? (bus.length ? (
               <div className="al-card">
                 {bus.map(a => (
                   <AlertRow key={a.id} mode="bus" title={a.route_name} status={statusOf(a, me.pausedUntil)} active={a.active}
@@ -87,10 +90,7 @@ export default function AlertsPage() {
                     onToggle={a.once_on ? undefined : () => m.toggle(a)} onEdit={a.once_on ? undefined : () => setEditing({ bus: a })} onDelete={() => m.remove(a)} />
                 ))}
               </div>
-            ) : <div className="al-card al-none"><span>{t('alerts.emptyBus')}</span><Link className="btn" href="/map">{t('alerts.findStop')}</Link></div>}
-          </Section>
-          <Section title={t('alerts.sec.subway')} count={subway.length} add="/subway">
-            {subway.length ? (
+            ) : <div className="al-card al-none"><span>{t('alerts.emptyBus')}</span><Link className="btn" href="/map">{t('alerts.findStop')}</Link></div>) : (subway.length ? (
               <div className="al-card">
                 {subway.map(a => {
                   const line = LINES[a.line_id];
@@ -102,7 +102,16 @@ export default function AlertsPage() {
                   );
                 })}
               </div>
-            ) : <div className="al-card al-none"><span>{t('alerts.emptySubway')}</span><Link className="btn" href="/subway">{t('alerts.pickStation')}</Link></div>}
+            ) : <div className="al-card al-none"><span>{t('alerts.emptySubway')}</span><Link className="btn" href="/subway">{t('alerts.pickStation')}</Link></div>)}
+          </Section>
+          <div className="al-tip">
+            <span className="al-tip-ic" aria-hidden><Lightbulb size={20} /></span>
+            <span><b>{t('alerts.v2.tip')}</b><small>{t('alerts.v2.tipSub')}</small></span>
+          </div>
+          <Section title={t('alerts.sec.today')}><TodayCard items={today} /></Section>
+          <Section title={t('alerts.routine.title')}>
+            {card && <RoutineCard card={card} />}
+            <RoutineSets legs={sets.legs} max={sets.max} onMake={() => setMaking(true)} onEdit={no => setEditing({ set: no })} onChange={() => { m.loadSets(); m.load(); }} onError={m.setMsg} />
           </Section>
           <div className="al-card al-foots">
             <PushRow onMessage={m.setMsg} />

@@ -1,8 +1,8 @@
 'use client';
-// 내 정보: profile, 앱처럼 쓰기 (홈 화면에 추가), 휴대폰 알림, 교통 알림 설정 (내 알림 관리 → 알림 설정, 지하철 운행 알림), 동네, 화면 테마, 도움말·계정.
+// 마이 (design 2026-12-01): profile, 교통약자 모드, the main list (저장한 장소·알림 설정·언어·고객센터·앱 정보), then the settings (⚙): 앱처럼 쓰기 (홈 화면에 추가), 휴대폰 알림, 교통 알림 설정 (내 알림 관리 → 알림 설정, 지하철 운행 알림), 동네, 화면 테마, 도움말·계정.
 // Design: docs/design/me-tab.html (A–D). 문의·건의 goes to the 타유 운영 board (app/town/board).
 import { useEffect, useState, type ReactNode } from 'react';
-import { Accessibility, BookOpen, CircleHelp, FileText, ListChecks, LogOut, MapPin, MessageSquare, Smartphone, TrainFront, Trash2 } from 'lucide-react';
+import { Bell, BookOpen, ChevronDown, CircleHelp, FileText, Globe, Headphones, Heart, Info, ListChecks, LogOut, MapPin, Settings, Smartphone, Star, TrainFront, Trash2 } from 'lucide-react';
 import { ONBOARDED_KEY } from '@/components/Onboarding.tsx';
 import { loadMe, type Me } from '@/lib/alerts-client.ts';
 import { kstNow } from '@/lib/alert-logic.ts';
@@ -14,7 +14,6 @@ import { IosGeoSteps } from '@/components/IosGeoTip.tsx';
 import PlanCard from '@/components/PlanCard.tsx';
 import { plansOn } from '@/lib/plan.ts';
 import { isNativeApp, nativeSignOut } from '@/lib/native.ts';
-import SkyHeader from '@/components/SkyHeader.tsx';
 import { useAlertSummary } from '@/components/alerts/useAlertSummary.ts';
 import ProfileCard from '@/components/me/ProfileCard.tsx';
 import PushCard from '@/components/me/PushCard.tsx';
@@ -24,7 +23,8 @@ import ThemePicker from '@/components/me/ThemePicker.tsx';
 import LangRow from '@/components/me/LangSheet.tsx';
 import LoadError from '@/components/LoadError.tsx';
 import { useAccessible } from '@/components/useAccessible.ts';
-import { rich, useT } from '@/lib/i18n/client.tsx';
+import { rich, useLang, useT } from '@/lib/i18n/client.tsx';
+import { LANG_NAMES } from '@/lib/i18n/index.ts';
 import type { Tr } from '@/lib/i18n/index.ts';
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => <section><h2 className="me-sec">{title}</h2>{children}</section>;
@@ -37,6 +37,8 @@ function vacationText(t: Tr, until: string | null | undefined): string | undefin
 
 export default function MePage() {
   const t = useT();
+  const lang = useLang();
+  const [langOpen, setLangOpen] = useState(false);
   const [me, setMe] = useState<Me | undefined>(undefined);
   const [msg, setMsg] = useState<string | null>(null);
   const [welcome, setWelcome] = useState(false);
@@ -80,12 +82,12 @@ export default function MePage() {
 
   return (
     <div className="page me">
-      <SkyHeader className="me-hero">
-        <div className="me-brand"><MapPin size={18} aria-hidden /> Tayou</div>
+      <header className="me-clean-head">
         <h1>{t('tab.me')}</h1>
-      </SkyHeader>
-      <div className="me-over">
-        {failed ? <LoadError what={t('me.err.me')} onRetry={reload} /> : me === undefined ? <div className="skeleton me-card-skel" /> : me ?<ProfileCard name={me.nickname} email={me.email} /> : (
+        <a className="hh-ico-btn" href="#me-settings" aria-label={t('me.v2.settings')}><Settings size={20} aria-hidden /></a>
+      </header>
+      <div className="me-over-clean">
+        {failed ? <LoadError what={t('me.err.me')} onRetry={reload} /> : me === undefined ? <div className="skeleton me-card-skel" /> : me ? <ProfileCard name={me.nickname} email={me.email} /> : (
           <section className="me-card me-login">
             <b>{t('me.login.title')}</b>
             <p>{t('me.login.desc')}</p>
@@ -93,6 +95,28 @@ export default function MePage() {
           </section>
         )}
       </div>
+      <section className={`me-acc-banner${accessible ? ' on' : ''}`} aria-labelledby="acc-label">
+        <div className="me-acc-tx">
+          <div className="me-acc-top">
+            <Star size={16} fill="currentColor" className="me-acc-star" aria-hidden />
+            <b id="acc-label">{t('me.accessible.title')}</b>
+          </div>
+          <p>{t('me.accessible.sub')}</p>
+          <button type="button" className="switch" role="switch" aria-checked={accessible} aria-labelledby="acc-label" onClick={() => setAccessible(!accessible)} />
+        </div>
+        <img className="me-acc-art" src="/art/barrier-free.jpg" alt="" aria-hidden="true" />
+      </section>
+      <div className="me-card me-list me-main">
+        <SettingRow icon={Heart} title={t('me.v2.saved')} href="/buses" />
+        <SettingRow icon={Bell} title={t('me.v2.alertSet')} href="/alerts/settings" />
+        <SettingRow icon={Globe} title={t('me.v2.lang')} onClick={() => setLangOpen(o => !o)}
+          right={<span className="me-right">{lang === 'zh' ? '中文' : LANG_NAMES[lang]} <ChevronDown size={16} aria-hidden /></span>} />
+        {langOpen && <div className="me-lang-in"><LangRow bare /></div>}
+        <SettingRow icon={Headphones} title={t('me.v2.help')} href="/town/board" />
+        <SettingRow icon={Info} title={t('me.v2.info')} right={<span className="me-right">{process.env.NEXT_PUBLIC_BUILD ?? ''}</span>} />
+      </div>
+      <div className="me-foot-card"><span>{rich(t('me.v2.foot'))}</span><Heart size={20} fill="currentColor" aria-hidden /></div>
+      <div id="me-settings" />
       {welcome && me && <div className="banner">{rich(t('me.welcome'))}</div>}
       {msg && <p className="muted me-msg" role="status">{msg}</p>}
       {canInstall && (
@@ -119,16 +143,9 @@ export default function MePage() {
         </>
       )}
       <Section title={t('me.sec.theme')}><ThemePicker /></Section>
-      <div className="me-card me-list" style={{ marginTop: 10 }}>
-        <SettingRow icon={Accessibility} tone="accent" title={<span id="acc-label">{t('me.accessible.title')}</span>}
-          sub={t('me.accessible.sub')}
-          right={<button className="switch" role="switch" aria-checked={accessible} aria-labelledby="acc-label" onClick={() => setAccessible(!accessible)} />} />
-      </div>
-      <LangRow />
       <Section title={me ? t('me.sec.helpAccount') : t('me.sec.help')}>
         <div className="me-card me-list">
           <SettingRow icon={CircleHelp} tone="plain" title={t('me.replay')} onClick={replayOnboarding} />
-          <SettingRow icon={MessageSquare} tone="plain" title={t('me.ask')} pill={t('me.askPill')} href="/town/board" />
           {ios && <SettingRow icon={MapPin} tone="plain" title={t('iosGeo.title')} onClick={() => setGeoOpen(o => !o)} />}
           {ios && geoOpen && (
             <div className="me-geo">
@@ -144,7 +161,6 @@ export default function MePage() {
           {me && <SettingRow icon={Trash2} tone="danger" title={t('me.delete')} onClick={deleteAccount} />}
         </div>
       </Section>
-      <p className="me-ver">{t('me.version', { v: process.env.NEXT_PUBLIC_BUILD ?? '' })}</p>
     </div>
   );
 }

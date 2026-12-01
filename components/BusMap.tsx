@@ -40,7 +40,7 @@ import { lineName, stationLabel, stationName } from '@/lib/station-names.ts';
 import { stopKo, stopTitle, stopToward } from '@/lib/stop-names-client.ts';
 import { useStopNames } from '@/lib/use-stop-names.ts';
 
-import { ArrowUpDown, Bus, Clock, LocateFixed, Map as MapIcon, MapPin, MoveUpRight, Plane, Star, TrainFront, Utensils, X } from 'lucide-react';
+import { ArrowUpDown, Bus, ChevronRight, Clock, LocateFixed, Map as MapIcon, MapPin, MoveUpRight, Plane, Star, TrainFront, Utensils, X } from 'lucide-react';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
 import type { Key } from '@/lib/i18n/index.ts';
 import { TRIP_KEY, tripTransfer } from '@/lib/trip-guide.ts';
@@ -93,6 +93,7 @@ export default function BusMap() {
   const [pickedExit, setPickedExit] = useState<string | null>(null);
   const [subResults, setSubResults] = useState<SubwayStation[] | null>(null);
   const [listStops, setListStops] = useState<(Station & { dist: number })[] | null>(null);
+  const [nearStops, setNearStops] = useState<(Station & { dist: number })[]>([]); // the two closest, in a card under the map
   const [subList, setSubList] = useState<(SubwayStation & { dist: number })[] | null>(null);
   const subListRef = useRef<SubwayStation[]>([]);
   const openStation = (name: string) => router.push(`/subway?station=${encodeURIComponent(name)}`);
@@ -136,8 +137,9 @@ export default function BusMap() {
     if (destRef.current) return; // a load that started before 길찾기 must not paint stops over the way (endTrip loads again)
     const o = origin(), r = radiusRef.current;
     const shown = held.current.filter(st => distM(o, st) <= r);
-    if (view.current) view.current.showStops(shown, s => { closeDetail(); setSelected(s); }); // a stop pin replaces an open panel
-    else setListStops(byDistance(o, shown).slice(0, LIST_N));
+    const near = byDistance(o, shown);
+    if (view.current) { view.current.showStops(shown, s => { closeDetail(); setSelected(s); }); setNearStops(near.slice(0, 2)); } // a stop pin replaces an open panel
+    else setListStops(near.slice(0, LIST_N));
   }
 
   function focusStationByName(name: string) {
@@ -693,6 +695,17 @@ export default function BusMap() {
         )}
       </div>
       {toast && <div className="toast" role="status">{t(toast)}</div>}
+      {mode === 'bus' && engine && engine !== 'list' && !find && !dest && !detail && !selected && nearStops.length > 0 && (
+        <div className="map-near" role="group" aria-label={t('bus.map.nearLabel')}>
+          {nearStops.map(s => (
+            <button key={`${s.region}-${s.id}`} onClick={() => setSelected(s)}>
+              <span className="mn-ic"><Bus size={18} aria-hidden /></span>
+              <span className="grow"><b>{stopTitle(s)}</b><small>{t('bus.map.nearWalk', { min: Math.max(1, Math.round(s.dist / 70)), dist: formatDist(s.dist) })}</small></span>
+              <ChevronRight size={18} aria-hidden />
+            </button>
+          ))}
+        </div>
+      )}
       {!find && !dest && !showEsc && <button className="fab" onClick={() => locate(true)} aria-label={t('bus.map.locate')}>◎</button>}
       {mode === 'subway' && focusedStation && engine !== 'list' && !find && !dest && !detail && (() => {
         const isNearest = nearest?.name === focusedStation.name;
