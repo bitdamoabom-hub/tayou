@@ -1,7 +1,8 @@
 // What the 지도 tab draws, so the same screen runs on Kakao (normal) or OpenStreetMap (when Kakao fails, lib/osm-view.ts).
 import { keptMap } from './kakao.ts';
 import { MARKER_H, MARKER_TIP, MARKER_W, markerStep, stopMarkerSvg } from './stop-marker.ts';
-import type { SubwayStation } from './subway.ts';
+import { LINES, type SubwayStation } from './subway.ts';
+import type { ExitEscalator } from './escalators.ts';
 import type { LatLng } from './geo.ts';
 import type { Lang, Tr } from './i18n/index.ts';
 import { stationLabel, stationShort } from './station-names.ts';
@@ -14,13 +15,13 @@ export type MapStop = LatLng & { name: string; heading?: number | null; toward?:
 export interface MapView {
   /** Bus stops (replaces the last set, hides subway pins). */
   showStops<T extends MapStop>(stops: T[], onPick: (s: T) => void): void;
-  /** Subway stations, the first one marked nearest (replaces the last set, hides bus stops). */
-  showStations(list: SubwayStation[], onPick: (name: string) => void): void;
+  /** Subway stations, the active one (or first) marked (replaces the last set, hides bus stops). */
+  showStations(list: SubwayStation[], onPick: (name: string) => void, activeName?: string | null): void;
   setMe(p: LatLng): void;
   setCircle(c: LatLng, r: number): void;
   setHighlight(p: LatLng | null): void;
-  /** Street level at p. */
-  center(p: LatLng): void;
+  /** Street level at p (close = tighter exit-level zoom). */
+  center(p: LatLng, close?: boolean): void;
   /** Frame these points, leaving room for the search bar and the bottom card. */
   fit(points: LatLng[]): void;
   getCenter(): LatLng;
@@ -30,6 +31,8 @@ export interface MapView {
   /** 길찾기: 서울 관광 명소 near the destination (replaces the last set; [] = none), `picked` (a code) ringed. Shown only zoomed in
    *  to about a 1 km view: further out the eight of them pile onto the destination pin. */
   showPlaces(list: NearPlace[], onPick: (p: NearPlace) => void, picked?: string | null): void;
+  /** Escalator exits around a chosen station or trip drop-off (replaces the last set; [] = none), `picked` (exit no) ringed. */
+  showExits(list: ExitEscalator[], onPick: (e: ExitEscalator) => void, picked?: string | null): void;
   /** Frame these points above the 길찾기 sheet. */
   frame(points: LatLng[]): void;
   /** Leaving the screen: take off what this screen drew. */
@@ -74,6 +77,29 @@ export function stationPin(st: SubwayStation, nearest: boolean, onPick: (name: s
   return b;
 }
 
+const escLineColor = (name: string) => Object.values(LINES).find(l => l.name === name)?.color ?? '#3ddcff';
+export const escArrow = (dir: ExitEscalator['dir']) => (dir === 'both' ? '↑↓' : dir === 'up' ? '↑' : '↓');
+
+/** An escalator exit pin on the map: line dot + exit number + direction arrow (one-way highlighted). */
+export function exitPin(ex: ExitEscalator, picked: boolean, onPick: (e: ExitEscalator) => void, t: Tr): HTMLButtonElement {
+  const b = document.createElement('button');
+  b.className = `esc-pin${picked ? ' on' : ''}${ex.dir !== 'both' ? ' one' : ''}`;
+  const dot = document.createElement('i');
+  dot.className = 'esc-pin-dot';
+  dot.style.background = escLineColor(ex.line);
+  const no = document.createElement('span');
+  no.className = 'esc-pin-no';
+  no.textContent = ex.no;
+  const arr = document.createElement('span');
+  arr.className = 'esc-pin-arr';
+  arr.textContent = escArrow(ex.dir);
+  b.append(dot, no, arr);
+  const dirKey = ex.dir === 'both' ? 'subway.esc.both' : ex.dir === 'up' ? 'subway.esc.upOnly' : 'subway.esc.downOnly';
+  b.setAttribute('aria-label', `${t('subway.esc.exitFull', { n: ex.no })} ${t('subway.esc.title')} ${t(dirKey)}`);
+  b.onclick = e => { e.stopPropagation(); onPick(ex); };
+  return b;
+}
+
 const LEVEL = 3; // street level: stop names and buildings readable
 const images = new Map<string, any>(); // stop marker images, one per arrow step
 const clusters = new WeakMap<object, any>(); // one clusterer per kept map
@@ -84,7 +110,7 @@ export function kakaoView(kakao: any, parent: HTMLElement, onReady: () => void, 
   if (!clusters.has(map)) clusters.set(map, new kakao.maps.MarkerClusterer({ map, averageCenter: true, minLevel: 7 }));
   const cluster = clusters.get(map);
   const ll = (p: LatLng) => new kakao.maps.LatLng(p.lat, p.lng);
-  let pins: any[] = [], me: any = null, circle: any = null, pick: any = null, trip: any[] = [], places: any[] = [];
+  let pins: any[] = [], me: any = null, circle: any = null, pick: any = null, trip: any[] = [], places: any[] = [], exits: any[] = [];
   const off = (xs: any[]) => { xs.forEach(o => o.setMap(null)); return [] as any[]; };
   const pt = ([lng, lat]: [number, number]) => new kakao.maps.LatLng(lat, lng);
   const placesShown = () => places.forEach(o => o.setVisible(map.getLevel() <= PLACE_LEVEL));
@@ -117,11 +143,14 @@ export function kakaoView(kakao: any, parent: HTMLElement, onReady: () => void, 
         return mk;
       }));
     },
-    showStations(list, onPick) {
+    showStations(list, onPick, activeName) {
       cluster.clear();
       clearPins();
-      pins = list.map((st, i) => new kakao.maps.CustomOverlay({ position: ll(st), content: stationPin(st, i === 0, onPick, t, lang), map,
-        yAnchor: 1.3, zIndex: i === 0 ? 3 : 2, clickable: true }));
+      pins = list.map((st, i) => {
+        const active = activeName ? st.name === activeName : i === 0;
+        return new kakao.maps.CustomOverlay({ position: ll(st), content: stationPin(st, active, onPick, t, lang), map,
+          yAnchor: 1.3, zIndex: active ? 3 : 2, clickable: true });
+      });
     },
     setMe(p) {
       me?.setMap(null);
@@ -136,7 +165,7 @@ export function kakaoView(kakao: any, parent: HTMLElement, onReady: () => void, 
       pick?.setMap(null);
       pick = p && new kakao.maps.CustomOverlay({ position: ll(p), map, yAnchor: 1, zIndex: 4, content: PICK_HTML });
     },
-    center(p) { map.setLevel(LEVEL); map.setCenter(ll(p)); },
+    center(p, close) { map.setLevel(close ? 2 : LEVEL); map.setCenter(ll(p)); },
     fit(points) {
       const b = new kakao.maps.LatLngBounds();
       points.forEach(p => b.extend(ll(p)));
@@ -162,7 +191,14 @@ export function kakaoView(kakao: any, parent: HTMLElement, onReady: () => void, 
         zIndex: p.code === picked ? 5 : 3, clickable: true }));
       placesShown();
     },
+    showExits(list, onPick, picked) {
+      exits = off(exits);
+      exits = list
+        .filter((e): e is ExitEscalator & { lat: number; lng: number } => e.lat != null && e.lng != null)
+        .map(e => new kakao.maps.CustomOverlay({ map, position: ll(e), content: exitPin(e, e.no === picked, onPick, t),
+          yAnchor: 1.35, zIndex: e.no === picked ? 6 : 4, clickable: true }));
+    },
     frame: frameTo,
-    detach() { cluster.clear(); clearPins(); me?.setMap(null); circle?.setMap(null); pick?.setMap(null); trip = off(trip); places = off(places); kakao.maps.event.removeListener(map, 'zoom_changed', placesShown); },
+    detach() { cluster.clear(); clearPins(); me?.setMap(null); circle?.setMap(null); pick?.setMap(null); trip = off(trip); places = off(places); exits = off(exits); kakao.maps.event.removeListener(map, 'zoom_changed', placesShown); },
   };
 }

@@ -29,6 +29,7 @@
     "import-weather-cells": "node --env-file=.env scripts/import-weather-cells.ts",
     "import-kric-stations": "node --env-file=.env scripts/import-kric-stations.ts",
     "import-kric-transfers": "node --env-file=.env scripts/import-kric-transfers.ts",
+    "import-escalators": "node scripts/import-escalators.ts",
     "check:overflow": "node scripts/check-overflow.cjs",
     "check:i18n": "node scripts/check-i18n.mjs",
     "import-stop-names": "node --env-file=.env scripts/import-stop-names.ts",

@@ -4,7 +4,7 @@
 // Spec: docs/superpowers/specs/2026-11-27-map-route-design.md · Plan: docs/superpowers/plans/2026-11-27-map-route.md
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
-import { Bell, ChevronLeft, ChevronRight, Clock, Footprints, Landmark, Maximize2, Navigation, Repeat, X } from 'lucide-react';
+import { Bell, ChevronLeft, ChevronRight, Clock, Footprints, Landmark, Maximize2, MoveUpRight, Navigation, Repeat, X } from 'lucide-react';
 import { useTrip, type TripState } from '@/lib/use-trip.ts';
 import { arrivedAt, guideSteps, transferDoor } from '@/lib/trip-guide.ts';
 import { canPrefillRoutine } from '@/lib/trip-routine.ts';
@@ -13,7 +13,8 @@ import { walkSec, type DirectOption } from '@/lib/direct-route.ts';
 import { departBaseMs, estimateFareKrw, filterTripOptions, type TripFilter, type TripOption, type WayTag } from '@/lib/trip-options.ts';
 import type { TripLeg } from '@/lib/transit-trips.ts';
 import type { TransferNext } from '@/lib/routine-transfer.ts';
-import type { MapView } from '@/lib/map-view.ts';
+import { escArrow, type MapView } from '@/lib/map-view.ts';
+import type { ExitEscalator } from '@/lib/escalators.ts';
 import { distM, formatDist, type LatLng } from '@/lib/geo.ts';
 import type { NearPlace, Place } from '@/lib/attractions.ts';
 import { LINES } from '@/lib/subway.ts';
@@ -62,12 +63,19 @@ export default function TripSheet({ from, fromName, to, view, onPickPlace, onRid
   const [guide, setGuide] = useState(false); // that way as 단계별 안내
   const [places, setPlaces] = useState<NearPlace[]>([]);
   const [picked, setPicked] = useState<NearPlace | null>(null);
+  const [destExits, setDestExits] = useState<ExitEscalator[]>([]);
+  const [pickedExit, setPickedExit] = useState<ExitEscalator | null>(null);
   useEffect(() => { setSel(null); setGuide(false); setModeFilter('all'); }, [to.id]);
   const baseMs = departBaseMs(at, Date.now());
   const visible = useMemo(() => filterTripOptions(trip.options, modeFilter, accessible), [trip.options, modeFilter, accessible]);
 
   const open = trip.options.find(o => o.key === sel) ?? null;
   const shown = open ?? visible[0] ?? trip.options[0] ?? null; // the way on the map: the opened one, else the first
+  const offSubway = useMemo(() => {
+    const rides = shown?.rides ?? [];
+    for (let k = rides.length - 1; k >= 0; k--) if (rides[k].board.kind === 'subway') return rides[k].off.name;
+    return null;
+  }, [shown?.key]); // eslint-disable-line react-hooks/exhaustive-deps -- rides change only when the shown option key changes
   // On the map: straight lines at once, the bus's road when its shape comes. Redrawn only when the way changes, not every 15 s.
   const drawKey = `${shown?.key ?? ''}|${trip.state}|${from.lng},${from.lat}|${to.id}`;
   useEffect(() => {
@@ -87,17 +95,51 @@ export default function TripSheet({ from, fromName, to, view, onPickPlace, onRid
       .then(r => (r.ok ? r.json() : null)).then(d => d && setPlaces(d.places ?? []), () => {});
     return () => c.abort();
   }, [to.lng, to.lat, lang]);
-  useEffect(() => { view?.showPlaces(places, setPicked, picked?.code ?? null); }, [view, places, picked]);
-  useEffect(() => () => { view?.showTrip(null); view?.showPlaces([], () => {}); }, [view]); // leaving 길찾기: take it all off
+  // Escalator exits around the trip's destination subway station (static JSON, zero DB).
+  useEffect(() => {
+    setDestExits([]); setPickedExit(null);
+    if (!offSubway) return;
+    const c = new AbortController();
+    fetch(`/api/subway/escalators?name=${encodeURIComponent(offSubway)}`, { signal: c.signal })
+      .then(r => (r.ok ? r.json() : null)).then(d => d && setDestExits(d.exits ?? []), () => {});
+    return () => c.abort();
+  }, [offSubway]);
+  const geoExits = useMemo(() => destExits.filter((e): e is ExitEscalator & { lat: number; lng: number } => e.lat != null && e.lng != null), [destExits]);
+  useEffect(() => { view?.showPlaces(places, p => { setPickedExit(null); setPicked(p); }, picked?.code ?? null); }, [view, places, picked]);
+  useEffect(() => { view?.showExits(destExits, e => { setPicked(null); setPickedExit(e); }, pickedExit?.no ?? null); }, [view, destExits, pickedExit]);
+  useEffect(() => () => { view?.showTrip(null); view?.showPlaces([], () => {}); view?.showExits([], () => {}); }, [view]); // leaving 길찾기: take it all off
 
   return (
     <section className={view ? 'ts' : 'ts full'} aria-label={t('route.title')}>
-      {view && places.length > 0 && ( // the list engine has no map to show them on
-        <button className="ts-chip" onClick={() => view?.frame([to, ...places])}>
-          <Landmark size={15} aria-hidden /> {t('route.near', { n: places.length })}
-        </button>
+      {view && (places.length > 0 || geoExits.length > 0) && ( // the list engine has no map to show them on
+        <div className="ts-chips">
+          {geoExits.length > 0 && (
+            <button className="ts-chip esc" onClick={() => view?.frame([to, ...geoExits])}>
+              <MoveUpRight size={15} aria-hidden /> {t('subway.esc.tripChip', { n: geoExits.length })}
+            </button>
+          )}
+          {places.length > 0 && (
+            <button className="ts-chip" onClick={() => view?.frame([to, ...places])}>
+              <Landmark size={15} aria-hidden /> {t('route.near', { n: places.length })}
+            </button>
+          )}
+        </div>
       )}
-      {picked && (
+      {pickedExit && (
+        <div className="ts-place card">
+          <button className="ts-x" onClick={() => setPickedExit(null)} aria-label={t('common.close')}><X size={16} aria-hidden /></button>
+          <b>{t('subway.esc.exitFull', { n: pickedExit.no })} · {lineName(pickedExit.line, lang)}</b>
+          <span className={pickedExit.dir !== 'both' ? 'esc-warn' : 'muted'}>
+            {t(pickedExit.dir === 'both' ? 'subway.esc.both' : pickedExit.dir === 'up' ? 'subway.esc.upOnly' : 'subway.esc.downOnly')}
+          </span>
+          {pickedExit.lat != null && pickedExit.lng != null && (
+            <span className="muted">{t('route.walkFrom', { name: to.name, n: mins(walkSec(distM({ lat: pickedExit.lat, lng: pickedExit.lng }, to))) })}</span>
+          )}
+          {pickedExit.dir === 'up' && <span className="ts-hours">{t('subway.esc.upTip')}</span>}
+          {pickedExit.dir === 'down' && <span className="ts-hours">{t('subway.esc.downTip')}</span>}
+        </div>
+      )}
+      {picked && !pickedExit && (
         <div className="ts-place card">
           <button className="ts-x" onClick={() => setPicked(null)} aria-label={t('common.close')}><X size={16} aria-hidden /></button>
           <b>{picked.name}</b>
@@ -109,8 +151,8 @@ export default function TripSheet({ from, fromName, to, view, onPickPlace, onRid
         </div>
       )}
       <div className="ts-body">
-        {open && guide ? <Guide o={open} to={to} from={from} view={view} secsAt={trip.secsAt} onRide={i => onRide(open, i)} onClose={() => setGuide(false)} />
-          : open ? <Steps o={open} fromName={fromName} to={to} baseMs={baseMs} at={at} onBack={() => setSel(null)} onRide={() => onRide(open, 0)} onGuide={() => setGuide(true)}
+        {open && guide ? <Guide o={open} to={to} from={from} view={view} secsAt={trip.secsAt} destExits={destExits} onRide={i => onRide(open, i)} onClose={() => setGuide(false)} />
+          : open ? <Steps o={open} fromName={fromName} to={to} baseMs={baseMs} at={at} destExits={destExits} onFocusExits={view && geoExits.length ? () => view.frame([to, ...geoExits]) : undefined} onBack={() => setSel(null)} onRide={() => onRide(open, 0)} onGuide={() => setGuide(true)}
             onRoutine={onRoutine && canPrefillRoutine(open) ? () => onRoutine(open) : undefined} routineBusy={routineBusy} />
           : trip.state !== 'done' ? <p className="muted rp-msg" role="status">{t('route.finding')}</p>
           : <>
@@ -188,11 +230,15 @@ function Bar({ o }: { o: TripOption }) {
   );
 }
 
+const exitSummary = (list: ExitEscalator[], t: Tr) => list.map(e => `${t('subway.esc.exitShort', { n: e.no })}${e.dir === 'both' ? '' : `(${escArrow(e.dir)})`}`).join(' · ');
+
 /** 시안 D: one way's steps, top to bottom, and 탔어요 for its first ride. */
-function Steps({ o, fromName, to, baseMs, at, onBack, onRide, onGuide, onRoutine, routineBusy }: { o: TripOption; fromName?: string | null; to: Place; baseMs: number; at: string | null; onBack: () => void; onRide: () => void; onGuide: () => void; onRoutine?: () => void; routineBusy?: boolean }) {
+function Steps({ o, fromName, to, baseMs, at, destExits, onFocusExits, onBack, onRide, onGuide, onRoutine, routineBusy }: { o: TripOption; fromName?: string | null; to: Place; baseMs: number; at: string | null; destExits: ExitEscalator[]; onFocusExits?: () => void; onBack: () => void; onRide: () => void; onGuide: () => void; onRoutine?: () => void; routineBusy?: boolean }) {
   const t = useT();
   const lang = useLang();
   const ps = parts(o), sec = secsOf(o), first = o.rides[0];
+  let lastSubIdx = -1;
+  for (let k = o.rides.length - 1; k >= 0; k--) if (o.rides[k].board.kind === 'subway') { lastSubIdx = k; break; }
   return (
     <>
       <button className="link-btn ts-back" onClick={onBack}><ChevronLeft size={16} aria-hidden /> {t('route.back')}</button>
@@ -212,6 +258,15 @@ function Steps({ o, fromName, to, baseMs, at, onBack, onRide, onGuide, onRoutine
             <li className="off" style={{ '--c': r.color ?? 'var(--c-bus)' } as CSSProperties}>
               <b>{t('route.getOff', { name: offName(r, lang) })}</b><Ko ko={offKo(r, lang)} />
               <span className="muted">{t('route.walk', { n: mins(ps[2 * i + 2].s) })}</span>
+              {i === lastSubIdx && destExits.length > 0 && (
+                onFocusExits ? (
+                  <button type="button" className="link-btn ts-esc-hint" onClick={onFocusExits}>
+                    {t('subway.esc.tripHint', { list: exitSummary(destExits, t) })}
+                  </button>
+                ) : (
+                  <span className="ts-esc-hint">{t('subway.esc.tripHint', { list: exitSummary(destExits, t) })}</span>
+                )
+              )}
             </li>
           </Fragment>
         ))}
@@ -229,8 +284,8 @@ function Steps({ o, fromName, to, baseMs, at, onBack, onRide, onGuide, onRoutine
 
 /** 단계별 안내 (2026-11-29, user: 처음 쓰는 외국인도 내비게이션처럼): the one thing to do now, big; GPS moves it on (lib/trip-guide.ts),
  *  the buttons always do. No new calls but one /api/subway/fast at a subway→subway change (the door nearest the change). */
-function Guide({ o, to, from, view, secsAt, onRide, onClose }: { o: TripOption; to: Place; from: LatLng; view: MapView | null;
-  secsAt: TripState['secsAt']; onRide: (i: number) => void; onClose: () => void }) {
+function Guide({ o, to, from, view, secsAt, destExits, onRide, onClose }: { o: TripOption; to: Place; from: LatLng; view: MapView | null;
+  secsAt: TripState['secsAt']; destExits: ExitEscalator[]; onRide: (i: number) => void; onClose: () => void }) {
   const t = useT();
   const lang = useLang();
   const steps = useMemo(() => guideSteps(o, to), [o.key, to.id]); // eslint-disable-line react-hooks/exhaustive-deps -- o is re-ranked every 15 s, its way isn't
@@ -321,6 +376,9 @@ function Guide({ o, to, from, view, secsAt, onRide, onClose }: { o: TripOption; 
           <b className="tg-main"><Footprints size={22} aria-hidden /> {t('route.guideWalkTo', { name: next ? boardName(next, lang) : to.name })}</b>
           <Ko big ko={next ? boardKo(next, lang) : placeKo(to)} />
           <span className="tg-sub">{t('route.guideLeft', { dist: formatDist(d), n: mins(step.sec) })}</span>
+          {!next && o.rides[o.rides.length - 1]?.board.kind === 'subway' && destExits.length > 0 && (
+            <span className="tg-door">{t('subway.esc.tripHint', { list: exitSummary(destExits, t) })}</span>
+          )}
           {next && <span className="tg-next"><span className="muted">{t('route.guideNext')}</span><Chips rides={[next]} />{eta(next)}</span>}
         </>;
       })()}

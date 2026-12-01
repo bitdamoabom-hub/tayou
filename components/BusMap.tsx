@@ -28,15 +28,17 @@ import { AIRPORTS, SPOTS, nearbySights } from '@/lib/tour-spots.ts';
 import { track } from '@/lib/track.ts';
 import type { TripOption } from '@/lib/trip-options.ts';
 import { loadKakao } from '@/lib/kakao.ts';
-import { kakaoView, START, type MapView } from '@/lib/map-view.ts';
+import { escArrow, kakaoView, START, type MapView } from '@/lib/map-view.ts';
 import { RADIUS_OPTIONS, byDistance, distM, formatDist, pickRadius, planLoad, sideOf, snapNear, type LatLng } from '@/lib/geo.ts';
 import { readMode, saveMode, type Mode } from '@/lib/mode.ts';
-import { type SubwayStation } from '@/lib/subway.ts';
+import { LINES, type SubwayStation } from '@/lib/subway.ts';
+import type { ExitEscalator, StationEscalators } from '@/lib/escalators.ts';
+import { matchKey } from '@/lib/subway-stations.ts';
 import { lineName, stationLabel, stationName } from '@/lib/station-names.ts';
 import { stopKo, stopTitle, stopToward } from '@/lib/stop-names-client.ts';
 import { useStopNames } from '@/lib/use-stop-names.ts';
 
-import { ArrowUpDown, Bus, Clock, LocateFixed, Map as MapIcon, MapPin, Plane, Star, TrainFront, Utensils, X } from 'lucide-react';
+import { ArrowUpDown, Bus, Clock, LocateFixed, Map as MapIcon, MapPin, MoveUpRight, Plane, Star, TrainFront, Utensils, X } from 'lucide-react';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
 import type { Key } from '@/lib/i18n/index.ts';
 import { TRIP_KEY, tripTransfer } from '@/lib/trip-guide.ts';
@@ -82,15 +84,24 @@ export default function BusMap() {
   const modeRef = useRef<Mode>('bus');
   const [mode, setModeState] = useState<Mode>('bus');
   const [nearest, setNearest] = useState<SubwayStation | null>(null);
+  const [focusedStation, setFocusedStation] = useState<SubwayStation | null>(null);
+  const pinnedStationRef = useRef<SubwayStation | null>(null); // deep-linked (?station=) or user-tapped station: locate() won't yank away
+  const [showEsc, setShowEsc] = useState(false);
+  const [escData, setEscData] = useState<StationEscalators | null>(null);
+  const [pickedExit, setPickedExit] = useState<string | null>(null);
   const [subResults, setSubResults] = useState<SubwayStation[] | null>(null);
   const [listStops, setListStops] = useState<(Station & { dist: number })[] | null>(null);
   const [subList, setSubList] = useState<(SubwayStation & { dist: number })[] | null>(null);
+  const subListRef = useRef<SubwayStation[]>([]);
   const openStation = (name: string) => router.push(`/subway?station=${encodeURIComponent(name)}`);
+  const lineColor = (name: string) => Object.values(LINES).find(l => l.name === name)?.color ?? 'var(--c-subway)';
   // 길찾기 (2026-11-27, user): a place picked from the search turns the tab into directions (components/TripSheet.tsx) on this same map.
   const [places, setPlaces] = useState<Place[] | null>(null);
   const [dest, setDest] = useState<Place | null>(null);
   // 시안 B (2026-11-29): a searched place or station opens its detail panel first; 길찾기 / 도착 정보 are its buttons. Bus stops open StationSheet.
   const [detail, setDetail] = useState<Detail | null>(null);
+  const detailRef = useRef<Detail | null>(null);
+  const [initExit, setInitExit] = useState<string | null>(null);
   const [subSearching, setSubSearching] = useState(false);
   const [placesSearching, setPlacesSearching] = useState(false);
   const [me, setMe] = useState<LatLng | null>(null); // myPos as state: live position
@@ -127,6 +138,17 @@ export default function BusMap() {
     else setListStops(byDistance(o, shown).slice(0, LIST_N));
   }
 
+  function focusStationByName(name: string) {
+    const list = subListRef.current;
+    const hit = list.find(s => s.name === name) ?? (pinnedStationRef.current?.name === name ? pinnedStationRef.current : null);
+    if (!hit) return openStation(name);
+    pinnedStationRef.current = hit;
+    setFocusedStation(hit);
+    setPickedExit(null);
+    view.current?.showStations(list, focusStationByName, hit.name);
+    if (!showEsc) view.current?.center(hit);
+  }
+
   async function loadSubway() {
     const o = origin();
     const n = snapNear(o);
@@ -135,12 +157,17 @@ export default function BusMap() {
     if (!d) return setToast(SUB_FAIL);
     setToast(x => (x === SUB_FAIL ? null : x));
     const list = byDistance(o, (d.stations ?? []) as SubwayStation[]);
-    view.current?.showStations(list, openStation);
+    const pinned = pinnedStationRef.current;
+    const merged = pinned && !list.some(s => s.name === pinned.name) ? [pinned, ...list] : list;
+    subListRef.current = merged;
+    const active = pinned ?? list[0] ?? null;
+    view.current?.showStations(merged, focusStationByName, active?.name ?? null);
     setSubList(list);
     setNearest(list[0] ?? null);
-    if (!list.length) return setToast('bus.map.noSubway');
-    // Frame me + the 3 closest stations (the closest alone can be 100 m away and hide the rest), with room for the search bar and card.
-    view.current?.fit([o, ...list.slice(0, 3)]);
+    if (!pinned) setFocusedStation(list[0] ?? null);
+    if (!merged.length) return setToast('bus.map.noSubway');
+    // Frame me + the 3 closest stations (unless a station was pinned via ?station= or user tap).
+    if (!pinned) view.current?.fit([o, ...list.slice(0, 3)]);
   }
 
   function setMode(m: Mode) {
@@ -148,7 +175,9 @@ export default function BusMap() {
     setModeState(m);
     saveMode(m);
     setQ(''); setResults(null); setSubResults(null);
-    if (m === 'bus') setNearest(null);
+    setShowEsc(false); setPickedExit(null);
+    view.current?.showExits([], () => {});
+    if (m === 'bus') { setNearest(null); pinnedStationRef.current = null; setFocusedStation(null); }
     drawCircle();
     refresh();
   }
@@ -174,15 +203,16 @@ export default function BusMap() {
     }
   }
 
-  function locate() {
-    const fallback = () => { setGeoOff(true); setToast('bus.map.noLoc'); if (!destRef.current) { drawCircle(); refresh(); } };
+  function locate(manual = false) {
+    if (manual) { pinnedStationRef.current = null; setShowEsc(false); setPickedExit(null); view.current?.showExits([], () => {}); }
+    const fallback = () => { setGeoOff(true); setToast('bus.map.noLoc'); if (!destRef.current && !detailRef.current && !pinnedStationRef.current) { drawCircle(); refresh(); } };
     if (!navigator.geolocation) return fallback();
     navigator.geolocation.getCurrentPosition(
       pos => {
         const p = myPos.current = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         setMe(p); setGeoOff(false);
         view.current?.setMe(p);
-        if (!destRef.current) { drawCircle(); view.current?.center(p); refresh(); } // 길찾기 showing: only my dot moves
+        if (!destRef.current && !detailRef.current && !pinnedStationRef.current) { drawCircle(); view.current?.center(p); refresh(); } // 길찾기/역 상세 showing: only my dot moves
       },
       fallback,
       { enableHighAccuracy: true, timeout: 8000 },
@@ -239,10 +269,28 @@ export default function BusMap() {
       navigator.geolocation?.getCurrentPosition(p => { setMe(myPos.current = { lat: p.coords.latitude, lng: p.coords.longitude }); }, () => setGeoOff(true), { timeout: 8000 });
     } else {
       openMap();
-      const sp = new URLSearchParams(location.search), pk = sp.get('pick');
+      const sp = new URLSearchParams(location.search), pk = sp.get('pick'), stParam = sp.get('station'), exParam = sp.get('exit');
       if (pk) { // 동네 탭 주인장 픽 맛집의 길찾기 (lib/food-picks.ts)
         history.replaceState(null, '', '/map');
         import('@/lib/food-picks.json').then(m => { const p = (m.default as FoodPick[]).find(x => x.id === pk); if (p) goTo(pickPlace(p, lang, null)); }, () => {});
+      } else if (stParam) { // 역 화면 에스컬레이터 카드 "지도에서 보기" (?station=홍대입구&exit=2) → 컴팩트 지도 에스컬레이터 뷰
+        history.replaceState(null, '', '/map');
+        modeRef.current = 'subway';
+        setModeState('subway');
+        fetch(`/api/subway/stations/search?q=${encodeURIComponent(stParam)}`)
+          .then(r => (r.ok ? r.json() : null))
+          .then(d => {
+            const list = (d?.stations ?? []) as SubwayStation[];
+            const k = matchKey(stParam);
+            const hit = list.find(s => matchKey(s.name) === k) ?? list[0];
+            if (hit) {
+              pinnedStationRef.current = hit;
+              subListRef.current = subListRef.current.some(s => s.name === hit.name) ? subListRef.current : [hit, ...subListRef.current];
+              setFocusedStation(hit);
+              setShowEsc(true);
+              setPickedExit(exParam);
+            }
+          }, () => {});
       } else if (sp.has('go')) { history.replaceState(null, '', '/map'); input.current?.focus(); } // 홈 "어디 가세요?"
     }
     return () => { run.current++; inflight.current?.abort(); view.current?.detach(); view.current = null; };
@@ -253,6 +301,44 @@ export default function BusMap() {
     const id = setTimeout(() => setToast(null), 6000);
     return () => clearTimeout(id);
   }, [toast]);
+
+  // Fetch escalator data for the focused subway station on the map (static JSON, zero DB).
+  useEffect(() => {
+    setEscData(null);
+    if (mode !== 'subway' || !focusedStation || detail || dest) return;
+    const c = new AbortController();
+    fetch(`/api/subway/escalators?name=${encodeURIComponent(focusedStation.name)}`, { signal: c.signal })
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => d && setEscData(d), () => {});
+    return () => c.abort();
+  }, [mode, focusedStation?.name, detail, dest]); // eslint-disable-line react-hooks/exhaustive-deps -- keyed by station name
+
+  // Draw escalator exit pins on the map when "에스컬레이터 보기" is active for the focused station.
+  useEffect(() => {
+    if (!engine || !view.current || mode !== 'subway' || detail || dest) return;
+    if (!showEsc || !focusedStation || !escData) {
+      if (!detail && !dest) view.current.showExits([], () => {});
+      return;
+    }
+    const list = subListRef.current.some(s => s.name === focusedStation.name) ? subListRef.current : [focusedStation, ...subListRef.current];
+    view.current.showStations(list, focusStationByName, focusedStation.name);
+    const onPick = (ex: ExitEscalator) => {
+      setPickedExit(ex.no);
+      if (ex.lat != null && ex.lng != null) view.current?.center({ lat: ex.lat, lng: ex.lng }, true);
+    };
+    view.current.showExits(escData.exits, onPick, pickedExit);
+  }, [engine, mode, focusedStation?.name, showEsc, escData, pickedExit, detail, dest]); // eslint-disable-line react-hooks/exhaustive-deps -- callbacks read refs
+
+  // Frame the focused station + its escalator exits cleanly when turning on "에스컬레이터 보기" or switching stations.
+  useEffect(() => {
+    if (!engine || !view.current || mode !== 'subway' || !showEsc || !focusedStation || !escData || detail || dest) return;
+    const geo = escData.exits.filter((e): e is ExitEscalator & { lat: number; lng: number } => e.lat != null && e.lng != null);
+    if (!geo.length) { view.current.center(focusedStation, true); return; }
+    const target = pickedExit ? geo.find(e => e.no === pickedExit) : null;
+    if (target) view.current.center({ lat: target.lat, lng: target.lng }, true);
+    else if (geo.length === 1) view.current.center({ lat: geo[0].lat, lng: geo[0].lng }, true);
+    else view.current.fit([focusedStation, ...geo]);
+  }, [engine, mode, focusedStation?.name, showEsc, escData, detail, dest]); // eslint-disable-line react-hooks/exhaustive-deps -- only reframe on station/toggle/data load
 
   // One search for everything (시안 B): subway stations from 1 letter, bus stops and places from 2. Each search drops its answer
   // when the text changes before it comes, so a slow answer never paints over a newer one.
@@ -318,7 +404,7 @@ export default function BusMap() {
     setPicking(null);
     if (!fromPlace) setTripFrom(prev => prev ?? myPos.current);
     setQ(''); setResults(null); setSubResults(null); setPlaces(null);
-    setSelected(null); setDetail(null); view.current?.setHighlight(null);
+    setSelected(null); detailRef.current = null; setDetail(null); setInitExit(null); setShowEsc(false); setPickedExit(null); view.current?.setHighlight(null); view.current?.showExits([], () => {});
     input.current?.blur();
   }
 
@@ -359,14 +445,19 @@ export default function BusMap() {
     setQ(''); setResults(null); setSubResults(null); setPlaces(null);
     input.current?.blur(); // or the empty box would open 근처 갈만한 곳 behind the panel
     setSelected(null);
+    setShowEsc(false); setPickedExit(null);
     view.current?.center(at);
     view.current?.setHighlight(at);
+    detailRef.current = d;
     setDetail(d);
   }
 
   function closeDetail() {
+    detailRef.current = null;
     setDetail(null);
+    setInitExit(null);
     view.current?.setHighlight(null);
+    view.current?.showExits([], () => {});
   }
 
   // 길찾기 from a panel: the destination named in the screen's language.
@@ -444,8 +535,9 @@ export default function BusMap() {
   }
 
   function pick(s: Station) {
-    setQ(''); setResults(null); setSubResults(null); setPlaces(null); setDetail(null);
+    setQ(''); setResults(null); setSubResults(null); setPlaces(null); detailRef.current = null; setDetail(null); setInitExit(null); setShowEsc(false); setPickedExit(null);
     input.current?.blur(); // or the empty box would open 근처 갈만한 곳 behind the stop's sheet
+    view.current?.showExits([], () => {});
     view.current?.center(s);
     view.current?.setHighlight(s);
     setSelected(s);
@@ -582,22 +674,83 @@ export default function BusMap() {
         )}
       </div>
       {toast && <div className="toast" role="status">{t(toast)}</div>}
-      {!find && !dest && <button className="fab" onClick={locate} aria-label={t('bus.map.locate')}>◎</button>}
-      {mode === 'subway' && nearest && engine !== 'list' && !find && !dest && !detail && (
-        <button className="map-card" onClick={() => openStation(nearest.name)}>
-          {/* without my location the distance is from the map's center, not from me: don't show it as mine */}
-          <span className="muted">{t(myPos.current ? 'bus.map.nearest' : 'bus.map.nearestCenter')}</span>
-          <b>{stationLabel(nearest.name, lang)}{myPos.current ? ` · ${formatDist(nearest.dist ?? 0)}` : ''}</b>
-          <span className="go">{t('bus.map.seeArrivals')}</span>
-        </button>
-      )}
+      {!find && !dest && !showEsc && <button className="fab" onClick={() => locate(true)} aria-label={t('bus.map.locate')}>◎</button>}
+      {mode === 'subway' && focusedStation && engine !== 'list' && !find && !dest && !detail && (() => {
+        const isNearest = nearest?.name === focusedStation.name;
+        const dist = myPos.current ? distM(myPos.current, focusedStation) : null;
+        const exits = escData?.exits ?? [];
+        const hasInside = (escData?.inside.length ?? 0) > 0;
+        const activeExit = showEsc ? exits.find(e => e.no === pickedExit) ?? null : null;
+        return (
+          <div className={`map-card${showEsc ? ' esc-open' : ''}`}>
+            <div className="map-card-top">
+              <div className="map-card-meta">
+                <span className="muted">
+                  {t(isNearest ? (myPos.current ? 'bus.map.nearest' : 'bus.map.nearestCenter') : 'subway.esc.pickedStation')}
+                </span>
+                <b>{stationLabel(focusedStation.name, lang)}{dist !== null ? ` · ${formatDist(dist)}` : ''}</b>
+              </div>
+              {showEsc && (
+                <button type="button" className="map-card-x" onClick={() => { setShowEsc(false); setPickedExit(null); }} aria-label={t('common.close')}>
+                  <X size={16} aria-hidden />
+                </button>
+              )}
+            </div>
+            <div className="map-card-acts">
+              {exits.length > 0 ? (
+                <button type="button" className={`mc-btn${showEsc ? ' on' : ' pri'}`} aria-pressed={showEsc}
+                  onClick={() => { const next = !showEsc; setShowEsc(next); if (!next) setPickedExit(null); }}>
+                  <MoveUpRight size={14} aria-hidden />
+                  {t(showEsc ? 'subway.esc.hideMap' : 'subway.esc.showMapCount', { n: exits.length })}
+                </button>
+              ) : hasInside ? (
+                <span className="mc-hint">{t('subway.esc.insideOnly')}</span>
+              ) : null}
+              <button type="button" className="mc-btn" onClick={() => openStation(focusedStation.name)}>
+                {t('bus.map.seeArrivals')}
+              </button>
+            </div>
+            {showEsc && exits.length > 0 && (
+              <>
+                <div className="mc-exits">
+                  {exits.map(ex => {
+                    const on = pickedExit === ex.no;
+                    const one = ex.dir !== 'both';
+                    return (
+                      <button key={ex.no} type="button" className={`esc-chip${one ? ' one' : ''}`} aria-pressed={on}
+                        onClick={() => {
+                          const next = on ? null : ex.no;
+                          setPickedExit(next);
+                          if (next && ex.lat != null && ex.lng != null) view.current?.center({ lat: ex.lat, lng: ex.lng }, true);
+                        }}>
+                        <i className="esc-dot" style={{ background: lineColor(ex.line) }} />
+                        <span>{t('subway.esc.exitShort', { n: ex.no })}</span>
+                        <b className="esc-arr">{ex.dir === 'both' ? escArrow(ex.dir) : t(ex.dir === 'up' ? 'subway.esc.upShort' : 'subway.esc.downShort')}</b>
+                      </button>
+                    );
+                  })}
+                </div>
+                {activeExit && (
+                  <div className={`esc-note mc-note${activeExit.dir !== 'both' ? ' one' : ''}`}>
+                    <b>{t('subway.esc.exitFull', { n: activeExit.no })}</b>
+                    {' · '}{lineName(activeExit.line, lang)}
+                    {' · '}<span>{t(activeExit.dir === 'both' ? 'subway.esc.both' : activeExit.dir === 'up' ? 'subway.esc.upOnly' : 'subway.esc.downOnly')}</span>
+                    {activeExit.dir === 'up' && <div className="muted">{t('subway.esc.upTip')}</div>}
+                    {activeExit.dir === 'down' && <div className="muted">{t('subway.esc.downTip')}</div>}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        );
+      })()}
       {selected && !dest && <StationSheet station={selected} onClose={closeSheet} onDirections={() => goTo(stopPlace(selected))} />}
-      {detail && !selected && !dest && <PlaceSheet detail={detail} me={me} onClose={closeDetail} onPickNear={pickNear}
+      {detail && !selected && !dest && <PlaceSheet detail={detail} me={me} view={engine ? view.current : null} initialExit={initExit} onClose={closeDetail} onPickNear={pickNear}
         onDirections={() => goTo(detail.kind === 'place' ? detail.p : stationPlace(detail.s))} />}
       {dest && (effectiveFrom ? <TripSheet from={effectiveFrom} fromName={fromPlace?.name ?? null} to={dest} view={engine ? view.current : null} onPickPlace={goTo} onRide={rideOn} onRoutine={makeRoutine} routineBusy={routineBusy} />
         : <section className="ts" aria-label={t('route.title')}><div className="ts-body ts-no-from">
           {geoOff ? <p className="muted rp-msg">{t('route.fromOff')}</p>
-            : <button className="btn" onClick={locate}><MapPin size={16} aria-hidden /> {t('route.fromAsk')}</button>}
+            : <button className="btn" onClick={() => locate()}><MapPin size={16} aria-hidden /> {t('route.fromAsk')}</button>}
           <button className="btn ghost" onClick={() => startPick('from')}><LocateFixed size={16} aria-hidden /> {t('route.pickFromBtn')}</button>
         </div></section>)}
       {rideFor && <BusRideSheet bus={rideFor} onClose={() => setRideFor(null)} onSaved={() => setRideFor(null)} />}

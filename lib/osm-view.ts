@@ -2,7 +2,8 @@
 // so MapLibre (~1MB) is downloaded only then. Same MapView as Kakao (lib/map-view.ts).
 // shortcut: OpenFreeMap is a free public tile host with no SLA and planet-wide OSM data; for regular use, self-host a
 // Korea extract without military sites (osm.kr) on R2.
-import { CIRCLE, DEST_HTML, ME_HTML, PAD, PICK_HTML, PLACE_ZOOM, START, WALK_COLOR, busColor, dotHtml, placePin, stationPin, tripPad, tripPoints, type MapView, type MapStop } from './map-view.ts';
+import { CIRCLE, DEST_HTML, ME_HTML, PAD, PICK_HTML, PLACE_ZOOM, START, WALK_COLOR, busColor, dotHtml, exitPin, placePin, stationPin, tripPad, tripPoints, type MapView, type MapStop } from './map-view.ts';
+import type { ExitEscalator } from './escalators.ts';
 import { tripLines } from './route-line.ts';
 import { stopTitle, stopToward } from './stop-names-client.ts';
 import type { Lang, Tr } from './i18n/index.ts';
@@ -69,7 +70,7 @@ export async function osmView(parent: HTMLElement, t: Tr, lang: Lang): Promise<M
   let pins: InstanceType<typeof ml.Marker>[] = [], me: InstanceType<typeof ml.Marker> | null = null, pick: InstanceType<typeof ml.Marker> | null = null;
   const html = (h: string) => { const d = document.createElement('div'); d.innerHTML = h; return d.firstElementChild as HTMLElement; };
   const clearPins = () => { pins.forEach(p => p.remove()); pins = []; };
-  let tripPins: InstanceType<typeof ml.Marker>[] = [], placePins: InstanceType<typeof ml.Marker>[] = [];
+  let tripPins: InstanceType<typeof ml.Marker>[] = [], placePins: InstanceType<typeof ml.Marker>[] = [], exitPins: InstanceType<typeof ml.Marker>[] = [];
   const drop = (xs: InstanceType<typeof ml.Marker>[]) => { xs.forEach(m => m.remove()); return [] as InstanceType<typeof ml.Marker>[]; };
   const placesShown = () => placePins.forEach(m => { m.getElement().style.visibility = map.getZoom() >= PLACE_ZOOM ? '' : 'hidden'; });
   map.on('zoom', placesShown);
@@ -93,16 +94,19 @@ export async function osmView(parent: HTMLElement, t: Tr, lang: Lang): Promise<M
       set('stops', list.map((s, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [s.lng, s.lat] },
         properties: { i, label: s.toward ? `${stopTitle(s)}\n${t('bus.dir', { dir: stopToward(s)! })}` : stopTitle(s) } })));
     },
-    showStations(list, onPick) {
+    showStations(list, onPick, activeName) {
       set('stops', []);
       clearPins();
-      pins = list.map((st, i) => new ml.Marker({ element: stationPin(st, i === 0, onPick, t, lang), anchor: 'bottom', offset: [0, -6] })
-        .setLngLat([st.lng, st.lat]).addTo(map));
+      pins = list.map((st, i) => {
+        const active = activeName ? st.name === activeName : i === 0;
+        return new ml.Marker({ element: stationPin(st, active, onPick, t, lang), anchor: 'bottom', offset: [0, -6] })
+          .setLngLat([st.lng, st.lat]).addTo(map);
+      });
     },
     setMe(p) { me?.remove(); me = new ml.Marker({ element: html(ME_HTML) }).setLngLat([p.lng, p.lat]).addTo(map); },
     setCircle(c, r) { set('area', [{ type: 'Feature', geometry: { type: 'Polygon', coordinates: [circleRing(c, r)] }, properties: {} }]); },
     setHighlight(p) { pick?.remove(); pick = p && new ml.Marker({ element: html(PICK_HTML), anchor: 'bottom' }).setLngLat([p.lng, p.lat]).addTo(map); },
-    center(p) { map.jumpTo({ center: [p.lng, p.lat], zoom: ZOOM }); },
+    center(p, close) { map.jumpTo({ center: [p.lng, p.lat], zoom: close ? ZOOM + 1 : ZOOM }); },
     fit(points) {
       const b = new ml.LngLatBounds();
       points.forEach(p => b.extend([p.lng, p.lat]));
@@ -128,7 +132,13 @@ export async function osmView(parent: HTMLElement, t: Tr, lang: Lang): Promise<M
       placePins = list.map(p => new ml.Marker({ element: placePin(p, p.code === picked, onPick) }).setLngLat([p.lng, p.lat]).addTo(map));
       placesShown();
     },
+    showExits(list, onPick, picked) {
+      exitPins = drop(exitPins);
+      exitPins = list
+        .filter((e): e is ExitEscalator & { lat: number; lng: number } => e.lat != null && e.lng != null)
+        .map(e => new ml.Marker({ element: exitPin(e, e.no === picked, onPick, t), anchor: 'bottom', offset: [0, -6] }).setLngLat([e.lng, e.lat]).addTo(map));
+    },
     frame: frameTo,
-    detach() { map.remove(); box.remove(); },
+    detach() { exitPins = drop(exitPins); map.remove(); box.remove(); },
   };
 }

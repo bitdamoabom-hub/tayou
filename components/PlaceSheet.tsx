@@ -10,6 +10,8 @@ import ShowCard from './ShowCard.tsx';
 import type { Station } from './StationSheet.tsx';
 import type { Place } from '@/lib/attractions.ts';
 import { LINES, type SubwayStation } from '@/lib/subway.ts';
+import type { ExitEscalator, StationEscalators } from '@/lib/escalators.ts';
+import { escArrow, type MapView } from '@/lib/map-view.ts';
 import { distM, formatDist, snapNear, type LatLng } from '@/lib/geo.ts';
 import { lineName, stationLabel } from '@/lib/station-names.ts';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
@@ -22,9 +24,9 @@ export type Near = { kind: 'subway'; s: SubwayStation } | { kind: 'bus'; s: Stat
 const NEAR_N = 3, NEAR_SUB_N = 2, NEAR_SUB_M = 1000; // stations leave room for at least one stop; a station 2 km off is not "nearby"
 const lineColor = (name: string) => Object.values(LINES).find(l => l.name === name)?.color;
 
-type Props = { detail: Detail; me: LatLng | null; onDirections: () => void; onPickNear: (n: Near) => void; onClose: () => void };
+type Props = { detail: Detail; me: LatLng | null; view?: MapView | null; initialExit?: string | null; onDirections: () => void; onPickNear: (n: Near) => void; onClose: () => void };
 
-export default function PlaceSheet({ detail, me, onDirections, onPickNear, onClose }: Props) {
+export default function PlaceSheet({ detail, me, view, initialExit, onDirections, onPickNear, onClose }: Props) {
   const t = useT();
   const lang = useLang();
   const router = useRouter();
@@ -33,6 +35,34 @@ export default function PlaceSheet({ detail, me, onDirections, onPickNear, onClo
   const title = detail.kind === 'place' ? detail.p.name : stationLabel(detail.s.name, lang);
   const ko = lang === 'ko' ? null : detail.kind === 'place' ? detail.p.ko : detail.s.name;
   const near = useNear(detail.kind === 'place' ? detail.p : null);
+  const subwayName = detail.kind === 'subway' ? detail.s.name : null;
+  const esc = useEscalators(subwayName);
+  const [pickedExit, setPickedExit] = useState<string | null>(initialExit ?? null);
+  useEffect(() => { setPickedExit(initialExit ?? null); }, [subwayName, initialExit]);
+
+  // Draw escalator exit pins on the map when inspecting a subway station.
+  useEffect(() => {
+    if (!view || !esc) return;
+    const pick = (ex: ExitEscalator) => {
+      setPickedExit(ex.no);
+      if (ex.lat != null && ex.lng != null) view.center({ lat: ex.lat, lng: ex.lng });
+    };
+    view.showExits(esc.exits, pick, pickedExit);
+  }, [view, esc, pickedExit]);
+
+  // Frame the station + its escalator exits above the sheet on first load (or focus the pre-selected exit).
+  useEffect(() => {
+    if (!view || !esc || detail.kind !== 'subway') return;
+    const geo = esc.exits.filter((e): e is ExitEscalator & { lat: number; lng: number } => e.lat != null && e.lng != null);
+    if (!geo.length) return;
+    const target = initialExit ? geo.find(e => e.no === initialExit) : null;
+    if (target) view.center(target);
+    else view.frame([detail.s, ...geo]);
+  }, [view, esc, detail, initialExit]);
+
+  useEffect(() => () => { view?.showExits([], () => {}); }, [view]);
+
+  const activeExit = esc?.exits.find(e => e.no === pickedExit) ?? null;
   const pickId = detail.kind === 'place' ? detail.p.pick : undefined;
   const pick = usePicks(!!pickId)?.find(x => x.id === pickId); // 주인장 픽 맛집: its menu and hours
   const [showBig, setShowBig] = useState(false);
@@ -70,6 +100,43 @@ export default function PlaceSheet({ detail, me, onDirections, onPickNear, onClo
         </button>
       </div>
       {pick && <PickInfo pick={pick} />}
+      {detail.kind === 'subway' && esc && (esc.exits.length > 0 || esc.inside.length > 0) && (
+        <div className="ps-esc">
+          <h3 className="ps-h">
+            {t('subway.esc.exitsTitle')}
+            {esc.exits.length > 0 && <span className="ps-esc-n">{t('subway.esc.exitCount', { n: esc.exits.length })}</span>}
+          </h3>
+          {esc.exits.length > 0 ? (
+            <>
+              <div className="esc-chips">
+                {esc.exits.map(ex => {
+                  const on = pickedExit === ex.no;
+                  const one = ex.dir !== 'both';
+                  return (
+                    <button key={ex.no} type="button" className={`esc-chip${one ? ' one' : ''}`} aria-pressed={on}
+                      onClick={() => { setPickedExit(on ? null : ex.no); if (!on && ex.lat != null && ex.lng != null) view?.center({ lat: ex.lat, lng: ex.lng }); }}>
+                      <i className="esc-dot" style={{ background: lineColor(ex.line) ?? 'var(--c-subway)' }} />
+                      <span>{t('subway.esc.exitShort', { n: ex.no })}</span>
+                      <b className="esc-arr">{ex.dir === 'both' ? escArrow(ex.dir) : t(ex.dir === 'up' ? 'subway.esc.upShort' : 'subway.esc.downShort')}</b>
+                    </button>
+                  );
+                })}
+              </div>
+              {activeExit && (
+                <div className={`esc-note${activeExit.dir !== 'both' ? ' one' : ''}`}>
+                  <b>{t('subway.esc.exitFull', { n: activeExit.no })}</b>
+                  {' · '}{lineName(activeExit.line, lang)}
+                  {' · '}<span>{t(activeExit.dir === 'both' ? 'subway.esc.both' : activeExit.dir === 'up' ? 'subway.esc.upOnly' : 'subway.esc.downOnly')}</span>
+                  {activeExit.dir === 'up' && <div className="muted">{t('subway.esc.upTip')}</div>}
+                  {activeExit.dir === 'down' && <div className="muted">{t('subway.esc.downTip')}</div>}
+                </div>
+              )}
+            </>
+          ) : (
+            <p className="muted ps-esc-empty">{t('subway.esc.insideOnlyNote')}</p>
+          )}
+        </div>
+      )}
       {near.length > 0 && (
         <>
           <h3 className="ps-h">{t('route.nearby')}</h3>
@@ -110,4 +177,18 @@ function useNear(p: Place | null): Near[] {
     return () => c.abort();
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps -- key names the place's position
   return near;
+}
+
+function useEscalators(name: string | null): StationEscalators | null {
+  const [esc, setEsc] = useState<StationEscalators | null>(null);
+  useEffect(() => {
+    setEsc(null);
+    if (!name) return;
+    const c = new AbortController();
+    fetch(`/api/subway/escalators?name=${encodeURIComponent(name)}`, { signal: c.signal })
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => d && setEsc(d), () => {});
+    return () => c.abort();
+  }, [name]);
+  return esc;
 }
