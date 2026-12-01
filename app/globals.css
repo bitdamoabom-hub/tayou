@@ -2474,3 +2474,16 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .add-err { color: var(--danger); font-size: 14px; margin: 10px 2px; }
 .rec-form .ws-field + .btn { margin-top: 16px; }
 .rec-warn { color: var(--danger); margin: 8px 2px 0; }
+
+/* 판정해 줘 (components/JudgeDeck.tsx) */
+.jd { padding: 4px 2px 16px; }
+.jd-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 20px; letter-spacing: -0.02em; }
+.jd-left { font-size: 13px; font-weight: 700; color: var(--accent); }
+.jd-result { min-height: 20px; margin: 6px 0; font-size: 13px; font-weight: 700; color: var(--accent); }
+.jd-card { border: 1px solid var(--line); border-radius: 20px; padding: 18px 16px; background: var(--card); box-shadow: 0 6px 20px rgb(var(--shadow-rgb) / calc(.3 * var(--shadow-k))); }
+.jd-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--sub); }
+.jd-name { margin: 10px 0; font-size: 22px; letter-spacing: -0.03em; }
+.jd-note { margin: 12px 0 0; font-size: 14px; line-height: 1.5; }
+.jd-again { margin: 8px 0 0; font-size: 13px; font-weight: 700; color: var(--sub); }
+.jd-btns { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 6px; margin-top: 16px; }
+.jd-btns .btn { padding: 12px 6px; font-size: 13.5px; }
