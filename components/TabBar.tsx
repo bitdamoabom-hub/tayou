@@ -29,7 +29,7 @@ export default function TabBar() {
   return (
     <nav className="tabbar" aria-label={t('tab.menu')}>
       {TABS.map(tab => (
-        <Link key={tab.href} href={tab.href} aria-current={path === tab.href || (tab.href === '/alerts' && path.startsWith('/alerts/')) || (tab.href === '/town' && path.startsWith('/town/')) || (tab.href === '/' && /^\/(buses|subway)(\/|$)/.test(path)) ? 'page' : undefined}>
+        <Link key={tab.href} href={tab.href} aria-current={path === tab.href || (tab.href === '/alerts' && path.startsWith('/alerts/')) || (tab.href === '/town' && path.startsWith('/town/')) || (tab.href === '/' && /^\/(buses|subway|card)(\/|$)/.test(path)) ? 'page' : undefined}>
           {tab.ico}
           {t(tab.label)}
           {tab.href === '/town' && dot && <i className="cm-dot" aria-label={t('tab.newReply')} />}

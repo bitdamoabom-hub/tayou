@@ -3,7 +3,7 @@
 // Kakao bills each map it creates, so: one Kakao map per visit (lib/kakao.ts keptMap), "정류장·역 찾기" links (?find=1)
 // open the search alone until 지도로 보기, and if Kakao can't load the same screen runs on OpenStreetMap, then as a list.
 // 2026-11-29 시안 B: one search for stations, places and stops; a row opens its panel (PlaceSheet, or StationSheet for a stop) with 길찾기 there.
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import StationSheet, { type Station } from './StationSheet.tsx';
 import SearchSuggest, { type Suggestion } from './SearchSuggest.tsx';
@@ -45,6 +45,8 @@ import { useLang, useT } from '@/lib/i18n/client.tsx';
 import type { Key } from '@/lib/i18n/index.ts';
 import { TRIP_KEY, tripTransfer } from '@/lib/trip-guide.ts';
 import { pickPlace, type FoodPick } from '@/lib/food-picks.ts';
+import { FOOD_AREAS, filterPicksByArea, type FoodArea } from '@/lib/food-order.ts';
+import { usePicks } from './PickInfo.tsx';
 import { readRecent, saveRecent } from '@/lib/recent-places.ts';
 
 const RADIUS_KEY = 'tayou.radiusM';
@@ -55,6 +57,7 @@ const LIST_N = 30;         // the list shown when no map can load
 
 type Found = Station & { dist_m?: number };
 type Engine = 'naver' | 'kakao' | 'osm' | 'list';
+type MapMode = Mode | 'food';
 
 const readRadius = () => { try { return pickRadius(localStorage.getItem(RADIUS_KEY)); } catch { return pickRadius(null); } };
 
@@ -83,8 +86,12 @@ export default function BusMap() {
   const [searching, setSearching] = useState(false);
   const [mapReady, setMapReady] = useState(false);
   const router = useRouter();
-  const modeRef = useRef<Mode>('bus');
-  const [mode, setModeState] = useState<Mode>('bus');
+  const modeRef = useRef<MapMode>('bus');
+  const [mode, setModeState] = useState<MapMode>('bus');
+  const [foodArea, setFoodArea] = useState<FoodArea>('all');
+  const [pendingFood, setPendingFood] = useState<string | null>(null);
+  const [pendingSpot, setPendingSpot] = useState<string | null>(null);
+  const allPicks = usePicks(mode === 'food');
   const [nearest, setNearest] = useState<SubwayStation | null>(null);
   const [focusedStation, setFocusedStation] = useState<SubwayStation | null>(null);
   const pinnedStationRef = useRef<SubwayStation | null>(null); // deep-linked (?station=) or user-tapped station: locate() won't yank away
@@ -127,6 +134,7 @@ export default function BusMap() {
   const origin = () => myPos.current ?? START;
 
   function drawCircle() {
+    if (modeRef.current === 'food') { view.current?.setCircle(null); return; }
     view.current?.setCircle(origin(), modeRef.current === 'subway' ? SUB_RADIUS_M : radiusRef.current);
   }
 
@@ -174,20 +182,25 @@ export default function BusMap() {
     if (!pinned) view.current?.fit([o, ...list.slice(0, 3)]);
   }
 
-  function setMode(m: Mode) {
+  function setMode(m: MapMode) {
     modeRef.current = m;
     setModeState(m);
-    saveMode(m);
+    if (m !== 'food') {
+      saveMode(m);
+      if (new URLSearchParams(location.search).get('mode') === 'food') history.replaceState(null, '', '/map');
+    }
     setQ(''); setResults(null); setSubResults(null);
     setShowEsc(false); setPickedExit(null);
+    closeDetail(); setSelected(null);
     view.current?.showExits([], () => {});
-    if (m === 'bus') { setNearest(null); pinnedStationRef.current = null; setFocusedStation(null); }
+    if (m !== 'subway') { setNearest(null); pinnedStationRef.current = null; setFocusedStation(null); }
     drawCircle();
     refresh();
   }
 
   async function refresh() {
     if (findRef.current) return;
+    if (modeRef.current === 'food') return;
     if (modeRef.current === 'subway') return loadSubway();
     const o = snapNear(origin()), r = radiusRef.current; // ~100m grid: nearby users share the CDN-cached answer
     const plan = planLoad(loaded.current, o, r);
@@ -214,7 +227,7 @@ export default function BusMap() {
       const p = myPos.current = dev;
       setMe(p); setGeoOff(false);
       view.current?.setMe(p);
-      if (!destRef.current && !detailRef.current && !pinnedStationRef.current) { drawCircle(); view.current?.center(p); refresh(); }
+      if (!destRef.current && !detailRef.current && !pinnedStationRef.current) { drawCircle(); if (modeRef.current !== 'food' || manual) view.current?.center(p); refresh(); }
       return;
     }
     const fallback = () => { setGeoOff(true); setToast('bus.map.noLoc'); if (!destRef.current && !detailRef.current && !pinnedStationRef.current) { drawCircle(); refresh(); } };
@@ -224,7 +237,7 @@ export default function BusMap() {
         const p = myPos.current = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         setMe(p); setGeoOff(false);
         view.current?.setMe(p);
-        if (!destRef.current && !detailRef.current && !pinnedStationRef.current) { drawCircle(); view.current?.center(p); refresh(); } // 길찾기/역 상세 showing: only my dot moves
+        if (!destRef.current && !detailRef.current && !pinnedStationRef.current) { drawCircle(); if (modeRef.current !== 'food' || manual) view.current?.center(p); refresh(); } // 길찾기/역 상세 showing: only my dot moves
       },
       fallback,
       { enableHighAccuracy: true, timeout: 8000 },
@@ -278,9 +291,15 @@ export default function BusMap() {
     setRecent(readRecent());
     radiusRef.current = readRadius(); // before the map exists, so the first load already uses it
     setRadius(radiusRef.current);
-    modeRef.current = readMode();
+    const sp0 = new URLSearchParams(location.search);
+    const initFood = sp0.get('mode') === 'food';
+    const initOpen = sp0.get('open');
+    const initSpot = sp0.get('spot');
+    modeRef.current = initFood ? 'food' : readMode();
     setModeState(modeRef.current);
-    const f = new URLSearchParams(location.search).has('find');
+    if (initFood && initOpen) setPendingFood(initOpen);
+    if (initSpot) setPendingSpot(initSpot);
+    const f = sp0.has('find');
     findRef.current = f;
     setFind(f);
     if (f) { // search only: my position is just for "nearest first"
@@ -290,7 +309,7 @@ export default function BusMap() {
       else navigator.geolocation?.getCurrentPosition(p => { setMe(myPos.current = { lat: p.coords.latitude, lng: p.coords.longitude }); }, () => setGeoOff(true), { timeout: 8000 });
     } else {
       openMap();
-      const sp = new URLSearchParams(location.search), pk = sp.get('pick'), stParam = sp.get('station'), exParam = sp.get('exit');
+      const sp = sp0, pk = sp.get('pick'), stParam = sp.get('station'), exParam = sp.get('exit');
       if (pk) { // 동네 탭 주인장 픽 맛집의 길찾기 (lib/food-picks.ts)
         history.replaceState(null, '', '/map');
         import('@/lib/food-picks.json').then(m => { const p = (m.default as FoodPick[]).find(x => x.id === pk); if (p) goTo(pickPlace(p, lang, null)); }, () => {});
@@ -322,6 +341,53 @@ export default function BusMap() {
     const id = setTimeout(() => setToast(null), 6000);
     return () => clearTimeout(id);
   }, [toast]);
+
+  // Local food mode: filtered by area and sorted nearest-first from my position (or Seoul Station).
+  const foodList = useMemo(() => {
+    if (!allPicks) return [];
+    const o = me ?? START;
+    return filterPicksByArea(allPicks, foodArea)
+      .map(p => ({ ...p, dist: Math.round(distM(o, p)) }))
+      .sort((a, b) => a.dist - b.dist);
+  }, [allPicks, foodArea, me]);
+  const activeFoodId = detail?.kind === 'place' ? detail.p.pick ?? null : null;
+
+  // Draw local food pins when mode === 'food' and no directions trip is active.
+  useEffect(() => {
+    if (!engine || !view.current || mode !== 'food' || dest) return;
+    view.current.setCircle(null);
+    const mapFoods = foodList.map(p => ({ id: p.id, lat: p.lat, lng: p.lng, name: p.t[lang].name, rating: p.rating }));
+    view.current.showFoods(mapFoods, id => {
+      const hit = foodList.find(x => x.id === id);
+      if (hit) openDetail({ kind: 'place', p: pickPlace(hit, lang, myPos.current) });
+    }, activeFoodId);
+  }, [engine, mode, foodList, lang, activeFoodId, dest]); // eslint-disable-line react-hooks/exhaustive-deps -- openDetail reads refs
+
+  // Frame visible local food picks when entering food mode or switching neighborhood filters.
+  // In 'all' mode, frame the 10 nearest picks so street-level pins don't clump together across 6 km.
+  useEffect(() => {
+    if (!engine || !view.current || mode !== 'food' || !foodList.length || dest || detail || pendingFood) return;
+    const targets = foodArea === 'all' ? foodList.slice(0, 10) : foodList;
+    view.current.fit(targets);
+  }, [engine, mode, Boolean(allPicks), foodArea]); // eslint-disable-line react-hooks/exhaustive-deps -- reframe on mode/area change only
+
+  // Open a deep-linked local food pick (?mode=food&open=p3) once map + picks are ready (StrictMode-safe).
+  useEffect(() => {
+    if (!engine || !pendingFood || !allPicks) return;
+    const hit = allPicks.find(x => x.id === pendingFood);
+    setPendingFood(null);
+    history.replaceState(null, '', '/map?mode=food');
+    if (hit) openDetail({ kind: 'place', p: pickPlace(hit, lang, myPos.current) });
+  }, [engine, pendingFood, allPicks, lang]); // eslint-disable-line react-hooks/exhaustive-deps -- openDetail reads refs
+
+  // Start directions to a deep-linked popular Seoul spot (?spot=myeongdong|icn1) once map is ready.
+  useEffect(() => {
+    if (!engine || !pendingSpot) return;
+    const hit = [...SPOTS, ...AIRPORTS].find(s => s.key === pendingSpot);
+    setPendingSpot(null);
+    history.replaceState(null, '', '/map');
+    if (hit) goTo({ id: `spot:${hit.key}`, name: hit.name[lang], ko: hit.name.ko, addr: '', cat: '', lng: hit.lng, lat: hit.lat, dist: null });
+  }, [engine, pendingSpot, lang]); // eslint-disable-line react-hooks/exhaustive-deps -- goTo reads refs
 
   // Fetch escalator data for the focused subway station on the map (static JSON, zero DB).
   useEffect(() => {
@@ -468,7 +534,7 @@ export default function BusMap() {
     setSelected(null);
     setShowEsc(false); setPickedExit(null);
     view.current?.center(at);
-    view.current?.setHighlight(at);
+    view.current?.setHighlight(modeRef.current === 'food' && d.kind === 'place' && d.p.pick ? null : at);
     detailRef.current = d;
     setDetail(d);
   }
@@ -660,6 +726,7 @@ export default function BusMap() {
             <span className="mode-chips" role="group" aria-label={t('bus.map.show')}>
               <button aria-pressed={mode === 'bus'} onClick={() => setMode('bus')}><Bus size={16} aria-hidden /> {t('bus.map.bus')}</button>
               <button aria-pressed={mode === 'subway'} onClick={() => setMode('subway')}><TrainFront size={16} aria-hidden /> {t('bus.map.subway')}</button>
+              <button aria-pressed={mode === 'food'} onClick={() => setMode('food')}><Utensils size={16} aria-hidden /> {t('bus.map.food')}</button>
             </span>
             {mode === 'bus' && !find && (
               <span className="mode-chips" role="group" aria-label={t('bus.map.radius')}>
@@ -668,17 +735,26 @@ export default function BusMap() {
                 ))}
               </span>
             )}
+            {mode === 'food' && !find && (
+              <span className="mode-chips" role="group" aria-label={t('food.area.label')}>
+                {FOOD_AREAS.map(a => (
+                  <button key={a} aria-pressed={foodArea === a} onClick={() => setFoodArea(a)}>
+                    {t(a === 'all' ? 'food.area.all' : a === 'namdaemun' ? 'food.area.namdaemun' : 'food.area.gyeongdong')}
+                  </button>
+                ))}
+              </span>
+            )}
           </div>
         )}
         {!dest && find && !searchedOrSearching && (
           <div className="card map-find">
-            <p className="muted">{t(mode === 'subway' ? 'bus.map.findSubway' : 'bus.map.findBus')}</p>
+            <p className="muted">{t(mode === 'subway' ? 'bus.map.findSubway' : mode === 'food' ? 'bus.map.findFood' : 'bus.map.findBus')}</p>
             <button className="btn" onClick={showMap}><MapIcon size={16} aria-hidden /> {t('bus.map.showMap')}</button>
           </div>
         )}
         {!dest && engine === 'list' && !find && !searchedOrSearching && (
           <div className="results map-list">
-            <p className="muted" style={{ padding: '12px 14px', margin: 0 }}>{t(mode === 'subway' ? 'bus.map.listSubway' : 'bus.map.listBus')}</p>
+            <p className="muted" style={{ padding: '12px 14px', margin: 0 }}>{t(mode === 'subway' ? 'bus.map.listSubway' : mode === 'food' ? 'bus.map.listFood' : 'bus.map.listBus')}</p>
             {mode === 'bus' && listStops?.map(s => (
               <button key={`${s.region}-${s.id}`} onClick={() => setSelected(s)}>
                 <div>{stopTitle(s)}</div>
@@ -691,6 +767,12 @@ export default function BusMap() {
                 <div className="muted">{[lang === 'ko' ? null : s.name, s.lines.map(l => lineName(l, lang)).join(', '), formatDist(s.dist)].filter(Boolean).join(' · ')}</div>
               </button>
             ))}
+            {mode === 'food' && foodList.map(p => (
+              <button key={p.id} onClick={() => openDetail({ kind: 'place', p: pickPlace(p, lang, myPos.current) })}>
+                <div>{p.t[lang].name}</div>
+                <div className="muted">{[p.rating > 0 ? `★${p.rating}` : null, p.t[lang].cat, formatDist(p.dist)].filter(Boolean).join(' · ')}</div>
+              </button>
+            ))}
           </div>
         )}
       </div>
@@ -701,6 +783,20 @@ export default function BusMap() {
             <button key={`${s.region}-${s.id}`} onClick={() => setSelected(s)}>
               <span className="mn-ic"><Bus size={18} aria-hidden /></span>
               <span className="grow"><b>{stopTitle(s)}</b><small>{t('bus.map.nearWalk', { min: Math.max(1, Math.round(s.dist / 70)), dist: formatDist(s.dist) })}</small></span>
+              <ChevronRight size={18} aria-hidden />
+            </button>
+          ))}
+        </div>
+      )}
+      {mode === 'food' && engine && engine !== 'list' && !find && !dest && !detail && !selected && foodList.length > 0 && (
+        <div className="map-near" role="group" aria-label={t('food.nearLabel')}>
+          {foodList.slice(0, 2).map(p => (
+            <button key={p.id} onClick={() => openDetail({ kind: 'place', p: pickPlace(p, lang, myPos.current) })}>
+              <span className="mn-ic food"><Utensils size={18} aria-hidden /></span>
+              <span className="grow">
+                <b>{p.t[lang].name}</b>
+                <small>{[p.rating > 0 ? `★${p.rating}` : null, p.t[lang].cat, formatDist(p.dist)].filter(Boolean).join(' · ')}</small>
+              </span>
               <ChevronRight size={18} aria-hidden />
             </button>
           ))}

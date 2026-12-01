@@ -21,6 +21,7 @@ import HomeIntro from './HomeIntro.tsx';
 import LoadError from './LoadError.tsx';
 import { NowLast, NowNotice, type NoticeNow } from './HomeNow.tsx';
 import HomeHero from './HomeHero.tsx';
+import HomeExtras from './HomeExtras.tsx';
 import HomeRideCard from './HomeRideCard.tsx';
 import { MyRoadNews } from './MyRoadNews.tsx';
 import { useT } from '@/lib/i18n/client.tsx';
@@ -122,6 +123,7 @@ export default function HomePicker() {
         {me && <HomeRideCard loggedIn />}
         {nowCard}
         <div className="section-title home-enjoy"><span>{t('home.v2.enjoy')} ✈️</span></div>
+        <HomeExtras />
         {me && <FavRow bus={busFavs ?? []} subway={subFavs ?? []} onEdit={() => setEditFavs(true)} />}
         {me && busFavs && subFavs && <MyRoadNews places={myPlaces(busFavs, subFavs, alerts, subAlerts)} />}
         {suggest && suggestName && (

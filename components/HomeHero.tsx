@@ -3,7 +3,7 @@
 // with the 버스·지하철 switch (the map opens in that mode), "어디로 가시나요?" and four shortcuts; the rest of home goes in that sheet.
 import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Bell, Bus, CloudRain, CloudSnow, MapPin, Moon, Search, Snowflake, Sun, TrainFront } from 'lucide-react';
+import { ArrowRight, Bell, Bus, CloudRain, CloudSnow, MapPin, Moon, Search, Snowflake, Sun, TrainFront, Utensils } from 'lucide-react';
 import type { Weather } from '@/lib/weather.ts';
 import { weatherWord } from '@/lib/weather.ts';
 import { useWeather } from '@/lib/use-weather.ts';
@@ -80,7 +80,7 @@ export default function HomeHero({ children }: { children?: ReactNode }) {
           <Link className="hq-item" href="/buses"><span className="hq-ico bus"><BusSolid /></span><span>{t('home.v2.stops')}</span></Link>
           <Link className="hq-item" href="/subway"><span className="hq-ico sub"><TrainSolid /></span><span>{t('home.v2.stations')}</span></Link>
           <Link className="hq-item" href="/map?go=1"><span className="hq-ico go"><MapPin size={24} aria-hidden /></span><span>{t('route.directions')}</span></Link>
-          <Link className="hq-item" href="/alerts"><span className="hq-ico al"><Bell size={23} aria-hidden /></span><span>{t('tab.alerts')}</span></Link>
+          <Link className="hq-item" href="/map?mode=food"><span className="hq-ico food"><Utensils size={23} aria-hidden /></span><span>{t('home.v2.food')}</span></Link>
         </nav>
         {children}
       </section>
