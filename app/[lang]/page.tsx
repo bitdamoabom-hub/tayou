@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { lang as rootLang } from 'next/root-params';
-import TodayMeal from '@/components/TodayMeal.tsx';
+import HomePicker from '@/components/HomePicker.tsx';
 import IosGeoTip from '@/components/IosGeoTip.tsx';
 import LangHint from '@/components/LangHint.tsx';
 
@@ -16,5 +16,5 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function Home() {
-  return <><LangHint /><TodayMeal /><IosGeoTip /></>;
+  return <><LangHint /><HomePicker /><IosGeoTip /></>;
 }

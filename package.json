@@ -12,7 +12,6 @@
     "test": "node --test \"tests/**/*.test.ts\"",
     "import-stations": "node --env-file=.env scripts/import-stations.ts",
     "import-food-picks": "node scripts/import-food-picks.ts",
-    "seed-food-picks": "node --env-file=.env scripts/seed-food-picks.ts",
     "import-bus-routes": "node --env-file=.env scripts/import-bus-routes.ts",
     "build-transit-graph": "node --env-file=.env scripts/build-transit-graph.ts",
     "import-attractions": "node --env-file=.env scripts/import-attractions.ts",

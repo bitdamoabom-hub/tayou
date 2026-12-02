@@ -29,7 +29,7 @@ import ShowCard from '@/components/ShowCard.tsx';
 import { picksInArea, type FoodPick } from '@/lib/food-picks.ts';
 import type { Key } from '@/lib/i18n/index.ts';
 import { rich, useLang, useT } from '@/lib/i18n/client.tsx';
-import { Bus, ChevronRight, List, Map as MapIcon, TriangleAlert, CircleHelp, Heart, House, Layers, LocateFixed, MapPin, Maximize2, Megaphone, Navigation, PenLine, ShoppingBag, Sparkles, Star,
+import { Bus, ChevronRight, List, Map as MapIcon, TriangleAlert, CircleHelp, Heart, House, Layers, LocateFixed, MapPin, Maximize2, Megaphone, Navigation, PenLine, ShoppingBag, Star,
   TrainFront, Utensils, X, type LucideIcon } from 'lucide-react';
 
 type Feed = { groups: ReportGroup[]; posts: PostRow[]; more: boolean };
@@ -289,19 +289,7 @@ export default function TownPage() {
         {CHIPS.map(([k, label, Icon]) => <button key={k} aria-pressed={cat === k} onClick={() => { setCat(k); setPicked(null); }}><Icon size={15} aria-hidden /> {t(label)}</button>)}
       </div>
 
-      {view === 'feed' ? (
-        <div className="tw-feed">
-          <Link className="card tw-tip-cta" href="/add">
-            <span className="tw-tip-ic"><Sparkles size={19} aria-hidden /></span>
-            <span className="grow">
-              <b>나만 아는 숨은 맛집 제보하기</b>
-              <small>로그인하면 바로 내 지도에 올라가요</small>
-            </span>
-            <ChevronRight size={18} aria-hidden />
-          </Link>
-          {list}
-        </div>
-      ) : (
+      {view === 'feed' ? <div className="tw-feed">{list}</div> : (
       <div className={`tw-stage${up || fixed ? ' up' : ''}${pin || spot || story || acc || foodPin ? ' carded' : ''}`}>
         {hasMap ? (
           <div className="tw-map">

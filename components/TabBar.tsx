@@ -1,5 +1,4 @@
 'use client';
-// 5-tab bar (맛집 1단계): 홈 (오늘 한 끼), 지도 (비밀 지도 & 길찾기), 가운데 + (가게 올리기), 제보 (동네 광장), 마이 (교통 도구).
 import Link from 'next/link';
 import { usePath, useT } from '@/lib/i18n/client.tsx';
 import { useEffect, useState } from 'react';
@@ -11,9 +10,9 @@ const icon = (d: string) => (
 
 const TABS = [
   { href: '/', label: 'tab.home', ico: icon('M3 11 12 4l9 7v8a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z') },
-  { href: '/map', label: 'tab.map', ico: icon('M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14') },
-  { href: '/add', label: 'tab.add', ico: icon('M12 5v14M5 12h14') }, // center + (round accent button, icon only)
-  { href: '/town', label: 'tab.town', ico: icon('M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z') },
+  { href: '/map', label: 'tab.map', ico: icon('M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z') },
+  { href: '/town', label: 'tab.town', ico: icon('M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14') },
+  { href: '/alerts', label: 'tab.alerts', ico: icon('M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4') },
   { href: '/me', label: 'tab.me', ico: icon('M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0') },
 ] as const;
 
@@ -21,21 +20,20 @@ export default function TabBar() {
   const t = useT();
   const path = usePath();
   const { me } = useCommunityMe();
-  const [dot, setDot] = useState(false);
+  const [dot, setDot] = useState(false); // a reply to my post or comment since I last opened 동네 (no push)
   useEffect(() => { if (path.startsWith('/town')) { markTownSeen(); setDot(false); } else setDot(hasNewReply(me)); }, [me, path]);
-
-  const active = (href: string) =>
-    path === href
-    || (href === '/town' && path.startsWith('/town/'))
-    || (href === '/me' && /^\/(buses|subway|alerts|card|admin)(\/|$)/.test(path));
-
+  // 받은 알림 not seen yet (counted at page load); opening the 알림 tab marks them seen, so the dot stays off after that.
+  const [alertsSeen, setAlertsSeen] = useState(false);
+  useEffect(() => { if (path.startsWith('/alerts')) setAlertsSeen(true); }, [path]);
+  const alertDot = !alertsSeen && !path.startsWith('/alerts') && (me?.unread ?? 0) > 0;
   return (
     <nav className="tabbar" aria-label={t('tab.menu')}>
       {TABS.map(tab => (
-        <Link key={tab.href} href={tab.href} aria-current={active(tab.href) ? 'page' : undefined}
-          className={tab.href === '/add' ? 'tab-add' : undefined} aria-label={tab.href === '/add' ? t(tab.label) : undefined}>
-          {tab.href === '/add' ? <span>{tab.ico}</span> : <>{tab.ico}{t(tab.label)}</>}
+        <Link key={tab.href} href={tab.href} aria-current={path === tab.href || (tab.href === '/alerts' && path.startsWith('/alerts/')) || (tab.href === '/town' && path.startsWith('/town/')) || (tab.href === '/' && /^\/(buses|subway|card)(\/|$)/.test(path)) ? 'page' : undefined}>
+          {tab.ico}
+          {t(tab.label)}
           {tab.href === '/town' && dot && <i className="cm-dot" aria-label={t('tab.newReply')} />}
+          {tab.href === '/alerts' && alertDot && <i className="cm-dot" aria-label={t('tab.newAlert')} />}
         </Link>
       ))}
     </nav>

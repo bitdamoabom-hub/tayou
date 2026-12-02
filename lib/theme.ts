@@ -1,7 +1,7 @@
 // Light-first travel UI (bright white + cobalt blue); dark available via 내 정보 picker (<html data-theme="dark">). CSS tokens in globals.css.
 export type Theme = 'system' | 'light' | 'dark';
 export const THEME_KEY = 'theme';
-export const THEME_BG = { light: '#fbf7f0', dark: '#16130f' } as const; // = --bg, for the status bar
+export const THEME_BG = { light: '#f5f7fb', dark: '#0b0e17' } as const; // = --bg, for the status bar
 
 /** Runs in <head> before the first paint, so a picked theme never flashes the other one. It also owns the status-bar color
  *  (meta#theme-pick; the layout sets no themeColor). Light by default so the travel UI opens bright everywhere. */
