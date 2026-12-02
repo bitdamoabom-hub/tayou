@@ -1,8 +1,15 @@
 // Smart defaults, day/time presets, and human-readable summary for alert forms. Pure.
-import { kstNow, LAST_MIN, onceWindow } from './alert-logic.ts';
+import { DEFAULT_STOPS, kstNow, LAST_MIN, onceWindow } from './alert-logic.ts';
 import { FIRST_MIN } from './subway-alert-logic.ts';
 import { dayText } from './alerts-client.ts';
 import type { Tr } from './i18n/index.ts';
+
+/** True when a 1-tap "N stops away" alert makes sense (bus isn't already within N stops or arriving in <2 min). */
+export function canQuickOnceBus(loc1: number | null, sec1: number | null, threshold = DEFAULT_STOPS): boolean {
+  if (loc1 !== null && loc1 <= threshold) return false;
+  if (sec1 !== null && sec1 < 120) return false;
+  return true;
+}
 
 export type DayPreset = 'weekdays' | 'daily' | 'weekends';
 export const DAY_PRESETS: Record<DayPreset, number> = { weekdays: 31, daily: 127, weekends: 96 };

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { KEEP_STALE_MS } from '@/lib/stale.ts';
 import Link from 'next/link';
 import { DEFAULT_STOPS, kstNow, type Arrival } from '@/lib/alert-logic.ts';
+import { canQuickOnceBus } from '@/lib/alert-presets.ts';
 import { useFavorites, favLabel, type Favorite } from '@/lib/favorites.ts';
 import { useSubwayFavorites, subwayFavLabel } from '@/lib/subway-favorites.ts';
 import { pickMyBus, pickStartStop } from '@/lib/my-bus.ts';
@@ -288,7 +289,8 @@ export default function HomePicker() {
     setSubAlertForm({ name: station.name, line: tb.l, dir: tb.dir, walkMin });
   }
 
-  const heroAction = hero?.kind === 'bus' && busStop && heroBus ? (
+  const heroCanQuickBus = !!heroBus && canQuickOnceBus(heroBus.locationNo1, heroBus.predictTimeSec1);
+  const heroAction = hero?.kind === 'bus' && busStop && heroBus && (heroBusWatching || heroCanQuickBus) ? (
     <button type="button" className={`hh-qalert${heroBusWatching ? ' on' : ''}`} disabled={quickBusy || heroBusWatching} onClick={quickHeroBusAlert}>
       {heroBusWatching ? <><Check size={14} aria-hidden /> {t('home.pick.alertOn')}</>
         : <><Zap size={14} aria-hidden /> {t('home.pick.quickBusAlert', { n: DEFAULT_STOPS })}</>}

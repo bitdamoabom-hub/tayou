@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildAlertSummary, DAY_PRESETS, dayPresetOf, onceEndTime, smartWindow, timePresetOf } from '../lib/alert-presets.ts';
+import { buildAlertSummary, canQuickOnceBus, DAY_PRESETS, dayPresetOf, onceEndTime, smartWindow, timePresetOf } from '../lib/alert-presets.ts';
 import { tFor } from '../lib/i18n/index.ts';
 
 test('smartWindow picks morning commute, evening leave, or current +1h window by KST time', () => {
@@ -80,4 +80,13 @@ test('buildAlertSummary produces clear plain-language Korean & English previews'
   }, tEn);
   assert.match(enStr, /Every day/);
   assert.match(enStr, /Gangnam Line 2/);
+});
+
+test('canQuickOnceBus hides 3-stop quick alert when bus is already within 3 stops or <2 min away', () => {
+  assert.equal(canQuickOnceBus(1, 30), false);
+  assert.equal(canQuickOnceBus(2, 180), false);
+  assert.equal(canQuickOnceBus(3, 240), false);
+  assert.equal(canQuickOnceBus(4, 90), false);
+  assert.equal(canQuickOnceBus(4, 240), true);
+  assert.equal(canQuickOnceBus(null, null), true);
 });

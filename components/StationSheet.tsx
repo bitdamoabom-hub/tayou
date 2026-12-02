@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { DEFAULT_STOPS, type Arrival } from '@/lib/alert-logic.ts';
+import { canQuickOnceBus } from '@/lib/alert-presets.ts';
 import AlertForm from './AlertForm.tsx';
 import AlertKindSheet from './AlertKindSheet.tsx';
 import BusView from './BusView.tsx';
@@ -172,7 +173,9 @@ export default function StationSheet({ station, onClose, onDirections }: { stati
         title={t('alerts.busNo', { n: quickFor.routeName })}
         sub={`${stopTitle(station)} · ${t('alerts.toward', { name: stopLabel(quickFor.routeDestName) })}`}
         options={[
-          { key: 'quick-once', icon: Zap, title: t('alerts.quick.onceTitle', { n: DEFAULT_STOPS }), sub: t('alerts.quick.onceSub') },
+          ...(canQuickOnceBus(quickFor.locationNo1, quickFor.predictTimeSec1)
+            ? [{ key: 'quick-once', icon: Zap, title: t('alerts.quick.onceTitle', { n: DEFAULT_STOPS }), sub: t('alerts.quick.onceSub') }]
+            : []),
           { key: 'daily', icon: CalendarDays, title: t('alerts.kind.daily'), sub: t('alerts.kind.dailySub') },
           { key: 'last', icon: Moon, title: t('alerts.kind.last'), sub: t('alerts.kind.lastSub') },
         ]}

@@ -2,6 +2,7 @@
 // 알림 탭 안에서 바로 정류장·역 검색/주변/즐겨찾기 → 노선·방면 선택 → 1탭 1회 알림 또는 상세 알림 생성까지 끝내는 통합 시트.
 import { useEffect, useState } from 'react';
 import { DEFAULT_STOPS, type Arrival } from '@/lib/alert-logic.ts';
+import { canQuickOnceBus } from '@/lib/alert-presets.ts';
 import { useFavorites, favLabel, type Favorite } from '@/lib/favorites.ts';
 import { useSubwayFavorites, subwayFavLabel, type SubwayFav } from '@/lib/subway-favorites.ts';
 import { byDistance, formatDist } from '@/lib/geo.ts';
@@ -171,9 +172,11 @@ export default function QuickAlertSheet({ initialMode = 'all', onClose, onSaved 
                           </span>
                         </div>
                         <div className="qa-bus-acts">
-                          <button type="button" className="pill tap-pill on" disabled={busyOnce === key} onClick={() => quickOnceBus(picked.stop, a)}>
-                            <Zap size={13} aria-hidden /> {t('alerts.quickAdd.onceBtn')}
-                          </button>
+                          {canQuickOnceBus(a.locationNo1, a.predictTimeSec1) && (
+                            <button type="button" className="pill tap-pill on" disabled={busyOnce === key} onClick={() => quickOnceBus(picked.stop, a)}>
+                              <Zap size={13} aria-hidden /> {t('alerts.quickAdd.onceBtn')}
+                            </button>
+                          )}
                           <button type="button" className="pill tap-pill" onClick={() => setBusForm({ stop: picked.stop, arrival: a, kind: 'arrival' })}>
                             <Bell size={13} aria-hidden /> {t('alerts.quickAdd.repeatBtn')}
                           </button>
