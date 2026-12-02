@@ -58,6 +58,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <link rel="stylesheet" precedence="default"
           href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+        {/* 시안 A·B·D 글꼴: 본문 IBM Plex Sans KR, 비밀 지도 손글씨 Gaegu, 판정 카드 제목 Black Han Sans */}
+        <link rel="stylesheet" precedence="default"
+          href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Gaegu:wght@400;700&family=Black+Han+Sans&display=swap" />
         <I18nProvider lang={l} dict={dictFor(l)}>
           <main className="screen">{children}</main>
           <TabBar />

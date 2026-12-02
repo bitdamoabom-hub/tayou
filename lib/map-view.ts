@@ -11,7 +11,7 @@ import { tripLines, type MapTrip } from './route-line.ts';
 import type { NearPlace } from './attractions.ts';
 
 export type MapStop = LatLng & { name: string; heading?: number | null; toward?: string | null };
-export type MapFood = LatLng & { id: string; name: string; rating: number; tierEmoji?: string; tierColor?: string; votes?: number };
+export type MapFood = LatLng & { id: string; name: string; no?: number; color?: string };
 
 export interface MapView {
   /** Bus stops (replaces the last set, hides subway/food pins). */
@@ -63,39 +63,16 @@ const UTENSILS = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" st
 
 /** A local food pick pin on the map: 5-tier colored pill with tier emoji + votes/rating or short name (full name when picked). */
 export function foodPin(f: MapFood, picked: boolean, onPick: (id: string) => void, t: Tr): HTMLButtonElement {
+  // 시안 B: a teardrop in the need colour with its list number (nearest = 1); the picked one bigger with an ink ring.
   const b = document.createElement('button');
   b.type = 'button';
   b.className = `food-pin${picked ? ' on' : ''}`;
-  if (f.tierColor && !picked) b.style.background = f.tierColor;
-  if (f.tierEmoji) {
-    const em = document.createElement('span');
-    em.className = 'food-pin-em';
-    em.textContent = f.tierEmoji;
-    b.append(em);
-  } else {
-    const ico = document.createElement('span');
-    ico.className = 'food-pin-ico';
-    ico.innerHTML = UTENSILS;
-    b.append(ico);
-  }
-  if ((f.votes ?? 0) > 0) {
-    const v = document.createElement('span');
-    v.className = 'food-pin-r';
-    v.textContent = `+${f.votes}`;
-    b.append(v);
-  } else if (f.rating > 0) {
-    const r = document.createElement('span');
-    r.className = 'food-pin-r';
-    r.textContent = `★${f.rating}`;
-    b.append(r);
-  }
-  if (picked || ((f.votes ?? 0) <= 0 && f.rating <= 0)) {
-    const nm = document.createElement('span');
-    nm.className = 'food-pin-nm';
-    nm.textContent = picked ? f.name.slice(0, 16) : f.name.slice(0, 6);
-    b.append(nm);
-  }
-  b.setAttribute('aria-label', f.rating > 0 ? t('town.mapFood', { name: f.name, rating: f.rating }) : `${t('route.pick')} ${f.name}`);
+  if (f.color) b.style.setProperty('--c', f.color);
+  const n = document.createElement('span');
+  if (f.no) n.textContent = String(f.no);
+  else n.innerHTML = UTENSILS;
+  b.append(n);
+  b.setAttribute('aria-label', f.no ? `${f.no} · ${f.name}` : `${t('route.pick')} ${f.name}`);
   b.onclick = e => { e.stopPropagation(); onPick(f.id); };
   return b;
 }

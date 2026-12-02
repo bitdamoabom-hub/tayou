@@ -15,7 +15,9 @@ import { loadNaver, NAVER_KEY } from '@/lib/naver.ts';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
 
 type Row = HiddenGemPick & { walkMin: number | null };
-const NEED_COLOR = new Map(NEEDS.map(n => [n.id, n.color]));
+const AVATARS = ['#E9A07F', '#7FA37A', '#8396C2', '#D9C27A']; // 시안 A: 인정한 사람 수만큼 (최대 4) 겹친 점
+const SPLIT = '';
+const boldN = (s: string, n: number) => { const [a, b = ''] = s.split(SPLIT); return <>{a}<b>{n}</b>{b}</>; };
 
 export default function TodayMeal() {
   const t = useT();
@@ -100,14 +102,14 @@ export default function TodayMeal() {
 
       <div className="tm-needs" role="group" aria-label={t('today.needs')}>
         {NEEDS.map(n => (
-          <button key={n.id} aria-pressed={need === n.id} onClick={() => { setAuto(false); setNeed(n.id); }} style={{ '--c': n.color } as React.CSSProperties}>
+          <button key={n.id} aria-pressed={need === n.id} onClick={() => { setAuto(false); setNeed(n.id); }}>
             <b>{t(`need.${n.id}`)}</b><small>{t(`need.${n.id}.sub`)}</small>
           </button>
         ))}
       </div>
 
       <div className="tm-list-h">
-        <h2>{t('today.list', { need: needLabel })}</h2>
+        <h2>{need === 'lunch' ? t('today.lunchList') : t('today.list', { need: needLabel })}</h2>
         <Link href="/map">{t('today.mapLink')} <ArrowRight size={14} aria-hidden /></Link>
       </div>
 
@@ -122,13 +124,17 @@ export default function TodayMeal() {
               <button className="tm-card" onClick={() => setOpen(p)}>
                 <div className="tm-card-h"><h3>{p.name}</h3>{p.walkMin !== null && <span>{t('today.walk', { n: p.walkMin })}</span>}</div>
                 <div className="tm-tags">
-                  {p.needs.map(id => <span key={id} className="need-badge" style={{ '--c': NEED_COLOR.get(id) } as React.CSSProperties}>{t(`need.${id}`)}</span>)}
+                  {p.needs.map(id => <span key={id} className="tm-badge">{t(`need.${id}`)}</span>)}
                   {p.category && <span className="tm-cat">{p.category}</span>}
                 </div>
                 {p.trust > 0 && (
-                  <p className="tm-trust">{t('gem.trust', { n: p.trust })}{p.againRate !== null && <> · {t('gem.again', { n: p.againRate })}</>}</p>
+                  <p className="tm-trust">
+                    <span className="tm-avs" aria-hidden>{AVATARS.slice(0, Math.min(p.trust, 4)).map(c => <i key={c} style={{ background: c }} />)}</span>
+                    <span>{boldN(t('gem.trust', { n: SPLIT }), p.trust)}</span>
+                    {p.againRate !== null && <><span className="tm-sep" aria-hidden>·</span><span>{t('gem.again', { n: p.againRate })}</span></>}
+                  </p>
                 )}
-                {p.topMenu && <p className="tm-order"><b>{t('gem.order')}</b> {p.topMenu}</p>}
+                {p.topMenu && <p className="tm-order"><b>{t('gem.order')}</b> <span>{p.topMenu}</span></p>}
               </button>
             </li>
           ))}

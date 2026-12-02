@@ -33,7 +33,7 @@ const ko = {
 
   'judge.title': '판정해 줘', 'judge.left': '오늘 {n}건 남음',
   'judge.sub': '근처 사람들이 꽂은 집이에요. 가 봤다면 판정해 주세요.', 'judge.people': '추천한 사람 {n}명',
-  'judge.later': '안 가봄 · 찜', 'judge.empty': '근처에 판정할 집이 없어요',
+  'judge.later': '안 가봄 · 찜', 'judge.trustUp': '판정이 쌓일수록 신뢰도가 올라가요', 'judge.empty': '근처에 판정할 집이 없어요',
   'judge.doneAgree': '인정 완료 · 이 집 신뢰도 +1', 'judge.doneNope': '안 맞음으로 남겼어요',
   'judge.doneLater': '찜했어요 · 가 보고 나서 판정해 주세요', 'judge.strip': '판정 대기 {n}건 · 근처 사람들이 꽂은 집',
 
@@ -41,7 +41,7 @@ const ko = {
   'today.lunchLeft': '점심시간 {n}분 남음', 'today.here': '내 위치 근처', 'today.pick': '동네 고르기',
   'today.base': '{place} 기준', 'today.walk': '도보 {n}분', 'today.empty': '이 근처엔 아직 없어요',
   'today.addFirst': '첫 가게 올리기', 'today.mapLink': '지도로 보기', 'today.locating': '위치를 찾는 중…',
-  'today.fail': '불러오지 못했어요', 'today.retry': '다시 시도', 'today.list': '{need} · 걸어서 갈 수 있는 곳',
+  'today.fail': '불러오지 못했어요', 'today.retry': '다시 시도', 'today.list': '{need} · 걸어서 갈 수 있는 곳', 'today.lunchList': '지금 특선 하는 집 · 가까운 순',
   'today.needs': '오늘의 니즈',
 
   'mymap.mine': '내 지도', 'mymap.all': '모두의 맛집', 'mymap.visibility': '공개 범위',
@@ -50,6 +50,7 @@ const ko = {
   'mymap.othersTitle': '남의 비밀 지도 엿보기', 'mymap.othersEmpty': '아직 공개된 지도가 없어요', 'mymap.count': '{n}곳',
   'mymap.whose': '{name}님의 지도', 'mymap.closeOther': '내 지도로', 'mymap.empty': '아직 꽂은 핀이 없어요',
   'mymap.needAll': '전체', 'mymap.needs': '니즈로 거르기', 'mymap.loginMine': '로그인하면 내 지도를 만들 수 있어요',
+  'mymap.title': '내 비밀 지도', 'mymap.pins': '핀 {n}개', 'mymap.share': '친구에게만 공유', 'mymap.stamp': '쉿, 비밀', 'mymap.walkTo': '가는 길 {n}분',
 };
 
 export default {
@@ -85,7 +86,7 @@ export default {
 
     'judge.title': 'Your verdict', 'judge.left': '{n} left today',
     'judge.sub': 'Places people nearby pinned. Been there? Give your verdict.', 'judge.people': '{n} recommend it', 'judge.people_one': '{n} person recommends it',
-    'judge.later': "Haven't been · Save", 'judge.empty': 'Nothing nearby to judge',
+    'judge.later': "Haven't been · Save", 'judge.trustUp': 'More verdicts, more trust', 'judge.empty': 'Nothing nearby to judge',
     'judge.doneAgree': 'Agreed · trust +1 for this place', 'judge.doneNope': 'Noted as not for you',
     'judge.doneLater': 'Saved · judge it after you go', 'judge.strip': '{n} to judge · places pinned nearby',
 
@@ -93,7 +94,7 @@ export default {
     'today.lunchLeft': '{n} min of lunch left', 'today.here': 'Near me', 'today.pick': 'Pick an area',
     'today.base': 'From {place}', 'today.walk': '{n} min walk', 'today.empty': 'Nothing around here yet',
     'today.addFirst': 'Add the first place', 'today.mapLink': 'See on map', 'today.locating': 'Finding your location…',
-    'today.fail': "Couldn't load", 'today.retry': 'Try again', 'today.list': '{need} · within walking distance',
+    'today.fail': "Couldn't load", 'today.retry': 'Try again', 'today.list': '{need} · within walking distance', 'today.lunchList': 'Lunch specials now · nearest first',
     'today.needs': "Today's need",
 
     'mymap.mine': 'My map', 'mymap.all': "Everyone's picks", 'mymap.visibility': 'Who can see',
@@ -102,6 +103,7 @@ export default {
     'mymap.othersTitle': "Peek at others' secret maps", 'mymap.othersEmpty': 'No public maps yet', 'mymap.count': '{n} places', 'mymap.count_one': '{n} place',
     'mymap.whose': "{name}'s map", 'mymap.closeOther': 'Back to my map', 'mymap.empty': 'No pins yet',
     'mymap.needAll': 'All', 'mymap.needs': 'Filter by need', 'mymap.loginMine': 'Log in to make your own map',
+    'mymap.title': 'My secret map', 'mymap.pins': '{n} pins', 'mymap.pins_one': '{n} pin', 'mymap.share': 'Share with friends', 'mymap.stamp': 'Shh, secret', 'mymap.walkTo': '{n} min walk',
   },
   zh: {
     'tab.add': '添加店铺',
@@ -134,7 +136,7 @@ export default {
 
     'judge.title': '来评判', 'judge.left': '今天还剩{n}个',
     'judge.sub': '附近的人标记的店。去过的话请评判。', 'judge.people': '{n}人推荐',
-    'judge.later': '没去过 · 收藏', 'judge.empty': '附近没有可评判的店',
+    'judge.later': '没去过 · 收藏', 'judge.trustUp': '评判越多，信任度越高', 'judge.empty': '附近没有可评判的店',
     'judge.doneAgree': '已认可 · 这家店信任度 +1', 'judge.doneNope': '已记录为不适合',
     'judge.doneLater': '已收藏 · 去过后再评判', 'judge.strip': '待评判{n}个 · 附近标记的店',
 
@@ -142,7 +144,7 @@ export default {
     'today.lunchLeft': '午休还剩{n}分钟', 'today.here': '我附近', 'today.pick': '选择区域',
     'today.base': '以{place}为准', 'today.walk': '步行{n}分钟', 'today.empty': '这附近还没有',
     'today.addFirst': '添加第一家店', 'today.mapLink': '在地图上看', 'today.locating': '正在定位…',
-    'today.fail': '加载失败', 'today.retry': '重试', 'today.list': '{need} · 步行可达',
+    'today.fail': '加载失败', 'today.retry': '重试', 'today.list': '{need} · 步行可达', 'today.lunchList': '现在有特价的店 · 由近到远',
     'today.needs': '今天的需求',
 
     'mymap.mine': '我的地图', 'mymap.all': '大家的美食', 'mymap.visibility': '公开范围',
@@ -151,6 +153,7 @@ export default {
     'mymap.othersTitle': '偷看别人的秘密地图', 'mymap.othersEmpty': '还没有公开的地图', 'mymap.count': '{n}家',
     'mymap.whose': '{name}的地图', 'mymap.closeOther': '回到我的地图', 'mymap.empty': '还没有标记',
     'mymap.needAll': '全部', 'mymap.needs': '按需求筛选', 'mymap.loginMine': '登录后可制作自己的地图',
+    'mymap.title': '我的秘密地图', 'mymap.pins': '{n}个标记', 'mymap.share': '只分享给朋友', 'mymap.stamp': '嘘，秘密', 'mymap.walkTo': '步行{n}分钟',
   },
   ja: {
     'tab.add': 'お店を追加',
@@ -183,7 +186,7 @@ export default {
 
     'judge.title': '判定して', 'judge.left': '今日あと{n}件',
     'judge.sub': '近くの人がピンを立てたお店です。行ったことがあれば判定してください。', 'judge.people': 'おすすめ{n}人',
-    'judge.later': '未訪問 · 保存', 'judge.empty': '近くに判定するお店がありません',
+    'judge.later': '未訪問 · 保存', 'judge.trustUp': '判定が集まるほど信頼度が上がります', 'judge.empty': '近くに判定するお店がありません',
     'judge.doneAgree': '認めました · このお店の信頼度 +1', 'judge.doneNope': '合わないと記録しました',
     'judge.doneLater': '保存しました · 行ってから判定してください', 'judge.strip': '判定待ち{n}件 · 近くでピンが立ったお店',
 
@@ -191,7 +194,7 @@ export default {
     'today.lunchLeft': '昼休みあと{n}分', 'today.here': '現在地の近く', 'today.pick': 'エリアを選ぶ',
     'today.base': '{place}から', 'today.walk': '徒歩{n}分', 'today.empty': 'この近くにはまだありません',
     'today.addFirst': '最初のお店を追加', 'today.mapLink': '地図で見る', 'today.locating': '現在地を探しています…',
-    'today.fail': '読み込めませんでした', 'today.retry': '再試行', 'today.list': '{need} · 歩いて行ける場所',
+    'today.fail': '読み込めませんでした', 'today.retry': '再試行', 'today.list': '{need} · 歩いて行ける場所', 'today.lunchList': '今ランチ特価の店 · 近い順',
     'today.needs': '今日のニーズ',
 
     'mymap.mine': 'マイ地図', 'mymap.all': 'みんなのお店', 'mymap.visibility': '公開範囲',
@@ -200,5 +203,6 @@ export default {
     'mymap.othersTitle': 'ほかの人の秘密の地図をのぞく', 'mymap.othersEmpty': '公開された地図はまだありません', 'mymap.count': '{n}件',
     'mymap.whose': '{name}さんの地図', 'mymap.closeOther': 'マイ地図に戻る', 'mymap.empty': 'まだピンがありません',
     'mymap.needAll': 'すべて', 'mymap.needs': 'ニーズで絞り込む', 'mymap.loginMine': 'ログインするとマイ地図を作れます',
+    'mymap.title': '私の秘密マップ', 'mymap.pins': 'ピン{n}個', 'mymap.share': '友だちにだけ共有', 'mymap.stamp': 'しーっ、秘密', 'mymap.walkTo': '徒歩{n}分',
   },
 } satisfies Part<typeof ko>;

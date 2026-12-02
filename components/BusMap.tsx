@@ -40,12 +40,12 @@ import { lineName, stationLabel, stationName } from '@/lib/station-names.ts';
 import { stopKo, stopTitle, stopToward } from '@/lib/stop-names-client.ts';
 import { useStopNames } from '@/lib/use-stop-names.ts';
 
-import { ArrowUpDown, Bus, ChevronRight, Clock, LocateFixed, Map as MapIcon, MapPin, MoveUpRight, Plane, Star, TrainFront, Utensils, X } from 'lucide-react';
+import { ArrowRight, ArrowUpDown, Bus, ChevronRight, Clock, LocateFixed, Map as MapIcon, MapPin, MoveUpRight, Plane, Star, TrainFront, Utensils, X } from 'lucide-react';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
 import type { Key } from '@/lib/i18n/index.ts';
 import { TRIP_KEY, tripTransfer } from '@/lib/trip-guide.ts';
 import { pickPlace, type FoodPick } from '@/lib/food-picks.ts';
-import { NEEDS, type HiddenGemPick, type MyMap, type NeedId } from '@/lib/food-tier.ts';
+import { NEEDS, walkMinutes, type HiddenGemPick, type MyMap, type NeedId } from '@/lib/food-tier.ts';
 import GemDetailSheet from './GemDetailSheet.tsx';
 import MyMapBar, { type Scope } from './food/MyMapBar.tsx';
 import PublicMapsSheet from './food/PublicMapsSheet.tsx';
@@ -429,15 +429,7 @@ export default function BusMap() {
   useEffect(() => {
     if (!engine || !view.current || mode !== 'food' || dest) return;
     view.current.setCircle(null);
-    const mapFoods = foodList.map(p => ({
-      id: String(p.id),
-      lat: p.lat,
-      lng: p.lng,
-      name: gemDisplayName(p),
-      rating: 0,
-      tierColor: pinColor(p),
-      votes: p.trust,
-    }));
+    const mapFoods = foodList.map((p, i) => ({ id: String(p.id), lat: p.lat, lng: p.lng, name: gemDisplayName(p), no: i + 1, color: pinColor(p) }));
     view.current.showFoods(mapFoods, id => {
       const hit = foodList.find(x => String(x.id) === id);
       if (hit) openGem(hit);
@@ -817,15 +809,17 @@ export default function BusMap() {
               </span>
             )}
             {mode === 'food' && !find && (other ? (
-              <span className="mode-chips mm-other">
-                <b>{other.title || t('mymap.whose', { name: other.handle })}</b>
-                <button onClick={closeOther}><X size={15} aria-hidden /> {t('mymap.closeOther')}</button>
-              </span>
+              <div className="mm-bar">
+                <div className="mm-head">
+                  <h1 className="mm-title">{other.title || t('mymap.whose', { name: other.handle })}</h1>
+                  <button className="mm-share" onClick={closeOther}><X size={15} aria-hidden /> {t('mymap.closeOther')}</button>
+                </div>
+              </div>
             ) : scope && (
               <MyMapBar scope={scope} onScope={changeScope} map={myMap} onVisibility={changeVisibility} onOpenPublic={() => setPublicOpen(true)} />
             ))}
             {mode === 'food' && !find && (
-              <span className="mode-chips" role="group" aria-label={t('mymap.needs')}>
+              <span className="mm-chips mm-needs" role="group" aria-label={t('mymap.needs')}>
                 <button aria-pressed={foodNeed === 'all'} onClick={() => setFoodNeed('all')}>{t('mymap.needAll')}</button>
                 {NEEDS.map(n => (
                   <button key={n.id} aria-pressed={foodNeed === n.id} onClick={() => setFoodNeed(n.id)}>
@@ -879,17 +873,30 @@ export default function BusMap() {
         </div>
       )}
       {mode === 'food' && engine && engine !== 'list' && !find && !dest && !detail && !selected && !selectedGem && foodList.length > 0 && (
-        <div className="map-near" role="group" aria-label={t('food.nearLabel')}>
-          {foodList.slice(0, 2).map(p => (
-            <button key={p.id} onClick={() => openGem(p)}>
-              <span className="mn-ic food" style={{ background: `${pinColor(p)}1a`, color: pinColor(p) }}><Utensils size={17} aria-hidden /></span>
-              <span className="grow">
-                <b>{gemDisplayName(p)}</b>
-                <small>{[p.needs[0] ? t(`need.${p.needs[0]}`) : null, p.trust > 0 ? t('gem.trust', { n: p.trust }) : null, formatDist(p.dist)].filter(Boolean).join(' · ')}</small>
-              </span>
-              <ChevronRight size={18} aria-hidden />
-            </button>
-          ))}
+        <div className="mm-foot">
+          <div className="mm-over">
+            <span className="mm-legend" aria-label={t('mymap.needs')}>
+              {NEEDS.filter(n => foodList.some(p => p.needs[0] === n.id)).slice(0, 3).map(n => (
+                <span key={n.id}><i style={{ background: n.color }} aria-hidden />{t(`need.${n.id}`)}</span>
+              ))}
+            </span>
+            {scope === 'mine' && !other && myMap?.visibility === 'private' && <span className="mm-stamp">{t('mymap.stamp')}</span>}
+          </div>
+          <div className="mm-cards" role="group" aria-label={t('food.nearLabel')}>
+            {foodList.slice(0, 2).map((p, i) => (
+              <button key={p.id} onClick={() => openGem(p)}>
+                <span className="mm-card-h">
+                  <b>{i + 1} · {gemDisplayName(p)}</b>
+                  <span className="mm-walk">{t('mymap.walkTo', { n: walkMinutes(p.dist) })} <ArrowRight size={13} aria-hidden /></span>
+                </span>
+                <span className="mm-tags">
+                  {p.needs[0] && <span>{t(`need.${p.needs[0]}`)}</span>}
+                  {p.topMenu && <span>{p.topMenu}</span>}
+                  {p.trust > 0 && <span className="ok">{t('gem.trust', { n: p.trust })}</span>}
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
       )}
       {!find && !dest && !showEsc && <button className="fab" onClick={() => locate(true)} aria-label={t('bus.map.locate')}>◎</button>}
