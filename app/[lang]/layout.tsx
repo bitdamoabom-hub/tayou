@@ -33,7 +33,7 @@ async function pageLang(): Promise<Lang> {
 export async function generateMetadata(): Promise<Metadata> {
   const l = await pageLang();
   const shareTitle = t(l, 'meta.shareTitle'), desc = t(l, 'meta.desc');
-  const images = [{ url: '/og.png', width: 1200, height: 630, alt: shareTitle }];
+  const images = [{ url: '/og.png?v=transit', width: 1200, height: 630, alt: shareTitle }];
   return {
     metadataBase: new URL('https://tayou.co.kr'),
     title: t(l, 'meta.title'),
