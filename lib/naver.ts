@@ -84,7 +84,7 @@ export function keptNaverMap(naver: any, name: string, parent: HTMLElement, cent
     center: at,
     zoom,
     minZoom: 7,
-    maxZoom: 20,
+    maxZoom: 18, // Naver raster tiles stop at 18: z19+ answers HTTP 400 and the map goes grey
     scaleControl: false,
     logoControl: true,
     mapDataControl: false,
