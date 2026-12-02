@@ -45,16 +45,17 @@ export function usePush({ onMessage }: { onMessage?: (m: string) => void } = {})
       }, () => setState('off'));
   }, []);
 
-  async function enable() {
+  async function enable(): Promise<boolean> {
     if (isNativeApp()) {
       const ok = await import('@/lib/native-push.ts').then(p => p.enableNativePush(t)).catch(e => { console.error('native push', e); return false; });
-      if (ok) { track('push_enable', { app: 'android' }); setState('on'); say(t('push.enabled')); }
-      else { setState(await import('@/lib/native-push.ts').then(p => p.nativePushState()).catch(() => 'off' as const)); say(t('push.enableFail')); }
-      return;
+      if (ok) { track('push_enable', { app: 'android' }); setState('on'); say(t('push.enabled')); return true; }
+      setState(await import('@/lib/native-push.ts').then(p => p.nativePushState()).catch(() => 'off' as const));
+      say(t('push.enableFail'));
+      return false;
     }
     try {
       const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
-      if (await Notification.requestPermission() !== 'granted') return setState(detect());
+      if (await Notification.requestPermission() !== 'granted') { setState(detect()); return false; }
       await navigator.serviceWorker.ready;
       const sub = (await reg.pushManager.getSubscription())
         ?? await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID) });
@@ -63,9 +64,11 @@ export function usePush({ onMessage }: { onMessage?: (m: string) => void } = {})
       track('push_enable', { app: 'web' });
       setState('on');
       say(t('push.enabled'));
+      return true;
     } catch (e) {
       console.error('push subscribe failed', e);
       say(t('push.enableFail'));
+      return false;
     }
   }
 

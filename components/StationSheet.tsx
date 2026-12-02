@@ -1,19 +1,23 @@
 'use client';
 import { useEffect, useState } from 'react';
-import type { Arrival } from '@/lib/alert-logic.ts';
+import { DEFAULT_STOPS, type Arrival } from '@/lib/alert-logic.ts';
 import AlertForm from './AlertForm.tsx';
+import AlertKindSheet from './AlertKindSheet.tsx';
 import BusView from './BusView.tsx';
 import Sheet from './Sheet.tsx';
 import ReportSheet, { ReportList } from './ReportSheet.tsx';
 import PostList from './PostList.tsx';
 import { usePlace } from './PlaceTicker.tsx';
+import { usePush } from './usePush.ts';
 import { sameStop, toggleFavorite, useFavorites } from '@/lib/favorites.ts';
+import { notify, requestLogin } from '@/lib/fav-store.ts';
 import { buzz } from '@/lib/haptics.ts';
 import { arrivalPollMs, pollVisible } from '@/lib/poll.ts';
 import { staleLabel } from '@/lib/stale.ts';
 import { dataTime, secLeft } from '@/lib/eta.ts';
 import { useNow } from '@/lib/use-now.ts';
-import { Bell, ChevronLeft, Megaphone, Navigation } from 'lucide-react';
+import { track } from '@/lib/track.ts';
+import { Bell, CalendarDays, ChevronLeft, Megaphone, Moon, Navigation, Zap } from 'lucide-react';
 import { useT } from '@/lib/i18n/client.tsx';
 import type { Key, Tr } from '@/lib/i18n/index.ts';
 import { stopKo, stopLabel, stopTitle, stopToward } from '@/lib/stop-names-client.ts';
@@ -34,11 +38,14 @@ export default function StationSheet({ station, onClose, onDirections }: { stati
   const [at, setAt] = useState(0); // when the shown arrivals were true (fetched − server age): a failed refresh keeps them
   const now = useNow(10_000), left = (sec: number) => secLeft(sec, at, now);
   const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
-  const [form, setForm] = useState<Arrival | null>(null);
+  const [quickFor, setQuickFor] = useState<Arrival | null>(null); // 1-tap choice sheet
+  const [form, setForm] = useState<{ arrival: Arrival; kind: 'arrival' | 'last'; initialOnce?: boolean } | null>(null);
   const [bus, setBus] = useState<Arrival | null>(null); // 버스 위치 보기
   const [story, setStory] = useState(false); // 정류장 이야기 바로 보기 (즐겨찾기 없이도 열람·제보)
   const [reporting, setReporting] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const [onceBusy, setOnceBusy] = useState(false);
+  const push = usePush();
   const fav = !!useFavorites()?.some(f => sameStop(f, station));
   const placeKey = `bus_stop:${station.region}:${station.id}`;
   const place = usePlace(placeKey); // 길 위 제보·이야기 counts
@@ -60,14 +67,42 @@ export default function StationSheet({ station, onClose, onDirections }: { stati
 
   const targets = (arrivals ?? []).map(a => ({ id: String(a.routeId), name: a.routeName }));
 
+  function tapAlert(a: Arrival) {
+    if (loggedIn === false) return requestLogin(t('alerts.login.why'));
+    setQuickFor(a);
+  }
+
+  async function quickOnce(a: Arrival) {
+    if (onceBusy) return;
+    setOnceBusy(true);
+    if (push.state === 'off') await push.enable();
+    const r = await fetch('/api/alerts', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ once: true, region: station.region, stationId: station.id, stationName: station.name,
+        routeId: a.routeId, routeName: a.routeName, staOrder: a.staOrder, threshold: DEFAULT_STOPS }),
+    }).catch(() => null);
+    const d = await r?.json().catch(() => null);
+    setOnceBusy(false);
+    setQuickFor(null);
+    if (r?.ok) {
+      track('alert_create', { mode: 'bus', kind: 'once' });
+      buzz();
+      setSavedMsg(t('alerts.once.savedStops', { name: a.routeName, n: DEFAULT_STOPS, time: d?.endTime ?? '' }));
+      return;
+    }
+    if (r?.status === 401) return requestLogin(t('alerts.login.why'));
+    notify(d?.error ?? t('alerts.err.createRetry'));
+  }
+
   return (
     <>
     <Sheet label={t('bus.sheet.label', { name: stopTitle(station) })} onClose={onClose} full={!!form || !!bus || story}>
       {form ? (
-        <AlertForm station={station} arrival={form} onCancel={() => setForm(null)} onSaved={() => { setForm(null); setBus(null); setSaved(true); }} />
+        <AlertForm station={station} arrival={form.arrival} kind={form.kind} initialOnce={form.initialOnce}
+          onCancel={() => setForm(null)} onSaved={() => { setForm(null); setBus(null); setSavedMsg(t('bus.sheet.savedOk')); buzz(); }} />
       ) : bus ? (
         <BusView target={{ routeId: String(bus.routeId), routeName: bus.routeName, dest: bus.routeDestName, stationId: station.id, staOrder: bus.staOrder, plate: bus.plateNo1, region: station.region, stopName: station.name }}
-          onBack={() => setBus(null)} onAlert={loggedIn ? () => setForm(bus) : undefined} />
+          onBack={() => setBus(null)} onAlert={() => tapAlert(bus)} />
       ) : story ? (
         <div className="st-story">
           <div className="st-story-head">
@@ -103,10 +138,7 @@ export default function StationSheet({ station, onClose, onDirections }: { stati
               </button>
             )}
           </div>
-          {saved && <div className="banner" style={{ marginTop: 12 }}>{t('bus.sheet.madePre')}<a href="/alerts"><b>{t('bus.sheet.madeLink')}</b></a>{t('bus.sheet.madePost')}</div>}
-          {loggedIn === false && (
-            <div className="banner" style={{ marginTop: 12 }}>{t('bus.sheet.loginPre')}<a href="/login?go=1"><b>{t('bus.sheet.loginLink')}</b></a>{t('bus.sheet.loginPost')}</div>
-          )}
+          {savedMsg && <div className="banner" style={{ marginTop: 12 }}>{savedMsg} · <a href="/alerts"><b>{t('bus.sheet.madeLink')}</b></a></div>}
           {error && !arrivals && <p className="error">{t(error as Key)}</p>}
           {error && arrivals && staleLabel(at, Date.now(), t) && <p className="muted">{staleLabel(at, Date.now(), t)}</p>}
           {!arrivals && !error && <div aria-label={t('bus.loading')}>{[0, 1, 2].map(i => <div key={i} className="skeleton row-skel" />)}</div>}
@@ -128,12 +160,31 @@ export default function StationSheet({ station, onClose, onDirections }: { stati
               </div>
               <span className="chev" aria-hidden>›</span>
               </button>
-              {loggedIn && <button className="btn ghost tap" onClick={() => setForm(a)} aria-label={t('bus.sheet.alertLabel', { route: a.routeName })}><Bell size={14} aria-hidden /> {t('bus.sheet.alert')}</button>}
+              <button className="btn ghost tap" onClick={() => tapAlert(a)} aria-label={t('bus.sheet.alertLabel', { route: a.routeName })}><Bell size={14} aria-hidden /> {t('bus.sheet.alert')}</button>
             </div>
           ))}
         </>
       )}
     </Sheet>
+    {quickFor && (
+      <AlertKindSheet
+        label={t('alerts.kind.title')}
+        title={t('alerts.busNo', { n: quickFor.routeName })}
+        sub={`${stopTitle(station)} · ${t('alerts.toward', { name: stopLabel(quickFor.routeDestName) })}`}
+        options={[
+          { key: 'quick-once', icon: Zap, title: t('alerts.quick.onceTitle', { n: DEFAULT_STOPS }), sub: t('alerts.quick.onceSub') },
+          { key: 'daily', icon: CalendarDays, title: t('alerts.kind.daily'), sub: t('alerts.kind.dailySub') },
+          { key: 'last', icon: Moon, title: t('alerts.kind.last'), sub: t('alerts.kind.lastSub') },
+        ]}
+        onPick={k => {
+          const a = quickFor;
+          if (k === 'quick-once') { quickOnce(a); return; }
+          setQuickFor(null);
+          setForm({ arrival: a, kind: k === 'last' ? 'last' : 'arrival' });
+        }}
+        onClose={() => setQuickFor(null)}
+      />
+    )}
     {reporting && (
       <ReportSheet place={placeKey} placeName={stopTitle(station)} mode="bus" targets={targets}
         onClose={() => setReporting(false)} onSaved={() => { setReporting(false); place.reload(true); setStory(true); }} />

@@ -8,6 +8,7 @@ import { sameStop, useFavorites } from '@/lib/favorites.ts';
 import Sheet from './Sheet.tsx';
 import PassGate from './PassGate.tsx';
 import PushButton from './PushButton.tsx';
+import { usePush } from './usePush.ts';
 import UpgradeLink from '@/components/UpgradeLink.tsx';
 import { Bell } from 'lucide-react';
 import { track } from '@/lib/track.ts';
@@ -30,10 +31,12 @@ export default function OnceSheet({ station, arrivals, initial, onClose, onSaved
   const [error, setError] = useState<string | null>(null);
   const [upgrade, setUpgrade] = useState(false);
   const walkMin = useFavorites()?.find(f => sameStop(f, station))?.walkMin ?? null;
+  const push = usePush();
 
   async function save() {
     if (!pick) return;
     setBusy(true); setError(null);
+    if (push.state === 'off') await push.enable();
     const r = await fetch('/api/alerts', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ once: true, region: station.region, stationId: station.id, stationName: station.name,

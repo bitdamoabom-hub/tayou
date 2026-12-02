@@ -185,9 +185,15 @@ export default function BusView({ target, onBack, onAlert }: Props) {
           targetId={target.routeId} targetName={target.routeName} onDone={() => place.reload(true)} />
       )}
       {ride && ride.routeId === target.routeId && <BusRideBanner ride={ride} onCancel={() => { cancelBusRide(); setRide(null); buzz(); }} />}
-      {/* 탔어요: the chosen bus is at my stop or one away, and I'm not already riding it */}
-      {ride !== undefined && chosen && chosen.left <= 1 && ride?.plate !== chosen.plate && (
-        <button className="btn block" onClick={() => setRiding(chosen.plate)}><Bus size={16} aria-hidden /> {t('bus.view.rideBtn', { plate: tail(chosen.plate) })}</button>
+      {/* 탔어요 handoff: prominent 1-tap banner when opened from arrival push or bus is within 3 stops */}
+      {ride !== undefined && chosen && (target.ride || chosen.left <= 3) && ride?.plate !== chosen.plate && (
+        <button className="bv-handoff" onClick={() => setRiding(chosen.plate)}>
+          <span className="bv-handoff-ic"><Bus size={18} aria-hidden /></span>
+          <span className="grow">
+            <b>{t('bus.view.rideBtn', { plate: tail(chosen.plate) })}</b>
+            <small>{t('bus.view.rideSub')}</small>
+          </span>
+        </button>
       )}
       {ride !== undefined && passed && ride?.plate !== passed.plate && (
         <LateRideButton icon={Bus} title={t('bus.view.lateTitle', { plate: tail(passed.plate) })} sub={t('bus.view.tellOff')} onClick={() => setRiding(passed.plate)} />

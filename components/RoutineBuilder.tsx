@@ -5,10 +5,13 @@ import { useEffect, useRef, useState } from 'react';
 import { useFavorites, favLabel, type Favorite } from '@/lib/favorites.ts';
 import { useSubwayFavorites, subwayFavLabel, type SubwayFav } from '@/lib/subway-favorites.ts';
 import { DAY_KEYS, dayText } from '@/lib/alerts-client.ts';
+import { DAY_PRESETS, dayPresetOf, ROUTINE_TIME_PRESETS, type DayPreset } from '@/lib/alert-presets.ts';
+import { useGeo } from '@/lib/use-geo.ts';
+import { usePush } from './usePush.ts';
 import { rich, useLang, useT } from '@/lib/i18n/client.tsx';
 import { stopLabel, stopToward } from '@/lib/stop-names-client.ts';
 import { useStopNames } from '@/lib/use-stop-names.ts';
-import { lineMark, lineName } from '@/lib/station-names.ts';
+import { lineMark, lineName, stationLabel } from '@/lib/station-names.ts';
 import type { Tr } from '@/lib/i18n/index.ts';
 import type { Arrival } from '@/lib/alert-logic.ts';
 import { DEFAULT_STOPS, MAX_ALSO } from '@/lib/alert-logic.ts';
@@ -24,7 +27,7 @@ import { buzz } from '@/lib/haptics.ts';
 import Sheet from './Sheet.tsx';
 import PassGate from './PassGate.tsx';
 import UpgradeLink from './UpgradeLink.tsx';
-import { Bell, Briefcase, Bus, Check, Clock, Copy, Flag, Footprints, MapPin, Repeat, Route, Shuffle, Star, Sun, Sunset, TrainFront } from 'lucide-react';
+import { Bell, Briefcase, Bus, Check, Clock, Copy, Flag, Footprints, MapPin, Repeat, Route, Search, Shuffle, Star, Sun, Sunset, TrainFront } from 'lucide-react';
 import { track } from '@/lib/track.ts';
 import { forgetMyRoutines } from '@/lib/routine.ts';
 
@@ -278,12 +281,53 @@ export default function RoutineBuilder({ edit, prefill, onClose, onSaved }: { ed
     return { go: of('go'), back: of('back') };
   });
   const [mode, setMode] = useState<Mode>('all');
+  const [placeQ, setPlaceQ] = useState('');
+  const [foundBus, setFoundBus] = useState<Favorite[] | null>(null);
+  const [foundSub, setFoundSub] = useState<SubwayFav[] | null>(null);
+  const [nearPlaces, setNearPlaces] = useState<Near[]>([]);
   const [error, setError] = useState<{ text: string; upgrade: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
+  const geo = useGeo();
+  const push = usePush();
   const d = drafts[leg], go = drafts.go;
   const set = (p: Partial<Draft>) => setDrafts(x => ({ ...x, [leg]: { ...x[leg], ...p } }));
   const busAll = useFavorites() ?? [], subwayAll = useSubwayFavorites() ?? [];
   const bus = mode === 'subway' ? [] : busAll, subway = mode === 'bus' ? [] : subwayAll;
+
+  // Step 1: nearby stops/stations for users who don't have favorites yet.
+  useEffect(() => {
+    if (step !== 1 || !geo.pos || nearPlaces.length) return;
+    let alive = true;
+    const at = `${geo.pos.lng},${geo.pos.lat}`;
+    Promise.all([
+      json(`/api/subway/stations?near=${at}`).catch(() => ({})),
+      json(`/api/stations?near=${at}&r=600`).catch(() => ({})),
+    ]).then(([s, b]) => {
+      if (!alive) return;
+      const sub = ((s.stations ?? []) as (SubwayFav & { dist: number })[]).slice(0, 3).map(f => ({ kind: 'subway' as const, f, dist: f.dist }));
+      const bs = byDistance(geo.pos!, (b.stations ?? []) as Favorite[]).slice(0, 5).map(({ dist, ...f }) => ({ kind: 'bus' as const, f, dist }));
+      setNearPlaces([...sub, ...bs]);
+    });
+    return () => { alive = false; };
+  }, [step, geo.pos?.lat, geo.pos?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Step 1: live search across all stops & stations so users aren't limited to favorites.
+  useEffect(() => {
+    const q = placeQ.trim();
+    if (step !== 1 || !q) { setFoundBus(null); setFoundSub(null); return; }
+    let alive = true;
+    const timer = setTimeout(() => {
+      Promise.all([
+        mode !== 'subway' ? json(`/api/stations/search?q=${encodeURIComponent(q)}`).catch(() => ({})) : Promise.resolve({}),
+        mode !== 'bus' ? json(`/api/subway/stations/search?q=${encodeURIComponent(q)}`).catch(() => ({})) : Promise.resolve({}),
+      ]).then(([b, s]) => {
+        if (!alive) return;
+        setFoundBus(((b.stations ?? []) as Favorite[]).slice(0, 8));
+        setFoundSub(((s.stations ?? []) as SubwayFav[]).slice(0, 6));
+      });
+    }, 200);
+    return () => { alive = false; clearTimeout(timer); };
+  }, [step, placeQ, mode]);
   const choices = useChoices(step === 2 ? d.place : null);
   const x = d.xfer, setX = (p: Partial<Xfer>) => set({ xfer: { ...x, ...p } });
   const offs = useOffs(d, step === 3 && x.on);
@@ -325,6 +369,7 @@ export default function RoutineBuilder({ edit, prefill, onClose, onSaved }: { ed
 
   async function save(withBack: boolean) {
     setBusy(true); setError(null);
+    if (push.state === 'off') await push.enable();
     const r = await fetch(edit ? `/api/routines/sets/${edit[0].setNo}` : '/api/routines/sets', { method: edit ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ go: body(drafts.go), back: withBack ? body(drafts.back) : null }) }).catch(() => null);
     setBusy(false);
@@ -407,6 +452,14 @@ export default function RoutineBuilder({ edit, prefill, onClose, onSaved }: { ed
                   ? <button className="rb-r" onClick={() => set({ days: go.days, skipHolidays: go.skipHolidays })}>{t('alerts.routine.sameAsGo')} <Copy size={13} aria-hidden /></button>
                   : <button className="rb-r" onClick={() => set({ days: d.days === 127 ? 0 : 127 })}>{t('alerts.routine.all')} <Check size={13} aria-hidden /></button>}
               </div>
+              <div className="af-presets" style={{ marginTop: 10 }} role="group" aria-label={t('alerts.form.days')}>
+                {(['weekdays', 'daily', 'weekends'] as const).map((pr: DayPreset) => (
+                  <button key={pr} type="button" className="pill tap-pill" aria-pressed={dayPresetOf(d.days) === pr}
+                    onClick={() => set({ days: DAY_PRESETS[pr], ...(pr === 'weekends' ? { skipHolidays: false } : {}) })}>
+                    {t(`alerts.days.${pr}`)}
+                  </button>
+                ))}
+              </div>
               <div className="rb-days">{DAY_KEYS.map((x, i) => {
                 const on = (d.days & (1 << i)) !== 0;
                 return <button key={x} aria-pressed={on} onClick={() => set({ days: d.days ^ (1 << i) })}>{on && <Check size={13} aria-hidden />}{t(x)}</button>;
@@ -415,6 +468,15 @@ export default function RoutineBuilder({ edit, prefill, onClose, onSaved }: { ed
             </div>
             <div className="rb-card">
               <div className="rb-ch"><Clock size={22} aria-hidden /><span><b>{t('alerts.routine.pickTime')}</b><small>{t('alerts.routine.timeNote')}</small></span></div>
+              <div className="af-presets" style={{ marginTop: 10 }}>
+                {ROUTINE_TIME_PRESETS[leg].map(p => (
+                  <button key={`${p.startTime}-${p.endTime}`} type="button" className="pill tap-pill"
+                    aria-pressed={d.startTime === p.startTime && d.endTime === p.endTime}
+                    onClick={() => set({ startTime: p.startTime, endTime: p.endTime })}>
+                    {p.startTime}~{p.endTime}
+                  </button>
+                ))}
+              </div>
               <div className="rb-times">
                 <label className="rb-t">{leg === 'go' ? <Sun size={20} aria-hidden /> : <Sunset size={20} aria-hidden />}<span>{ampm(d.startTime, t)}</span>
                   <input type="time" value={d.startTime} onChange={e => e.target.value && set({ startTime: e.target.value })} aria-label={t('alerts.startTime')} /></label>
@@ -445,26 +507,73 @@ export default function RoutineBuilder({ edit, prefill, onClose, onSaved }: { ed
         {step === 1 && (
           <div className="rb-card">
             <div className="rb-ch"><MapPin size={22} aria-hidden /><b>{t(mode === 'bus' ? 'alerts.stop' : mode === 'subway' ? 'alerts.stationWord' : 'alerts.stopStation')}</b></div>
-            <div className="rb-opts">
-              {d.place && !(d.place.kind === 'bus' ? busAll.some(f => f.id === (d.place!.f as Favorite).id) : subwayAll.some(f => f.name === d.place!.f.name)) && (
-                <button className="rb-opt" aria-pressed onClick={next}> {/* filled from the way out (출근 반대로), not a favorite */}
-                  <span className={`rb-oic ${d.place.kind}`}>{d.place.kind === 'bus' ? <Bus size={20} aria-hidden /> : <TrainFront size={20} aria-hidden />}</span>
-                  <span className="grow"><b>{stopLabel(d.place.f.name)}</b></span><i className="rb-radio" />
-                </button>
-              )}
-              {bus.map(f => (
-                <button key={`b${f.region}:${f.id}`} className="rb-opt" aria-pressed={d.place?.kind === 'bus' && d.place.f.id === f.id} onClick={() => pickPlace({ kind: 'bus', f })}>
-                  <span className="rb-oic bus"><Bus size={20} aria-hidden /></span><span className="grow"><b>{favLabel(f)}</b><small>{[f.toward && t('alerts.toward', { name: stopToward(f)! }), f.mobile_no?.trim()].filter(Boolean).join(' · ') || stopLabel(f.name)}</small></span><i className="rb-radio" />
-                </button>
-              ))}
-              {subway.map(f => (
-                <button key={`s${f.name}`} className="rb-opt" aria-pressed={d.place?.kind === 'subway' && d.place.f.name === f.name} onClick={() => pickPlace({ kind: 'subway', f })}>
-                  <span className="rb-oic subway"><TrainFront size={20} aria-hidden /></span><span className="grow"><b>{subwayFavLabel(f)}</b><small>{f.lines?.map(l => lineName(l, lang)).join(' · ')}</small></span><i className="rb-radio" />
-                </button>
-              ))}
-            </div>
-            {!bus.length && !subway.length && <p className="muted" style={{ margin: '10px 2px 0' }}>
-              {t(busAll.length || subwayAll.length ? 'alerts.routine.noFavKind' : 'alerts.routine.noFav')}</p>}
+            <label className="qa-search" style={{ marginTop: 10 }}>
+              <Search size={15} aria-hidden />
+              <input type="search" value={placeQ} onChange={e => setPlaceQ(e.target.value)} enterKeyHint="search"
+                placeholder={t('alerts.quickAdd.placeholder')} aria-label={t('alerts.quickAdd.placeholder')} />
+            </label>
+            {placeQ.trim() ? (
+              <div className="rb-opts">
+                {foundBus === null && foundSub === null && <div className="skeleton card-skel" />}
+                {(foundSub ?? []).map(f => (
+                  <button key={`fs${f.name}`} className="rb-opt" aria-pressed={d.place?.kind === 'subway' && d.place.f.name === f.name}
+                    onClick={() => { pickPlace({ kind: 'subway', f }); setPlaceQ(''); }}>
+                    <span className="rb-oic subway"><TrainFront size={20} aria-hidden /></span>
+                    <span className="grow"><b>{stationLabel(f.name, lang)}</b><small>{f.lines?.map(l => lineName(l, lang)).join(' · ')}</small></span><i className="rb-radio" />
+                  </button>
+                ))}
+                {(foundBus ?? []).map(f => (
+                  <button key={`fb${f.region}:${f.id}`} className="rb-opt" aria-pressed={d.place?.kind === 'bus' && d.place.f.id === f.id}
+                    onClick={() => { pickPlace({ kind: 'bus', f }); setPlaceQ(''); }}>
+                    <span className="rb-oic bus"><Bus size={20} aria-hidden /></span>
+                    <span className="grow"><b>{stopLabel(f.name)}</b><small>{[f.toward && t('alerts.toward', { name: stopToward(f)! }), f.mobile_no?.trim()].filter(Boolean).join(' · ') || t('alerts.stop')}</small></span><i className="rb-radio" />
+                  </button>
+                ))}
+                {foundBus !== null && foundSub !== null && !foundBus.length && !foundSub.length && (
+                  <p className="muted" style={{ margin: '10px 2px 0' }}>{t('alerts.routine.noMatch', { q: placeQ.trim() })}</p>
+                )}
+              </div>
+            ) : (
+              <>
+                <div className="rb-opts">
+                  {d.place && !(d.place.kind === 'bus' ? busAll.some(f => f.id === (d.place!.f as Favorite).id) : subwayAll.some(f => f.name === d.place!.f.name)) && (
+                    <button className="rb-opt" aria-pressed onClick={next}> {/* filled from the way out (출근 반대로) or search, not a favorite */}
+                      <span className={`rb-oic ${d.place.kind}`}>{d.place.kind === 'bus' ? <Bus size={20} aria-hidden /> : <TrainFront size={20} aria-hidden />}</span>
+                      <span className="grow"><b>{stopLabel(d.place.f.name)}</b></span><i className="rb-radio" />
+                    </button>
+                  )}
+                  {bus.map(f => (
+                    <button key={`b${f.region}:${f.id}`} className="rb-opt" aria-pressed={d.place?.kind === 'bus' && d.place.f.id === f.id} onClick={() => pickPlace({ kind: 'bus', f })}>
+                      <span className="rb-oic bus"><Bus size={20} aria-hidden /></span><span className="grow"><b>{favLabel(f)}</b><small>{[f.toward && t('alerts.toward', { name: stopToward(f)! }), f.mobile_no?.trim()].filter(Boolean).join(' · ') || stopLabel(f.name)}</small></span><i className="rb-radio" />
+                    </button>
+                  ))}
+                  {subway.map(f => (
+                    <button key={`s${f.name}`} className="rb-opt" aria-pressed={d.place?.kind === 'subway' && d.place.f.name === f.name} onClick={() => pickPlace({ kind: 'subway', f })}>
+                      <span className="rb-oic subway"><TrainFront size={20} aria-hidden /></span><span className="grow"><b>{subwayFavLabel(f)}</b><small>{f.lines?.map(l => lineName(l, lang)).join(' · ')}</small></span><i className="rb-radio" />
+                    </button>
+                  ))}
+                </div>
+                {nearPlaces.filter(n => mode === 'all' || n.kind === mode).length > 0 && (
+                  <>
+                    <div className="rb-xsec">{t('alerts.quickAdd.near')}</div>
+                    <div className="rb-opts">
+                      {nearPlaces.filter(n => mode === 'all' || n.kind === mode).map(n => (
+                        <button key={`np-${n.kind}-${n.kind === 'bus' ? n.f.id : n.f.name}`} className="rb-opt"
+                          aria-pressed={d.place?.kind === n.kind && (n.kind === 'bus' ? (d.place.f as Favorite).id === n.f.id : d.place.f.name === n.f.name)}
+                          onClick={() => pickPlace(n.kind === 'bus' ? { kind: 'bus', f: n.f } : { kind: 'subway', f: n.f })}>
+                          <span className={`rb-oic ${n.kind}`}>{n.kind === 'bus' ? <Bus size={20} aria-hidden /> : <TrainFront size={20} aria-hidden />}</span>
+                          <span className="grow"><b>{n.kind === 'bus' ? stopLabel(n.f.name) : stationLabel(n.f.name, lang)}</b>
+                            <small>{formatDist(n.dist)}</small></span><i className="rb-radio" />
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+                {!bus.length && !subway.length && !nearPlaces.length && (
+                  <p className="muted" style={{ margin: '10px 2px 0' }}>{t('alerts.routine.searchOrFav')}</p>
+                )}
+              </>
+            )}
           </div>
         )}
         {step === 2 && (

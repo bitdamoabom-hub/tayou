@@ -21,7 +21,7 @@ import { MAX_ALSO } from '@/lib/alert-logic.ts';
 import { findMySeq, type RouteStop } from '@/lib/bus-position.ts';
 import { wayStopSeq } from '@/lib/bus-ride.ts';
 import type { SetLeg } from '@/lib/routine-set.ts';
-import { tripToRoutinePrefill, type BusLegSeqs } from '@/lib/trip-routine.ts';
+import { resolveTripToRoutine } from '@/lib/resolve-routine.ts';
 import { requestLogin } from '@/lib/fav-store.ts';
 import type { NearPlace, Place } from '@/lib/attractions.ts';
 import { AIRPORTS, SPOTS, nearbySights } from '@/lib/tour-spots.ts';
@@ -523,29 +523,7 @@ export default function BusMap() {
     setRoutineBusy(true);
     try {
       if (!(await loadMe().catch(() => null))) return requestLogin(t('route.loginRoutine'));
-      const busSeqs = new Map<number, BusLegSeqs>();
-      for (const [idx, r] of o.rides.entries()) {
-        if (r.board.kind !== 'bus') continue;
-        const b = r.board;
-        const stops = await once<RouteStop[]>(`/api/routes/${b.routeId}/stops`).catch(() => null);
-        if (!stops) return setToast(LOAD_FAIL);
-        const boardSeq = findMySeq(stops, b.stationId, null);
-        if (boardSeq === null) return setToast(LOAD_FAIL);
-        const ahead = stops.filter(s => s.seq > boardSeq);
-        const offSeq = wayStopSeq(ahead, r.off.name, r.off) ?? null;
-        let also: BusLegSeqs['also'];
-        if (idx === 0 && (r.routes?.length ?? 0) > 1) {
-          const extras = r.routes!.filter(x => x.routeId !== b.routeId).slice(0, MAX_ALSO);
-          const resolved = await Promise.all(extras.map(async x => {
-            const xs = await once<RouteStop[]>(`/api/routes/${x.routeId}/stops`).catch(() => null);
-            const seq = xs ? findMySeq(xs, b.stationId, null) : null;
-            return seq !== null ? { routeId: x.routeId, routeName: x.routeName, staOrder: seq } : null;
-          }));
-          also = resolved.filter((x): x is NonNullable<typeof x> => x !== null);
-        }
-        busSeqs.set(idx, { boardSeq, offSeq, also });
-      }
-      const pre = tripToRoutinePrefill(o, busSeqs);
+      const pre = await resolveTripToRoutine(o);
       if (!pre) return setToast(LOAD_FAIL);
       setRoutinePrefill(pre);
     } finally {

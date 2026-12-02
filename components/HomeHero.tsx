@@ -43,11 +43,12 @@ export function HeroVerdict({ a, walkMin: baseWalk, at, paid, weather }: { a: Ar
   );
 }
 
-export default function HomeHero({ item, mode, onMode, showSwitch, empty, sub, lastSoon, weather, children }: {
+export default function HomeHero({ item, mode, onMode, showSwitch, empty, sub, lastSoon, weather, action, children }: {
   item: HeroItem | null | undefined; mode: HeroMode; onMode: (m: HeroMode) => void; showSwitch: boolean; empty: ReactNode;
   sub?: string; // under the greeting: the routine in effect, or tonight's last train
   lastSoon: boolean; // a 막차 alert's train is tonight: the night greeting says so
   weather: Weather | null; // shown with "기상청" (공공누리 제1유형)
+  action?: ReactNode;
   children?: ReactNode;
 }) {
   const t = useT();
@@ -110,6 +111,7 @@ export default function HomeHero({ item, mode, onMode, showSwitch, empty, sub, l
                 </div>
                 {children}
               </Link>
+              {action && <div className="hh-act">{action}</div>}
               {item.next.length > 0 && (
                 <ul className="hh-next">
                   {item.next.map(n => (

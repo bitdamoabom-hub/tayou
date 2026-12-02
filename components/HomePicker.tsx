@@ -4,11 +4,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { KEEP_STALE_MS } from '@/lib/stale.ts';
 import Link from 'next/link';
-import type { Arrival } from '@/lib/alert-logic.ts';
+import { DEFAULT_STOPS, kstNow, type Arrival } from '@/lib/alert-logic.ts';
 import { useFavorites, favLabel, type Favorite } from '@/lib/favorites.ts';
 import { useSubwayFavorites, subwayFavLabel } from '@/lib/subway-favorites.ts';
 import { pickMyBus, pickStartStop } from '@/lib/my-bus.ts';
-import { kstNow } from '@/lib/alert-logic.ts';
 import { nowKind } from '@/lib/home-now.ts';
 import { clockText, minutesUntil } from '@/lib/subway-tt.ts';
 import { loadAlerts, loadMe, loadSubwayAlerts, statusOf, type AlertItem, type Me, type SubwayAlertItem } from '@/lib/alerts-client.ts';
@@ -17,8 +16,11 @@ import { dataTime } from '@/lib/eta.ts';
 import { useGeo } from '@/lib/use-geo.ts';
 import { previewSource } from '@/lib/nearby.ts';
 import { byDistance, formatDist, snapNear } from '@/lib/geo.ts';
-import { secondsLeft, type SubwayLine, type SubwayStation } from '@/lib/subway.ts';
+import { secondsLeft, type SubwayDirection, type SubwayLine, type SubwayStation } from '@/lib/subway.ts';
 import { stationLabel, stationName } from '@/lib/station-names.ts';
+import { notify, requestLogin } from '@/lib/fav-store.ts';
+import { buzz } from '@/lib/haptics.ts';
+import { track } from '@/lib/track.ts';
 
 import { HERO_MODE_KEY, heroPick, parseMode, type HeroMode } from '@/lib/home-hero.ts';
 import { limitPlan, plansOn } from '@/lib/plan.ts';
@@ -34,6 +36,8 @@ import LoadError from './LoadError.tsx';
 import { NowLast, NowNotice, type NoticeNow } from './HomeNow.tsx';
 import HomeHero, { HeroVerdict, type HeroItem } from './HomeHero.tsx';
 import HomeRideCard from './HomeRideCard.tsx';
+import SubwayAlertSheet from './SubwayAlertSheet.tsx';
+import { usePush } from './usePush.ts';
 import { usePlace } from './PlaceTicker.tsx';
 import { useCity } from '@/lib/use-city.ts';
 import { accName, clearText } from '@/lib/city.ts';
@@ -44,7 +48,7 @@ import { hm } from './HomeNow.tsx';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
 import { stopLabel } from '@/lib/stop-names-client.ts';
 import { useStopNames } from '@/lib/use-stop-names.ts';
-import { Bus, MapPin, Megaphone, Search, TrainFront, TriangleAlert } from 'lucide-react';
+import { Bell, Bus, Check, MapPin, Megaphone, Search, TrainFront, TriangleAlert, Zap } from 'lucide-react';
 
 const REFRESH_MS = 30_000;
 
@@ -82,6 +86,10 @@ export default function HomePicker() {
   const [nearStop, setNearStop] = useState<(Station & { dist: number }) | null | undefined>(undefined);
   const [nearStation, setNearStation] = useState<SubwayStation | null | undefined>(undefined);
   const [mode, setMode] = useState<HeroMode>('auto');
+  const [quickBusy, setQuickBusy] = useState(false);
+  const [quickDone, setQuickDone] = useState<string | null>(null);
+  const [subAlertForm, setSubAlertForm] = useState<{ name: string; line: SubwayLine; dir: SubwayDirection; walkMin: number | null } | null>(null);
+  const push = usePush();
   useEffect(() => { try { setMode(parseMode(localStorage.getItem(HERO_MODE_KEY))); } catch {} }, []);
   const chooseMode = (m: HeroMode) => { setMode(m); try { localStorage.setItem(HERO_MODE_KEY, m); } catch {} };
 
@@ -155,10 +163,10 @@ export default function HomePicker() {
   // Trains at my station, soonest first: the header (and its next two), and (nearest station only) the preview line.
   const trainLive = useLive(station ? `/api/subway/arrivals?name=${encodeURIComponent(station.name)}` : null, d => {
     const now = Date.now();
-    const all: { sec: number; at: number; l: SubwayLine; heading: string; t: SubwayLine['directions'][number]['trains'][number] }[] = [];
+    const all: { sec: number; at: number; l: SubwayLine; dir: SubwayDirection; heading: string; t: SubwayLine['directions'][number]['trains'][number] }[] = [];
     for (const l of (d.lines ?? []) as SubwayLine[]) for (const dir of l.directions) for (const t of dir.trains) {
       const s = secondsLeft(t, now);
-      if (s.sec !== null && !s.stale) all.push({ sec: s.sec, at: now, l, heading: dir.heading, t });
+      if (s.sec !== null && !s.stale) all.push({ sec: s.sec, at: now, l, dir, heading: dir.heading, t });
     }
     all.sort((a, b) => a.sec - b.sec);
     return { best: all[0] ?? null, all };
@@ -244,9 +252,56 @@ export default function HomePicker() {
   const subSub = subSrc === 'favorite' ? t('home.pick.favs', { n: subFavs!.length })
     : nearStation ? t('home.pick.nearStation', { name: stopLabel(nearStation.name), dist: formatDist(nearStation.dist ?? 0) }) : t('home.pick.nearStations');
 
+  const heroBusKey = hero?.kind === 'bus' && busStop && heroBus ? `${busStop.region}:${busStop.id}:${heroBus.routeId}` : null;
+  const heroBusWatching = !!heroBusKey && (quickDone === heroBusKey || watching.some(a => `${a.region}:${a.station_id}:${a.route_id}` === heroBusKey));
+
+  async function quickHeroBusAlert() {
+    if (!busStop || !heroBus || quickBusy) return;
+    if (!me) return requestLogin(t('alerts.login.why'));
+    setQuickBusy(true);
+    if (push.state === 'off') await push.enable();
+    const r = await fetch('/api/alerts', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        once: true, region: busStop.region, stationId: busStop.id, stationName: busStop.name,
+        routeId: heroBus.routeId, routeName: heroBus.routeName, staOrder: heroBus.staOrder, threshold: DEFAULT_STOPS,
+      }),
+    }).catch(() => null);
+    const d = await r?.json().catch(() => null);
+    setQuickBusy(false);
+    if (r?.ok) {
+      track('alert_create', { mode: 'bus', kind: 'once', from: 'home' });
+      buzz();
+      setQuickDone(heroBusKey);
+      notify(t('alerts.once.savedStops', { name: heroBus.routeName, n: DEFAULT_STOPS, time: d?.endTime ?? '' }));
+      loadAlerts().then(setAlerts).catch(() => {});
+      return;
+    }
+    if (r?.status === 401) return requestLogin(t('alerts.login.why'));
+    notify(d?.error ?? t('alerts.err.createRetry'));
+  }
+
+  function quickHeroSubwayAlert() {
+    if (!station || !tb) return;
+    if (!me) return requestLogin(t('alerts.login.why'));
+    const walkMin = subFavs?.find(f => f.name === station.name)?.walkMin ?? null;
+    setSubAlertForm({ name: station.name, line: tb.l, dir: tb.dir, walkMin });
+  }
+
+  const heroAction = hero?.kind === 'bus' && busStop && heroBus ? (
+    <button type="button" className={`hh-qalert${heroBusWatching ? ' on' : ''}`} disabled={quickBusy || heroBusWatching} onClick={quickHeroBusAlert}>
+      {heroBusWatching ? <><Check size={14} aria-hidden /> {t('home.pick.alertOn')}</>
+        : <><Zap size={14} aria-hidden /> {t('home.pick.quickBusAlert', { n: DEFAULT_STOPS })}</>}
+    </button>
+  ) : hero?.kind === 'subway' && station && tb && !tb.l.noAlerts ? (
+    <button type="button" className="hh-qalert" onClick={quickHeroSubwayAlert}>
+      <Bell size={14} aria-hidden /> {t('home.pick.quickSubAlert')}
+    </button>
+  ) : null;
+
   return (
     <div className="page">
-      <HomeHero item={hero} mode={mode} onMode={chooseMode} showSwitch={!!busStop && !!station} empty={heroEmpty} weather={weather} lastSoon={lastMin !== null}
+      <HomeHero item={hero} mode={mode} onMode={chooseMode} showSwitch={!!busStop && !!station} empty={heroEmpty} weather={weather} lastSoon={lastMin !== null} action={heroAction}
         sub={byRoutine && routine ? (xfer ? t('home.pick.routineXfer', { label: routineLabel(routine.label, t), off: stopLabel(xfer.off.name), n: xfer.walk })
           : t('home.pick.routine', { label: routineLabel(routine.label, t), start: routine.startTime, end: routine.endTime }))
           : lastMin !== null ? t('home.pick.last', { clock: clockText(last!), left: hm(lastMin, t) }) : undefined}>
@@ -283,6 +338,11 @@ export default function HomePicker() {
         </div>
       )}
       {editFavs && <FavEditSheet onClose={() => setEditFavs(false)} />}
+      {subAlertForm && (
+        <SubwayAlertSheet name={subAlertForm.name} line={subAlertForm.line} dir={subAlertForm.dir} kind="arrival" walkMin={subAlertForm.walkMin}
+          onClose={() => setSubAlertForm(null)}
+          onSaved={() => { setSubAlertForm(null); buzz(); loadSubwayAlerts().then(setSubAlerts).catch(() => {}); }} />
+      )}
 
       <div className="section-title"><span>{t('home.pick.shortcuts')}</span></div>
       <div className="pick-tiles">

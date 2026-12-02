@@ -1,12 +1,13 @@
 'use client';
-// 알림 tab, one page (C): 오늘 (alert windows, received alerts, legs ahead), 출퇴근 루틴 (+ 루틴 만들기), 버스 알림, 지하철 알림 (on/off, ⋯ → 수정·삭제
-// with 되돌리기), then 휴대폰 알림 and 휴가 모드. Plan: docs/superpowers/plans/2026-11-20-alerts-one-page.md · Design: docs/design/alerts-one-page.html (C)
+// 알림 tab, one page (C): 오늘 (alert windows, received alerts, legs ahead), 출퇴근 루틴 (+ 길찾기로 루틴 만들기), 버스 알림, 지하철 알림
+// (in-tab QuickAlertSheet, on/off, ⋯ → 수정·삭제 with 되돌리기), then 휴대폰 알림 and 휴가 모드.
 import { useState, type ReactNode } from 'react';
-import Link from 'next/link';
 import SkyHeader from '@/components/SkyHeader.tsx';
 import UpgradeLink from '@/components/UpgradeLink.tsx';
 import RoutineSets from '@/components/RoutineSets.tsx';
 import RoutineBuilder from '@/components/RoutineBuilder.tsx';
+import QuickAlertSheet from '@/components/alerts/QuickAlertSheet.tsx';
+import RouteRoutineSheet from '@/components/alerts/RouteRoutineSheet.tsx';
 import AlertRow from '@/components/alerts/AlertRow.tsx';
 import TodayCard from '@/components/alerts/TodayCard.tsx';
 import RoutineCard from '@/components/alerts/RoutineCard.tsx';
@@ -24,18 +25,22 @@ import { PassCard } from '@/components/PassGate.tsx';
 import { buzz } from '@/lib/haptics.ts';
 import { routineCard, todayTimeline } from '@/lib/alerts-summary.ts';
 import { categoryOf } from '@/lib/notifications.ts';
+import type { SetLeg } from '@/lib/routine-set.ts';
 import { LINES } from '@/lib/subway.ts';
 import { lineMark, lineName, stationLabel, stationName } from '@/lib/station-names.ts';
-
 import { rich, useLang, useT } from '@/lib/i18n/client.tsx';
 import { stopLabel } from '@/lib/stop-names-client.ts';
 import { useStopNames } from '@/lib/use-stop-names.ts';
+import { BellPlus } from 'lucide-react';
 
-function Section({ title, count, add, children }: { title: string; count?: number; add?: string; children: ReactNode }) {
+function Section({ title, count, onAdd, children }: { title: string; count?: number; onAdd?: () => void; children: ReactNode }) {
   const t = useT();
   return (
     <section className="al-sec">
-      <h2>{title}{count ? <span className="al-n">{count}</span> : null}{add && <Link className="al-add" href={add}>{t('alerts.add')}</Link>}</h2>
+      <h2>
+        {title}{count ? <span className="al-n">{count}</span> : null}
+        {onAdd && <button type="button" className="al-add" onClick={onAdd}>{t('alerts.add')}</button>}
+      </h2>
       {children}
     </section>
   );
@@ -48,9 +53,13 @@ export default function AlertsPage() {
   const m = useMyAlerts();
   const { me, sets } = m;
   const { items: got } = useNotifications(!!me);
-  const [making, setMaking] = useState(false);
+  const [routeRoutine, setRouteRoutine] = useState(false);
+  const [making, setMaking] = useState<{ prefill?: SetLeg } | null>(null);
+  const [adding, setAdding] = useState<'all' | 'bus' | 'subway' | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ bus: AlertItem } | { subway: SubwayAlertItem } | { set: number } | null>(null);
   const saved = () => { setEditing(null); buzz(); m.loadSets(); m.load(); };
+  const flash = (msg: string) => { setToast(msg); setTimeout(() => setToast(cur => (cur === msg ? null : cur)), 3500); };
   const legs = sets.max ? sets.legs : []; // lapsed: the sets stay saved but their alerts are off
   const bus = (m.alerts ?? []).filter(a => !a.routine), subway = (m.subAlerts ?? []).filter(a => !a.routine); // routine alerts show as their set
   const now = new Date();
@@ -67,6 +76,11 @@ export default function AlertsPage() {
           {t('tab.alerts')}
         </div>
         {me === null ? <h1 className="al-out-h">{rich(t('alerts.heroOut'))}</h1> : <h1>{t('alerts.hero')}</h1>}
+        {me && (
+          <button type="button" className="al-quick-cta" onClick={() => setAdding('all')}>
+            <BellPlus size={16} aria-hidden /> {t('alerts.quickAdd.cta')}
+          </button>
+        )}
       </SkyHeader>
       {m.failed ? <div className="al-sec"><LoadError what={t('alerts.err.load')} onRetry={m.load} /></div>
         : me === undefined || (me && m.alerts === null) ? <div className="skeleton af-card-skel" /> : !me ? <LoginCard /> : (
@@ -76,9 +90,9 @@ export default function AlertsPage() {
           <Section title={t('alerts.sec.today')}><TodayCard items={today} /></Section>
           <Section title={t('alerts.routine.title')}>
             {card && <RoutineCard card={card} />}
-            <RoutineSets legs={sets.legs} max={sets.max} onMake={() => setMaking(true)} onEdit={no => setEditing({ set: no })} onChange={() => { m.loadSets(); m.load(); }} onError={m.setMsg} />
+            <RoutineSets legs={sets.legs} max={sets.max} onMake={() => setRouteRoutine(true)} onEdit={no => setEditing({ set: no })} onChange={() => { m.loadSets(); m.load(); }} onError={m.setMsg} />
           </Section>
-          <Section title={t('alerts.sec.bus')} count={bus.length} add="/map?find=1">
+          <Section title={t('alerts.sec.bus')} count={bus.length} onAdd={() => setAdding('bus')}>
             {bus.length ? (
               <div className="al-card">
                 {bus.map(a => (
@@ -87,9 +101,9 @@ export default function AlertsPage() {
                     onToggle={a.once_on ? undefined : () => m.toggle(a)} onEdit={a.once_on ? undefined : () => setEditing({ bus: a })} onDelete={() => m.remove(a)} />
                 ))}
               </div>
-            ) : <div className="al-card al-none"><span>{t('alerts.emptyBus')}</span><Link className="btn" href="/map">{t('alerts.findStop')}</Link></div>}
+            ) : <div className="al-card al-none"><span>{t('alerts.emptyBus')}</span><button type="button" className="btn" onClick={() => setAdding('bus')}>{t('alerts.findStop')}</button></div>}
           </Section>
-          <Section title={t('alerts.sec.subway')} count={subway.length} add="/subway">
+          <Section title={t('alerts.sec.subway')} count={subway.length} onAdd={() => setAdding('subway')}>
             {subway.length ? (
               <div className="al-card">
                 {subway.map(a => {
@@ -102,7 +116,7 @@ export default function AlertsPage() {
                   );
                 })}
               </div>
-            ) : <div className="al-card al-none"><span>{t('alerts.emptySubway')}</span><Link className="btn" href="/subway">{t('alerts.pickStation')}</Link></div>}
+            ) : <div className="al-card al-none"><span>{t('alerts.emptySubway')}</span><button type="button" className="btn" onClick={() => setAdding('subway')}>{t('alerts.pickStation')}</button></div>}
           </Section>
           <div className="al-card al-foots">
             <PushRow onMessage={m.setMsg} />
@@ -111,7 +125,21 @@ export default function AlertsPage() {
           <p className="af-foot">{t('alerts.foot')}</p>
         </>
       )}
-      {making && <RoutineBuilder onClose={() => setMaking(false)} onSaved={() => { setMaking(false); m.loadSets(); m.load(); }} />}
+      {adding && (
+        <QuickAlertSheet
+          initialMode={adding}
+          onClose={() => setAdding(null)}
+          onSaved={msg => { setAdding(null); m.load(); if (msg) flash(msg); }}
+        />
+      )}
+      {routeRoutine && (
+        <RouteRoutineSheet
+          onPrefill={leg => { setRouteRoutine(false); setMaking({ prefill: leg }); }}
+          onManual={() => { setRouteRoutine(false); setMaking({}); }}
+          onClose={() => setRouteRoutine(false)}
+        />
+      )}
+      {making && <RoutineBuilder prefill={making.prefill} onClose={() => setMaking(null)} onSaved={() => { setMaking(null); m.loadSets(); m.load(); }} />}
       {editing && 'bus' in editing && (
         <Sheet label={t('alerts.editTitle')} full onClose={() => setEditing(null)}>
           <AlertForm edit={editing.bus} onCancel={() => setEditing(null)} onSaved={saved} />
@@ -124,10 +152,10 @@ export default function AlertsPage() {
           <PassCard onPassed={() => { m.passNext?.(); m.setPassNext(null); }} onClose={() => m.setPassNext(null)} />
         </Sheet>
       )}
-      {m.undo && (
+      {(m.undo || toast) && (
         <div className="snackbar" role="status">
-          <span className="grow">{m.undo.label}</span>
-          <button onClick={m.restore}>{t('alerts.undo')}</button>
+          <span className="grow">{m.undo ? m.undo.label : toast}</span>
+          {m.undo && <button onClick={m.restore}>{t('alerts.undo')}</button>}
         </div>
       )}
     </div>
