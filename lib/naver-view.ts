@@ -13,7 +13,6 @@ import {
   busColor,
   dotHtml,
   exitPin,
-  foodPin,
   placePin,
   stationPin,
   tripPad,
@@ -165,19 +164,13 @@ export function naverView(naver: any, parent: HTMLElement, onReady: () => void, 
         return naverOverlay(naver, map, st, el, active ? 3 : 2, 1.3);
       });
     },
-    showFoods(list, onPick, picked) {
-      stopItems = [];
-      stopMarkers = off(stopMarkers);
-      pins = off(pins);
-      pins = list.map(f => naverOverlay(naver, map, f, foodPin(f, f.id === picked, onPick, t), f.id === picked ? 5 : 3, 1.25));
-    },
     setMe(p) {
       me?.setMap(null);
       me = naverOverlay(naver, map, p, ME_HTML, 3, 0.5);
     },
     setCircle(c, r) {
       circle?.setMap(null);
-      circle = c && r ? new naver.maps.Circle({
+      circle = new naver.maps.Circle({
         map,
         center: ll(c),
         radius: r,
@@ -186,7 +179,7 @@ export function naverView(naver: any, parent: HTMLElement, onReady: () => void, 
         strokeOpacity: CIRCLE.line,
         fillColor: CIRCLE.color,
         fillOpacity: CIRCLE.fill,
-      }) : null;
+      });
     },
     setHighlight(p) {
       pick?.setMap(null);

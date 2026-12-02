@@ -1,88 +1,127 @@
 'use client';
-// Home header (design 2026-12-01): brand bar, a Seoul photo with the greeting and Seoul's weather (기상청), then a card hanging off it
-// with the 버스·지하철 switch (the map opens in that mode), "어디로 가시나요?" and four shortcuts; the rest of home goes in that sheet.
-import { useEffect, useState, type ReactNode } from 'react';
+// Home header: a Seoul skyline whose sky follows the time of day (lib/sky-scene.ts) and the 기상청 실황, a greeting, the
+// temperature; then a card hanging off the sky with one bus or train (lib/home-hero.ts picks which) and a 버스·지하철 switch.
+// Design: docs/design/home-a-daynight.html
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Bell, Bus, CloudRain, CloudSnow, MapPin, Moon, Search, Snowflake, Sun, TrainFront, Utensils } from 'lucide-react';
-import type { Weather } from '@/lib/weather.ts';
-import { weatherWord } from '@/lib/weather.ts';
-import { useWeather } from '@/lib/use-weather.ts';
-import { readMode, saveMode, type Mode } from '@/lib/mode.ts';
+import type { Arrival } from '@/lib/alert-logic.ts';
+import { barFill, barSegs, type HeroMode } from '@/lib/home-hero.ts';
+import { crowdAdvice } from '@/lib/crowd-advice.ts';
+import { walkWithWeather, weatherWord, type Weather } from '@/lib/weather.ts';
+import { greeting, sceneAt, skyWeather, type Scene } from '@/lib/sky-scene.ts';
+import { skySvg } from '@/lib/sky-svg.ts';
+import { staleLabel } from '@/lib/stale.ts';
+import { useNow } from '@/lib/use-now.ts';
+import { useDeparture, VERDICT } from './MyBusHero.tsx';
 import { useT } from '@/lib/i18n/client.tsx';
+import type { Key } from '@/lib/i18n/index.ts';
 
-const SEOUL = { lat: 37.5665, lng: 126.978 }; // 서울시청: the header always shows Seoul's weather
+/** sec is as of `at` (epoch ms); the header counts it down. color '' = a bus (brand badge). */
+export type HeroItem = {
+  kind: 'bus' | 'subway'; sec: number | null; at: number; stops: number | null;
+  place: string; badge: string; color: string; left: string; href: string;
+  next: { key: string; badge: string; color: string; t: string; s: string }[]; // the next arrivals at the same place
+};
 
-/** 기상청 실황 has rain/snow only (no clouds): sun (moon at night), rain, sleet or snow. */
-function WxIcon({ w, label }: { w: Weather; label: string | null }) {
-  const h = new Date().getHours(), night = h >= 19 || h < 6;
-  const Icon = [1, 5].includes(w.pty) ? CloudRain : [2, 6].includes(w.pty) ? CloudSnow : [3, 7].includes(w.pty) ? Snowflake : night ? Moon : Sun;
-  return <Icon size={17} className={`hh-wx-ic${Icon === Sun ? ' sun' : ''}`} role={label ? 'img' : undefined} aria-label={label ?? undefined} aria-hidden={!label} />;
-}
+const KINDS: { kind: 'bus' | 'subway'; label: Key }[] = [{ kind: 'bus', label: 'home.hero.bus' }, { kind: 'subway', label: 'home.hero.subway' }];
 
-// Solid bus and train fronts for the shortcuts (lucide's line icons turn into blobs when filled).
-const BusSolid = () => (
-  <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden><rect x="4" y="3" width="16" height="15" rx="3.5" fill="currentColor" />
-    <rect x="6.5" y="5.5" width="11" height="6" rx="1.4" fill="#fff" /><circle cx="8.2" cy="14.8" r="1.3" fill="#fff" /><circle cx="15.8" cy="14.8" r="1.3" fill="#fff" />
-    <rect x="6" y="17" width="3" height="4" rx="1.2" fill="currentColor" /><rect x="15" y="17" width="3" height="4" rx="1.2" fill="currentColor" /></svg>
-);
-const TrainSolid = () => (
-  <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden><path d="M12 2.5c-4.4 0-7 1.6-7 4.5v8a3.5 3.5 0 0 0 3.5 3.5h7A3.5 3.5 0 0 0 19 15V7c0-2.9-2.6-4.5-7-4.5z" fill="currentColor" />
-    <rect x="7.5" y="6" width="9" height="5" rx="1.4" fill="#fff" /><circle cx="9" cy="14.5" r="1.3" fill="#fff" /><circle cx="15" cy="14.5" r="1.3" fill="#fff" />
-    <path d="M8.5 19 6.5 22M15.5 19l2 3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
-);
-
-export default function HomeHero({ children }: { children?: ReactNode }) {
+/** "걸어서 N분 · 지금 나가세요" for a favorite stop's bus (same verdict as the bus screen). */
+export function HeroVerdict({ a, walkMin: baseWalk, at, paid, weather }: { a: Arrival; walkMin: number | null; at: Date; paid: boolean; weather: Weather | null }) {
   const t = useT();
-  const weather = useWeather(SEOUL);
-  const [mode, setMode] = useState<Mode>('bus');
-  useEffect(() => setMode(readMode()), []);
-  const word = weather && weatherWord(weather, t);
-  const pick = (m: Mode) => { setMode(m); saveMode(m); };
+  const { min: walkMin, reason: wx } = walkWithWeather(baseWalk, paid ? weather : null, t);
+  const { v, band, band2 } = useDeparture(a, walkMin, at);
+  // Home has no bus positions: seats only (the bus screen also weighs crowding).
+  const advice = paid && band ? crowdAdvice({ eta: band.eta, crowd: null, seats: a.remainSeatCnt1 },
+    band2 ? { eta: band2.eta, crowd: null, seats: a.remainSeatCnt2 } : null, walkMin ? walkMin * 60 : null, t) : null;
   return (
     <>
-      <header className="hh hh-photo">
-        <img className="hh-bg-img" src="/art/seoul-hero.jpg" alt="" aria-hidden="true" />
-        <div className="hh-scrim" aria-hidden="true" />
-        <div className="hh-bar-top">
-          <span className="hh-brand" aria-label="Tayou">
-            <span className="hh-brand-pin" aria-hidden>
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 2C7.58 2 4 5.58 4 10c0 5.5 8 12 8 12s8-6.5 8-12c0-4.42-3.58-8-8-8zm0 10.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>
-            </span>
-            <b>Tayou</b>
-          </span>
-          <div className="hh-top-acts">
-            <Link href="/map?go=1" className="hh-ico-btn" aria-label={t('route.homeAsk')}><Search size={20} aria-hidden /></Link>
-            <Link href="/alerts" className="hh-ico-btn" aria-label={t('tab.alerts')}><Bell size={20} aria-hidden /></Link>
-          </div>
-        </div>
-        <div className="hh-hello">
-          <h1>{t('home.v2.hi1')}<br />{t('home.v2.hi2')}</h1>
-          <p className="hh-tag">{t('home.v2.tag')}</p>
+      <div className={`hh-verdict ${v?.kind ?? 'unset'}`}>
+        {walkMin && v ? <>{wx ? <>{wx} · {t('home.walkWx', { from: baseWalk ?? '', to: walkMin })}</> : t('home.walk', { n: walkMin })} · <b>{VERDICT[v.kind](v, t)}</b></> : <>{t('home.walkUnset')} ›</>}
+      </div>
+      {advice && <div className="hh-advice">💺 {advice.text}</div>}
+    </>
+  );
+}
+
+export default function HomeHero({ item, mode, onMode, showSwitch, empty, sub, lastSoon, weather, children }: {
+  item: HeroItem | null | undefined; mode: HeroMode; onMode: (m: HeroMode) => void; showSwitch: boolean; empty: ReactNode;
+  sub?: string; // under the greeting: the routine in effect, or tonight's last train
+  lastSoon: boolean; // a 막차 alert's train is tonight: the night greeting says so
+  weather: Weather | null; // shown with "기상청" (공공누리 제1유형)
+  children?: ReactNode;
+}) {
+  const t = useT();
+  const now = useNow(10_000);
+  // The scene is the phone's clock, set after mount: the server's render (prerendered, any hour) must not pick it.
+  const [scene, setScene] = useState<Scene | null>(null);
+  useEffect(() => setScene(sceneAt(new Date(now))), [now]);
+  const wx = skyWeather(weather);
+  const svg = useMemo(() => (scene ? skySvg(scene, wx) : ''), [scene, wx]);
+  const [hi1, hi2] = greeting(scene ?? 'night', lastSoon, t);
+  const word = weather && weatherWord(weather, t);
+  const sec = item && item.sec !== null ? Math.max(0, item.sec - (now - item.at) / 1000) : null;
+  const fill = item ? barFill(item.stops) : 0;
+  const stale = item ? staleLabel(item.at, now, t) : null; // refreshes failing: "1분 전 정보" until the value is dropped
+  return (
+    <>
+      <header className={`hh${scene ? ` sky-${scene}` : ''}${wx === 'clear' ? '' : ' wet'}`}>
+        {/* our own drawing (lib/sky-svg.ts): numbers only, no outside text */}
+        {scene && <div className="hh-sky" dangerouslySetInnerHTML={{ __html: svg }} />}
+        <div className="hh-top">
+          <span className="hh-logo" aria-label="TAYOU">TA Y<em>O</em>U</span>
           {weather && (
-            <span className="hh-wx-line">
-              {t('home.v2.seoul')} · <b>{Math.round(weather.t1h) || 0}°C</b> <WxIcon w={weather} label={word} />
+            <div className="hh-wx">
+              <b>{Math.round(weather.t1h) || 0}°</b>
+              {word && <span>{word}</span>}
               <small>{t('home.hero.wxSrc')}</small>
-            </span>
+            </div>
           )}
         </div>
-      </header>
-      <section className="hh-card hh-card-v2">
-        <div className="hh-tabs" role="group" aria-label={t('home.v2.modeLabel')}>
-          <button type="button" aria-pressed={mode === 'bus'} onClick={() => pick('bus')}><Bus size={16} aria-hidden />{t('home.bus')}</button>
-          <button type="button" aria-pressed={mode === 'subway'} onClick={() => pick('subway')}><TrainFront size={16} aria-hidden />{t('home.subway')}</button>
+        <div className="hh-hello">
+          <h1 style={scene ? undefined : { visibility: 'hidden' }}>{hi1}<br />{hi2}</h1>
+          {sub && <p>{sub}</p>}
         </div>
-        <Link className="rp-home" href="/map?go=1">
-          <Search size={18} aria-hidden />
-          <span className="grow">{t('home.v2.where')}</span>
-          <span className="rp-home-go" aria-hidden><ArrowRight size={16} /></span>
-        </Link>
-        <nav className="home-quick" aria-label={t('home.pick.shortcuts')}>
-          <Link className="hq-item" href="/buses"><span className="hq-ico bus"><BusSolid /></span><span>{t('home.v2.stops')}</span></Link>
-          <Link className="hq-item" href="/subway"><span className="hq-ico sub"><TrainSolid /></span><span>{t('home.v2.stations')}</span></Link>
-          <Link className="hq-item" href="/map?go=1"><span className="hq-ico go"><MapPin size={24} aria-hidden /></span><span>{t('route.directions')}</span></Link>
-          <Link className="hq-item" href="/map?mode=food"><span className="hq-ico food"><Utensils size={23} aria-hidden /></span><span>{t('home.v2.food')}</span></Link>
-        </nav>
-        {children}
+      </header>
+      <section className="hh-card" aria-label={t('home.hero.label')}>
+        {showSwitch && (
+          <div className="hh-tabs" role="group" aria-label={t('home.hero.switchLabel')}>
+            {KINDS.map(k => (
+              <button key={k.kind} type="button" aria-pressed={(item?.kind ?? (mode === 'auto' ? null : mode)) === k.kind} onClick={() => onMode(k.kind)}>{t(k.label)}</button>
+            ))}
+            {mode !== 'auto' && <button type="button" className="hh-auto" onClick={() => onMode('auto')} aria-label={t('home.hero.autoLabel')}>{t('home.hero.auto')}</button>}
+          </div>
+        )}
+        {item === undefined ? <div className="skeleton hh-skel" />
+          : item === null ? <div className="hh-empty">{empty}</div>
+          : (
+            <>
+              <Link className="hh-main" href={item.href}>
+                <div className="hh-stop"><b>{item.place}</b>
+                  {stale ? <span className="hh-stale">{stale}</span> : <span>{t('home.hero.more')}</span>}</div>
+                <div className="hh-row">
+                  <span className={`hh-badge${item.color ? '' : ' bus'}`} style={item.color ? { background: item.color } : undefined}>{item.badge}</span>
+                  <span className="hh-num">
+                    {sec === null ? <span>{t('home.noInfo')}</span> : sec < 60 ? <b className="soon">{t('home.soon')}</b> : <><b>{Math.round(sec / 60)}</b><span>{t('home.minUnit')}</span></>}
+                  </span>
+                  <span className="hh-left">{item.left}</span>
+                </div>
+                <div className="hh-bar" aria-hidden>
+                  {barSegs(fill).map((c, i) => <i key={i} className={c || undefined} />)}
+                </div>
+                {children}
+              </Link>
+              {item.next.length > 0 && (
+                <ul className="hh-next">
+                  {item.next.map(n => (
+                    <li key={n.key}>
+                      <span className={`hh-badge sm${n.color ? '' : ' bus'}`} style={n.color ? { background: n.color } : undefined}>{n.badge}</span>
+                      <b>{n.t}</b><span>{n.s}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
       </section>
     </>
   );

@@ -2,7 +2,7 @@
 // so MapLibre (~1MB) is downloaded only then. Same MapView as Kakao (lib/map-view.ts).
 // shortcut: OpenFreeMap is a free public tile host with no SLA and planet-wide OSM data; for regular use, self-host a
 // Korea extract without military sites (osm.kr) on R2.
-import { CIRCLE, DEST_HTML, ME_HTML, PAD, PICK_HTML, PLACE_ZOOM, START, WALK_COLOR, busColor, dotHtml, exitPin, foodPin, placePin, stationPin, tripPad, tripPoints, type MapView, type MapStop } from './map-view.ts';
+import { CIRCLE, DEST_HTML, ME_HTML, PAD, PICK_HTML, PLACE_ZOOM, START, WALK_COLOR, busColor, dotHtml, exitPin, placePin, stationPin, tripPad, tripPoints, type MapView, type MapStop } from './map-view.ts';
 import type { ExitEscalator } from './escalators.ts';
 import { tripLines } from './route-line.ts';
 import { stopTitle, stopToward } from './stop-names-client.ts';
@@ -104,14 +104,8 @@ export async function osmView(parent: HTMLElement, t: Tr, lang: Lang): Promise<M
           .setLngLat([st.lng, st.lat]).addTo(map);
       });
     },
-    showFoods(list, onPick, picked) {
-      set('stops', []);
-      clearPins();
-      pins = list.map(f => new ml.Marker({ element: foodPin(f, f.id === picked, onPick, t), anchor: 'bottom', offset: [0, -4] })
-        .setLngLat([f.lng, f.lat]).addTo(map));
-    },
     setMe(p) { me?.remove(); me = new ml.Marker({ element: html(ME_HTML) }).setLngLat([p.lng, p.lat]).addTo(map); },
-    setCircle(c, r) { set('area', c && r ? [{ type: 'Feature', geometry: { type: 'Polygon', coordinates: [circleRing(c, r)] }, properties: {} }] : []); },
+    setCircle(c, r) { set('area', [{ type: 'Feature', geometry: { type: 'Polygon', coordinates: [circleRing(c, r)] }, properties: {} }]); },
     setHighlight(p) { pick?.remove(); pick = p && new ml.Marker({ element: html(PICK_HTML), anchor: 'bottom' }).setLngLat([p.lng, p.lat]).addTo(map); },
     center(p, close) { map.jumpTo({ center: [p.lng, p.lat], zoom: close ? ZOOM + 1 : ZOOM }); },
     fit(points) {

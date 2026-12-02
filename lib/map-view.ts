@@ -11,17 +11,14 @@ import { tripLines, type MapTrip } from './route-line.ts';
 import type { NearPlace } from './attractions.ts';
 
 export type MapStop = LatLng & { name: string; heading?: number | null; toward?: string | null };
-export type MapFood = LatLng & { id: string; name: string; rating: number };
 
 export interface MapView {
-  /** Bus stops (replaces the last set, hides subway/food pins). */
+  /** Bus stops (replaces the last set, hides subway pins). */
   showStops<T extends MapStop>(stops: T[], onPick: (s: T) => void): void;
-  /** Subway stations, the active one (or first) marked (replaces the last set, hides bus/food pins). */
+  /** Subway stations, the active one (or first) marked (replaces the last set, hides bus stops). */
   showStations(list: SubwayStation[], onPick: (name: string) => void, activeName?: string | null): void;
-  /** Local food picks (replaces stops/stations; [] = none), `picked` (pick id) highlighted. */
-  showFoods(list: MapFood[], onPick: (id: string) => void, picked?: string | null): void;
   setMe(p: LatLng): void;
-  setCircle(c: LatLng | null, r?: number): void;
+  setCircle(c: LatLng, r: number): void;
   setHighlight(p: LatLng | null): void;
   /** Street level at p (close = tighter exit-level zoom). */
   center(p: LatLng, close?: boolean): void;
@@ -59,33 +56,6 @@ export const PLACE_LEVEL = 6, PLACE_ZOOM = 13.5; // Kakao level / OSM zoom at wh
 /** Map padding with a way showing: the 길찾기 sheet covers about the lower half. */
 export const tripPad = (el: HTMLElement) => ({ top: 130, right: 40, bottom: Math.round(el.clientHeight * 0.5) + 20, left: 40 });
 const LANDMARK = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V10M19 21V10M9 21v-6h6v6M2 10l10-6 10 6"/></svg>';
-const UTENSILS = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>';
-
-/** A local food pick pin on the map: warm coral pill with utensils icon + rating or short name (full name when picked). */
-export function foodPin(f: MapFood, picked: boolean, onPick: (id: string) => void, t: Tr): HTMLButtonElement {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.className = `food-pin${picked ? ' on' : ''}`;
-  const ico = document.createElement('span');
-  ico.className = 'food-pin-ico';
-  ico.innerHTML = UTENSILS;
-  b.append(ico);
-  if (f.rating > 0) {
-    const r = document.createElement('span');
-    r.className = 'food-pin-r';
-    r.textContent = `★${f.rating}`;
-    b.append(r);
-  }
-  if (picked || f.rating <= 0) {
-    const nm = document.createElement('span');
-    nm.className = 'food-pin-nm';
-    nm.textContent = picked ? f.name.slice(0, 16) : f.name.slice(0, 6);
-    b.append(nm);
-  }
-  b.setAttribute('aria-label', f.rating > 0 ? t('town.mapFood', { name: f.name, rating: f.rating }) : `${t('route.pick')} ${f.name}`);
-  b.onclick = e => { e.stopPropagation(); onPick(f.id); };
-  return b;
-}
 
 /** An attraction pin: icon and name as one button. */
 export function placePin(p: NearPlace, picked: boolean, onPick: (p: NearPlace) => void): HTMLButtonElement {
@@ -182,20 +152,14 @@ export function kakaoView(kakao: any, parent: HTMLElement, onReady: () => void, 
           yAnchor: 1.3, zIndex: active ? 3 : 2, clickable: true });
       });
     },
-    showFoods(list, onPick, picked) {
-      cluster.clear();
-      clearPins();
-      pins = list.map(f => new kakao.maps.CustomOverlay({ position: ll(f), content: foodPin(f, f.id === picked, onPick, t), map,
-        yAnchor: 1.25, zIndex: f.id === picked ? 5 : 3, clickable: true }));
-    },
     setMe(p) {
       me?.setMap(null);
       me = new kakao.maps.CustomOverlay({ position: ll(p), map, zIndex: 3, content: ME_HTML });
     },
     setCircle(c, r) {
       circle?.setMap(null);
-      circle = c && r ? new kakao.maps.Circle({ center: ll(c), radius: r, map, strokeWeight: 1.5, strokeColor: CIRCLE.color,
-        strokeOpacity: CIRCLE.line, fillColor: CIRCLE.color, fillOpacity: CIRCLE.fill }) : null;
+      circle = new kakao.maps.Circle({ center: ll(c), radius: r, map, strokeWeight: 1.5, strokeColor: CIRCLE.color,
+        strokeOpacity: CIRCLE.line, fillColor: CIRCLE.color, fillOpacity: CIRCLE.fill });
     },
     setHighlight(p) {
       pick?.setMap(null);

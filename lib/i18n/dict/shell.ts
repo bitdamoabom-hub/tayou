@@ -2,7 +2,7 @@
 import type { Part } from '../part.ts';
 
 const ko = {
-  'tab.home': '홈', 'tab.map': '지도', 'tab.town': '동네', 'tab.alerts': '알림', 'tab.me': '마이',
+  'tab.home': '홈', 'tab.map': '지도', 'tab.town': '동네', 'tab.alerts': '알림', 'tab.me': '내 정보',
   'tab.menu': '메뉴', 'tab.newReply': '새 댓글', 'tab.newAlert': '새 알림',
   'common.close': '닫기',
   'common.loadError': '{what} 불러오지 못했어요. 인터넷 연결을 확인해 주세요.',

@@ -2,14 +2,6 @@
 import type { Part } from '../part.ts';
 
 const ko = {
-  'me.v2.sub': "여행을 더 즐겁게!",
-  'me.v2.saved': "저장한 장소",
-  'me.v2.alertSet': "알림 설정",
-  'me.v2.lang': "언어 설정",
-  'me.v2.help': "고객센터",
-  'me.v2.info': "앱 정보",
-  'me.v2.foot': "Tayou와 함께\n더 편리한 여행을 만들어가요!",
-  'me.v2.settings': "설정",
   // app/[lang]/me/page.tsx
   'me.vacation': '{m}월 {d}일까지 쉬는 중',
   'me.delete.confirm': '계정을 삭제할까요? 알림, 즐겨찾기, 알림 받는 기기 정보가 모두 지워지고 되돌릴 수 없어요.',
@@ -93,14 +85,6 @@ const ko = {
 export default {
   ko,
   en: {
-    'me.v2.sub': "Make your trip more fun!",
-    'me.v2.saved': "Saved places",
-    'me.v2.alertSet': "Alert settings",
-    'me.v2.lang': "Language",
-    'me.v2.help': "Help center",
-    'me.v2.info': "App info",
-    'me.v2.foot': "Let's make travel easier\nwith Tayou!",
-    'me.v2.settings': "Settings",
     'me.vacation': 'On vacation until {m}/{d}',
     'me.delete.confirm': "Delete your account? Your alerts, favorites and notification device info will all be erased. This can't be undone.",
     'me.delete.paid': "Deleting your account doesn't cancel your subscription. Please cancel it in the Play Store first.",
@@ -174,14 +158,6 @@ export default {
     'me.town.admin': 'Operator · Reported posts',
   },
   zh: {
-    'me.v2.sub': "让旅行更愉快！",
-    'me.v2.saved': "已保存的地点",
-    'me.v2.alertSet': "提醒设置",
-    'me.v2.lang': "语言设置",
-    'me.v2.help': "客服中心",
-    'me.v2.info': "应用信息",
-    'me.v2.foot': "与 Tayou 一起\n让旅行更便利！",
-    'me.v2.settings': "设置",
     'me.vacation': '休假至{m}月{d}日',
     'me.delete.confirm': '要删除账号吗？提醒、收藏和接收提醒的设备信息将全部删除，且无法恢复。',
     'me.delete.paid': '删除账号不会自动取消订阅。请先在 Play 商店取消订阅。',
@@ -253,14 +229,6 @@ export default {
     'me.town.admin': '运营者 · 查看被举报的帖子',
   },
   ja: {
-    'me.v2.sub': "旅をもっと楽しく！",
-    'me.v2.saved': "保存した場所",
-    'me.v2.alertSet': "通知設定",
-    'me.v2.lang': "言語設定",
-    'me.v2.help': "カスタマーセンター",
-    'me.v2.info': "アプリ情報",
-    'me.v2.foot': "Tayouと一緒に\nもっと便利な旅を！",
-    'me.v2.settings': "設定",
     'me.vacation': '{m}月{d}日まで休暇中',
     'me.delete.confirm': 'アカウントを削除しますか？通知、お気に入り、通知を受け取る端末の情報がすべて削除され、元に戻せません。',
     'me.delete.paid': 'アカウントを削除してもサブスクリプションは自動で解約されません。先にPlayストアで解約してください。',

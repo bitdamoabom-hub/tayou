@@ -7,13 +7,12 @@ import { LANGS, LANG_NAMES, type Lang } from '@/lib/i18n/index.ts';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
 import { chooseLang, offeredLangs, phoneLang } from '@/lib/lang-choice.ts';
 
-/** bare: just the buttons, inside the 마이 list's 언어 설정 row. */
-export default function LangRow({ bare = false }: { bare?: boolean }) {
+export default function LangRow() {
   const t = useT(), lang = useLang();
   const [busy, setBusy] = useState(false);
   return (
     <section>
-      {!bare && <h2 className="me-sec">{t('lang.title')}</h2>}
+      <h2 className="me-sec">{t('lang.title')}</h2>
       <div className="me-theme me-lang" role="radiogroup" aria-label={t('lang.title')}>
         {LANGS.map(l => (
           <button key={l} role="radio" aria-checked={l === lang} aria-pressed={l === lang} lang={l} disabled={busy}
