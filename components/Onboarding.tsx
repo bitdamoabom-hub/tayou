@@ -4,12 +4,16 @@ import { useRouter } from 'next/navigation';
 import { isIos } from '@/lib/ios.ts';
 import { isNativeApp } from '@/lib/native.ts';
 import { LangChips } from './me/LangSheet.tsx';
+import HomePlaceSearch from './HomePlaceSearch.tsx';
+import { HERO_MODE_KEY, type HeroMode } from '@/lib/home-hero.ts';
+import { saveHome, saveUse, type Use } from '@/lib/prefs.ts';
+import { Briefcase, Bus, Check, Navigation, TrainFront, Zap } from 'lucide-react';
 import { rich, useT } from '@/lib/i18n/client.tsx';
 
 /** First run only. Re-shown from 내 정보 > 사용법 다시 보기 (which clears the key). */
 export const ONBOARDED_KEY = 'tayou.onboarded';
 
-type Step = 'intro' | 'location' | 'push' | 'ios';
+type Step = 'intro' | 'use' | 'mode' | 'location' | 'push' | 'ios' | 'home';
 
 function stepsForDevice(): Step[] {
   const ios = isIos();
@@ -17,7 +21,8 @@ function stepsForDevice(): Step[] {
   // The home-screen app has its own storage, so it lands here again: only the step that needs it (push works only there).
   if (ios && standalone) return ['push'];
   // iPhone Safari can't do push at all: show how to add it to the home screen instead.
-  return ios ? ['intro', 'location', 'ios'] : ['intro', 'location', 'push'];
+  // 언제·뭘 타는지 (docs/tayou-ux-redesign-plan.md §2) set up the home; 내 집 last, for 집으로 가기.
+  return ios ? ['intro', 'use', 'mode', 'location', 'ios', 'home'] : ['intro', 'use', 'mode', 'location', 'push', 'home'];
 }
 
 const seen = () => { try { return localStorage.getItem(ONBOARDED_KEY) === '1'; } catch { return true; } };
@@ -59,6 +64,9 @@ export default function Onboarding() {
       {step === 'location' && <Location onNext={next} />}
       {step === 'push' && <Push onNext={next} />}
       {step === 'ios' && <Ios onNext={next} />}
+      {step === 'use' && <UseStep onNext={next} />}
+      {step === 'mode' && <ModeStep onNext={next} />}
+      {step === 'home' && <HomeStep onNext={next} />}
     </div>
   );
 }
@@ -151,6 +159,64 @@ function Ios({ onNext }: { onNext: () => void }) {
         </div>
       </div>
       <button className="btn block" onClick={onNext}>{t('onb.ok')}</button>
+    </>
+  );
+}
+
+/** 주로 언제: both may be on; 외출 off hides the home's 방면 card. */
+function UseStep({ onNext }: { onNext: () => void }) {
+  const t = useT();
+  const [use, setUse] = useState<Use>({ work: true, out: true });
+  const opts = [['work', Briefcase, 'onb.useWork', 'onb.useWorkDesc'], ['out', Navigation, 'onb.useOut', 'onb.useOutDesc']] as const;
+  return (
+    <>
+      <h2>{rich(t('onb.useTitle'))}</h2>
+      <p className="desc">{t('onb.useDesc')}</p>
+      <div className="onb-opts">
+        {opts.map(([k, Icon, title, desc]) => (
+          <button key={k} type="button" className="onb-opt" aria-pressed={use[k]} onClick={() => setUse(u => ({ ...u, [k]: !u[k] }))}>
+            <span className="onb-ico"><Icon size={24} aria-hidden /></span>
+            <span className="onb-txt"><b>{t(title)}</b><small>{t(desc)}</small></span>
+            <span className="onb-check" aria-hidden><Check size={16} /></span>
+          </button>
+        ))}
+      </div>
+      <button className="btn block" onClick={() => { saveUse(use); onNext(); }}>{t('onb.next')}</button>
+    </>
+  );
+}
+
+/** 주로 뭘 타는지 = the home card's 버스·지하철 switch (lib/home-hero.ts), changeable there any time. */
+function ModeStep({ onNext }: { onNext: () => void }) {
+  const t = useT();
+  const [mode, setMode] = useState<HeroMode>('auto');
+  const opts = [['bus', Bus, 'onb.modeBus', 'onb.modeBusDesc'], ['subway', TrainFront, 'onb.modeSub', 'onb.modeSubDesc'], ['auto', Zap, 'onb.modeBoth', 'onb.modeBothDesc']] as const;
+  return (
+    <>
+      <h2>{rich(t('onb.modeTitle'))}</h2>
+      <p className="desc">{t('onb.modeDesc')}</p>
+      <div className="onb-opts" role="radiogroup" aria-label={t('onb.modeTitle').replace(/<\/?\w+>/g, '')}>
+        {opts.map(([k, Icon, title, desc]) => (
+          <button key={k} type="button" role="radio" className="onb-opt" aria-checked={mode === k} onClick={() => setMode(k)}>
+            <span className="onb-ico"><Icon size={24} aria-hidden /></span>
+            <span className="onb-txt"><b>{t(title)}</b><small>{t(desc)}</small></span>
+          </button>
+        ))}
+      </div>
+      <button className="btn block" onClick={() => { try { localStorage.setItem(HERO_MODE_KEY, mode); } catch { /* private mode */ } onNext(); }}>{t('onb.next')}</button>
+    </>
+  );
+}
+
+/** 내 집 (optional): 집으로 가기 shows the way home from wherever I am. */
+function HomeStep({ onNext }: { onNext: () => void }) {
+  const t = useT();
+  return (
+    <>
+      <h2>{rich(t('onb.homeTitle'))}</h2>
+      <p className="desc">{t('onb.homeDesc')}</p>
+      <HomePlaceSearch onPick={p => { saveHome(p); onNext(); }} />
+      <div className="later"><button className="link-btn" onClick={onNext}>{t('onb.later')}</button></div>
     </>
   );
 }

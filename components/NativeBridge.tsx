@@ -36,6 +36,15 @@ export default function NativeBridge() {
     return () => document.removeEventListener('visibilitychange', claim);
   }, []);
 
+  // Edge-to-edge app: once the screen scrolls, a frosted band keeps the status bar readable over the content (.status-glass).
+  useEffect(() => {
+    const el = document.querySelector('.screen');
+    if (!el || !isNativeApp()) return;
+    const on = () => document.documentElement.classList.toggle('scrolled', el.scrollTop > 8);
+    el.addEventListener('scroll', on, { passive: true });
+    return () => el.removeEventListener('scroll', on);
+  }, []);
+
   useEffect(() => {
     if (!isNativeApp()) return;
     // shortcut: the app re-saves on start only, not on resume; add Capacitor's App 'resume' when the Android app launches

@@ -1,0 +1,51 @@
+// 외출 홈 "여기서 갈 수 있는 방면" (docs/tayou-ux-redesign-plan.md §3-1, 시안 "홈 · 외출 모드"): the subway hubs the buses from the
+// stops around me reach, grouped into up to 3 ways that point in different directions, each with the stop to board at. Pure;
+// /api/places/directions feeds it from the DB (routes and stops, no upstream calls).
+import { bearing } from './stop-heading.ts';
+import { distM, type LatLng } from './geo.ts';
+
+export type DirStop = LatLng & { id: string; name: string; region: 'seoul' | 'gg'; d: number }; // d: metres from me
+/** One bus route from one stop near me reaching one hub (a subway station by a later stop of that route). */
+export type Reach = { routeId: string; routeNo: string; stop: DirStop; hub: string; hubAt: LatLng; hops: number; hubLines?: number }; // hubLines: subway lines there
+/** hubs: 1–2 names for the chip ("사당·이수 방면"); to: where 길찾기 goes; routes: from stop, soonest-reaching first. */
+export type Direction = { key: string; hubs: string[]; to: LatLng & { name: string }; stop: DirStop; routes: { id: string; no: string }[] };
+
+export const MIN_HUB_M = 1500; // a hub closer than this is where I already am
+export const MAX_WAYS = 3;
+export const SPREAD_DEG = 40;   // hubs this close in bearing are one way
+const gap = (a: number, b: number) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+
+export function directions(me: LatLng, reach: Reach[]): Direction[] {
+  const hubs = new Map<string, { at: LatLng; routes: Set<string>; deg: number; dist: number; lines: number }>();
+  for (const r of reach) {
+    const dist = distM(me, r.hubAt);
+    if (dist < MIN_HUB_M) continue;
+    const h = hubs.get(r.hub) ?? hubs.set(r.hub, { at: r.hubAt, routes: new Set(), deg: bearing(me, r.hubAt), dist, lines: Math.max(1, r.hubLines ?? 1) }).get(r.hub)!;
+    h.routes.add(r.routeId);
+  }
+  // Buses × lines first (a transfer hub many buses go to names the way best); a second hub joins a way only if two routes or more go there.
+  const score = (h: { routes: Set<string>; lines: number }) => h.routes.size * h.lines;
+  const ranked = [...hubs].sort((a, b) => score(b[1]) - score(a[1]) || a[1].dist - b[1].dist);
+  const ways: { deg: number; hubs: string[] }[] = [];
+  for (const [name, h] of ranked) {
+    const w = ways.find(x => gap(x.deg, h.deg) < SPREAD_DEG);
+    if (w) { if (w.hubs.length < 2 && h.routes.size >= 2) w.hubs.push(name); continue; }
+    if (ways.length < MAX_WAYS) ways.push({ deg: h.deg, hubs: [name] });
+  }
+  return ways.map(w => {
+    const rows = reach.filter(r => w.hubs.includes(r.hub));
+    const byStop = new Map<string, Reach[]>();
+    for (const r of rows) (byStop.get(r.stop.id) ?? byStop.set(r.stop.id, []).get(r.stop.id)!).push(r);
+    const routesOf = (l: Reach[]) => new Set(l.map(r => r.routeId)).size;
+    // The stop with the most of those buses, the nearer on a tie: the one across the road going the other way never wins.
+    const [, best] = [...byStop].sort((a, b) => routesOf(b[1]) - routesOf(a[1]) || a[1][0].stop.d - b[1][0].stop.d)[0];
+    const routes = new Map<string, { id: string; no: string; hops: number }>();
+    for (const r of best) {
+      const x = routes.get(r.routeId);
+      if (!x || r.hops < x.hops) routes.set(r.routeId, { id: r.routeId, no: r.routeNo, hops: r.hops });
+    }
+    const top = hubs.get(w.hubs[0])!;
+    return { key: w.hubs[0], hubs: w.hubs, to: { ...top.at, name: w.hubs[0] }, stop: best[0].stop,
+      routes: [...routes.values()].sort((a, b) => a.hops - b.hops).map(({ id, no }) => ({ id, no })) };
+  });
+}

@@ -28,10 +28,6 @@ export function nextRoutine(rs: Routine[], now: KstNow, holiday: boolean): Routi
   return rs.filter(r => today(r, now, holiday) && r.startTime > t).sort((a, b) => a.startTime.localeCompare(b.startTime))[0] ?? null;
 }
 
-// 출근 모드 → 외출: the home shows what's around me instead of the routine, for that routine today only.
-export const OUTING_KEY = 'tayou.outing';
-export const outingMark = (r: Routine, now: KstNow) => `${r.id}:${now.date}`;
-
 /** Two routines that could both be active at some moment (the API refuses the second). */
 export const overlaps = (a: Pick<Routine, 'days' | 'startTime' | 'endTime'>, b: Pick<Routine, 'days' | 'startTime' | 'endTime'>) =>
   (a.days & b.days) !== 0 && a.startTime < b.endTime && b.startTime < a.endTime;

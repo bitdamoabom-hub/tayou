@@ -1,0 +1,33 @@
+// 온보딩 answers and 내 집 (집으로 가기), on this device only (localStorage). docs/tayou-ux-redesign-plan.md §2, §1-C.
+// shortcut: device only, not on the account — move to /api/me when a second device matters.
+export const HOME_KEY = 'tayou.home';
+export const USE_KEY = 'tayou.use';
+export const SCENE_KEY = 'tayou.scene'; // sceneMark: the 외출 / 집으로 chip picked
+
+export type HomePlace = { name: string; lng: number; lat: number };
+/** work: 매일 출퇴근·통학, out: 외출·놀러 갈 때 (both may be on). */
+export type Use = { work: boolean; out: boolean };
+
+const read = (k: string) => { try { return JSON.parse(localStorage.getItem(k) ?? 'null'); } catch { return null; } };
+const write = (k: string, v: unknown) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
+
+export function parseHome(v: unknown): HomePlace | null {
+  const p = v as Partial<HomePlace> | null;
+  return p && typeof p.name === 'string' && p.name && Number.isFinite(p.lng) && Number.isFinite(p.lat) ? { name: p.name, lng: p.lng!, lat: p.lat! } : null;
+}
+export const readHome = () => parseHome(read(HOME_KEY));
+export const saveHome = (p: HomePlace | null) => write(HOME_KEY, p);
+export const readUse = (): Use | null => { const u = read(USE_KEY); return u && typeof u.work === 'boolean' && typeof u.out === 'boolean' ? u : null; };
+export const saveUse = (u: Use) => write(USE_KEY, u);
+
+export type Scene = 'commute' | 'out' | 'home';
+export const NEAR_HOME_M = 1500;
+/** A 외출 / 집으로 pick holds for today while the same routine (or none) is in effect: 퇴근 starting later asks again. */
+export const sceneMark = (s: Scene, today: string, routineId: string | null) => `${s}:${today}:${routineId ?? ''}`;
+/** The scene on the home card: the chip picked (see sceneMark), else the routine in effect, else 집으로 at night / weekends away from home. */
+export function pickScene(o: { picked: string | null; today: string; routineId: string | null; homeDist: number | null; clock: string; weekend: boolean }): Scene {
+  for (const s of ['out', 'home'] as const) if (o.picked === sceneMark(s, o.today, o.routineId)) return s;
+  if (o.routineId) return 'commute';
+  const away = o.homeDist !== null && o.homeDist > NEAR_HOME_M;
+  return away && (o.weekend || o.clock >= '21:00' || o.clock < '02:00') ? 'home' : 'out';
+}

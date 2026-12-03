@@ -48,10 +48,13 @@ input { font: inherit; color: inherit; }
 a { color: inherit; text-decoration: none; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* --ad-h: AdMob banner height under the tab bar (Android app, free plan; lib/native-ads.ts). 0 on the web. */
+/* --ad-h: AdMob banner height above the tab bar (Android app, free plan; lib/native-ads.ts). 0 on the web. */
 /* overflow-x: a card that grows too wide is cut at the screen edge instead of making the whole page scroll sideways.
    It hides the bug, so `npm run check:overflow` (scripts/check-overflow.cjs) still has to pass before a deploy. */
 .screen { position: fixed; inset: 0 0 calc(var(--tab-h) + env(safe-area-inset-bottom) + var(--ad-h, 0px)) 0; overflow-y: auto; overflow-x: hidden; }
+.status-glass { position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); z-index: 45; pointer-events: none; opacity: 0;
+  transition: opacity .2s; background: color-mix(in srgb, var(--bg) 72%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+html.scrolled .status-glass { opacity: 1; }
 .page { max-width: 560px; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top)) 16px 32px; }
 .page h1 { font-size: 24px; font-weight: 700; margin: 8px 0 16px; letter-spacing: -0.03em; }
 .section-title { font-size: 13px; font-weight: 700; color: var(--sub); margin: 22px 2px 10px; display: flex; justify-content: space-between; }
@@ -62,7 +65,7 @@ a { color: inherit; text-decoration: none; }
 .wordmark em { color: var(--accent); font-style: normal; }
 
 /* tab bar */
-.tabbar { position: fixed; left: 0; right: 0; bottom: var(--ad-h, 0px); height: calc(var(--tab-h) + env(safe-area-inset-bottom));
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; height: calc(var(--tab-h) + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom); display: flex; background: color-mix(in srgb, var(--bg) 96%, transparent); border-top: 1px solid var(--line);
   z-index: 30; backdrop-filter: blur(12px); view-transition-name: tabbar; /* stays put while screens slide (PageTransition.tsx) */
   padding-inline: max(0px, calc((100% - 560px) / 2)); } /* tabs line up with .page on wide screens; the bar stays full width */
@@ -241,6 +244,18 @@ a { color: inherit; text-decoration: none; }
 .onb .desc { color: var(--sub); margin: 10px 0 0; line-height: 1.6; font-size: 15px; }
 .onb .art { flex: 1; display: grid; place-items: center; min-height: 160px; }
 .onb .later { text-align: center; }
+.onb-opts { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 24px 0 16px; overflow-y: auto; }
+.onb-opt { display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px; border-radius: 18px; background: var(--card);
+  border: 2px solid var(--line); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.onb-opt[aria-pressed='true'], .onb-opt[aria-checked='true'] { border-color: var(--accent); }
+.onb-ico { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; flex: none; background: var(--card-2); color: var(--sub); }
+.onb-opt[aria-pressed='true'] .onb-ico, .onb-opt[aria-checked='true'] .onb-ico { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
+.onb-txt { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.onb-txt b { font-size: 17px; }
+.onb-txt small { font-size: 13px; color: var(--sub); line-height: 1.5; }
+.onb-check { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; flex: none; border: 2px solid var(--dot); color: transparent; }
+.onb-opt[aria-pressed='true'] .onb-check { background: var(--accent); border-color: var(--accent); color: #fff; }
+.onb .hp-search { flex: 1; padding-top: 20px; }
 .stopline { width: min(300px, 80vw); position: relative; height: 80px; }
 .stopline::before { content: ''; position: absolute; left: 0; right: 0; top: 38px; height: 4px; background: var(--card-2); border-radius: 2px; }
 .stopline .st { position: absolute; top: 31px; width: 18px; height: 18px; border-radius: 50%; background: var(--bg); border: 4px solid var(--dot); transform: translateX(-50%); }
@@ -545,7 +560,10 @@ details.card summary { cursor: pointer; font-weight: 700; }
 /* 지도: bus/subway toggle, subway pins, closest-station card */
 .radius-chips { flex-wrap: wrap; }
 .mode-chips { display: flex; gap: 6px; }
+.map-dirs { flex-basis: 100%; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.map-dirs button { flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
 .mode-chips + .mode-chips { padding-left: 6px; border-left: 1px solid var(--line); }
+.mode-chips + .map-dirs { padding-left: 0; border-left: 0; }
 .sub-pin { border: 2px solid #fff; border-radius: 999px; padding: 4px 10px; background: var(--card); color: var(--text);
   font-size: 12px; font-weight: 700; white-space: nowrap; box-shadow: 0 2px 8px rgb(var(--shadow-rgb) / calc(.45 * var(--shadow-k))); cursor: pointer; }
 .sub-pin.near { background: var(--accent); color: var(--accent-ink); font-size: 13px; }
@@ -1951,6 +1969,39 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .cmt-act { display: flex; }
 .cmt-act .hh-qalert { height: 52px; border: 0; border-radius: 14px; background: #3ddcff; color: #00161c; font-size: 15px; }
 .cmt-act .hh-qalert.on { background: rgb(52 210 123 / .16); color: #34d27b; }
+
+/* 외출 · 집으로 (components/HomeDirections.tsx, HomeGoHome.tsx, HomePlaceSearch.tsx): the ways from here, the way home, 내 집 search */
+.hd { display: flex; flex-direction: column; gap: 12px; }
+.hd-title { font-size: 13px; font-weight: 700; color: var(--sub); }
+.hd-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -2px; padding: 0 2px; }
+.hd-chips button { flex: none; height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card-2);
+  color: var(--text); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.hd-chips button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.hd-way { display: flex; flex-direction: column; gap: 10px; }
+.hd-stop { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: inherit; text-decoration: none; }
+.hd-stop > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hd-stop small { display: flex; align-items: center; gap: 4px; color: var(--sub); font-size: 13px; }
+.hd-buses { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.hd-buses li { display: flex; align-items: center; gap: 10px; }
+.hd-buses b { font-size: 17px; }
+.hd-buses small { color: var(--sub); font-size: 13px; margin-left: auto; }
+.hd-none { margin: 0; font-size: 14px; }
+.hd-go { align-self: flex-start; display: inline-flex; align-items: center; gap: 2px; font-size: 14px; font-weight: 600; color: var(--accent); text-decoration: none; min-height: 32px; }
+.hd-skel { height: 64px; border-radius: 12px; }
+.gh-change { margin-left: auto; border: 0; background: none; color: inherit; opacity: .75; font: inherit; font-size: 13px; text-decoration: underline; padding: 4px 0; min-height: 32px; }
+.gh-skel { height: 40px; border-radius: 10px; margin: 8px 0; opacity: .4; }
+.gh-ways { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.gh-ways li { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 12px; background: rgb(255 255 255 / .08); }
+.gh-ways small { font-size: 13px; opacity: .8; }
+.hp-search { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+.hp-box { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 14px; border-radius: 14px; background: var(--card-2); color: var(--sub); }
+.hp-box input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; font-size: 16px; color: var(--text); outline: none; }
+.hp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.hp-list button { display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 12px 4px; border: 0; border-bottom: 1px solid var(--line);
+  background: none; color: var(--text); font: inherit; text-align: left; }
+.hp-list button > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hp-list small { color: var(--sub); font-size: 13px; }
+.hp-none { margin: 4px 0 0; }
 
 /* motion (docs/ux-motion-benchmark.md §4): transform / opacity only, all off with reduced motion */
 /* press feedback: buttons, links and role=button cards shrink while pressed. `scale`, not `transform`, so it adds to any

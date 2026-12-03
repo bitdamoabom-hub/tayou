@@ -31,7 +31,7 @@ import { loadKakao } from '@/lib/kakao.ts';
 import { loadNaver, NAVER_KEY } from '@/lib/naver.ts';
 import { naverView } from '@/lib/naver-view.ts';
 import { escArrow, kakaoView, START, type MapView } from '@/lib/map-view.ts';
-import { RADIUS_OPTIONS, byDistance, devPos, distM, formatDist, pickRadius, planLoad, sideOf, snapNear, type LatLng } from '@/lib/geo.ts';
+import { RADIUS_OPTIONS, byDistance, devPos, distM, formatDist, parseLngLat, pickRadius, planLoad, sideOf, snapNear, type LatLng } from '@/lib/geo.ts';
 import { readMode, saveMode, type Mode } from '@/lib/mode.ts';
 import { LINES, type SubwayStation } from '@/lib/subway.ts';
 import type { ExitEscalator, StationEscalators } from '@/lib/escalators.ts';
@@ -40,7 +40,9 @@ import { lineName, stationLabel, stationName } from '@/lib/station-names.ts';
 import { stopKo, stopTitle, stopToward } from '@/lib/stop-names-client.ts';
 import { useStopNames } from '@/lib/use-stop-names.ts';
 
-import { ArrowUpDown, Bus, Clock, LocateFixed, Map as MapIcon, MapPin, MoveUpRight, Plane, Star, TrainFront, Utensils, X } from 'lucide-react';
+import { ArrowUpDown, Bus, Clock, LocateFixed, Map as MapIcon, MapPin, MoveUpRight, Navigation, Plane, Star, TrainFront, Utensils, X } from 'lucide-react';
+import type { Direction } from '@/lib/directions.ts';
+import { hubLabel } from './HomeDirections.tsx';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
 import type { Key } from '@/lib/i18n/index.ts';
 import { TRIP_KEY, tripTransfer } from '@/lib/trip-guide.ts';
@@ -107,6 +109,15 @@ export default function BusMap() {
   const [subSearching, setSubSearching] = useState(false);
   const [placesSearching, setPlacesSearching] = useState(false);
   const [me, setMe] = useState<LatLng | null>(null); // myPos as state: live position
+  // 방면 chips (시안 "지도"): the ways from here (lib/directions.ts, the home's CDN copy); one opens the stop to board at for that way.
+  const [dirs, setDirs] = useState<Direction[]>([]);
+  const dirKey = me ? (q => `${q.lng},${q.lat}`)(snapNear(me)) : null;
+  useEffect(() => {
+    if (!dirKey) return;
+    const c = new AbortController();
+    fetch(`/api/places/directions?near=${dirKey}`, { signal: c.signal }).then(r => (r.ok ? r.json() : null)).then(d => setDirs(d?.directions ?? []), () => {});
+    return () => c.abort();
+  }, [dirKey]);
   const [tripFrom, setTripFrom] = useState<LatLng | null>(null); // frozen origin while a trip is open so locate() won't restart Guide
   const [fromPlace, setFromPlace] = useState<Place | null>(null); // user-picked custom starting point (null = current location)
   const [picking, setPicking] = useState<'from' | 'to' | null>(null); // searching a custom origin or new destination while in 길찾기
@@ -288,8 +299,11 @@ export default function BusMap() {
       else navigator.geolocation?.getCurrentPosition(p => { setMe(myPos.current = { lat: p.coords.latitude, lng: p.coords.longitude }); }, () => setGeoOff(true), { timeout: 8000 });
     } else {
       openMap();
-      const sp = new URLSearchParams(location.search), pk = sp.get('pick'), stParam = sp.get('station'), exParam = sp.get('exit');
-      if (pk) { // 동네 탭 주인장 픽 맛집의 길찾기 (lib/food-picks.ts)
+      const sp = new URLSearchParams(location.search), pk = sp.get('pick'), stParam = sp.get('station'), exParam = sp.get('exit'), to = parseLngLat(sp.get('to'));
+      if (to) { // 홈 외출 방면·집으로 가기 (components/HomeDirections.tsx mapTo): straight to 길찾기 there
+        history.replaceState(null, '', '/map');
+        goTo({ id: `to:${to.lng},${to.lat}`, name: sp.get('name') || t('route.title'), addr: '', cat: '', lng: to.lng, lat: to.lat, dist: null });
+      } else if (pk) { // 동네 탭 주인장 픽 맛집의 길찾기 (lib/food-picks.ts)
         history.replaceState(null, '', '/map');
         import('@/lib/food-picks.json').then(m => { const p = (m.default as FoodPick[]).find(x => x.id === pk); if (p) goTo(pickPlace(p, lang, null)); }, () => {});
       } else if (stParam) { // 역 화면 에스컬레이터 카드 "지도에서 보기" (?station=홍대입구&exit=2) → 컴팩트 지도 에스컬레이터 뷰
@@ -641,6 +655,16 @@ export default function BusMap() {
               <span className="mode-chips" role="group" aria-label={t('bus.map.radius')}>
                 {RADIUS_OPTIONS.map(r => (
                   <button key={r} aria-pressed={radius === r} onClick={() => changeRadius(r)}>{r / 1000}km</button>
+                ))}
+              </span>
+            )}
+            {mode === 'bus' && !find && dirs.length > 0 && (
+              <span className="mode-chips map-dirs" role="group" aria-label={t('home.dir.title')}>
+                {dirs.map(d => (
+                  <button key={d.key} aria-pressed={selected?.id === d.stop.id} onClick={() => {
+                    const s: Station = { region: d.stop.region, id: d.stop.id, name: d.stop.name, mobile_no: null, lng: d.stop.lng, lat: d.stop.lat };
+                    closeDetail(); setSelected(s); view.current?.center(s);
+                  }}><Navigation size={14} aria-hidden /> {t('home.dir.way', { name: d.hubs.map(h => hubLabel(h, lang)).join('·') })}</button>
                 ))}
               </span>
             )}

@@ -41,9 +41,9 @@ const boardKo = (r: Ride, lang: Lang) => signKo(r.board.kind, r.board.kind === '
 const offKo = (r: Ride, lang: Lang) => signKo(r.board.kind, r.off.name, offName(r, lang));
 const placeKo = (p: Place) => (p.ko && p.ko !== p.name ? p.ko : null);
 const Ko = ({ ko, big }: { ko: string | null; big?: boolean }) => (ko ? <span className={big ? 'tg-ko' : 'ts-ko'} lang="ko">{ko}</span> : null);
-const firstText = (t: Tr, s: number | null) => (s === null ? t('route.noLive') : s < 60 ? t('route.firstSoon') : t('route.firstIn', { n: mins(s) }));
+export const firstText = (t: Tr, s: number | null) => (s === null ? t('route.noLive') : s < 60 ? t('route.firstSoon') : t('route.firstIn', { n: mins(s) }));
 /** Seconds door to door: live when known, else the estimate. */
-const secsOf = (o: TripOption) => o.total ?? (o.kind === 'direct' ? o.o.walkIn + o.o.ride + o.o.walkOut : o.timing.total);
+export const secsOf = (o: TripOption) => o.total ?? (o.kind === 'direct' ? o.o.walkIn + o.o.ride + o.o.walkOut : o.timing.total);
 /** [walk, ride, walk, ride, …, walk] seconds, for the bar and the steps. */
 const parts = (o: TripOption): { s: number; ride?: Ride }[] => (o.kind === 'direct'
   ? [{ s: o.o.walkIn }, { s: o.o.ride, ride: o.o }, { s: o.o.walkOut }]
@@ -205,7 +205,7 @@ export default function TripSheet({ from, fromName, to, view, onPickPlace, onRid
 }
 
 /** Route chips per ride: bus numbers (two at most), a subway line in its colour. */
-function Chips({ rides }: { rides: Ride[] }) {
+export function Chips({ rides }: { rides: Ride[] }) {
   const t = useT();
   const lang = useLang();
   return (
@@ -222,7 +222,7 @@ function Chips({ rides }: { rides: Ride[] }) {
 }
 
 /** Walking grey, rides in their colour, each as long as it takes. */
-function Bar({ o }: { o: TripOption }) {
+export function Bar({ o }: { o: TripOption }) {
   return (
     <span className="ts-bar" aria-hidden>{parts(o).filter(p => p.s > 0).map((p, i) => (
       <i key={i} style={{ flexGrow: p.s, background: p.ride ? p.ride.color ?? 'var(--c-bus)' : 'var(--dot)' }} />

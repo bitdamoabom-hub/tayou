@@ -61,6 +61,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
         <I18nProvider lang={l} dict={dictFor(l)}>
           <main className="screen"><PageTransition>{children}</PageTransition></main>
+          <div className="status-glass" aria-hidden />
           <TabBar />
           <Onboarding />
           <LoginNudge />
