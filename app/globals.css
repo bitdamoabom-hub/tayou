@@ -1977,7 +1977,14 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .ho { position: relative; margin-top: -58px; display: flex; flex-direction: column; gap: 12px; } /* 시안 HomeOut: hangs off the sky like the card */
 .ho-search { height: 56px; border-radius: 16px; background: var(--card); box-shadow: 0 6px 20px rgb(var(--shadow-rgb) / calc(.27 * var(--shadow-k)));
   display: flex; align-items: center; gap: 10px; padding: 0 16px; color: var(--text); text-decoration: none; font-size: 16px; }
+.ho-search { width: 100%; border: 0; font-family: inherit; text-align: left; }
 .ho-search span { color: var(--faint); }
+.ho-recent { display: flex; gap: 8px; }
+.ho-recent > button { flex: 0 1 auto; min-width: 0; height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--card); color: var(--text-2);
+  font: inherit; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+.ho-recent svg { flex: none; color: var(--sub); }
+.ho-find .u429-dd { max-height: none; padding: 0; margin-top: 12px; background: none; box-shadow: none; overflow: visible; } /* already in a sheet: the list is the page, not a pop-up on it */
+.ho-find { padding-top: 6px; }
 .ho-label { font-size: 13px; font-weight: 700; color: var(--sub); margin: 8px 2px 0; letter-spacing: 0; }
 .nst { background: var(--card); border-radius: 18px; overflow: hidden; } /* the stops are one sheet with hairlines, not a pile of cards; the minutes are the only big thing on it */
 .nst > button { display: block; width: 100%; padding: 16px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--text); font: inherit; text-align: left; }

@@ -2,7 +2,7 @@
 // 외출 홈 (docs/superpowers/specs/2026-12-04-outing-home-design.md): 어디 가세요?, then the stops near me with their buses (HomeStops).
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Bus, MapPin, Search, TrainFront } from 'lucide-react';
+import { Bus, Clock, MapPin, Search, TrainFront } from 'lucide-react';
 import type { Arrival } from '@/lib/alert-logic.ts';
 import type { Direction, DirStop, DirSubway } from '@/lib/directions.ts';
 import { snapNear, type LatLng } from '@/lib/geo.ts';
@@ -15,7 +15,12 @@ import { stopLabel } from '@/lib/stop-names-client.ts';
 import { useT } from '@/lib/i18n/client.tsx';
 import type { Lang, Tr } from '@/lib/i18n/index.ts';
 import type { GeoState } from '@/lib/nearby.ts';
+import { readRecent, saveRecent } from '@/lib/recent-places.ts';
+import type { Place } from '@/lib/attractions.ts';
+import HomeSearchSheet from './HomeSearchSheet.tsx';
 import HomeStops, { useNearStops } from './HomeStops.tsx';
+import { leaveSheet } from './Sheet.tsx';
+import { stopPlace } from './search-rows.tsx';
 import StationSheet, { type Station } from './StationSheet.tsx';
 
 /** 공덕·삼각지: hub names short, without 역 or the bracketed part. */
@@ -97,16 +102,26 @@ export function wayName(w: Direction, ways: Direction[], t: Tr, lang: Lang) {
   return ways.some(x => x !== w && wayTo(x, t, lang) === name) ? `${name} · ${stopLabel(w.stop.name)}` : name;
 }
 
+const RECENT = 3;
+
 /** pos null: no location yet — the same frame, asking for it (geo.state 'unknown' = still finding out). */
 export default function HomeOut({ pos, geo, onEmpty }: { pos: LatLng | null; geo: { state: GeoState; ask: () => void }; onEmpty: () => void }) {
   const t = useT();
   const stops = useNearStops(pos ? nearKey(pos) : null);
   const [stop, setStop] = useState<Station | null>(null); // the stop's sheet, over the home
+  const [find, setFind] = useState(false); // the search sheet
+  const [recent, setRecent] = useState<Place[]>([]);
+  useEffect(() => { setRecent(readRecent().slice(0, RECENT)); }, []);
   useEffect(() => { if (stops && !stops.length) onEmpty(); }, [stops]); // eslint-disable-line react-hooks/exhaustive-deps -- onEmpty is a setter
-  const toStop = (s: Station) => { location.href = mapTo(s); };
+  const go = (p: Place) => { saveRecent(p); leaveSheet(() => { location.href = mapTo(p); }); };
   return (
     <section className="ho" aria-label={t('home.mode.out')}>
-      <Link className="ho-search" href="/map?go=1"><Search size={20} aria-hidden /><span>{t('home.out.ask')}</span></Link>
+      <button type="button" className="ho-search" onClick={() => setFind(true)}><Search size={20} aria-hidden /><span>{t('home.out.ask')}</span></button>
+      {recent.length > 0 && (
+        <div className="ho-recent" role="group" aria-label={t('route.recent')}>
+          {recent.map(p => <button key={p.id} type="button" onClick={() => go(p)}><Clock size={14} aria-hidden /><span className="ellipsis">{p.name}</span></button>)}
+        </div>
+      )}
       {!pos ? (geo.state === 'unknown' ? <div className="skeleton ho-skel" /> : geo.state === 'denied' || geo.state === 'unsupported' ? (
         <div className="ho-noloc">
           <b>{t('home.pick.locOff')}</b>
@@ -122,8 +137,9 @@ export default function HomeOut({ pos, geo, onEmpty }: { pos: LatLng | null; geo
           <button type="button" className="btn" onClick={geo.ask}><MapPin size={16} aria-hidden /> {t('home.out.allow')}</button>
         </div>
       ))
-      : stops === null ? <div className="skeleton ho-skel" /> : stops.length > 0 && <HomeStops me={pos} stops={stops} paused={!!stop} onOpen={setStop} />}
-      {stop && <StationSheet station={stop} onClose={() => setStop(null)} onDirections={() => toStop(stop)} />}
+      : stops === null ? <div className="skeleton ho-skel" /> : stops.length > 0 && <HomeStops me={pos} stops={stops} paused={!!stop || find} onOpen={setStop} />}
+      {find && <HomeSearchSheet me={pos} onDest={go} onStop={s => { setFind(false); setStop(s); }} onClose={() => setFind(false)} />}
+      {stop && <StationSheet station={stop} onClose={() => setStop(null)} onDirections={() => go(stopPlace(stop, t))} />}
     </section>
   );
 }
