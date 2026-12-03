@@ -38,9 +38,9 @@ export function fillMissing(places: Map<string, AttractionRow[]>, fill: Record<s
   return places;
 }
 
-/** Kakao lookups to try in order: a Seoul address in Korean (any language's row may carry one), then the Korean and English names. */
+/** Kakao lookups to try in order: a Seoul-area address in Korean (서울대공원 is in 과천) (any language's row may carry one), then the Korean and English names. */
 export function geocodeQueries(rows: AttractionRow[]): { kind: 'address' | 'keyword'; q: string }[] {
-  const addr = rows.map(r => r.addr).find(a => a.startsWith('서울') && /[가-힣]/.test(a));
+  const addr = rows.map(r => r.addr).find(a => /^(서울|경기|인천)/.test(a) && /[가-힣]/.test(a));
   const name = (lang: string) => rows.find(r => r.lang === lang)?.name;
   return [
     ...(addr ? [{ kind: 'address' as const, q: addr }] : []),

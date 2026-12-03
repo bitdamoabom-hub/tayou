@@ -33,6 +33,11 @@ test('geocodeQueries: Seoul Korean address first, then ko name, then en name', (
   assert.deepEqual(geocodeQueries(noKo), [{ kind: 'address', q: '서울 중구 을지로3가 347-3' }, { kind: 'keyword', q: 'Euljiro Luggage' }]);
 });
 
+test('geocodeQueries: 서울 밖 주소도 주소로 먼저 찾는다 (서울대공원은 과천)', () => {
+  const rows = toRows([raw('ko', 'KO', '서울대공원', '경기 과천시 막계동 159-1')]).get('P5pejiz')!;
+  assert.deepEqual(geocodeQueries(rows)[0], { kind: 'address', q: '경기 과천시 막계동 159-1' });
+});
+
 test('pickName: zh shows zh-CN, falls back to zh-TW, en, ko', () => {
   const r = (lang: string) => ({ lang });
   assert.equal(pickName([r('ko'), r('en'), r('zh-TW'), r('zh-CN')], 'zh').lang, 'zh-CN');
