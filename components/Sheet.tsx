@@ -20,6 +20,19 @@ const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 type Stop = 'peek' | 'half' | 'full';
 
+// Sheets on screen, bottom first. Each has its own history entry, so closing the top one leaves the one under it open.
+const open: string[] = [];
+const entry = (): string | undefined => history.state?.sheet;
+const isLeft = (id: string | undefined) => !!id && !open.includes(id); // the entry of a sheet that is gone
+let dropping = false;
+/** Step back over entries of sheets the app closed itself (saved, cancelled), one at a time. */
+function dropLeft() {
+  if (dropping || !isLeft(entry())) return;
+  dropping = true;
+  addEventListener('popstate', () => { dropping = false; setTimeout(dropLeft, 0); }, { once: true });
+  history.back();
+}
+
 /**
  * Bottom sheet: opens at 55% (or full) and snaps to 25% / 55% / full, springing there from the drag's speed with a light haptic.
  * Drag the top / pull down from the top of the list to resize or close; Android back and Esc close it.
@@ -45,20 +58,22 @@ export default function Sheet({ label, onClose, full = false, children }: Props)
     setTimeout(() => onCloseRef.current(), reduced() ? 0 : CLOSE_MS);
   }, []);
 
-  // One history entry per open sheet, so the back button closes the sheet instead of leaving the page.
+  // One history entry per sheet, so the back button closes the sheet instead of leaving the page.
   useEffect(() => {
     const id = Math.random().toString(36).slice(2);
-    if (history.state?.sheet) history.replaceState({ sheet: id }, ''); // a sheet that just closed left its entry
+    if (isLeft(entry())) history.replaceState({ sheet: id }, ''); // a sheet that just closed left its entry
     else history.pushState({ sheet: id }, '');
-    const onPop = () => { if (history.state?.sheet !== id) finish(); };
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') history.back(); };
+    open.push(id);
+    const gone = () => { const i = open.indexOf(id); if (i >= 0) open.splice(i, 1); };
+    const onPop = () => { if (entry() !== id) { gone(); finish(); } };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && entry() === id) history.back(); };
     addEventListener('popstate', onPop);
     addEventListener('keydown', onKey);
     return () => {
       removeEventListener('popstate', onPop);
       removeEventListener('keydown', onKey);
-      // closed by the app (saved, navigated): drop our entry, unless another sheet already took it over
-      setTimeout(() => { if (history.state?.sheet === id) history.back(); }, 0);
+      gone();
+      setTimeout(dropLeft, 0); // closed by the app: drop our entry, unless another sheet already took it over
     };
   }, [finish]);
 
@@ -183,11 +198,11 @@ export default function Sheet({ label, onClose, full = false, children }: Props)
 
 /** Navigate away from an action inside an open sheet (saved, deleted): call it instead of closing the sheet and then router.push.
  *  Closing first schedules the history.back() above, and that back cancels the push still in flight (11-28: 글 지우기 stayed on the
- *  post). Here the sheet's entry goes first; the popstate closes the sheet, then `go` runs. */
+ *  post). Here the open sheets' entries go first; the popstate closes the sheet, then `go` runs. */
 export function leaveSheet(go: () => void) {
   if (!history.state?.sheet) return go();
   addEventListener('popstate', () => setTimeout(() => { setNav('push'); go(); }, 0), { once: true }); // that back said pop
-  history.back();
+  history.go(-Math.max(1, open.length));
 }
 
 /** Full height = from the sheet's bottom edge to TOP_GAP below the top of the screen. Layout offsets, so the
