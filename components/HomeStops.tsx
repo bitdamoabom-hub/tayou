@@ -7,15 +7,22 @@ import type { Arrival } from '@/lib/alert-logic.ts';
 import type { LatLng } from '@/lib/geo.ts';
 import { stopCards, type NearStop, type StopCard } from '@/lib/near-stops.ts';
 import { useFavorites } from '@/lib/favorites.ts';
-import { secLeft } from '@/lib/eta.ts';
+import { dataTime, secLeft } from '@/lib/eta.ts';
+import { arrivalPollMs } from '@/lib/poll.ts';
+import { useLive } from '@/lib/use-live.ts';
+import { walkSec } from '@/lib/direct-route.ts';
 import { useNow } from '@/lib/use-now.ts';
 import { stopLabel } from '@/lib/stop-names-client.ts';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
-import { busUrl, hubLabel, useLive, walkMin, whenText } from './HomeOut.tsx';
+import type { Tr } from '@/lib/i18n/index.ts';
+import { hubLabel } from './HomeOut.tsx';
 import type { Station } from './StationSheet.tsx';
 import Tick from './Tick.tsx';
 
 const FIRST = 3, NEXT = 3, NOS = 6;
+const whenText = (sec: number, t: Tr) => (sec < 60 ? t('home.soon') : t('home.out.in', { n: Math.round(sec / 60) }));
+
+type Live = { arrivals: Arrival[]; at: number };
 
 /** The stops within 400 m (CDN a day): null while loading, none when it can't be loaded (offline too). */
 export function useNearStops(near: string | null): NearStop[] | null {
@@ -38,7 +45,8 @@ export default function HomeStops({ me, stops, paused, onOpen }: { me: LatLng; s
   const [all, setAll] = useState(false);
   const cards = useMemo(() => stopCards(me, stops, new Set(favs?.map(f => f.id))), [me, stops, favs]);
   const first = favs && cards[0]; // favorites decide which stop is first: wait for them, or two stops are asked
-  const live = useLive(first && !paused ? [busUrl(first)] : []);
+  const live = useLive<Live>(first && !paused ? `/api/stations/${first.region}/${first.id}/arrivals` : null,
+    d => ({ arrivals: d.arrivals, at: dataTime(Date.now(), d.age) }), d => arrivalPollMs(d.arrivals));
   const shown = all ? cards : cards.slice(0, FIRST);
   return (
     <>
@@ -47,7 +55,7 @@ export default function HomeStops({ me, stops, paused, onOpen }: { me: LatLng; s
         {shown.map(c => (
           <button key={c.id} type="button" className="nst-stop" onClick={() => onOpen(c)}>
             <Head c={c} />
-            {c === first ? <Next c={c} live={live[busUrl(c)]} /> : (
+            {c === first ? <Next c={c} live={live} /> : (
               <span className="nst-nos">
                 {c.routes.slice(0, NOS).map(r => <b key={r.id}>{r.no}</b>)}
                 {c.routes.length > NOS && <small>{t('home.stops.more', { n: c.routes.length - NOS })}</small>}
@@ -66,7 +74,7 @@ export default function HomeStops({ me, stops, paused, onOpen }: { me: LatLng; s
 function Head({ c }: { c: StopCard }) {
   const t = useT();
   const lang = useLang();
-  const n = walkMin(c.d);
+  const n = Math.max(1, Math.round(walkSec(c.d) / 60));
   return (
     <span className="nst-head">
       <span className="nst-name">{c.fav && <Star size={15} fill="currentColor" aria-label={t('home.stops.fav')} />}<b>{stopLabel(c.name)}</b></span>
@@ -78,14 +86,14 @@ function Head({ c }: { c: StopCard }) {
   );
 }
 
-function Next({ c, live }: { c: StopCard; live: { d: { arrivals: Arrival[] } | null; at: number } | undefined }) {
+function Next({ c, live }: { c: StopCard; live: Live | null | undefined }) {
   const t = useT();
   const now = useNow(10_000);
-  const next = live?.d?.arrivals.filter(a => a.predictTimeSec1 !== null).sort((a, b) => a.predictTimeSec1! - b.predictTimeSec1!).slice(0, NEXT);
+  const next = live?.arrivals.filter(a => a.predictTimeSec1 !== null).sort((a, b) => a.predictTimeSec1! - b.predictTimeSec1!).slice(0, NEXT);
   return (
     <span className="nst-next">
-      {!live ? <span className="skeleton nst-skel" />
-        : !next ? <span className="nst-none">{t('home.stops.fail')}</span>
+      {live === undefined ? <span className="skeleton nst-skel" />
+        : !live || !next ? <span className="nst-none">{t('home.stops.fail')}</span>
         : !next.length ? <span className="nst-none">{t('home.stops.noBus')}</span>
         : next.map(a => (
           <span key={`${a.routeId}-${a.staOrder}`} className="nst-bus">
@@ -94,7 +102,7 @@ function Next({ c, live }: { c: StopCard; live: { d: { arrivals: Arrival[] } | n
             <b className="nst-when"><Tick>{whenText(secLeft(a.predictTimeSec1!, live.at, now), t)}</Tick></b>
           </span>
         ))}
-      <span className="nst-all">{t('home.stops.all', { n: Math.max(c.routes.length, new Set(live?.d?.arrivals.map(a => a.routeId)).size) })}<ChevronRight size={18} aria-hidden /></span>
+      <span className="nst-all">{t('home.stops.all', { n: Math.max(c.routes.length, new Set(live?.arrivals.map(a => a.routeId)).size) })}<ChevronRight size={18} aria-hidden /></span>
     </span>
   );
 }

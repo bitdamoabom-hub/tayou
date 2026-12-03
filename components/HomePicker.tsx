@@ -1,8 +1,7 @@
 'use client';
 // Home: the sky header and its "지금 나가면" card (favorite or nearest bus/train, 버스·지하철 switch), then favorites, the "지금" card
 // (notice / last train), 버스 and 지하철 with a one-line live preview, then 내 알림 — or, logged out, what tayou does.
-import { useEffect, useRef, useState } from 'react';
-import { KEEP_STALE_MS } from '@/lib/stale.ts';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { DEFAULT_STOPS, kstNow, type Arrival } from '@/lib/alert-logic.ts';
 import { canQuickOnceBus } from '@/lib/alert-presets.ts';
@@ -12,7 +11,8 @@ import { pickMyBus, pickStartStop } from '@/lib/my-bus.ts';
 import { nowKind } from '@/lib/home-now.ts';
 import { clockText, minutesUntil } from '@/lib/subway-tt.ts';
 import { loadAlerts, loadMe, loadSubwayAlerts, statusOf, type AlertItem, type Me, type SubwayAlertItem } from '@/lib/alerts-client.ts';
-import { arrivalPollMs, pollVisible } from '@/lib/poll.ts';
+import { arrivalPollMs } from '@/lib/poll.ts';
+import { useLive } from '@/lib/use-live.ts';
 import { dataTime } from '@/lib/eta.ts';
 import { useGeo } from '@/lib/use-geo.ts';
 import { previewSource } from '@/lib/nearby.ts';
@@ -57,25 +57,7 @@ import { stopLabel } from '@/lib/stop-names-client.ts';
 import { useStopNames } from '@/lib/use-stop-names.ts';
 import { Bell, Bus, Check, MapPin, Megaphone, Search, TrainFront, TriangleAlert, Zap } from 'lucide-react';
 
-const REFRESH_MS = 30_000;
 const NUDGE_NO_KEY = 'tayou.commuteNudgeNo'; // "괜찮아요" on the 출퇴근 등록 card
-
-/** Polls a JSON url while the page is visible; null url = nothing to show. */
-function useLive<T>(url: string | null, pick: (d: any) => T | null, every: (d: any) => number = () => REFRESH_MS): T | null | undefined {
-  const [v, setV] = useState<T | null | undefined>(undefined);
-  const okAt = useRef(0);
-  useEffect(() => {
-    setV(undefined);
-    if (!url) return;
-    return pollVisible(async () => {
-      const d = await fetch(url).then(r => (r.ok ? r.json() : null)).catch(() => null);
-      if (d) okAt.current = Date.now();
-      setV(p => (d ? pick(d) : p != null && Date.now() - okAt.current < KEEP_STALE_MS ? p : null)); // a failed refresh keeps the last value a while
-      return d ? every(d) : REFRESH_MS;
-    });
-  }, [url]); // eslint-disable-line react-hooks/exhaustive-deps -- pick is a pure mapper
-  return v;
-}
 
 export default function HomePicker() {
   const t = useT();

@@ -212,32 +212,24 @@ export default function BusMap() {
     }
   }
 
-  // 방면 화면 "지도에서 보기" (?stop=): me and that stop together, once
-  const stopFocus = useRef<Station | null>(null);
-  function showMe(p: LatLng) {
-    const s = stopFocus.current;
-    if (s) view.current?.fit([p, s]); else view.current?.center(p);
-  }
-
   function locate(manual = false) {
-    if (manual) stopFocus.current = null;
     if (manual) { pinnedStationRef.current = null; setShowEsc(false); setPickedExit(null); view.current?.showExits([], () => {}); }
     const dev = devPos();
     if (dev) {
       const p = myPos.current = dev;
       setMe(p); setGeoOff(false);
       view.current?.setMe(p);
-      if (!destRef.current && !detailRef.current && !pinnedStationRef.current) { drawCircle(); showMe(p); refresh(); }
+      if (!destRef.current && !detailRef.current && !pinnedStationRef.current) { drawCircle(); view.current?.center(p); refresh(); }
       return;
     }
-    const fallback = () => { setGeoOff(true); setToast('bus.map.noLoc'); if (stopFocus.current) view.current?.center(stopFocus.current, true); if (!destRef.current && !detailRef.current && !pinnedStationRef.current) { drawCircle(); refresh(); } };
+    const fallback = () => { setGeoOff(true); setToast('bus.map.noLoc'); if (!destRef.current && !detailRef.current && !pinnedStationRef.current) { drawCircle(); refresh(); } };
     if (!navigator.geolocation) return fallback();
     navigator.geolocation.getCurrentPosition(
       pos => {
         const p = myPos.current = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         setMe(p); setGeoOff(false);
         view.current?.setMe(p);
-        if (!destRef.current && !detailRef.current && !pinnedStationRef.current) { drawCircle(); showMe(p); refresh(); } // 길찾기/역 상세 showing: only my dot moves
+        if (!destRef.current && !detailRef.current && !pinnedStationRef.current) { drawCircle(); view.current?.center(p); refresh(); } // 길찾기/역 상세 showing: only my dot moves
       },
       fallback,
       { enableHighAccuracy: true, timeout: 8000 },
@@ -304,15 +296,9 @@ export default function BusMap() {
     } else {
       openMap();
       const sp = new URLSearchParams(location.search), pk = sp.get('pick'), stParam = sp.get('station'), exParam = sp.get('exit'), to = parseLngLat(sp.get('to'));
-      if (to) { // 홈 외출 방면·집으로 가기 (components/HomeOut.tsx mapTo): straight to 길찾기 there
+      if (to) { // 홈 외출·집으로 가기 (components/HomeOut.tsx mapTo): straight to 길찾기 there
         history.replaceState(null, '', '/map');
         goTo({ id: `to:${to.lng},${to.lat}`, name: sp.get('name') || t('route.title'), addr: '', cat: '', lng: to.lng, lat: to.lat, dist: null });
-      } else if (sp.get('stop') && parseLngLat(sp.get('at'))) { // 방면 화면 "지도에서 보기" (app/[lang]/way): that stop, opened, beside me
-        history.replaceState(null, '', '/map');
-        const [region, id] = sp.get('stop')!.split(':'), at = parseLngLat(sp.get('at'))!;
-        const s: Station = { region: region === 'gg' ? 'gg' : 'seoul', id, name: sp.get('name') ?? '', mobile_no: null, lng: at.lng, lat: at.lat };
-        stopFocus.current = s;
-        setSelected(s);
       } else if (pk) { // 동네 탭 주인장 픽 맛집의 길찾기 (lib/food-picks.ts)
         history.replaceState(null, '', '/map');
         import('@/lib/food-picks.json').then(m => { const p = (m.default as FoodPick[]).find(x => x.id === pk); if (p) goTo(pickPlace(p, lang, null)); }, () => {});
