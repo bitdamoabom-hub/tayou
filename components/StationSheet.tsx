@@ -111,7 +111,7 @@ export default function StationSheet({ station, onClose, onDirections, close }: 
             <button type="button" className="btn ghost" onClick={() => setReporting(true)}><Megaphone size={15} aria-hidden /> {t('bus.report')}</button>
           </div>
           <div className="section-title"><span>{t('bus.my.nowHour')}</span></div>
-          {place.groups ? <ReportList groups={place.groups} onChange={() => place.reload(true)} /> : <div className="skeleton card-skel" />}
+          {place.groups ? <ReportList groups={place.groups} targets={targets} onChange={() => place.reload(true)} /> : <div className="skeleton card-skel" />}
           <div className="section-title"><span>{t('bus.my.stories')}{place.posts?.length ? ` · ${place.posts.length}` : ''}</span></div>
           {place.posts ? <PostList posts={place.posts} showPlace={false} /> : <div className="skeleton card-skel" />}
         </div>

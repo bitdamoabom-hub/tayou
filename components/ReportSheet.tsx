@@ -1,43 +1,51 @@
 'use client';
-// 📣 제보: one tap on what's happening, anonymous, gone in an hour or so. And the list of a place's reports (저도요, 신고).
+// 📣 제보: one tap on what's happening, anonymous, gone in an hour or so. And the list of a place's reports
+// (저도요, 신고; on my own 수정, 삭제).
 // Spec: docs/superpowers/specs/2026-11-19-community-plan.md §2
-import { useState } from 'react';
-import { agoText, KINDS, kindsOf, reportLabel, type Mode, type ReportGroup } from '@/lib/community.ts';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { MoreHorizontal } from 'lucide-react';
+import { agoText, KINDS, kindsOf, myReportIn, parsePlace, reportLabel, type Mode, type MyReport, type ReportGroup } from '@/lib/community.ts';
 import { useT } from '@/lib/i18n/client.tsx';
 import { requestLogin } from '@/lib/fav-store.ts';
 import { buzz } from '@/lib/haptics.ts';
 import Sheet from './Sheet.tsx';
+import DeleteSheet from './DeleteSheet.tsx';
 import { track } from '@/lib/track.ts';
 
 export type Target = { id: string; name: string };
-type Props = { place: string; placeName: string; mode: Mode; targets: Target[]; target?: string | null; onClose: () => void; onSaved: () => void };
+type Props = { place: string; placeName: string; mode: Mode; targets: Target[]; target?: string | null;
+  /** My report to change instead of sending a new one. */
+  edit?: MyReport; onClose: () => void; onSaved: () => void };
 
-export default function ReportSheet({ place, placeName, mode, targets, target, onClose, onSaved }: Props) {
+export default function ReportSheet({ place, placeName, mode, targets, target, edit, onClose, onSaved }: Props) {
   const tr = useT();
-  const [tid, setTid] = useState<string | null>(target ?? targets[0]?.id ?? null);
-  const [kind, setKind] = useState('');
-  const [car, setCar] = useState('');
-  const [note, setNote] = useState('');
+  const [tid, setTid] = useState<string | null>(edit ? edit.targetId : target ?? targets[0]?.id ?? null);
+  const [kind, setKind] = useState(edit?.kind ?? '');
+  const [car, setCar] = useState(edit?.car ?? '');
+  const [note, setNote] = useState(edit?.note ?? '');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const t = targets.find(x => x.id === tid) ?? null;
 
+  const title = tr(edit ? 'town.rs.editTitle' : 'town.rs.title');
+
   async function send() {
     if (!kind) return setError(tr('town.rs.pickKind'));
     setBusy(true); setError(null);
-    const r = await fetch('/api/community/reports', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+    const r = await fetch(`/api/community/reports${edit ? `/${edit.id}` : ''}`, {
+      method: edit ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ place, placeName, targetId: t?.id ?? null, targetName: t?.name ?? null, kind, car: KINDS[kind].car && car ? car : null, note: note.trim() || null }),
     }).catch(() => null);
     setBusy(false);
     if (r?.status === 401) return requestLogin('login.why.report');
-    if (r?.ok) { track('report_create', { kind }); buzz(); return onSaved(); }
+    if (r?.ok) { if (!edit) track('report_create', { kind }); buzz(); return onSaved(); }
     setError((await r?.json().catch(() => null))?.error ?? tr('town.rs.sendFail'));
   }
 
   return (
-    <Sheet label={tr('town.rs.title')} full onClose={onClose}>
-      <h2>{tr('town.rs.title')}</h2>
+    <Sheet label={title} full onClose={onClose}>
+      <h2>{title}</h2>
       <div className="muted">{placeName} · {tr('town.rs.anon')}</div>
       <div className="field">
         <label>{tr(mode === 'bus' ? 'town.rs.whichBus' : 'town.rs.whichDir')}</label>
@@ -66,17 +74,42 @@ export default function ReportSheet({ place, placeName, mode, targets, target, o
       {error && <p className="error">{error}</p>}
       <div className="sheet-actions">
         <button className="btn ghost" onClick={onClose} style={{ flex: 1 }}>{tr('town.cancel')}</button>
-        <button className="btn" onClick={send} disabled={busy} style={{ flex: 2 }}>{tr(busy ? 'town.rs.sending' : 'town.rs.send')}</button>
+        <button className="btn" onClick={send} disabled={busy} style={{ flex: 2 }}>{tr(busy ? 'town.rs.sending' : edit ? 'town.rs.save' : 'town.rs.send')}</button>
       </div>
     </Sheet>
   );
 }
 
-/** A place's reports, one line per kind and target, with 저도요 and 신고. */
-export function ReportList({ groups, onChange }: { groups: ReportGroup[]; onChange: () => void }) {
+const withOwn = (targets: Target[], r: MyReport) =>
+  (r.targetId === null || targets.some(x => x.id === r.targetId) ? targets : [{ id: r.targetId, name: r.targetName ?? r.targetId }, ...targets]);
+
+/** A place's reports, one line per kind and target, with 저도요 and 신고, or 수정 and 삭제 when one of them is mine.
+ *  targets: the buses or directions 수정 can switch to (none = keep the report's own). */
+export function ReportList({ groups, targets = [], onChange }: { groups: ReportGroup[]; targets?: Target[]; onChange: () => void }) {
   const t = useT();
   const [msg, setMsg] = useState<string | null>(null);
+  const [mine, setMine] = useState<MyReport[] | null>(null); // null = not known yet: no buttons that could turn out wrong
+  const [rev, setRev] = useState(0); // asks again after I changed one (its id stays)
+  const [menu, setMenu] = useState<number | null>(null);
+  const [act, setAct] = useState<{ type: 'edit' | 'delete'; report: MyReport } | null>(null);
+  const [busy, setBusy] = useState(false);
   const now = Date.now();
+  const ids = groups.flatMap(g => g.ids).join();
+  useEffect(() => {
+    if (!ids) return;
+    let on = true;
+    fetch('/api/community/reports').then(r => (r.ok ? r.json() : null)).catch(() => null).then(d => { if (on) setMine(m => d?.reports ?? m ?? []); });
+    return () => { on = false; };
+  }, [ids, rev]);
+  function changed(text: string) { setAct(null); setMsg(text); setRev(n => n + 1); onChange(); }
+  async function remove(id: number) {
+    setBusy(true);
+    const r = await fetch(`/api/community/reports/${id}`, { method: 'DELETE' }).catch(() => null);
+    const d = await r?.json().catch(() => null);
+    setBusy(false);
+    if (r?.ok) return changed(t('town.rl.deleted'));
+    setAct(null); setMsg(d?.error ?? t('town.pv.fail'));
+  }
   async function post(url: string, body?: object) {
     const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) }).catch(() => null);
     if (r?.status === 401) { requestLogin('login.why.confirm'); return false; }
@@ -89,23 +122,48 @@ export function ReportList({ groups, onChange }: { groups: ReportGroup[]; onChan
     if (!confirm(t('town.rl.flagConfirm'))) return;
     if (await post('/api/community/flag', { type: 'report', id: g.id, reason: 'false' })) setMsg(t('town.rl.flagged'));
   };
-  if (!groups.length) return <div className="card"><p className="muted" style={{ margin: 0 }}>{t('town.rl.empty')}</p></div>;
+  const note = msg && <p className="muted" role="status">{msg}</p>;
+  if (!groups.length) return <><div className="card"><p className="muted" style={{ margin: 0 }}>{t('town.rl.empty')}</p></div>{note}</>;
   return (
     <>
       <div className="card rp-list">
-        {groups.map(g => (
+        {groups.map(g => {
+          const my = mine && myReportIn(g, mine);
+          return (
           <div className="rp-row" key={g.id}>
             {g.targetName ? <span className="rp-target">{g.targetName}</span> : <span className="rp-target all">{t('town.rl.stop')}</span>}
             <div className="grow">
               <div className="t">{KINDS[g.kind]?.emoji} {reportLabel(g.kind, t)}{g.car ? ` · ${t('town.car', { car: g.car })}` : ''}</div>
               <div className="m">{[g.note, t('town.people', { n: g.count }), agoText(Date.parse(g.at), now, t)].filter(Boolean).join(' · ')}</div>
             </div>
-            <button className="pill tap-pill" onClick={() => vote(g)}>{t('town.rl.metoo')}</button>
-            <button className="link-btn rp-flag" onClick={() => flag(g)} aria-label={t('town.flag')}>⋯</button>
+            {my ? (
+              <>
+                <span className="rp-mine">{t('town.rl.mine')}</span>
+                <span className="al-more">
+                  <button className="link-btn rp-flag" onClick={() => setMenu(m => (m === g.id ? null : g.id))} aria-label={t('town.rl.more')} aria-expanded={menu === g.id}>⋯</button>
+                  {menu === g.id && (
+                    <span className="al-menu" role="menu">
+                      <button role="menuitem" onClick={() => { setMenu(null); setAct({ type: 'edit', report: my }); }}>{t('alerts.edit')}</button>
+                      <button role="menuitem" className="danger" onClick={() => { setMenu(null); setAct({ type: 'delete', report: my }); }}>{t('alerts.delete')}</button>
+                    </span>
+                  )}
+                </span>
+              </>
+            ) : (
+              <>
+                <button className="pill tap-pill" disabled={!mine} onClick={() => vote(g)}>{t('town.rl.metoo')}</button>
+                <button className="link-btn rp-flag" disabled={!mine} onClick={() => flag(g)} aria-label={t('town.flag')}>⋯</button>
+              </>
+            )}
           </div>
-        ))}
+          );
+        })}
       </div>
-      {msg && <p className="muted" role="status">{msg}</p>}
+      {note}
+      {act && createPortal(act.type === 'delete'
+        ? <DeleteSheet type="report" busy={busy} onDelete={() => remove(act.report.id)} onClose={() => setAct(null)} />
+        : <ReportSheet place={act.report.place} placeName={act.report.placeName} mode={parsePlace(act.report.place)!.mode!} edit={act.report}
+            targets={withOwn(targets, act.report)} onClose={() => setAct(null)} onSaved={() => changed(t('town.rl.edited'))} />, document.body)}
     </>
   );
 }

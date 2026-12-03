@@ -92,6 +92,7 @@ const ko = {
   'alerts.del.postWithComments': '게시글과 댓글 {n}개가 삭제됩니다.', 'alerts.del.post': '게시글이 삭제됩니다.', 'alerts.del.comment': '댓글이 삭제됩니다.',
   'alerts.del.postTitle': '글 지우기', 'alerts.del.commentTitle': '댓글 지우기',
   'alerts.del.postLead': '이 게시글을 삭제하면 복구할 수 없어요.', 'alerts.del.commentLead': '이 댓글을 삭제하면 복구할 수 없어요.',
+  'alerts.del.report': '제보가 삭제됩니다.', 'alerts.del.reportTitle': '제보 지우기', 'alerts.del.reportLead': '이 제보를 삭제하면 복구할 수 없어요.',
   'alerts.del.go': '삭제하기',
 
   // components/AgainButton.tsx

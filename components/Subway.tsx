@@ -163,6 +163,7 @@ export default function Subway() {
   const offIds = sel && arr.lines ? [...new Set(sel.lines.map(lineIdOf))].filter((id): id is string => !!id && !arr.lines!.some(l => l.id === id)) : [];
   const offId = lineId && offIds.includes(lineId) ? lineId : arr.lines?.length === 0 ? offIds[0] ?? null : null;
   const line: SubwayLine | undefined = offId ? undefined : arr.lines?.find(l => l.id === lineId) ?? arr.lines?.[0];
+  const reportTargets = (arr.lines ?? []).flatMap(l => l.directions.map(d => ({ id: `${l.id}:${d.updn}`, name: `${l.name} ${d.heading}`.slice(0, 20) })));
   const chipCount = (arr.lines?.length ?? 0) + offIds.length;
   // One 방면 on screen at a time, remembered per station and line on this device.
   const dirKey = sel && line ? `${sel.name}|${line.id}` : '';
@@ -426,7 +427,7 @@ export default function Subway() {
             {offId && <OffLine key={offId} station={sel.name} id={offId} />}
             <div className="section-title" ref={storyRef}><span>{tr('subway.reports', { name: stationLabel(sel.name, lang) })}</span>
               <button className="link-btn" onClick={() => openReport(line && dir ? `${line.id}:${dir.updn}` : null)}><Megaphone size={14} aria-hidden /> {tr('subway.report')}</button></div>
-            {place.groups ? <ReportList groups={place.groups} onChange={() => place.reload(true)} /> : <div className="skeleton card-skel" />}
+            {place.groups ? <ReportList groups={place.groups} targets={reportTargets} onChange={() => place.reload(true)} /> : <div className="skeleton card-skel" />}
             <div className="section-title"><span>{tr('subway.stories', { name: stationLabel(sel.name, lang) })}{place.posts?.length ? ` · ${place.posts.length}` : ''}</span>
               <button className="link-btn" onClick={() => (me === null ? requestLogin(tr('subway.login.write')) : setWriting(true))}><PenLine size={14} aria-hidden /> {tr('subway.write')}</button></div>
             {place.posts ? <PostList posts={place.posts} showPlace={false} more={!!place.posts.length && <a className="cm-more" href="/town">{tr('subway.moreTown')}</a>} />
@@ -480,7 +481,7 @@ export default function Subway() {
       )}
       {report !== undefined && sel && placeKey && (
         <ReportSheet place={placeKey} placeName={stationTitle(sel.name)} mode="subway" target={report}
-          targets={(arr.lines ?? []).flatMap(l => l.directions.map(d => ({ id: `${l.id}:${d.updn}`, name: `${l.name} ${d.heading}`.slice(0, 20) })))}
+          targets={reportTargets}
           onClose={() => setReport(undefined)}
           onSaved={() => { setReport(undefined); setFlash(tr('bus.my.reportSent')); setTimeout(() => setFlash(null), 3000); place.reload(true); }} />
       )}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parsePlace, parseReportInput, blockedText, groupReports, tickerItems, chipsFor, agoText, ttlMin, type ReportRow } from '../lib/community.ts';
+import { parsePlace, parseReportInput, blockedText, groupReports, tickerItems, chipsFor, agoText, ttlMin, myReportIn, type ReportRow } from '../lib/community.ts';
 
 test('parsePlace: bus stops by region and id, subway stations by name', () => {
   assert.deepEqual(parsePlace('bus_stop:seoul:100000385'), { kind: 'bus_stop', mode: 'bus' });
@@ -52,6 +52,13 @@ test('groupReports: same target and kind make one line, counting reports and 저
   assert.deepEqual(g.map(x => [x.targetName, x.kind, x.count, x.id]), [['721', 'full', 3, 2], ['470', 'seats', 1, 3]]);
   assert.equal(g[0].at, ago(5));
   assert.equal(g[1].note, '뒷문 쪽 여유');
+});
+
+test('myReportIn: finds my own report in a line even when someone else sent the newest one', () => {
+  const [full, seats] = groupReports([row({ id: 1, createdAt: ago(12) }), row({ id: 2, createdAt: ago(5) }), row({ id: 3, kind: 'seats', createdAt: ago(20) })]);
+  assert.equal(myReportIn(full, [{ id: 9 }, { id: 1 }])?.id, 1);
+  assert.equal(myReportIn(seats, [{ id: 1 }]), undefined);
+  assert.equal(myReportIn(full, []), undefined);
 });
 
 test('tickerItems: up to 6 lines, newest first, with who and when', () => {

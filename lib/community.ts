@@ -89,8 +89,8 @@ export function parseReportInput(b: any, lang: Lang = 'ko'): { ok: true; value: 
 
 /** A report as GET /api/community/place returns it (active ones only). */
 export type ReportRow = { id: number; targetId: string | null; targetName: string | null; kind: string; car: string | null; note: string | null; createdAt: string; votes: number };
-/** Reports of one kind about one target: one line. id = the newest (저도요 goes there); count = reports + 저도요. */
-export type ReportGroup = { id: number; targetId: string | null; targetName: string | null; kind: string; car: string | null; note: string | null; count: number; at: string };
+/** Reports of one kind about one target: one line. id = the newest (저도요 goes there); ids = all of them; count = reports + 저도요. */
+export type ReportGroup = { id: number; ids: number[]; targetId: string | null; targetName: string | null; kind: string; car: string | null; note: string | null; count: number; at: string };
 
 /** 동네 tab and home's 내 길 소식: each place's reports grouped on their own, the place's name leading the note line, newest first. */
 export function groupByPlace(rows: (ReportRow & { place: string; placeName: string })[]): ReportGroup[] {
@@ -104,11 +104,16 @@ export function groupReports(rows: ReportRow[]): ReportGroup[] {
   const by = new Map<string, ReportGroup>();
   for (const r of [...rows].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))) {
     const k = `${r.targetId ?? ''}|${r.kind}`, g = by.get(k);
-    if (g) { g.count += 1 + r.votes; g.car ??= r.car; g.note ??= r.note; }
-    else by.set(k, { id: r.id, targetId: r.targetId, targetName: r.targetName, kind: r.kind, car: r.car, note: r.note, count: 1 + r.votes, at: r.createdAt });
+    if (g) { g.ids.push(r.id); g.count += 1 + r.votes; g.car ??= r.car; g.note ??= r.note; }
+    else by.set(k, { id: r.id, ids: [r.id], targetId: r.targetId, targetName: r.targetName, kind: r.kind, car: r.car, note: r.note, count: 1 + r.votes, at: r.createdAt });
   }
   return [...by.values()];
 }
+
+/** My own active reports (GET /api/community/reports). Asked apart from the place lists: those are shared by everyone on the CDN. */
+export type MyReport = ReportInput & { id: number };
+/** My report in a line, which may hold other people's too. */
+export const myReportIn = <T extends { id: number }>(g: ReportGroup, mine: T[]): T | undefined => mine.find(m => g.ids.includes(m.id));
 
 export function agoText(at: number, now: number, t: Tr = KO): string {
   const m = Math.floor((now - at) / 60_000);

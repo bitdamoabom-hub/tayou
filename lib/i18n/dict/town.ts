@@ -86,6 +86,7 @@ const ko = {
   'town.rs.note': '한 줄 메모 (선택 · 60자)', 'town.rs.notePh': '예: 뒷문 쪽은 조금 여유 있어요',
   'town.rs.foot': '1시간쯤 뒤 저절로 사라져요. 전화번호·링크는 쓸 수 없어요.',
   'town.rs.sending': '보내는 중…', 'town.rs.send': '익명으로 보내기',
+  'town.rs.editTitle': '제보 수정', 'town.rs.save': '수정하기',
   'town.rl.sendFail': '보내지 못했어요.',
   'town.rl.voted': '저도요를 보냈어요',
   'town.rl.flagConfirm': '이 제보를 신고할까요? 거짓이거나 광고·욕설이면 신고해 주세요.',
@@ -93,6 +94,7 @@ const ko = {
   'town.rl.empty': '지난 1시간 동안 올라온 제보가 없어요.',
   'town.rl.stop': '정류장',
   'town.rl.metoo': '저도요',
+  'town.rl.mine': '내 제보', 'town.rl.more': '내 제보 수정·삭제', 'town.rl.edited': '제보를 수정했어요.', 'town.rl.deleted': '제보를 지웠어요.',
 
   // components/PostView.tsx
   'town.reason.spam': '광고·도배', 'town.reason.abuse': '욕설·혐오', 'town.reason.privacy': '개인정보 노출 (얼굴·차량번호 포함)',

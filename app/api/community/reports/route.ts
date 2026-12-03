@@ -1,8 +1,17 @@
 import { getSql } from '@/lib/db.ts';
 import { getUserId } from '@/lib/session.ts';
 import { HOURLY_LIMIT, parseReportInput, ttlMin } from '@/lib/community.ts';
-import { writeBlock } from '@/lib/community-server.ts';
+import { json, writeBlock } from '@/lib/community-server.ts';
 import { errText, langOf } from '@/lib/i18n/server.ts';
+
+// GET: my own active reports, so the lists can offer 수정·삭제 on them ([] logged out).
+export async function GET() {
+  const uid = await getUserId();
+  if (!uid) return json({ reports: [] });
+  return json({ reports: await getSql()`
+    select id::int, place, place_name as "placeName", target_id as "targetId", target_name as "targetName", kind, car, note
+    from reports where user_id = ${uid} and expires_at > now() and not hidden order by created_at desc` });
+}
 
 // POST { place, placeName, targetId, targetName, kind, car?, note? }: one anonymous report (10 an hour per user).
 export async function POST(req: Request) {

@@ -334,7 +334,7 @@ export default function MyBuses() {
                   <button className="btn ghost" onClick={() => (me === null ? requestLogin('login.why.post') : setWriting(true))}><PenLine size={16} aria-hidden /> {t('bus.my.write')}</button>
                 </div>
                 <div className="section-title"><span>{t('bus.my.nowHour')}</span></div>
-                {place.groups ? <ReportList groups={groups} onChange={() => place.reload(true)} /> : <div className="skeleton card-skel" />}
+                {place.groups ? <ReportList groups={groups} targets={targets} onChange={() => place.reload(true)} /> : <div className="skeleton card-skel" />}
                 <div className="section-title"><span>{t('bus.my.stories')}{place.posts?.length ? ` · ${place.posts.length}` : ''}</span><a href="/town">{t('bus.my.townTab')}</a></div>
                 {place.posts ? <PostList posts={place.posts} showPlace={false} /> : <div className="skeleton card-skel" />}
               </>
