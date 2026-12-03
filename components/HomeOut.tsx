@@ -1,24 +1,22 @@
 'use client';
-// 외출 홈 (시안 "홈 · 외출 모드", HomeOut.dc.html): 어디 가세요?, the ways from here as chips (lib/directions.ts), then each way's stop.
-// Arrivals only for the way picked with a chip (its soonest bus and train side by side): asking for all 12 ways spent the Seoul
-// quota (user 2026-12-03). A way opens its own screen (WayView).
+// 외출 홈 (docs/superpowers/specs/2026-12-04-outing-home-design.md): 어디 가세요?, then the stops near me with their buses (HomeStops).
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Bus, ChevronRight, MapPin, Search, TrainFront } from 'lucide-react';
+import { Bus, MapPin, Search, TrainFront } from 'lucide-react';
 import type { Arrival } from '@/lib/alert-logic.ts';
 import type { Direction, DirStop, DirSubway } from '@/lib/directions.ts';
 import { snapNear, type LatLng } from '@/lib/geo.ts';
 import { walkSec } from '@/lib/direct-route.ts';
 import { arrivalPollMs, pollVisible } from '@/lib/poll.ts';
 import { dataTime, secLeft } from '@/lib/eta.ts';
-import { useNow } from '@/lib/use-now.ts';
 import { LINES, secondsLeft, type SubwayLine } from '@/lib/subway.ts';
 import { stationLabel, stationName } from '@/lib/station-names.ts';
 import { stopLabel } from '@/lib/stop-names-client.ts';
-import { useLang, useT } from '@/lib/i18n/client.tsx';
+import { useT } from '@/lib/i18n/client.tsx';
 import type { Lang, Tr } from '@/lib/i18n/index.ts';
 import type { GeoState } from '@/lib/nearby.ts';
-import Tick from './Tick.tsx';
+import HomeStops, { useNearStops } from './HomeStops.tsx';
+import StationSheet, { type Station } from './StationSheet.tsx';
 
 /** 공덕·삼각지: hub names short, without 역 or the bracketed part. */
 export const hubLabel = (n: string, lang: Lang) => (lang === 'ko' ? n : stationName(n, lang)).replace(/\s*\(.*?\)/g, '');
@@ -43,14 +41,14 @@ export function useWays(near: string | null): Direction[] | null {
 
 type Live = Record<string, { d: any; at: number }>;
 /** Live arrivals for these URLs while visible, each at its own pace: bus stops by arrivalPollMs (30 s, 60 s when every bus is over
- *  5 min away), stations every 30 s; a failed refresh keeps the last answer. */
+ *  5 min away), stations every 30 s; a failed refresh keeps the last answer (d null = never loaded yet, still trying). */
 export function useLive(urls: string[]): Live {
   const [live, setLive] = useState<Live>({});
   const key = [...new Set(urls)].sort().join('\n');
   useEffect(() => {
     const stops = (key ? key.split('\n') : []).map(u => pollVisible(async () => {
       const d = await fetch(u).then(r => (r.ok ? r.json() : null)).catch(() => null);
-      if (!d) return 30_000;
+      if (!d) { setLive(p => (p[u]?.d ? p : { ...p, [u]: { d: null, at: Date.now() } })); return 30_000; }
       const at = dataTime(Date.now(), d.age);
       setLive(p => ({ ...p, [u]: { d, at } }));
       return d.arrivals ? arrivalPollMs(d.arrivals) : 30_000;
@@ -66,7 +64,7 @@ export function busesOf(w: Direction, live: Live, now: number): BusNow[] | undef
   const l = live[busUrl(w.stop)];
   if (!l) return undefined;
   const ids = new Set(w.routes.map(r => r.id));
-  return (l.d.arrivals as Arrival[]).filter(a => ids.has(String(a.routeId)) && a.predictTimeSec1 !== null)
+  return ((l.d?.arrivals ?? []) as Arrival[]).filter(a => ids.has(String(a.routeId)) && a.predictTimeSec1 !== null)
     .map(a => ({ a, sec: secLeft(a.predictTimeSec1!, l.at, now) })).sort((x, y) => x.sec - y.sec);
 }
 export type TrainNow = { sec: number; dest: string };
@@ -74,7 +72,7 @@ export type TrainNow = { sec: number; dest: string };
 export function trainsOf(s: DirSubway, live: Live, now: number): TrainNow[] | undefined {
   const l = live[trainUrl(s)];
   if (!l) return undefined;
-  const line = ((l.d.lines ?? []) as SubwayLine[]).find(x => x.id === s.line);
+  const line = ((l.d?.lines ?? []) as SubwayLine[]).find(x => x.id === s.line);
   const dir = line?.directions.find(d => d.updn === s.updn); // headings differ ("회현(남대문시장)" in the graph, "회현" in the feed)
   return (dir?.trains ?? []).flatMap(t => { const x = secondsLeft(t, now); return x.sec !== null && !x.stale ? [{ sec: x.sec, dest: t.dest }] : []; })
     .sort((a, b) => a.sec - b.sec);
@@ -102,79 +100,30 @@ export function wayName(w: Direction, ways: Direction[], t: Tr, lang: Lang) {
 /** pos null: no location yet — the same frame, asking for it (geo.state 'unknown' = still finding out). */
 export default function HomeOut({ pos, geo, onEmpty }: { pos: LatLng | null; geo: { state: GeoState; ask: () => void }; onEmpty: () => void }) {
   const t = useT();
-  const lang = useLang();
-  const near = pos ? nearKey(pos) : null;
-  const ways = useWays(near);
-  const [sel, setSel] = useState<string | null>(null); // a way's key; none at first: nothing live is asked until one is picked
-  useEffect(() => { if (ways && !ways.length) onEmpty(); }, [ways]); // eslint-disable-line react-hooks/exhaustive-deps -- onEmpty is a setter
-  const now = useNow(10_000);
-  const on = ways?.find(w => w.key === sel);
-  const live = useLive(on ? [busUrl(on.stop), ...(on.subway ? [trainUrl(on.subway)] : [])] : []);
-  const at = (s: DirStop) => (s.across == null ? stopWhere(s, t) : `${stopLabel(s.name)} · ${stopWhere(s, t)}`); // always with the stop's name
+  const stops = useNearStops(pos ? nearKey(pos) : null);
+  const [stop, setStop] = useState<Station | null>(null); // the stop's sheet, over the home
+  useEffect(() => { if (stops && !stops.length) onEmpty(); }, [stops]); // eslint-disable-line react-hooks/exhaustive-deps -- onEmpty is a setter
+  const toStop = (s: Station) => { location.href = mapTo(s); };
   return (
     <section className="ho" aria-label={t('home.mode.out')}>
       <Link className="ho-search" href="/map?go=1"><Search size={20} aria-hidden /><span>{t('home.out.ask')}</span></Link>
-      {!pos ? (geo.state === 'unknown' ? <div className="skeleton ho-skel" /> : <>
-        <div className="ho-label">{t('home.dir.title')}</div>
-        {geo.state === 'denied' || geo.state === 'unsupported' ? (
-          <div className="ho-noloc">
-            <b>{t('home.pick.locOff')}</b>
-            <p>{t('home.out.denied')}</p>
-            <div className="ho-noloc-btns">
-              <Link className="btn" href="/map?find=1"><Bus size={16} aria-hidden /> {t('home.pick.findStop')}</Link>
-              <Link className="btn ghost" href="/subway"><TrainFront size={16} aria-hidden /> {t('home.pick.findStation')}</Link>
-            </div>
+      {!pos ? (geo.state === 'unknown' ? <div className="skeleton ho-skel" /> : geo.state === 'denied' || geo.state === 'unsupported' ? (
+        <div className="ho-noloc">
+          <b>{t('home.pick.locOff')}</b>
+          <p>{t('home.out.denied')}</p>
+          <div className="ho-noloc-btns">
+            <Link className="btn" href="/map?find=1"><Bus size={16} aria-hidden /> {t('home.pick.findStop')}</Link>
+            <Link className="btn ghost" href="/subway"><TrainFront size={16} aria-hidden /> {t('home.pick.findStation')}</Link>
           </div>
-        ) : (
-          <div className="ho-noloc">
-            <p>{t('home.out.noPos')}</p>
-            <button type="button" className="btn" onClick={geo.ask}><MapPin size={16} aria-hidden /> {t('home.out.allow')}</button>
-          </div>
-        )}
-      </>)
-      : ways === null || !near ? <div className="skeleton ho-skel" /> : ways.length > 0 && <>
-        <div className="ho-label">{t('home.dir.title')}</div>
-        <div className="ho-chips" role="group" aria-label={t('home.dir.title')}>
-          {ways.map(w => <button key={w.key} type="button" aria-pressed={w === on} onClick={() => setSel(w === on ? null : w.key)}>{wayName(w, ways, t, lang)}</button>)}
-          <Link className="ho-chip-all" href="/map">{t('home.out.all')}</Link>
         </div>
-        <div className="ho-list">
-        <div className="ho-head"><span>{t('home.out.byStop')}</span><small>{t('home.out.tap')}</small></div>
-        {(on ? [on, ...ways.filter(w => w !== on)] : ways).map(w => {
-          if (w !== on) return (
-            <Link key={w.key} className="ho-way" href={wayHref(near, w)}>
-              <span className="ho-way-txt">
-                <b>{wayTo(w, t, lang)}</b>
-                <small>{at(w.stop)}</small>
-              </span>
-              <ChevronRight size={20} aria-hidden />
-            </Link>
-          );
-          const buses = busesOf(w, live, now), trains = w.subway ? trainsOf(w.subway, live, now) : undefined;
-          const b = buses?.[0], tr = trains?.[0];
-          return ( // the picked way, open
-            <Link key={w.key} className="ho-way on" href={wayHref(near, w)}>
-              <span className="ho-way-top"><b>{wayTo(w, t, lang)}</b><ChevronRight size={20} aria-hidden /></span>
-              <span className="ho-tiles">
-                <span className="ho-tile">
-                  <span className="ho-tag bus"><Bus size={14} aria-hidden />{b ? busNo(b.a.routeName, t) : t('home.out.bus')}</span>
-                  <b>{buses === undefined ? '…' : b ? <Tick>{whenText(b.sec, t)}</Tick> : t('home.out.none')}</b>
-                  <small>{at(w.stop)}</small>
-                </span>
-                {w.subway && (
-                  <span className="ho-tile">
-                    <span className="ho-tag sub"><TrainFront size={14} aria-hidden />{lineName(w.subway)}</span>
-                    <b>{trains === undefined ? '…' : tr ? <Tick>{whenText(tr.sec, t)}</Tick> : t('home.out.none')}</b>
-                    <small>{stationWhere(w.subway, t, lang)}</small>
-                  </span>
-                )}
-              </span>
-            </Link>
-          );
-        })}
+      ) : (
+        <div className="ho-noloc">
+          <p>{t('home.out.noPos')}</p>
+          <button type="button" className="btn" onClick={geo.ask}><MapPin size={16} aria-hidden /> {t('home.out.allow')}</button>
         </div>
-      </>}
+      ))
+      : stops === null ? <div className="skeleton ho-skel" /> : stops.length > 0 && <HomeStops me={pos} stops={stops} paused={!!stop} onOpen={setStop} />}
+      {stop && <StationSheet station={stop} onClose={() => setStop(null)} onDirections={() => toStop(stop)} />}
     </section>
   );
 }
-

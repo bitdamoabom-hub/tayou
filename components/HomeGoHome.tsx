@@ -8,7 +8,7 @@ import type { HomePlace } from '@/lib/prefs.ts';
 import { clock } from '@/lib/i18n/index.ts';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
 import { Chips, firstText, secsOf } from './TripSheet.tsx';
-import { mapTo } from './HomeDirections.tsx';
+import { mapTo } from './HomeOut.tsx';
 import Tick from './Tick.tsx';
 
 const HERE_M = 500; // closer than this: I'm home

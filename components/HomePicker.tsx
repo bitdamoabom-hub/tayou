@@ -39,7 +39,7 @@ import { NowLast, NowNotice, type NoticeNow } from './HomeNow.tsx';
 import HomeHero, { HeroVerdict, type HeroItem } from './HomeHero.tsx';
 import HomeRideCard from './HomeRideCard.tsx';
 import HomeCommute from './HomeCommute.tsx';
-import HomeOut from './HomeDirections.tsx';
+import HomeOut from './HomeOut.tsx';
 import HomeGoHome from './HomeGoHome.tsx';
 import HomePlaceSearch from './HomePlaceSearch.tsx';
 import Sheet from './Sheet.tsx';
@@ -129,7 +129,7 @@ export default function HomePicker() {
   const subSrc = meWait || subFavs === null ? 'wait' : previewSource({ loggedIn, favCount: subFavs.length, geo: geo.state });
 
   // 지금 상황 (docs/tayou-ux-redesign-plan.md §4): 출근·퇴근 while a routine is in effect (HomeCommute), 집으로 at night / weekends away
-  // from 내 집 (HomeGoHome), else 외출 (the ways from here in place of the card, HomeDirections). A chip picked holds for today (lib/prefs.ts sceneMark).
+  // from 내 집 (HomeGoHome), else 외출 (the stops near here in place of the card, HomeOut). A chip picked holds for today (lib/prefs.ts sceneMark).
   const now = kstNow(new Date());
   const active = activeRoutine(routines ?? [], now, isHoliday(now.date));
   const later = nextRoutine(routines ?? [], now, isHoliday(now.date));
@@ -138,7 +138,7 @@ export default function HomePicker() {
   const [use, setUse] = useState<Use | null>(null);
   const [homeSheet, setHomeSheet] = useState(false);
   const [nudgeNo, setNudgeNo] = useState(true);
-  const [outEmpty, setOutEmpty] = useState(false); // no ways near here: the usual card
+  const [outEmpty, setOutEmpty] = useState(false); // no stops near here: the usual card
   useEffect(() => {
     try { setScenePicked(localStorage.getItem(SCENE_KEY)); setNudgeNo(localStorage.getItem(NUDGE_NO_KEY) === '1'); } catch { /* private mode */ }
     setHome(readHome()); setUse(readUse());
@@ -193,7 +193,8 @@ export default function HomePicker() {
     : busSrc === 'nearby' ? nearStop : null);
   const station = xSub ?? (subSrc === 'favorite' ? rSub ?? subFavs![0] : subSrc === 'nearby' ? nearStation : null);
 
-  const busLive = useLive(busStop ? `/api/stations/${busStop.region}/${busStop.id}/arrivals` : null, d => ({ list: d.arrivals as Arrival[], at: new Date(dataTime(Date.now(), d.age)) }), d => arrivalPollMs(d.arrivals));
+  const outOn = scene === 'out' && use?.out !== false && !outEmpty; // HomeOut in place of the card: it asks for its own stop, this one shows nowhere
+  const busLive = useLive(busStop && !outOn ? `/api/stations/${busStop.region}/${busStop.id}/arrivals` : null, d => ({ list: d.arrivals as Arrival[], at: new Date(dataTime(Date.now(), d.age)) }), d => arrivalPollMs(d.arrivals));
   const soonest = busLive?.list.filter(x => x.predictTimeSec1 !== null).sort((x, y) => x.predictTimeSec1! - y.predictTimeSec1!)[0];
   const bus = busLive === undefined ? undefined : busLive === null ? null : soonest ? `${soonest.routeName} ${mins(soonest.predictTimeSec1!)}` : t('home.pick.noBus');
   // Trains at my station, soonest first: the header (and its next two), and (nearest station only) the preview line.
@@ -358,7 +359,7 @@ export default function HomePicker() {
       action={heroAction} />
   ) : undefined);
   const nudge = me && routines?.length === 0 && !suggest && !nudgeNo;
-  const out = scene === 'out' && use?.out !== false && !outEmpty ? <HomeOut pos={geo.pos} geo={geo} onEmpty={() => setOutEmpty(true)} /> : undefined;
+  const out = outOn ? <HomeOut pos={geo.pos} geo={geo} onEmpty={() => setOutEmpty(true)} /> : undefined;
 
   return (
     <div className="page">
@@ -430,7 +431,7 @@ export default function HomePicker() {
             <span className="pick-ico" aria-hidden><Bus size={22} strokeWidth={1.75} /></span>
             <b>{t('home.bus')}<span aria-hidden>›</span></b><span className="muted">{busSub}</span>
           </Link>
-          {busSrc !== 'favorite' && preview(busSrc, busStop === undefined ? undefined : busStop ? favLabel(busStop) : null, bus, '/buses', 'Stop')}
+          {busSrc !== 'favorite' && !outOn && preview(busSrc, busStop === undefined ? undefined : busStop ? favLabel(busStop) : null, bus, '/buses', 'Stop')}
         </div>
         <div className="pick-tile">
           <Link className="pick-main" href="/subway">

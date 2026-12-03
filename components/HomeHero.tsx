@@ -51,7 +51,7 @@ export default function HomeHero({ item, mode, onMode, showSwitch, empty, sub, l
   action?: ReactNode;
   chips?: ReactNode; // 출근 · 외출 (a commute Routine is in effect)
   commute?: ReactNode; // 출근 모드: the card's whole content (components/HomeCommute.tsx)
-  out?: ReactNode; // 외출: in place of the card (components/HomeDirections.tsx)
+  out?: ReactNode; // 외출: in place of the card (components/HomeOut.tsx)
   children?: ReactNode;
 }) {
   const t = useT();

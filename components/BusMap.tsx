@@ -42,7 +42,7 @@ import { useStopNames } from '@/lib/use-stop-names.ts';
 
 import { ArrowUpDown, Bus, Clock, LocateFixed, Map as MapIcon, MapPin, MoveUpRight, Navigation, Plane, Star, TrainFront, Utensils, X } from 'lucide-react';
 import type { Direction } from '@/lib/directions.ts';
-import { hubLabel } from './HomeDirections.tsx';
+import { hubLabel } from './HomeOut.tsx';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
 import type { Key } from '@/lib/i18n/index.ts';
 import { TRIP_KEY, tripTransfer } from '@/lib/trip-guide.ts';
@@ -308,7 +308,7 @@ export default function BusMap() {
     } else {
       openMap();
       const sp = new URLSearchParams(location.search), pk = sp.get('pick'), stParam = sp.get('station'), exParam = sp.get('exit'), to = parseLngLat(sp.get('to'));
-      if (to) { // 홈 외출 방면·집으로 가기 (components/HomeDirections.tsx mapTo): straight to 길찾기 there
+      if (to) { // 홈 외출 방면·집으로 가기 (components/HomeOut.tsx mapTo): straight to 길찾기 there
         history.replaceState(null, '', '/map');
         goTo({ id: `to:${to.lng},${to.lat}`, name: sp.get('name') || t('route.title'), addr: '', cat: '', lng: to.lng, lat: to.lat, dist: null });
       } else if (sp.get('stop') && parseLngLat(sp.get('at'))) { // 방면 화면 "지도에서 보기" (app/[lang]/way): that stop, opened, beside me

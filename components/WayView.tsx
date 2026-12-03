@@ -22,7 +22,7 @@ import { useStopNames } from '@/lib/use-stop-names.ts';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
 import { usePush } from './usePush.ts';
 import Tick from './Tick.tsx';
-import { busesOf, busNo, busUrl, hubLabel, lineName, stationWhere, stopWhere, trainsOf, trainUrl, useLive, useWays, walkMin, wayName, wayTo, whenText } from './HomeDirections.tsx';
+import { busesOf, busNo, busUrl, hubLabel, lineName, stationWhere, stopWhere, trainsOf, trainUrl, useLive, useWays, walkMin, wayName, wayTo, whenText } from './HomeOut.tsx';
 
 type Tab = 'best' | 'bus' | 'sub';
 
