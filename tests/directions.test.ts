@@ -30,13 +30,13 @@ test('directions: a way per bearing; a lone-route hub does not join a way; nothi
   assert.deepEqual(directions(me, []), []);
 });
 
-test('directions: the buses of every stop show; a hub repeated from another stop gets the stop in its key, named by what it reaches', () => {
+test('directions: one button per way: the same hub from another stop is not repeated, a way only that stop has still shows', () => {
   const corner: DirStop = { ...here, id: 'c', name: '모퉁이', d: 120 };
   const ways = directions(me, [
-    r('540', here, '사당', north), r('777', here, '사당', north), r('777', here, '이수', north2), r('9', corner, '사당', north),
+    r('540', here, '사당', north), r('777', here, '사당', north), r('777', here, '이수', north2), r('5', here, '사당', north), r('5', corner, '사당', north), r('9', corner, '이수', north2), r('7', corner, '과천', south), r('7', across, '과천', south),
   ]);
-  assert.deepEqual(ways.map(w => [w.key, w.stop.id, w.routes.map(x => x.no)]), [['사당', 'a', ['540', '777']], ['사당@c', 'c', ['9']]]);
-  assert.deepEqual(ways[1].hubs, ['사당']); // 9 goes to 사당 only, not 이수
+  assert.deepEqual(ways.map(w => [w.key, w.stop.id, w.routes.map(x => x.no)]), [['사당', 'a', ['540', '777', '5']], ['과천', 'b', ['7']], ['이수', 'c', ['9']]]);
+  assert.deepEqual(ways.map(w => w.hubs), [['사당', '이수'], ['과천'], ['이수']]);
 });
 
 test('pickSubway: nearest station whose train reaches a hub, the short way round', async () => {

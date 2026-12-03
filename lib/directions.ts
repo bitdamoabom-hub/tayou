@@ -22,14 +22,14 @@ export const SPREAD_DEG = 40;   // hubs this close in bearing are one way
 export const MAX_SUB_STOPS = 25;
 const gap = (a: number, b: number) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
 
-/** Every stop's every bus shows somewhere: the ways from all of them, then again from the (stop, bus) pairs no way has shown yet
- *  (the stop across the road, the one round the corner), each its own way; a repeated hub name gets the stop in its key. */
+/** The ways from all the stops, then again from the (stop, bus) pairs no way has used yet (the stop across the road, the one round the
+ *  corner). A way already there is not repeated from another stop: five "과천 방면" buttons of one bus told nobody apart (12-04, user). */
 export function directions(me: LatLng, reach: Reach[], subs: SubCand[] = []): Direction[] {
   const out: Direction[] = [];
   for (let left = reach; left.length && out.length < MAX_WAYS;) {
-    const got = waysOnce(me, left, subs).slice(0, MAX_WAYS - out.length);
+    const got = waysOnce(me, left, subs);
     if (!got.length) break;
-    for (const w of got) out.push(out.some(o => o.key === w.key) ? { ...w, key: `${w.key}@${w.stop.id}` } : w);
+    for (const w of got) if (out.length < MAX_WAYS && !out.some(o => o.key === w.key)) out.push(w);
     const shown = new Set(got.flatMap(w => w.routes.map(r => `${w.stop.id}:${r.id}`)));
     left = left.filter(r => !shown.has(`${r.stop.id}:${r.routeId}`));
   }

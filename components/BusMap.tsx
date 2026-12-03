@@ -510,19 +510,20 @@ export default function BusMap() {
   const around = me && nearby ? nearbySights(me, nearby) : [];
   const recentIds = new Set(recent.map(r => r.id));
   type SugRow = { kind: 'me' | 'recent' | 'spot' | 'near' | 'airport'; place: Place | null; title?: string; icon: ReactNode; meta: string };
-  const sug: SugRow[] | null = (!dest || picking) && focused && !q.trim() ? [
+  let sug: SugRow[] | null = (!dest || picking) && focused && !q.trim() ? [
     ...(picking === 'from' ? [{ kind: 'me' as const, place: null, title: t('route.useMyPlace'), icon: <LocateFixed aria-hidden />, meta: '' }] : []),
     ...recent.map(p => ({ kind: 'recent' as const, place: p, icon: <Clock aria-hidden />, meta: [t('route.recent'), p.cat].filter(Boolean).join(' · ') })),
-    ...(around.length
+    ...(find && !dest ? [] : around.length
       ? around.map(x => 'key' in x
         ? { kind: 'spot' as const, place: spot(x), icon: <Star aria-hidden />, meta: [formatDist(distM(me!, x)), t('route.sugPopular')].join(' · ') }
         : { kind: 'near' as const, place: { id: `att:${x.code}`, name: x.name, addr: '', cat: '', lng: x.lng, lat: x.lat, dist: x.dist },
             icon: <MapPin aria-hidden />, meta: [formatDist(x.dist), x.subway].filter(Boolean).join(' · ') })
       : SPOTS.map(s => ({ kind: 'spot' as const, place: spot(s), icon: <Star aria-hidden />, meta: t('route.sugPopular') }))
     ).filter(x => !recentIds.has(x.place.id)),
-    ...AIRPORTS.map(s => ({ kind: 'airport' as const, place: spot(s), icon: <Plane aria-hidden />, meta: t('route.sugAirport') }))
+    ...(find && !dest ? [] : AIRPORTS).map(s => ({ kind: 'airport' as const, place: spot(s), icon: <Plane aria-hidden />, meta: t('route.sugAirport') }))
       .filter(x => !recentIds.has(x.place.id)),
   ] : null;
+  if (sug && !sug.length) sug = null; // 찾기 with nothing searched before: no list, not "no results"
   /** Stations, places, then stops (lib/map-search.ts); every row opens a panel (stops: StationSheet). */
   const hits = mergeHits(found.subway, found.places, found.stops);
   const pickSearch = (i: number) => {
