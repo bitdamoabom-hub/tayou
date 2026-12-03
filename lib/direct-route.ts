@@ -141,6 +141,8 @@ export function rankOptions(opts: DirectOption[]): DirectOption[] {
 
 /** Walking the whole way, when it's short enough to offer. */
 export const walkOnly = (from: LatLng, to: LatLng): number | null => (distM(from, to) <= WALK_ONLY_M ? walkSec(distM(from, to)) : null);
+/** So close that where it is matters, not how to get there: 10 min on foot. */
+export const isClose = (from: LatLng, to: LatLng): boolean => walkSec(distM(from, to)) <= 600;
 
 /** Seconds until the first bus or train I can still make: one that comes after I reach the stop (30 s slack). null: none known. */
 export const catchSec = (secs: number[], walkIn: number): number | null => secs.find(s => s >= walkIn - CATCH_SLACK_SEC) ?? null;

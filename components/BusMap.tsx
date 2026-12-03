@@ -33,6 +33,7 @@ import { loadKakao } from '@/lib/kakao.ts';
 import { loadNaver, NAVER_KEY } from '@/lib/naver.ts';
 import { naverView } from '@/lib/naver-view.ts';
 import { escArrow, kakaoView, START, type MapView } from '@/lib/map-view.ts';
+import { isClose } from '@/lib/direct-route.ts';
 import { RADIUS_OPTIONS, byDistance, devPos, distM, formatDist, parseLngLat, pickRadius, planLoad, snapNear, type LatLng } from '@/lib/geo.ts';
 import { readMode, saveMode, type Mode } from '@/lib/mode.ts';
 import { LINES, type SubwayStation } from '@/lib/subway.ts';
@@ -703,7 +704,7 @@ export default function BusMap() {
           </div>
         );
       })()}
-      {selected && !dest && <StationSheet station={selected} onClose={closeSheet} onDirections={() => goTo(stopPlace(selected, t))} />}
+      {selected && !dest && <StationSheet station={selected} onClose={closeSheet} close={!!me && isClose(me, selected)} onDirections={() => goTo(stopPlace(selected, t))} />}
       {detail && !selected && !dest && <PlaceSheet detail={detail} me={me} view={engine ? view.current : null} initialExit={initExit} onClose={closeDetail} onPickNear={pickNear}
         onDirections={() => goTo(detail.kind === 'place' ? detail.p : stationPlace(detail.s, t, lang))} />}
       {dest && (effectiveFrom ? <TripSheet from={effectiveFrom} fromName={fromPlace?.name ?? null} to={dest} view={engine ? view.current : null} onPickPlace={goTo} onRide={rideOn} onRoutine={makeRoutine} routineBusy={routineBusy} />

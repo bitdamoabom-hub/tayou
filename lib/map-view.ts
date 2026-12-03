@@ -53,8 +53,9 @@ export const dotHtml = (color: string) => `<div class="rp-dot" style="border-col
 /** Everything a way passes, to frame it. */
 export const tripPoints = (t: MapTrip): LatLng[] => [t.from, t.to, ...t.rides.flatMap(r => r.path.map(([lng, lat]) => ({ lng, lat })))];
 export const PLACE_LEVEL = 6, PLACE_ZOOM = 13.5; // Kakao level / OSM zoom at which attraction pins show (~1 km across)
-/** Map padding with a way showing: the 길찾기 sheet covers about the lower half. */
-export const tripPad = (el: HTMLElement) => ({ top: 130, right: 40, bottom: Math.round(el.clientHeight * 0.5) + 20, left: 40 });
+/** Map padding with a way showing: the 길찾기 sheet covers about the lower half; nothing covers the home card's small map (WalkMap). */
+export const tripPad = (el: HTMLElement) => (el.clientHeight < 300 ? { top: 52, right: 36, bottom: 28, left: 36 }
+  : { top: 130, right: 40, bottom: Math.round(el.clientHeight * 0.5) + 20, left: 40 });
 const LANDMARK = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V10M19 21V10M9 21v-6h6v6M2 10l10-6 10 6"/></svg>';
 
 /** An attraction pin: icon and name as one button. */

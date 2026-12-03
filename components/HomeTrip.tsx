@@ -15,9 +15,16 @@ import { useLang, useT } from '@/lib/i18n/client.tsx';
 import { mapTo } from './HomeOut.tsx';
 import { stationPlace } from './search-rows.tsx';
 import Tick from './Tick.tsx';
+import WalkMap from './WalkMap.tsx';
 import { boardName, Chips, firstText, offName, secsOf } from './TripSheet.tsx';
 
 const mins = (s: number) => Math.max(1, Math.round(s / 60));
+
+/** A place I walk to: the time and where it is. */
+export function HomeWalk({ from, to, sec }: { from: LatLng; to: Place; sec: number }) {
+  const t = useT();
+  return <><div className="htr-next"><b>{t('route.walkAll', { n: mins(sec) })}</b></div><WalkMap from={from} to={to} href={mapTo(to)} /></>;
+}
 
 export default function HomeTrip({ from, to }: { from: LatLng; to: Place }) {
   const t = useT();
@@ -42,7 +49,7 @@ export default function HomeTrip({ from, to }: { from: LatLng; to: Place }) {
   return (
     <div className="htr">
       {station && found && <p className="htr-note">{t('home.trip.via', { name: to.name, station: station.name, d: formatDist(near!.dist) })}</p>}
-      {trip.walk !== null && <div className="htr-next"><b>{t('route.walkAll', { n: mins(trip.walk) })}</b></div>}
+      {trip.walk !== null && (first ? <div className="htr-next"><b>{t('route.walkAll', { n: mins(trip.walk) })}</b></div> : <HomeWalk from={from} to={station ?? to} sec={trip.walk} />)}
       {first && <First o={first} to={station ?? to} />}
       {second && (
         <div className="htr-next">
@@ -51,7 +58,7 @@ export default function HomeTrip({ from, to }: { from: LatLng; to: Place }) {
         </div>
       )}
       {!found && <p className="htr-note" role={trip.err ? 'alert' : undefined}>{trip.err ?? t('home.trip.none')}</p>}
-      <Link className="htr-map" href={mapTo(station && found ? station : to)}>{t('home.trip.map')}<ChevronRight size={18} aria-hidden /></Link>
+      {(first || trip.walk === null) && <Link className="htr-map" href={mapTo(station && found ? station : to)}>{t('home.trip.map')}<ChevronRight size={18} aria-hidden /></Link>}
     </div>
   );
 }

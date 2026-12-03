@@ -205,7 +205,7 @@ const ko = {
   'home.trip.change': '환승 {n}번',
   'home.trip.via': '{name} 바로 앞까지 가는 길이 없어 {station}까지 안내해요. 역에서 {d} 남아요.',
   'home.trip.none': '지금 탈 수 있는 길을 찾지 못했어요',
-  'home.trip.map': '지도에서 길 보기',
+  'home.trip.map': '지도에서 길 보기', 'home.trip.mapBig': '지도 크게 보기',
   'home.trip.clear': '목적지 지우기',
   'home.go.far': '집({name})까지 {d}',
   'home.go.change': '집 바꾸기',

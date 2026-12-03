@@ -1,7 +1,7 @@
 // 길찾기 1단계: 바로 가는 버스·지하철 고르기 (lib/direct-route.ts).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { busOptions, busMps, catchSec, optionSecs, rankOptions, rideSec, subwayOptions, totalSec, walkOnly, walkSec, type BusNear, type BusPair, type DirectOption } from '../lib/direct-route.ts';
+import { busOptions, busMps, catchSec, isClose, optionSecs, rankOptions, rideSec, subwayOptions, totalSec, walkOnly, walkSec, type BusNear, type BusPair, type DirectOption } from '../lib/direct-route.ts';
 import { distM } from '../lib/geo.ts';
 import { withExpress } from '../lib/subway-express.ts';
 import graphJson from '../lib/subway-graph.json' with { type: 'json' };
@@ -103,4 +103,10 @@ test('busOptions: routes between the same two stops are one card; its arrivals m
   assert.deepEqual(card.routes!.map(r => r.routeId).sort(), ['10', '20']);
   const arr = (routeId: number, s1: number | null, s2: number | null) => ({ routeId, predictTimeSec1: s1, predictTimeSec2: s2 }) as never;
   assert.deepEqual(optionSecs(card, { arrivals: [arr(10, 500, 1400), arr(20, 200, null), arr(30, 30, 60)] }, 0), [200, 500, 1400]);
+});
+
+test('isClose: within a 10 minute walk (위치 보기 instead of 길찾기)', () => {
+  const at = (lng: number) => ({ lng, lat: 37.5 });
+  assert.equal(isClose(at(127), at(127.002)), true);   // ~180 m
+  assert.equal(isClose(at(127), at(127.008)), false);  // ~700 m, 11 min
 });

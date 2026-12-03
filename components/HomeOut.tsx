@@ -4,7 +4,8 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Bus, Clock, MapPin, Search, TrainFront, X } from 'lucide-react';
-import { snapNear, type LatLng } from '@/lib/geo.ts';
+import { isClose, walkSec } from '@/lib/direct-route.ts';
+import { distM, snapNear, type LatLng } from '@/lib/geo.ts';
 import { stationName } from '@/lib/station-names.ts';
 import { useT } from '@/lib/i18n/client.tsx';
 import type { Lang } from '@/lib/i18n/index.ts';
@@ -13,7 +14,7 @@ import { readRecent, saveRecent } from '@/lib/recent-places.ts';
 import type { Place } from '@/lib/attractions.ts';
 import HomeSearchSheet from './HomeSearchSheet.tsx';
 import HomeStops, { useNearStops } from './HomeStops.tsx';
-import HomeTrip from './HomeTrip.tsx';
+import HomeTrip, { HomeWalk } from './HomeTrip.tsx';
 import { leaveSheet } from './Sheet.tsx';
 import { stopPlace } from './search-rows.tsx';
 import StationSheet, { type Station } from './StationSheet.tsx';
@@ -33,12 +34,14 @@ export default function HomeOut({ pos, geo, onEmpty }: { pos: LatLng | null; geo
   const [recent, setRecent] = useState<Place[]>([]);
   useEffect(() => { if (!find) setRecent(readRecent().slice(0, RECENT)); }, [find]); // the search sheet can remove some
   const [dest, setDest] = useState<Place | null>(null); // where I'm going: its ways in place of the stops
+  const [look, setLook] = useState(false); // dest is a stop close by, only to see where it is: the map, no ways
   useEffect(() => { if (stops && !stops.length && !dest && !find) onEmpty(); }, [stops, dest, find]); // eslint-disable-line react-hooks/exhaustive-deps -- onEmpty is a setter
   const go = (p: Place) => {
     setRecent(saveRecent(p).slice(0, RECENT));
     if (!pos) return leaveSheet(() => { location.href = mapTo(p); }); // from where? the map asks
-    setDest(p); setFind(false); setStop(null);
+    setDest(p); setLook(false); setFind(false); setStop(null);
   };
+  const close = !!pos && !!stop && isClose(pos, stop);
   return (
     <section className="ho" aria-label={t('home.mode.out')}>
       <div className="ho-top">
@@ -67,10 +70,14 @@ export default function HomeOut({ pos, geo, onEmpty }: { pos: LatLng | null; geo
           <button type="button" className="btn" onClick={geo.ask}><MapPin size={16} aria-hidden /> {t('home.out.allow')}</button>
         </div>
       ))
+      : dest && look ? <div className="htr"><HomeWalk from={pos} to={dest} sec={walkSec(distM(pos, dest))} /></div>
       : dest ? <HomeTrip key={dest.id} from={pos} to={dest} />
       : stops === null ? <div className="skeleton ho-skel" /> : stops.length > 0 && <HomeStops me={pos} stops={stops} paused={!!stop || find} onOpen={setStop} />}
       {find && <HomeSearchSheet me={pos} onDest={go} onStop={s => { setFind(false); setStop(s); }} onClose={() => setFind(false)} />}
-      {stop && <StationSheet station={stop} onClose={() => setStop(null)} onDirections={() => go(stopPlace(stop, t))} />}
+      {stop && <StationSheet station={stop} onClose={() => setStop(null)} close={close} onDirections={() => {
+        if (!close) return go(stopPlace(stop, t));
+        setDest(stopPlace(stop, t)); setLook(true); setStop(null);
+      }} />}
     </section>
   );
 }

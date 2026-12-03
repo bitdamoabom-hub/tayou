@@ -19,7 +19,7 @@ import { staleLabel } from '@/lib/stale.ts';
 import { dataTime, secLeft } from '@/lib/eta.ts';
 import { useNow } from '@/lib/use-now.ts';
 import { track } from '@/lib/track.ts';
-import { Bell, CalendarDays, ChevronLeft, Megaphone, Moon, Navigation, Zap } from 'lucide-react';
+import { Bell, CalendarDays, ChevronLeft, MapPin, Megaphone, Moon, Navigation, Zap } from 'lucide-react';
 import { useT } from '@/lib/i18n/client.tsx';
 import type { Key, Tr } from '@/lib/i18n/index.ts';
 import { stopKo, stopLabel, stopTitle, stopToward } from '@/lib/stop-names-client.ts';
@@ -32,8 +32,9 @@ export type Station = { region: 'gg' | 'seoul'; id: string; name: string; mobile
 const mins = (t: Tr, sec: number) => (sec < 60 ? t('bus.soon') : t('bus.min', { n: Math.round(sec / 60) }));
 const order = (a: Arrival) => a.predictTimeSec1 ?? Infinity;
 
-/** onDirections: only the 지도 tab passes it (2026-11-29 시안 B) — the stop sheet is that stop's detail panel there. */
-export default function StationSheet({ station, onClose, onDirections }: { station: Station; onClose: () => void; onDirections?: () => void }) {
+/** onDirections: the 지도 tab (2026-11-29 시안 B: the stop sheet is that stop's detail panel there) and 외출 홈. close: a short walk away,
+ *  so the button says 위치 보기, not 길찾기 (12-04, user). */
+export default function StationSheet({ station, onClose, onDirections, close }: { station: Station; onClose: () => void; onDirections?: () => void; close?: boolean }) {
   const t = useT();
   const router = useRouter();
   useStopNames();
@@ -123,7 +124,7 @@ export default function StationSheet({ station, onClose, onDirections }: { stati
                 {stopKo(station) ? `${stopKo(station)} · ` : ''}{station.toward ? `${t('bus.dir', { dir: stopToward(station)! })} · ` : ''}{t(station.region === 'seoul' ? 'bus.seoul' : 'bus.gyeonggi')}{station.mobile_no ? ` · ${t('bus.sheet.stopNo', { no: station.mobile_no.trim() })}` : ''}
               </div>
             </div>
-            {onDirections && <button className="star" onClick={onDirections}><Navigation size={14} aria-hidden /> {t('route.directions')}</button>}
+            {onDirections && <button className="star" onClick={onDirections}>{close ? <MapPin size={14} aria-hidden /> : <Navigation size={14} aria-hidden />} {t(close ? 'bus.sheet.where' : 'route.directions')}</button>}
             <button className="star" aria-pressed={fav} onClick={() => { toggleFavorite(station); buzz(); }}>{t(fav ? 'bus.sheet.saved' : 'bus.sheet.fav')}</button>
           </div>
           <div className="st-story-bar">

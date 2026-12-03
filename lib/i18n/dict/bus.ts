@@ -147,6 +147,7 @@ const ko = {
   'bus.sheet.label': '{name} 정류장',
   'bus.sheet.stopNo': '정류장 번호 {no}',
   'bus.sheet.saved': '★ 저장됨', 'bus.sheet.fav': '☆ 즐겨찾기',
+  'bus.sheet.where': '위치 보기',
   'bus.sheet.reports': '제보 {n}', 'bus.sheet.stories': '이야기 {n}',
   'bus.sheet.see': '보기 ›', 'bus.sheet.favToSee': '즐겨찾기하면 볼 수 있어요',
   'bus.sheet.madePre': '알림을 만들었어요. ', 'bus.sheet.madeLink': '알림', 'bus.sheet.madePost': ' 탭에서 확인할 수 있어요.',
