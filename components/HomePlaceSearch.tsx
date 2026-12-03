@@ -89,7 +89,7 @@ function HomeMapPick({ onPick, onBack }: { onPick: (p: { name: string; addr?: st
     setGot(undefined);
     const c = new AbortController();
     const id = setTimeout(() => fetch(`/api/places/address?at=${at.lng.toFixed(5)},${at.lat.toFixed(5)}`, { signal: c.signal })
-      .then(r => (r.ok ? r.json() : null)).then(d => setGot(d?.places?.[0] ?? null), () => {}), 250);
+      .then(r => (r.ok ? r.json() : null)).then(d => setGot(d?.places?.[0] ?? null), () => c.signal.aborted || setGot(null)), 250);
     return () => { clearTimeout(id); c.abort(); };
   }, [at]);
   return (
@@ -97,7 +97,7 @@ function HomeMapPick({ onPick, onBack }: { onPick: (p: { name: string; addr?: st
       <button type="button" className="hp-onmap" onClick={onBack}><ChevronLeft size={16} aria-hidden />{t('home.home.back')}</button>
       <p className="muted hp-none">{t('home.home.moveMap')}</p>
       {failed ? <p className="muted hp-none">{t('bus.view.mapFail')}</p> : (
-        <div className="hp-map" ref={el}><MapPin className="hp-pin" size={36} aria-hidden /></div>
+        <div className="hp-map" ref={el} data-sheet-nodrag><MapPin className="hp-pin" size={36} aria-hidden /></div>
       )}
       <p className="hp-now"><MapPin size={16} aria-hidden /><span>{got === undefined ? <small>…</small>
         : got ? <><b>{got.name}</b>{got.addr && <small>{got.addr}</small>}</> : <small>{t('home.home.none')}</small>}</span></p>

@@ -22,7 +22,7 @@ import { useStopNames } from '@/lib/use-stop-names.ts';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
 import { usePush } from './usePush.ts';
 import Tick from './Tick.tsx';
-import { busesOf, busNo, busUrl, hubLabel, lineName, stationWhere, stopWhere, trainsOf, trainUrl, useLive, useWays, walkMin, wayName, whenText } from './HomeDirections.tsx';
+import { busesOf, busNo, busUrl, hubLabel, lineName, stationWhere, stopWhere, trainsOf, trainUrl, useLive, useWays, walkMin, wayName, wayTo, whenText } from './HomeDirections.tsx';
 
 type Tab = 'best' | 'bus' | 'sub';
 
@@ -97,7 +97,7 @@ export default function WayView() {
           <WayMap me={geo.pos ?? me} stop={w.stop} station={s ?? undefined} fallback={<WayDrawing me={geo.pos ?? me} stop={w.stop} label={stopWhere(w.stop, t)} />} />
           <div className="wy-here">
             <span className="wy-kicker">{t('home.way.here')}</span>
-            <b>{stopLabel(w.stop.name)} · {title}</b>
+            <b>{stopLabel(w.stop.name)} · {wayTo(w, t, lang)}</b>
             <span className="wy-walk"><Footprints size={16} aria-hidden />{w.stop.across == null ? t('home.way.walk', { n: walkMin(w.stop.d) }) : stopWhere(w.stop, t)}</span>
             <Link className="wy-onmap" href={`/map?stop=${w.stop.region}:${w.stop.id}&at=${w.stop.lng},${w.stop.lat}&name=${encodeURIComponent(w.stop.name)}`}>
               <MapPin size={14} aria-hidden />{t('home.way.onMap')}</Link>

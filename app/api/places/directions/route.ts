@@ -64,17 +64,17 @@ export async function GET(req: Request) {
   return Response.json({ directions: ways }, { headers: { 'Cache-Control': 'public, max-age=3600, s-maxage=86400' } });
 }
 
-/** Each nearby station's lines and ways; d and exit = the escalator exit nearest me when its place is known, else the station. */
+/** Each nearby station's lines and ways; d, exit and the place = the escalator exit nearest me when its place is known, else the station. */
 function subCands(me: LatLng, stations: (LatLng & { name: string; d: number })[], at: Map<string, string[]>): SubCand[] {
   return stations.flatMap(st => {
     const ex = (EXITS[matchKey(st.name)]?.exits ?? []).filter(e => e.lat != null && e.lng != null)
-      .map(e => ({ no: e.no, d: distM(me, { lat: e.lat!, lng: e.lng! }) })).sort((a, b) => a.d - b.d)[0];
+      .map(e => ({ no: e.no, lat: e.lat!, lng: e.lng!, d: distM(me, { lat: e.lat!, lng: e.lng! }) })).sort((a, b) => a.d - b.d)[0];
     const d = Math.round(ex ? ex.d : st.d);
     return (at.get(st.name) ?? []).flatMap(line => {
       const id = stationIds(g, st.name).find(x => g.stations[x]?.line === line);
       if (!id) return [];
       return directionsAt(g, id).map(updn => ({ name: st.name, line, updn, heading: headingOf(g, id, updn), d, exit: ex?.no ?? null,
-        lng: st.lng, lat: st.lat, ahead: stationsAhead(g, line, st.name, updn, 60) ?? [] }));
+        lng: (ex ?? st).lng, lat: (ex ?? st).lat, ahead: stationsAhead(g, line, st.name, updn, 60) ?? [] }));
     });
   });
 }

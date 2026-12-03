@@ -28,14 +28,14 @@ export const wayHref = (near: string, w: Direction) => `/way?near=${near}&k=${en
 export const busUrl = (s: DirStop) => `/api/stations/${s.region}/${s.id}/arrivals`;
 export const trainUrl = (s: DirSubway) => `/api/subway/arrivals?name=${encodeURIComponent(s.name)}`;
 
-/** The ways from near (CDN a day): null while loading. */
+/** The ways from near (CDN a day): null while loading, none when it can't be loaded (offline too). */
 export function useWays(near: string | null): Direction[] | null {
   const [ways, setWays] = useState<Direction[] | null>(null);
   useEffect(() => {
     setWays(null);
     if (!near) return;
     const c = new AbortController();
-    fetch(`/api/places/directions?near=${near}`, { signal: c.signal }).then(r => (r.ok ? r.json() : null)).then(d => setWays(d?.directions ?? []), () => {});
+    fetch(`/api/places/directions?near=${near}`, { signal: c.signal }).then(r => (r.ok ? r.json() : null)).then(d => setWays(d?.directions ?? []), () => c.signal.aborted || setWays([]));
     return () => c.abort();
   }, [near]);
   return ways;
@@ -91,11 +91,12 @@ export const stationWhere = (s: DirSubway, t: Tr, lang: Lang) => s.exit ? t('hom
 /** "604번"; "9007성남" as it is. */
 export const busNo = (no: string, t: Tr) => (/\d$/.test(no) ? t('home.out.busNo', { no }) : no);
 export const lineName = (s: DirSubway) => LINES[s.line]?.name ?? '';
-/** "공덕·삼각지 방면"; the same hubs from another stop too: "… 방면 · 명동역.세종호텔". */
+/** "공덕·삼각지 방면": where the stop's name is shown beside it. */
+export const wayTo = (w: Direction, t: Tr, lang: Lang) => t('home.dir.way', { name: w.hubs.map(h => hubLabel(h, lang)).join('·') });
+/** On its own (chips, the screen's title): the same hubs from another stop too → "… 방면 · 명동역.세종호텔". */
 export function wayName(w: Direction, ways: Direction[], t: Tr, lang: Lang) {
-  const hubs = (x: Direction) => x.hubs.map(h => hubLabel(h, lang)).join('·');
-  const name = t('home.dir.way', { name: hubs(w) });
-  return ways.some(x => x !== w && hubs(x) === hubs(w)) ? `${name} · ${stopLabel(w.stop.name)}` : name;
+  const name = wayTo(w, t, lang);
+  return ways.some(x => x !== w && wayTo(x, t, lang) === name) ? `${name} · ${stopLabel(w.stop.name)}` : name;
 }
 
 /** pos null: no location yet — the same frame, asking for it (geo.state 'unknown' = still finding out). */
@@ -109,7 +110,7 @@ export default function HomeOut({ pos, geo, onEmpty }: { pos: LatLng | null; geo
   const now = useNow(10_000);
   const on = ways?.find(w => w.key === sel);
   const live = useLive(on ? [busUrl(on.stop), ...(on.subway ? [trainUrl(on.subway)] : [])] : []);
-  const name = (w: Direction) => wayName(w, ways ?? [], t, lang);
+  const at = (s: DirStop) => (s.across == null ? stopWhere(s, t) : `${stopLabel(s.name)} · ${stopWhere(s, t)}`); // always with the stop's name
   return (
     <section className="ho" aria-label={t('home.mode.out')}>
       <Link className="ho-search" href="/map?go=1"><Search size={20} aria-hidden /><span>{t('home.out.ask')}</span></Link>
@@ -134,7 +135,7 @@ export default function HomeOut({ pos, geo, onEmpty }: { pos: LatLng | null; geo
       : ways === null || !near ? <div className="skeleton ho-skel" /> : ways.length > 0 && <>
         <div className="ho-label">{t('home.dir.title')}</div>
         <div className="ho-chips" role="group" aria-label={t('home.dir.title')}>
-          {ways.map(w => <button key={w.key} type="button" aria-pressed={w === on} onClick={() => setSel(w === on ? null : w.key)}>{name(w)}</button>)}
+          {ways.map(w => <button key={w.key} type="button" aria-pressed={w === on} onClick={() => setSel(w === on ? null : w.key)}>{wayName(w, ways, t, lang)}</button>)}
           <Link className="ho-chip-all" href="/map">{t('home.out.all')}</Link>
         </div>
         <div className="ho-list">
@@ -143,8 +144,8 @@ export default function HomeOut({ pos, geo, onEmpty }: { pos: LatLng | null; geo
           if (w !== on) return (
             <Link key={w.key} className="ho-way" href={wayHref(near, w)}>
               <span className="ho-way-txt">
-                <b>{name(w)}</b>
-                <small>{w.stop.across == null ? stopWhere(w.stop, t) : `${stopLabel(w.stop.name)} · ${stopWhere(w.stop, t)}`}</small>
+                <b>{wayTo(w, t, lang)}</b>
+                <small>{at(w.stop)}</small>
               </span>
               <ChevronRight size={20} aria-hidden />
             </Link>
@@ -153,12 +154,12 @@ export default function HomeOut({ pos, geo, onEmpty }: { pos: LatLng | null; geo
           const b = buses?.[0], tr = trains?.[0];
           return ( // the picked way, open
             <Link key={w.key} className="ho-way on" href={wayHref(near, w)}>
-              <span className="ho-way-top"><b>{name(w)}</b><ChevronRight size={20} aria-hidden /></span>
+              <span className="ho-way-top"><b>{wayTo(w, t, lang)}</b><ChevronRight size={20} aria-hidden /></span>
               <span className="ho-tiles">
                 <span className="ho-tile">
                   <span className="ho-tag bus"><Bus size={14} aria-hidden />{b ? busNo(b.a.routeName, t) : t('home.out.bus')}</span>
                   <b>{buses === undefined ? '…' : b ? <Tick>{whenText(b.sec, t)}</Tick> : t('home.out.none')}</b>
-                  <small>{stopWhere(w.stop, t)}</small>
+                  <small>{at(w.stop)}</small>
                 </span>
                 {w.subway && (
                   <span className="ho-tile">
