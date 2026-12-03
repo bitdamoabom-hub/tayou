@@ -36,6 +36,11 @@ export function tagOptions(opts: TripOption[]): TripOption[] {
   return opts.map((o, i) => ({ ...o, tags: [...(i === 0 ? ['fast' as const] : []), ...(i === least ? ['walk' as const] : [])] }));
 }
 
+/** direct: the ways without a change (null = not answered yet). None of them: the ways with changes may still be coming, so not done. */
+export function tripPhase(asked: boolean, direct: readonly unknown[] | null, transferDone: boolean): 'idle' | 'finding' | 'done' {
+  return !asked ? 'idle' : direct && (direct.length > 0 || transferDone) ? 'done' : 'finding';
+}
+
 /** Boarding-stop arrival URLs to poll: when one way is opened (Steps / Guide), only its own legs' stops are polled. */
 export function tripPollUrls(direct: DirectOption[], trips: Trip[], focusKey: string | null = null): string[] {
   if (focusKey) {

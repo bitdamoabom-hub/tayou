@@ -34,8 +34,8 @@ const mins = (s: number) => Math.max(1, Math.round(s / 60));
 export const boardHref = (b: TransferNext) => (b.kind === 'bus'
   ? `/bus?route=${b.routeId}&name=${encodeURIComponent(b.routeName)}&s=${b.stationId}&rg=${b.region}`
   : `/subway?station=${encodeURIComponent(b.name)}`);
-const boardName = (r: Ride, lang: Lang) => (r.board.kind === 'bus' ? stopLabel(r.board.stationName) : stationLabel(r.board.name, lang));
-const offName = (r: Ride, lang: Lang) => (r.board.kind === 'bus' ? stopLabel(r.off.name) : stationLabel(r.off.name, lang));
+export const boardName = (r: Ride, lang: Lang) => (r.board.kind === 'bus' ? stopLabel(r.board.stationName) : stationLabel(r.board.name, lang));
+export const offName = (r: Ride, lang: Lang) => (r.board.kind === 'bus' ? stopLabel(r.off.name) : stationLabel(r.off.name, lang));
 // the Korean as the sign says it, big beside a translated name (lib/sign-name.ts); null on the Korean screen
 const boardKo = (r: Ride, lang: Lang) => signKo(r.board.kind, r.board.kind === 'bus' ? r.board.stationName : r.board.name, boardName(r, lang));
 const offKo = (r: Ride, lang: Lang) => signKo(r.board.kind, r.off.name, offName(r, lang));

@@ -1,7 +1,7 @@
 // 길찾기: 카드 순서 (lib/trip-options.ts) — 바로 가는 노선과 갈아타기를 한 줄로, 빨리 도착하는 순.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { departBaseMs, estimateFareKrw, filterTripOptions, parseAtMinute, rankOptions, tagOptions, tripPollUrls, type TripOption } from '../lib/trip-options.ts';
+import { departBaseMs, estimateFareKrw, filterTripOptions, parseAtMinute, rankOptions, tagOptions, tripPhase, tripPollUrls, type TripOption } from '../lib/trip-options.ts';
 import type { DirectOption } from '../lib/direct-route.ts';
 import type { Trip } from '../lib/transit-trips.ts';
 
@@ -126,4 +126,12 @@ test('estimateFareKrw: base fares, red express bus, distance surcharge and Shinb
     path: [[127.02, 37.49], [127.03, 37.48]],
   } as DirectOption], [], () => null)[0];
   assert.equal(estimateFareKrw(sbd), 2550);
+});
+
+test('tripPhase: 직통이 없으면 환승 계산이 끝날 때까지 찾는 중', () => {
+  assert.equal(tripPhase(false, null, false), 'idle');
+  assert.equal(tripPhase(true, null, true), 'finding');
+  assert.equal(tripPhase(true, [], false), 'finding');
+  assert.equal(tripPhase(true, [], true), 'done');
+  assert.equal(tripPhase(true, [1], false), 'done');
 });

@@ -1979,6 +1979,10 @@ a.tw-peek { color: inherit; text-decoration: none; }
   display: flex; align-items: center; gap: 10px; padding: 0 16px; color: var(--text); text-decoration: none; font-size: 16px; }
 .ho-search { width: 100%; border: 0; font-family: inherit; text-align: left; }
 .ho-search span { color: var(--faint); }
+.ho-search b { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; padding-right: 40px; }
+.ho-search > svg { flex: none; }
+.ho-top { position: relative; }
+.ho-x { position: absolute; right: 4px; top: 4px; width: 48px; height: 48px; border: 0; background: none; color: var(--sub); display: grid; place-items: center; }
 .ho-recent { display: flex; gap: 8px; }
 .ho-recent > button { flex: 0 1 auto; min-width: 0; height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--card); color: var(--text-2);
   font: inherit; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
@@ -2008,6 +2012,26 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .nst-skel { display: block; height: 96px; border-radius: 10px; }
 .nst-all { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; font-size: 14px; color: var(--sub); }
 .nst > .nst-rest { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 48px; padding: 12px 16px; font-size: 14px; color: var(--sub); }
+.htr { background: var(--card); border-radius: 18px; overflow: hidden; } /* where I'm going (HomeTrip.tsx): the stops' panel, the steps drawn as on the map (.ts-steps) */
+.htr > * { margin: 0; padding: 16px; border-top: 1px solid var(--line); }
+.htr > :first-child { border-top: 0; }
+.htr-sum { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; margin-bottom: 14px; }
+.htr-sum > b { font-size: 26px; font-weight: 700; letter-spacing: -0.03em; }
+.htr-sum > span { font-size: 14px; color: var(--text-2); }
+.htr .ts-steps li { padding-bottom: 14px; }
+.htr .ts-steps li::before { background: var(--card); }
+.htr .ts-steps li.walk::before { background: var(--dot); border-color: var(--dot); }
+.htr .ts-steps li.walk { color: var(--sub); font-size: 14px; }
+.htr .ts-steps li:last-child { padding-bottom: 0; }
+.htr .ts-steps li:last-child::after { display: none; }
+.htr-ride { display: flex; align-items: center; gap: 10px; font-size: 15px; }
+.htr-ride .eta { font-size: 17px; }
+.htr-next { display: flex; align-items: center; gap: 12px; }
+.htr-next > b { font-size: 17px; font-weight: 700; white-space: nowrap; }
+.htr-next > span { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.htr-next small, .htr-ride small, .htr-note { font-size: 14px; color: var(--sub); line-height: 1.5; }
+.htr-map { display: flex; align-items: center; justify-content: space-between; color: var(--text); font-size: 15px; font-weight: 700; text-decoration: none; }
+.htr-map svg { color: var(--sub); }
 .ho-skel { height: 180px; border-radius: 18px; }
 .ho-noloc { background: var(--card); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
 .ho-noloc p { margin: 0; color: var(--text-2); font-size: 14px; line-height: 1.5; }

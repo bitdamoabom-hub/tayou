@@ -1,8 +1,9 @@
 'use client';
-// 외출 홈 (docs/superpowers/specs/2026-12-04-outing-home-design.md): 어디 가세요?, then the stops near me with their buses (HomeStops).
+// 외출 홈 (docs/superpowers/specs/2026-12-04-outing-home-design.md): 어디 가세요?, then the stops near me with their buses (HomeStops) —
+// or, with a place picked, the ways there (HomeTrip).
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Bus, Clock, MapPin, Search, TrainFront } from 'lucide-react';
+import { Bus, Clock, MapPin, Search, TrainFront, X } from 'lucide-react';
 import type { Arrival } from '@/lib/alert-logic.ts';
 import type { Direction, DirStop, DirSubway } from '@/lib/directions.ts';
 import { snapNear, type LatLng } from '@/lib/geo.ts';
@@ -19,6 +20,7 @@ import { readRecent, saveRecent } from '@/lib/recent-places.ts';
 import type { Place } from '@/lib/attractions.ts';
 import HomeSearchSheet from './HomeSearchSheet.tsx';
 import HomeStops, { useNearStops } from './HomeStops.tsx';
+import HomeTrip from './HomeTrip.tsx';
 import { leaveSheet } from './Sheet.tsx';
 import { stopPlace } from './search-rows.tsx';
 import StationSheet, { type Station } from './StationSheet.tsx';
@@ -112,12 +114,22 @@ export default function HomeOut({ pos, geo, onEmpty }: { pos: LatLng | null; geo
   const [find, setFind] = useState(false); // the search sheet
   const [recent, setRecent] = useState<Place[]>([]);
   useEffect(() => { setRecent(readRecent().slice(0, RECENT)); }, []);
-  useEffect(() => { if (stops && !stops.length) onEmpty(); }, [stops]); // eslint-disable-line react-hooks/exhaustive-deps -- onEmpty is a setter
-  const go = (p: Place) => { saveRecent(p); leaveSheet(() => { location.href = mapTo(p); }); };
+  const [dest, setDest] = useState<Place | null>(null); // where I'm going: its ways in place of the stops
+  useEffect(() => { if (stops && !stops.length && !dest && !find) onEmpty(); }, [stops, dest, find]); // eslint-disable-line react-hooks/exhaustive-deps -- onEmpty is a setter
+  const go = (p: Place) => {
+    setRecent(saveRecent(p).slice(0, RECENT));
+    if (!pos) return leaveSheet(() => { location.href = mapTo(p); }); // from where? the map asks
+    setDest(p); setFind(false); setStop(null);
+  };
   return (
     <section className="ho" aria-label={t('home.mode.out')}>
-      <button type="button" className="ho-search" onClick={() => setFind(true)}><Search size={20} aria-hidden /><span>{t('home.out.ask')}</span></button>
-      {recent.length > 0 && (
+      <div className="ho-top">
+        <button type="button" className="ho-search" onClick={() => setFind(true)}>
+          {dest ? <><MapPin size={20} aria-hidden /><b className="ellipsis">{dest.name}</b></> : <><Search size={20} aria-hidden /><span>{t('home.out.ask')}</span></>}
+        </button>
+        {dest && <button type="button" className="ho-x" onClick={() => setDest(null)} aria-label={t('home.trip.clear')}><X size={20} aria-hidden /></button>}
+      </div>
+      {!dest && recent.length > 0 && (
         <div className="ho-recent" role="group" aria-label={t('route.recent')}>
           {recent.map(p => <button key={p.id} type="button" onClick={() => go(p)}><Clock size={14} aria-hidden /><span className="ellipsis">{p.name}</span></button>)}
         </div>
@@ -137,6 +149,7 @@ export default function HomeOut({ pos, geo, onEmpty }: { pos: LatLng | null; geo
           <button type="button" className="btn" onClick={geo.ask}><MapPin size={16} aria-hidden /> {t('home.out.allow')}</button>
         </div>
       ))
+      : dest ? <HomeTrip key={dest.id} from={pos} to={dest} />
       : stops === null ? <div className="skeleton ho-skel" /> : stops.length > 0 && <HomeStops me={pos} stops={stops} paused={!!stop || find} onOpen={setStop} />}
       {find && <HomeSearchSheet me={pos} onDest={go} onStop={s => { setFind(false); setStop(s); }} onClose={() => setFind(false)} />}
       {stop && <StationSheet station={stop} onClose={() => setStop(null)} onDirections={() => go(stopPlace(stop, t))} />}

@@ -9,7 +9,7 @@ import { dataTime, secLeft } from './eta.ts';
 import { snapNear, type LatLng } from './geo.ts';
 import { nextUrl } from './routine-transfer.ts';
 import { optionSecs, type DirectOption } from './direct-route.ts';
-import { rankOptions, tripPollUrls, type TripOption } from './trip-options.ts';
+import { rankOptions, tripPhase, tripPollUrls, type TripOption } from './trip-options.ts';
 import type { Trip } from './transit-trips.ts';
 import { useT } from './i18n/client.tsx';
 
@@ -28,19 +28,20 @@ export function useTrip(from: LatLng | null, to: LatLng | null, focusKey: string
   const now = useNow(15_000);
   const [res, setRes] = useState<{ options: DirectOption[]; walk: number | null } | null>(null);
   const [trips, setTrips] = useState<Trip[]>([]);
+  const [tripsDone, setTripsDone] = useState(false); // answered or failed
   const [err, setErr] = useState<string | null>(null);
   const [live, setLive] = useState<Live>({});
   const fromKey = from ? ll(snapNear(from)) : null, toKey = to ? ll(to) : null;
 
   // Straight and with changes side by side: one failing still shows the other. A newer destination aborts the older answers.
   useEffect(() => {
-    setRes(null); setTrips([]); setErr(null); setLive({});
+    setRes(null); setTrips([]); setTripsDone(false); setErr(null); setLive({});
     if (!fromKey || !toKey) return;
     const c = new AbortController();
     const get = (path: string, extra = '') => fetch(`${path}?from=${fromKey}&to=${toKey}${extra}`, { signal: c.signal })
       .then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.message ?? t('err.routeFail')); return d; });
     get('/api/route/direct').then(setRes, (e: Error) => { if (!c.signal.aborted) { setRes({ options: [], walk: null }); setErr(e.message); } });
-    get('/api/route/transfer', at ? `&at=${encodeURIComponent(at)}` : '').then(d => setTrips(d.trips ?? []), () => {});
+    get('/api/route/transfer', at ? `&at=${encodeURIComponent(at)}` : '').then(d => { setTrips(d.trips ?? []); setTripsDone(true); }, () => { if (!c.signal.aborted) setTripsDone(true); });
     return () => c.abort();
   }, [fromKey, toKey, at, t]);
 
@@ -66,5 +67,5 @@ export function useTrip(from: LatLng | null, to: LatLng | null, focusKey: string
   }, [live, now]);
   const options = useMemo(() => rankOptions(res?.options ?? [], trips, secsAt), [res, trips, secsAt]);
 
-  return { state: !fromKey || !toKey ? 'idle' : res ? 'done' : 'finding', walk: res?.walk ?? null, err, options, estimated: trips.length > 0, secsAt };
+  return { state: tripPhase(!!fromKey && !!toKey, res && (res.walk === null ? res.options : [res.walk, ...res.options]), tripsDone), walk: res?.walk ?? null, err, options, estimated: trips.length > 0, secsAt };
 }

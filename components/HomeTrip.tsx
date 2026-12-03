@@ -1,0 +1,84 @@
+'use client';
+// 외출 홈 with a destination: the two soonest ways (the 길찾기 engine, lib/use-trip.ts), the first as steps. No way to the door
+// (국립현대미술관 과천): the way to the nearest station, and how far it is from there.
+import { useEffect, useState, type CSSProperties } from 'react';
+import Link from 'next/link';
+import { ChevronRight } from 'lucide-react';
+import type { Place } from '@/lib/attractions.ts';
+import { formatDist, type LatLng } from '@/lib/geo.ts';
+import type { SubwayStation } from '@/lib/subway.ts';
+import { guideSteps } from '@/lib/trip-guide.ts';
+import type { TripOption } from '@/lib/trip-options.ts';
+import { useTrip } from '@/lib/use-trip.ts';
+import { clock } from '@/lib/i18n/index.ts';
+import { useLang, useT } from '@/lib/i18n/client.tsx';
+import { mapTo } from './HomeOut.tsx';
+import { stationPlace } from './search-rows.tsx';
+import Tick from './Tick.tsx';
+import { boardName, Chips, firstText, offName, secsOf } from './TripSheet.tsx';
+
+const mins = (s: number) => Math.max(1, Math.round(s / 60));
+
+export default function HomeTrip({ from, to }: { from: LatLng; to: Place }) {
+  const t = useT();
+  const lang = useLang();
+  const door = useTrip(from, to);
+  const noWay = door.state === 'done' && !door.options.length && door.walk === null && !door.err;
+  const [near, setNear] = useState<(SubwayStation & { dist: number }) | null | undefined>(undefined); // the station nearest to it
+  useEffect(() => {
+    if (!noWay) return;
+    const c = new AbortController();
+    fetch(`/api/subway/stations?near=${to.lng},${to.lat}`, { signal: c.signal }).then(r => (r.ok ? r.json() : null))
+      .then(d => setNear(d?.stations?.[0] ?? null), () => c.signal.aborted || setNear(null));
+    return () => c.abort();
+  }, [noWay, to.lng, to.lat]);
+  const station = noWay && near && to.id !== `sub:${near.name}` ? stationPlace(near, t, lang) : null;
+  const viaStation = useTrip(station && from, station);
+  const trip = station ? viaStation : door;
+  if (trip.state !== 'done' || (noWay && near === undefined)) return <div className="skeleton ho-skel" role="status" aria-label={t('route.finding')} />;
+
+  const [first, second] = trip.options;
+  const found = !!first || trip.walk !== null;
+  return (
+    <div className="htr">
+      {station && found && <p className="htr-note">{t('home.trip.via', { name: to.name, station: station.name, d: formatDist(near!.dist) })}</p>}
+      {trip.walk !== null && <div className="htr-next"><b>{t('route.walkAll', { n: mins(trip.walk) })}</b></div>}
+      {first && <First o={first} to={station ?? to} />}
+      {second && (
+        <div className="htr-next">
+          <b>{t('route.total', { n: mins(secsOf(second)) })}</b>
+          <span><Chips rides={second.rides} /><small>{t('route.getOn', { name: boardName(second.rides[0], lang) })}</small></span>
+        </div>
+      )}
+      {!found && <p className="htr-note" role={trip.err ? 'alert' : undefined}>{trip.err ?? t('home.trip.none')}</p>}
+      <Link className="htr-map" href={mapTo(station && found ? station : to)}>{t('home.trip.map')}<ChevronRight size={18} aria-hidden /></Link>
+    </div>
+  );
+}
+
+function First({ o, to }: { o: TripOption; to: Place }) {
+  const t = useT();
+  const lang = useLang();
+  const sec = secsOf(o), changes = o.rides.length - 1;
+  return (
+    <div>
+      <div className="htr-sum">
+        <b><Tick>{t('route.total', { n: mins(sec) })}</Tick></b>
+        <span>{t('route.arrive', { time: clock(lang, Date.now() + sec * 1000) })} · {changes ? t('home.trip.change', { n: changes }) : t('home.trip.noChange')}</span>
+      </div>
+      <ol className="ts-steps">
+        {guideSteps(o, to).map((s, i) => {
+          if (s.kind === 'end') return null;
+          if (s.kind === 'walk') return <li key={i} className="walk">{t('route.walkAll', { n: mins(s.sec) })}</li>;
+          const r = o.rides[s.ride], color = { '--c': r.color ?? 'var(--c-bus)' } as CSSProperties;
+          return s.kind === 'board' ? (
+            <li key={i} className="ride" style={color}>
+              <b>{t('route.getOn', { name: boardName(r, lang) })}</b>
+              <span className="htr-ride"><Chips rides={[r]} />{s.ride === 0 && (o.first === null ? <small>{firstText(t, null)}</small> : <b className="eta"><Tick>{firstText(t, o.first)}</Tick></b>)}</span>
+            </li>
+          ) : <li key={i} className="off" style={color}><b>{t('route.getOff', { name: offName(r, lang) })}</b></li>;
+        })}
+      </ol>
+    </div>
+  );
+}
