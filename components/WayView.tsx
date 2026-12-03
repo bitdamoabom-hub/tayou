@@ -1,13 +1,17 @@
 'use client';
 // 방면 상세 (시안 "방면 상세", Direction.dc.html): one way from the 외출 home (/way?near=&k=, the same CDN answer as the home) —
 // where to get on (a drawing: me, the road, the stop), its buses soonest first, the train instead, and a once alert for the soonest bus.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { ChevronLeft, Footprints, MapPin, TrainFront } from 'lucide-react';
 import { DEFAULT_STOPS } from '@/lib/alert-logic.ts';
 import { canQuickOnceBus } from '@/lib/alert-presets.ts';
-import type { DirStop } from '@/lib/directions.ts';
+import type { DirStop, DirSubway } from '@/lib/directions.ts';
 import { parseLngLat, type LatLng } from '@/lib/geo.ts';
+import { useGeo } from '@/lib/use-geo.ts';
+import { keptNaverMap, loadNaver, NAVER_KEY, naverOverlay } from '@/lib/naver.ts';
+import { ME_HTML } from '@/lib/map-view.ts';
+import { LINES } from '@/lib/subway.ts';
 import { useNow } from '@/lib/use-now.ts';
 import { notify, requestLogin } from '@/lib/fav-store.ts';
 import { buzz } from '@/lib/haptics.ts';
@@ -29,6 +33,7 @@ export default function WayView() {
   const [q, setQ] = useState<{ near: string; k: string } | null>(null);
   useEffect(() => { const sp = new URLSearchParams(location.search); setQ({ near: sp.get('near') ?? '', k: sp.get('k') ?? '' }); }, []);
   const me = parseLngLat(q?.near ?? null);
+  const geo = useGeo(); // near= is snapped (~100 m): the marker wants where I really am
   const ways = useWays(me ? q!.near : null);
   const w = ways?.find(x => x.key === q?.k);
   const [tab, setTab] = useState<Tab>('best');
@@ -89,7 +94,7 @@ export default function WayView() {
       )}
       {showBus && <>
         <section className="wy-map">
-          <WayDrawing me={me} stop={w.stop} label={stopWhere(w.stop, t)} />
+          <WayMap me={geo.pos ?? me} stop={w.stop} station={s ?? undefined} fallback={<WayDrawing me={geo.pos ?? me} stop={w.stop} label={stopWhere(w.stop, t)} />} />
           <div className="wy-here">
             <span className="wy-kicker">{t('home.way.here')}</span>
             <b>{stopLabel(w.stop.name)} · {title}</b>
@@ -138,6 +143,46 @@ export default function WayView() {
       )}
     </div>
   );
+}
+
+const pill = (text: string, color: string, fg = '#fff') => {
+  const d = document.createElement('div');
+  d.className = 'wy-mk';
+  d.style.background = color;
+  d.style.color = fg;
+  d.textContent = text;
+  return d;
+};
+
+/** Naver map: me, the stop to get on at, and the station (its exit) if the way has one; the drawing when the map can't load. */
+function WayMap({ me, stop, station, fallback }: { me: LatLng; stop: DirStop; station?: DirSubway; fallback: ReactNode }) {
+  const el = useRef<HTMLDivElement>(null);
+  const t = useT();
+  const lang = useLang();
+  const [failed, setFailed] = useState(!NAVER_KEY);
+  useEffect(() => {
+    if (!NAVER_KEY) return;
+    let alive = true;
+    const drawn: any[] = []; // the kept map outlives this screen: take off what it drew
+    loadNaver(NAVER_KEY, lang).then(naver => {
+      if (!alive || !el.current) return;
+      const ll = (p: LatLng) => new naver.maps.LatLng(p.lat, p.lng);
+      const m = keptNaverMap(naver, 'way', el.current, me, 17).map;
+      const bus = getComputedStyle(el.current).getPropertyValue('--c-bus').trim() || '#16a34a';
+      drawn.push(new naver.maps.Polyline({ map: m, path: [ll(me), ll(stop)], strokeWeight: 4, strokeColor: '#3ddcff', strokeStyle: 'shortdot', strokeLineCap: 'round' }));
+      drawn.push(naverOverlay(naver, m, me, ME_HTML, 4));
+      drawn.push(naverOverlay(naver, m, stop, pill(stopLabel(stop.name), bus), 3, 1.3));
+      if (station) drawn.push(naverOverlay(naver, m, station, pill(station.exit ? `${stationLabel(station.name, lang)} ${t('subway.esc.exitFull', { n: station.exit })}` : stationLabel(station.name, lang), LINES[station.line]?.color ?? '#555'), 2, 1.3));
+      const b = new naver.maps.LatLngBounds(ll(me), ll(me));
+      b.extend(ll(stop));
+      if (station) b.extend(ll(station));
+      m.fitBounds(b, { top: 56, right: 40, bottom: 28, left: 40 });
+      if (m.getZoom() > 18) m.setZoom(18, false);
+    }, () => alive && setFailed(true));
+    return () => { alive = false; drawn.forEach(o => o.setMap(null)); };
+  }, [me.lat, me.lng, stop.id, station?.name, lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (failed) return <>{fallback}</>;
+  return <div className="wy-mapbox" ref={el} />;
 }
 
 /** The 시안's drawing, from where the stop really is: across the road (the zebra), on my side, or (no facing stop known) a straight walk.

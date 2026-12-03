@@ -2028,6 +2028,8 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .wy-tabs button[aria-selected='true'] { background: var(--card); color: var(--text); font-weight: 700; box-shadow: 0 1px 3px rgb(var(--shadow-rgb) / calc(.4 * var(--shadow-k))); }
 .wy-map { margin-top: 14px; background: var(--card); border-radius: 20px; overflow: hidden; }
 .wy-svg { display: block; width: 100%; height: auto; background: var(--ground); font-family: inherit; }
+.wy-mapbox { position: relative; height: 200px; background: var(--ground); }
+.wy-mk { font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
 .wy-road { fill: var(--road); }
 .wy-path { stroke: var(--accent); }
 .wy-me { fill: var(--accent); }
