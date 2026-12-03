@@ -95,8 +95,11 @@ html.scrolled .status-glass { opacity: 1; }
   max-height: 50vh; overflow-y: auto; }
 .results button { display: block; width: 100%; text-align: left; padding: 12px 14px; border: 0; background: none;
   border-bottom: 1px solid var(--line); }
-.map-find { margin-top: 8px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.map-find { margin-bottom: 10px; }
+.map-find .radius-chips { margin: 0 0 10px; }
+.map-find .card { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 10px 10px 10px 16px; } /* one row: the phone's keyboard leaves little room for the list */
 .map-find p { margin: 0; }
+.map-find .btn { flex: none; }
 .map-list { max-height: calc(100dvh - 240px - env(safe-area-inset-top)); }
 .fab { position: absolute; right: 14px; bottom: 18px; z-index: 10; width: 50px; height: 50px; border-radius: 50%;
   border: 1px solid var(--line); background: var(--card); box-shadow: 0 4px 14px rgb(var(--shadow-rgb) / calc(.4 * var(--shadow-k))); font-size: 20px; color: var(--accent); }

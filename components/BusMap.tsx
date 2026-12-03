@@ -545,12 +545,28 @@ export default function BusMap() {
     else if (h.kind === 'place') openDetail({ kind: 'place', p: h.v });
     else pick(h.v); // a stop: its sheet at once, arrivals and 길찾기 there
   };
+  const modeChips = (
+    <span className="mode-chips" role="group" aria-label={t('bus.map.show')}>
+      <button aria-pressed={mode === 'bus'} onClick={() => setMode('bus')}><Bus size={16} aria-hidden /> {t('bus.map.bus')}</button>
+      <button aria-pressed={mode === 'subway'} onClick={() => setMode('subway')}><TrainFront size={16} aria-hidden /> {t('bus.map.subway')}</button>
+    </span>
+  );
   return (
     <>
       <div ref={el} className="map" />
       {!find && !mapReady && <div className="map-loading skeleton" role="status">{t('bus.map.loading')}</div>}
       <div className="searchbar" onFocus={e => { if (e.target === input.current) setFocused(true); }}
         onBlur={e => { if (e.target === input.current) setFocused(false); }}>
+        {/* no map to cover: the search and its list go last, and what's above stays while typing so the box doesn't jump */}
+        {find && !dest && (
+          <div className="map-find">
+            <div className="radius-chips">{modeChips}</div>
+            <div className="card">
+              <p className="muted">{t(mode === 'subway' ? 'bus.map.findSubway' : 'bus.map.findBus')}</p>
+              <button className="btn" onClick={showMap}><MapIcon size={16} aria-hidden /> {t('bus.map.showMap')}</button>
+            </div>
+          </div>
+        )}
         {dest && !picking ? (
           <div className="card ts-ends">
             <button type="button" className="ts-end-btn ts-from" onClick={() => startPick('from')} aria-label={t('route.changeFrom')}>
@@ -575,20 +591,17 @@ export default function BusMap() {
             {picking && <button type="button" className="ts-pick-cancel" onClick={() => { setPicking(null); setQ(''); }} aria-label={t('common.close')}><X size={18} aria-hidden /></button>}
           </div>
         )}
-        {!dest && !searchedOrSearching && (
+        {!dest && !find && !searchedOrSearching && (
           <div className="radius-chips">
-            <span className="mode-chips" role="group" aria-label={t('bus.map.show')}>
-              <button aria-pressed={mode === 'bus'} onClick={() => setMode('bus')}><Bus size={16} aria-hidden /> {t('bus.map.bus')}</button>
-              <button aria-pressed={mode === 'subway'} onClick={() => setMode('subway')}><TrainFront size={16} aria-hidden /> {t('bus.map.subway')}</button>
-            </span>
-            {mode === 'bus' && !find && (
+            {modeChips}
+            {mode === 'bus' && (
               <span className="mode-chips" role="group" aria-label={t('bus.map.radius')}>
                 {RADIUS_OPTIONS.map(r => (
                   <button key={r} aria-pressed={radius === r} onClick={() => changeRadius(r)}>{r / 1000}km</button>
                 ))}
               </span>
             )}
-            {mode === 'bus' && !find && dirs.length > 0 && (
+            {mode === 'bus' && dirs.length > 0 && (
               <span className="mode-chips map-dirs" role="group" aria-label={t('home.dir.title')}>
                 {dirs.map(d => (
                   <button key={d.key} aria-pressed={selected?.id === d.stop.id} onClick={() => {
@@ -598,12 +611,6 @@ export default function BusMap() {
                 ))}
               </span>
             )}
-          </div>
-        )}
-        {!dest && find && !searchedOrSearching && (
-          <div className="card map-find">
-            <p className="muted">{t(mode === 'subway' ? 'bus.map.findSubway' : 'bus.map.findBus')}</p>
-            <button className="btn" onClick={showMap}><MapIcon size={16} aria-hidden /> {t('bus.map.showMap')}</button>
           </div>
         )}
         {!dest && engine === 'list' && !find && !searchedOrSearching && (
