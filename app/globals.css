@@ -805,6 +805,7 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .rt-suggest p { margin: 0 0 12px; line-height: 1.5; }
 .rt-suggest .muted { font-size: 13px; }
 .rt-actions { display: flex; gap: 8px; }
+.rt-actions .btn { text-align: center; }
 
 /* 하차 알림 (components/RideSheet.tsx, Subway) */
 .ride-banner { display: flex; align-items: center; gap: 10px; }

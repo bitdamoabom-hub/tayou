@@ -1,7 +1,7 @@
 // 길찾기: 카드 순서 (lib/trip-options.ts) — 바로 가는 노선과 갈아타기를 한 줄로, 빨리 도착하는 순.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { departBaseMs, estimateFareKrw, filterTripOptions, parseAtMinute, rankOptions, tagOptions, tripPhase, tripPollUrls, type TripOption } from '../lib/trip-options.ts';
+import { departBaseMs, estimateFareKrw, filterTripOptions, parseAtMinute, rankOptions, tagOptions, tripPhase, tripPollUrls, worthRiding, type TripOption } from '../lib/trip-options.ts';
 import type { DirectOption } from '../lib/direct-route.ts';
 import type { Trip } from '../lib/transit-trips.ts';
 
@@ -134,4 +134,16 @@ test('tripPhase: 직통이 없으면 환승 계산이 끝날 때까지 찾는 �
   assert.equal(tripPhase(true, [], false), 'finding');
   assert.equal(tripPhase(true, [], true), 'done');
   assert.equal(tripPhase(true, [1], false), 'done');
+});
+
+test('worthRiding: a ride must save 5 minutes on foot, else walking is the answer', () => {
+  // 12-04, user: 걸어서 3분인 정류장에 7번 버스(6분 걷고, 7분 걷고)를 타라고 나옴
+  const d = (key: string, walkIn: number, walkOut: number) => ({ key, walkIn, walkOut }) as DirectOption;
+  const tr = (key: string, walkIn: number, after: number[]) => ({ key, walkIn, legs: after.map(walkAfter => ({ walkAfter })) }) as Trip;
+  const keys = (xs: { key: string }[]) => xs.map(x => x.key);
+  assert.deepEqual(keys(worthRiding([d('7번', 360, 420)], 180)), []);
+  assert.deepEqual(keys(worthRiding([d('조금 덜 걷기', 300, 301)], 900)), []);
+  assert.deepEqual(keys(worthRiding([d('5분 덜 걷기', 300, 300)], 900)), ['5분 덜 걷기']);
+  assert.deepEqual(keys(worthRiding([tr('환승', 60, [120, 60]), tr('많이 걷는 환승', 300, [300, 300])], 900)), ['환승']);
+  assert.deepEqual(keys(worthRiding([d('멀어서 못 걷는 곳', 600, 600)], null)), ['멀어서 못 걷는 곳']);
 });

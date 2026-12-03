@@ -11,19 +11,27 @@ export type WayTag = 'fast' | 'walk';
 export type TripOption = { key: string; rides: (DirectOption | TripLeg)[]; first: number | null; total: number | null; estimated: boolean; walk: number; tags: WayTag[] }
   & ({ kind: 'direct'; o: DirectOption } | { kind: 'trip'; trip: Trip; timing: TripTiming });
 
+const SAVE_WALK_SEC = 300;
+/** Seconds on foot in all. */
+const onFoot = (w: DirectOption | Trip) => ('legs' in w ? w.walkIn + w.legs.reduce((s, l) => s + l.walkAfter, 0) : w.walkIn + w.walkOut);
+/** Ways worth riding: at least 5 min less on foot than walking all the way (walkAll; null = too far to walk). 12-04, user: 걸어서 3분인 곳에
+ *  6분 걷고 버스 타고 7분 걷는 길이 나왔다. Walking times only, so a card never comes and goes with the live arrivals. */
+export const worthRiding = <T extends DirectOption | Trip>(ways: T[], walkAll: number | null): T[] =>
+  walkAll === null ? ways : ways.filter(w => walkAll - onFoot(w) >= SAVE_WALK_SEC);
+
 type Secs = (b: Pick<DirectOption, 'board' | 'routes'>) => number[] | null;
 
 /** secsOf: live arrival seconds at a ride's boarding stop (null = none yet). */
 export function rankOptions(direct: DirectOption[], trips: Trip[], secsOf: Secs): TripOption[] {
   const d = direct.map(o => {
     const caught = catchSec(secsOf(o) ?? [], o.walkIn);
-    const opt: TripOption = { kind: 'direct', o, key: o.key, rides: [o], first: caught, total: totalSec(o, caught), estimated: false, walk: o.walkIn + o.walkOut, tags: [] };
+    const opt: TripOption = { kind: 'direct', o, key: o.key, rides: [o], first: caught, total: totalSec(o, caught), estimated: false, walk: onFoot(o), tags: [] };
     return { opt, at: sortKey(o, caught) };
   });
   const t = trips.map(trip => {
     const timing = tripTiming(trip.walkIn, trip.legs, trip.legs.map(secsOf));
     const opt: TripOption = { kind: 'trip', trip, timing, key: trip.key, rides: trip.legs, first: timing.first, total: timing.total, estimated: timing.estimated,
-      walk: trip.walkIn + trip.legs.reduce((s, l) => s + l.walkAfter, 0), tags: [] };
+      walk: onFoot(trip), tags: [] };
     return { opt, at: timing.total };
   });
   return tagOptions([...d, ...t].sort((a, b) => a.at - b.at).map(x => x.opt));

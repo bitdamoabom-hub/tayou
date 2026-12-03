@@ -9,7 +9,7 @@ import { dataTime, secLeft } from './eta.ts';
 import { snapNear, type LatLng } from './geo.ts';
 import { nextUrl } from './routine-transfer.ts';
 import { optionSecs, type DirectOption } from './direct-route.ts';
-import { rankOptions, tripPhase, tripPollUrls, type TripOption } from './trip-options.ts';
+import { rankOptions, tripPhase, tripPollUrls, worthRiding, type TripOption } from './trip-options.ts';
 import type { Trip } from './transit-trips.ts';
 import { useT } from './i18n/client.tsx';
 
@@ -27,7 +27,7 @@ export function useTrip(from: LatLng | null, to: LatLng | null, focusKey: string
   const t = useT();
   const now = useNow(15_000);
   const [res, setRes] = useState<{ options: DirectOption[]; walk: number | null } | null>(null);
-  const [trips, setTrips] = useState<Trip[]>([]);
+  const [found, setFound] = useState<Trip[]>([]);
   const [tripsDone, setTripsDone] = useState(false); // answered or failed
   const [err, setErr] = useState<string | null>(null);
   const [live, setLive] = useState<Live>({});
@@ -35,15 +35,17 @@ export function useTrip(from: LatLng | null, to: LatLng | null, focusKey: string
 
   // Straight and with changes side by side: one failing still shows the other. A newer destination aborts the older answers.
   useEffect(() => {
-    setRes(null); setTrips([]); setTripsDone(false); setErr(null); setLive({});
+    setRes(null); setFound([]); setTripsDone(false); setErr(null); setLive({});
     if (!fromKey || !toKey) return;
     const c = new AbortController();
     const get = (path: string, extra = '') => fetch(`${path}?from=${fromKey}&to=${toKey}${extra}`, { signal: c.signal })
       .then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.message ?? t('err.routeFail')); return d; });
-    get('/api/route/direct').then(setRes, (e: Error) => { if (!c.signal.aborted) { setRes({ options: [], walk: null }); setErr(e.message); } });
-    get('/api/route/transfer', at ? `&at=${encodeURIComponent(at)}` : '').then(d => { setTrips(d.trips ?? []); setTripsDone(true); }, () => { if (!c.signal.aborted) setTripsDone(true); });
+    get('/api/route/direct').then(d => setRes({ ...d, options: worthRiding(d.options, d.walk) }), (e: Error) => { if (!c.signal.aborted) { setRes({ options: [], walk: null }); setErr(e.message); } });
+    get('/api/route/transfer', at ? `&at=${encodeURIComponent(at)}` : '').then(d => { setFound(d.trips ?? []); setTripsDone(true); }, () => { if (!c.signal.aborted) setTripsDone(true); });
     return () => c.abort();
   }, [fromKey, toKey, at, t]);
+
+  const trips = useMemo(() => (res ? worthRiding(found, res.walk) : []), [res, found]); // the walk comes with the direct answer
 
   // Live arrivals: one request per boarding stop (cards and legs share them; narrowed to the opened way in Steps/Guide), every 30 s while visible.
   // Skipped when planning a future/custom departure time (`at`).
