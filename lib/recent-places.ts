@@ -1,5 +1,6 @@
 // 지도 탭 최근 검색 장소 (localStorage, 최대 6개). 길찾기 출발·도착 선택과 일반 검색에서 공유한다.
 import type { Place } from './attractions.ts';
+import { stationTitle } from './subway.ts';
 
 export const RECENT_KEY = 'tayou.recentPlaces';
 export const MAX_RECENT = 6;
@@ -13,7 +14,7 @@ const validPlace = (x: unknown): x is Place => {
     && typeof p.lat === 'number' && Number.isFinite(p.lat);
 };
 
-/** Parses stored JSON into clean Place items (dist always null; invalid rows dropped). */
+/** Parses stored JSON into clean Place items (dist always null; invalid rows dropped; saved on a foreign-language screen: the Korean name). */
 export function parseRecent(raw: string | null, max = MAX_RECENT): Place[] {
   if (!raw) return [];
   try {
@@ -25,10 +26,10 @@ export function parseRecent(raw: string | null, max = MAX_RECENT): Place[] {
       seen.add(x.id);
       out.push({
         id: x.id,
-        name: x.name,
+        name: x.id.startsWith('sub:') ? stationTitle(x.id.slice(4)) : typeof x.ko === 'string' && x.ko ? x.ko : x.name,
         ...(typeof x.ko === 'string' && x.ko ? { ko: x.ko } : {}),
         addr: typeof x.addr === 'string' ? x.addr : '',
-        cat: typeof x.cat === 'string' ? x.cat : '',
+        cat: typeof x.cat === 'string' && /[가-힣]/.test(x.cat) ? x.cat : '',
         lng: x.lng,
         lat: x.lat,
         dist: null,
@@ -58,6 +59,14 @@ export function readRecent(): Place[] {
 
 export function saveRecent(p: Place): Place[] {
   const next = pushRecent(readRecent(), p);
+  try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)); } catch { /* private mode */ }
+  return next;
+}
+
+export const dropRecent = (list: Place[], id: string): Place[] => list.filter(x => x.id !== id);
+
+export function removeRecent(id: string): Place[] {
+  const next = dropRecent(readRecent(), id);
   try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)); } catch { /* private mode */ }
   return next;
 }

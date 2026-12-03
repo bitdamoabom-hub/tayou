@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseRecent, pushRecent, MAX_RECENT } from '../lib/recent-places.ts';
+import { dropRecent, parseRecent, pushRecent, MAX_RECENT } from '../lib/recent-places.ts';
 import type { Place } from '../lib/attractions.ts';
 
 const pl = (id: string, name = `장소${id}`): Place => ({
@@ -44,4 +44,20 @@ test('최근 장소: 홈에서 지도로 넘긴 목적지(to:)는 다시 저장�
   const list = pushRecent([], pl('sub:강남', '강남역'));
   assert.deepEqual(pushRecent(list, pl('to:127.02,37.49', '강남역')).map(x => x.id), ['sub:강남']);
   assert.deepEqual(parseRecent(JSON.stringify([pl('to:127.02,37.49', '강남역'), pl('sub:강남', '강남역')])).map(x => x.id), ['sub:강남']);
+});
+
+test('최근 장소: 화면이 영어일 때 저장한 이름·분류는 한국어로', () => {
+  const out = parseRecent(JSON.stringify([
+    { ...pl('spot:bukchon', 'Bukchon Hanok Village'), ko: '북촌한옥마을', cat: '' },
+    { ...pl('att:P1', 'Seoul Forest'), ko: '서울숲', cat: 'Attraction' },
+    { ...pl('sub:강남', 'Gangnam'), cat: 'Subway' },
+    { ...pl('att:P2', 'Coex'), cat: '관광명소' }, // no Korean name kept: stays, can be removed
+  ]));
+  assert.deepEqual(out.map(x => [x.name, x.cat]), [['북촌한옥마을', ''], ['서울숲', ''], ['강남역', ''], ['Coex', '관광명소']]);
+});
+
+test('dropRecent: 하나만 지우고 나머지는 그대로', () => {
+  const list = [pl('a'), pl('b'), pl('c')];
+  assert.deepEqual(dropRecent(list, 'b').map(x => x.id), ['a', 'c']);
+  assert.deepEqual(dropRecent(list, 'zzz').map(x => x.id), ['a', 'b', 'c']);
 });

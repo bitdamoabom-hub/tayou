@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode,
 import './SearchSuggest.css';
 import { useT } from '@/lib/i18n/client.tsx';
 
-export type Suggestion = { key: string; title: string; meta?: string; icon: ReactNode };
+export type Suggestion = { key: string; title: string; meta?: string; icon: ReactNode; onRemove?: () => void }; // onRemove: a ✕ on the row (최근 검색)
 
 type Props = {
   inputRef: RefObject<HTMLInputElement | null>;
@@ -85,7 +85,8 @@ export default function SearchSuggest({ inputRef, value, onChange, onClear, item
             style={{ '--py': `${Math.max(0, act) * ROW}px`, '--po': act >= 0 ? 1 : 0 } as CSSProperties} />
           <div className="u429-lb" role="listbox" id={`${id}-lb`} aria-label={ariaLabel}>
             {items?.map((s, i) => (
-              <div key={s.key} className="u429-o" role="option" id={`${id}-${i}`} aria-selected={i === act}
+              <div key={s.key} className={s.onRemove ? 'u429-w' : undefined} role="none">
+              <div className="u429-o" role="option" id={`${id}-${i}`} aria-selected={i === act}
                 style={{ '--i': Math.min(i, 8) } as CSSProperties}
                 onPointerMove={() => { if (i !== act) setAct(i); }} onClick={() => onPick(i)}>
                 <span className="u429-ic" aria-hidden="true">{s.icon}</span>
@@ -94,6 +95,9 @@ export default function SearchSuggest({ inputRef, value, onChange, onClear, item
                   {s.meta && <span className="u429-m">{s.meta}</span>}
                 </span>
                 <span className="u429-en" aria-hidden="true">↵</span>
+              </div>
+              {s.onRemove && <button type="button" className="u429-rm" aria-label={t('route.recentDel', { name: s.title })}
+                onClick={e => { if (document.activeElement === e.currentTarget) inputRef.current?.focus(); s.onRemove!(); }}>×</button>}
               </div>
             ))}
           </div>

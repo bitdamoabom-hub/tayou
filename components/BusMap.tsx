@@ -49,7 +49,7 @@ import { useLang, useT } from '@/lib/i18n/client.tsx';
 import type { Key } from '@/lib/i18n/index.ts';
 import { TRIP_KEY, tripTransfer } from '@/lib/trip-guide.ts';
 import { pickPlace, type FoodPick } from '@/lib/food-picks.ts';
-import { readRecent, saveRecent } from '@/lib/recent-places.ts';
+import { readRecent, removeRecent, saveRecent } from '@/lib/recent-places.ts';
 
 const RADIUS_KEY = 'tayou.radiusM';
 const LOAD_FAIL: Key = 'bus.map.loadFail'; // toasts hold dictionary keys
@@ -569,7 +569,8 @@ export default function BusMap() {
             <SearchSuggest inputRef={input} value={q} onChange={setQ} onClear={() => setQ('')} searching={found.searching}
               placeholder={t(picking === 'from' ? 'route.pickFrom' : picking === 'to' ? 'route.pickTo' : 'bus.map.phAll')}
               ariaLabel={t(picking === 'from' ? 'route.pickFrom' : picking === 'to' ? 'route.pickTo' : 'bus.map.searchAll')}
-              items={sug ? sug.map(x => ({ key: x.place ? `${x.kind}-${x.place.id}` : 'me', title: x.title ?? x.place!.name, icon: x.icon, meta: x.meta })) : hits && hits.map(h => hitRow(h, found.stops ?? [], t, lang))}
+              items={sug ? sug.map(x => ({ key: x.place ? `${x.kind}-${x.place.id}` : 'me', title: x.title ?? x.place!.name, icon: x.icon, meta: x.meta,
+                onRemove: x.kind === 'recent' ? () => setRecent(removeRecent(x.place!.id)) : undefined })) : hits && hits.map(h => hitRow(h, found.stops ?? [], t, lang))}
               onPick={pickSearch} />
             {picking && <button type="button" className="ts-pick-cancel" onClick={() => { setPicking(null); setQ(''); }} aria-label={t('common.close')}><X size={18} aria-hidden /></button>}
           </div>

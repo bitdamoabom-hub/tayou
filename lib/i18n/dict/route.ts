@@ -55,7 +55,7 @@ const ko = {
   'route.guidePaid': '구독하면 내릴 때 갈아탈 차까지 알려 줘요',
   'route.pickTrain': '어느 열차를 탔나요?',
   'route.pickBus': '어느 버스를 탔나요?',
-  'route.recent': '최근 검색',
+  'route.recent': '최근 검색', 'route.recentDel': '최근 검색에서 {name} 지우기',
   'route.pickFrom': '출발지 검색 (역·장소·정류장)',
   'route.pickTo': '도착지 검색 (역·장소·정류장)',
   'route.pickFromBtn': '출발지 직접 고르기',

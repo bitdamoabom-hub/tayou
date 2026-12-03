@@ -5,7 +5,7 @@ import { Clock } from 'lucide-react';
 import type { Place } from '@/lib/attractions.ts';
 import type { LatLng } from '@/lib/geo.ts';
 import { mergeHits } from '@/lib/map-search.ts';
-import { readRecent, saveRecent } from '@/lib/recent-places.ts';
+import { readRecent, removeRecent, saveRecent } from '@/lib/recent-places.ts';
 import { useSearchAll } from '@/lib/use-search-all.ts';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
 import { hitRow, stationPlace } from './search-rows.tsx';
@@ -18,7 +18,7 @@ export default function HomeSearchSheet({ me, onDest, onStop, onClose }: { me: L
   const lang = useLang();
   const input = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState('');
-  const [recent] = useState(readRecent);
+  const [recent, setRecent] = useState(readRecent);
   const found = useSearchAll(q, { at: () => me, lang });
   useEffect(() => { input.current?.focus({ preventScroll: true }); }, []); // the sheet is still sliding in
   const hits = mergeHits(found.subway, found.places, found.stops);
@@ -35,7 +35,8 @@ export default function HomeSearchSheet({ me, onDest, onStop, onClose }: { me: L
       <div className="ho-find">
         <SearchSuggest inputRef={input} value={q} onChange={setQ} onClear={() => { setQ(''); input.current?.focus(); }} searching={found.searching}
           placeholder={t('home.out.ask')} ariaLabel={t('bus.map.searchAll')} onPick={pick}
-          items={before ? (before.length ? before.map(p => ({ key: `recent-${p.id}`, title: p.name, icon: <Clock aria-hidden />, meta: [t('route.recent'), p.cat].filter(Boolean).join(' · ') })) : null)
+          items={before ? (before.length ? before.map(p => ({ key: `recent-${p.id}`, title: p.name, icon: <Clock aria-hidden />, meta: [t('route.recent'), p.cat].filter(Boolean).join(' · '),
+            onRemove: () => setRecent(removeRecent(p.id)) })) : null)
             : hits && hits.map(h => hitRow(h, found.stops ?? [], t, lang))} />
       </div>
     </Sheet>

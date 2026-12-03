@@ -31,7 +31,7 @@ export default function HomeOut({ pos, geo, onEmpty }: { pos: LatLng | null; geo
   const [stop, setStop] = useState<Station | null>(null); // the stop's sheet, over the home
   const [find, setFind] = useState(false); // the search sheet
   const [recent, setRecent] = useState<Place[]>([]);
-  useEffect(() => { setRecent(readRecent().slice(0, RECENT)); }, []);
+  useEffect(() => { if (!find) setRecent(readRecent().slice(0, RECENT)); }, [find]); // the search sheet can remove some
   const [dest, setDest] = useState<Place | null>(null); // where I'm going: its ways in place of the stops
   useEffect(() => { if (stops && !stops.length && !dest && !find) onEmpty(); }, [stops, dest, find]); // eslint-disable-line react-hooks/exhaustive-deps -- onEmpty is a setter
   const go = (p: Place) => {
