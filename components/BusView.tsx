@@ -15,7 +15,7 @@ import RideAsk, { rememberRide } from './RideAsk.tsx';
 import { loadMe } from '@/lib/alerts-client.ts';
 import BusRideSheet, { BusRideBanner, cancelBusRide, loadBusRide, type BusRide } from './BusRideSheet.tsx';
 import LateRideButton from './LateRideButton.tsx';
-import { Bell, Bus, Map as MapIcon, Megaphone } from 'lucide-react';
+import { Bell, Bus, BusFront, Map as MapIcon, Megaphone } from 'lucide-react';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
 import { stopLabel } from '@/lib/stop-names-client.ts';
 import { useStopNames } from '@/lib/use-stop-names.ts';
@@ -112,6 +112,8 @@ export default function BusView({ target, onAlert }: Props) {
   useEffect(() => setMore({ before: 0, after: 0 }), [base]);
   const win = stops && mySeq !== null ? stopWindow(stops, mySeq, chosen?.seq, more.before, more.after) : [];
   const first = win[0]?.seq ?? 0, last = win.at(-1)?.seq ?? 0;
+  const busY = (b: BusPos) => (b.seq - first) * ROW + (b.at ? 0 : (b.frac ?? 0.5) * ROW);
+  const mineY = ((mySeq ?? 0) - first) * ROW, flowY = chosen ? Math.max(0, busY(chosen)) : mineY;
   const restBefore = stops?.filter(s => s.seq < first).length ?? 0, restAfter = stops?.filter(s => s.seq > last).length ?? 0;
   const farther = coming?.filter(b => b.seq < first).length ?? 0;
   const myName = stops?.find(s => s.seq === mySeq)?.name;
@@ -228,6 +230,9 @@ export default function BusView({ target, onAlert }: Props) {
             </button>
           )}
           <div className="bv-line" ref={strip} style={{ height: win.length * ROW }}>
+            {/* which way the bus runs: light sliding from it to my stop, then a chevron past it */}
+            {chosen && <i className="bv-flow" style={{ top: flowY + ROW / 2, height: mineY - flowY }} aria-hidden />}
+            {last > mySeq! && <i className="bv-dir" style={{ top: mineY + ROW }} aria-hidden />}
             {win.map(s => (
               <div key={s.seq} data-seq={s.seq} className={`bv-stop${s.seq === mySeq ? ' mine' : s.seq > mySeq! ? ' after' : ''}`}>
                 <i className="dot" aria-hidden />
@@ -241,9 +246,9 @@ export default function BusView({ target, onAlert }: Props) {
             ))}
             {coming?.filter(b => b.seq >= first).map(b => (
               <div key={b.plate} className={`bv-bus${b === chosen ? ' chosen' : ''}`}
-                style={{ transform: `translateY(${(b.seq - first) * ROW + (b.at ? 0 : (b.frac ?? 0.5) * ROW)}px)` }}
+                style={{ transform: `translateY(${busY(b)}px)` }}
                 aria-label={`${b.plate} ${t('bus.stopsAway', { n: b.left })}`}>
-                <i className="mk" aria-hidden>🚌</i>
+                <i className="mk" aria-hidden><BusFront size={15} /></i>
                 <span className="lb">{tail(b.plate)}{badges(t, b) ? ` · ${badges(t, b)}` : ''}</span>
               </div>
             ))}

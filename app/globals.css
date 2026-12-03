@@ -403,6 +403,11 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .bv-more { display: block; width: 100%; padding: 10px 0; text-align: left; color: var(--accent); font-size: 13px; font-weight: 600; } /* 더 보기 above/below the strip */
 .bv-line { position: relative; }
 .bv-line::before { content: ''; position: absolute; left: 15px; top: 26px; bottom: 26px; width: 4px; border-radius: 2px; background: var(--card-2); }
+.bv-flow { position: absolute; left: 15px; width: 4px; overflow: hidden; background: color-mix(in srgb, var(--accent) 28%, var(--card)); transition: top .6s ease, height .6s ease; }
+.bv-flow::after { content: ''; position: absolute; inset: -156px 0 0; background: repeating-linear-gradient(transparent 0 92px, var(--accent) 152px 154px, transparent 156px);
+  animation: bv-flow 2.2s linear infinite; } /* 156px = 3 stops: one light every 3 stops */
+@keyframes bv-flow { to { transform: translateY(156px); } }
+.bv-dir { position: absolute; left: 12px; width: 10px; height: 10px; border: solid var(--faint); border-width: 0 3px 3px 0; transform: translateY(-70%) rotate(45deg); }
 .bv-stop { height: 52px; display: flex; align-items: center; gap: 12px; position: relative; padding-right: 150px; }
 .bv-stop .dot { width: 14px; height: 14px; margin-left: 10px; flex: none; border-radius: 50%; background: var(--bg); border: 3px solid var(--faint); z-index: 1; }
 .bv-stop .nm { font-size: 14px; color: var(--sub); }
@@ -414,12 +419,14 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .bv-stop .end { align-self: flex-start; font-size: 11px; font-weight: 600; color: var(--sub); border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px; }
 .bv-bus { position: absolute; left: 0; right: 0; top: 12px; height: 28px; display: flex; align-items: center; justify-content: flex-end;
   pointer-events: none; transition: transform .6s ease; z-index: 2; }
-.bv-bus .mk { position: absolute; left: 3px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-style: normal;
-  font-size: 14px; background: var(--card-2); border: 2px solid var(--faint); }
+.bv-bus .mk { position: absolute; left: 3px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+  color: var(--sub); background: var(--card-2); border: 2px solid var(--faint); }
+.bv-bus .mk::after { content: ''; position: absolute; top: calc(100% + 1px); border-top: 6px solid var(--faint); border-inline: 5px solid transparent; }
 .bv-bus .lb { font-size: 12px; font-weight: 700; color: var(--sub); background: var(--card-2); border-radius: 999px; padding: 4px 8px; max-width: 144px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bv-bus.chosen { z-index: 3; }
-.bv-bus.chosen .mk { background: var(--accent); border-color: var(--accent); }
+.bv-bus.chosen .mk { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.bv-bus.chosen .mk::after { border-top-color: var(--accent); }
 .bv-bus.chosen .lb { background: var(--accent); color: var(--accent-ink); }
 .bv-map { position: relative; height: 55dvh; min-height: 300px; border-radius: 14px; overflow: hidden; background: var(--card-2); }
 .bv-mk { font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 999px; background: #1e2127; color: #eceef1; border: 2px solid #5f6570;
@@ -431,7 +438,7 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .row-main .chev { color: var(--faint); font-size: 20px; }
 .bus-card[role='button'] { cursor: pointer; }
 .bus-card .where { color: var(--sub); font-size: 12px; font-weight: 700; }
-@media (prefers-reduced-motion: reduce) { .bv-bus { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .bv-bus, .bv-flow { transition: none; } .bv-flow::after { animation: none; display: none; } }
 .bv-head .refresh { margin: 0; flex: none; padding: 8px 0 8px 8px; }
 
 /* Home "내 버스" hero (components/MyBusHero.tsx) */
