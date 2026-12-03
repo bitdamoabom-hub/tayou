@@ -22,7 +22,7 @@ import { useStopNames } from '@/lib/use-stop-names.ts';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
 import { usePush } from './usePush.ts';
 import Tick from './Tick.tsx';
-import { busesOf, busNo, busUrl, hubLabel, lineName, stationWhere, stopWhere, trainsOf, trainUrl, useLive, useWays, walkMin, whenText } from './HomeDirections.tsx';
+import { busesOf, busNo, busUrl, hubLabel, lineName, stationWhere, stopWhere, trainsOf, trainUrl, useLive, useWays, walkMin, wayName, whenText } from './HomeDirections.tsx';
 
 type Tab = 'best' | 'bus' | 'sub';
 
@@ -45,7 +45,7 @@ export default function WayView() {
   const [done, setDone] = useState<string | null>(null);
 
   const hubs = w ? w.hubs.map(h => hubLabel(h, lang)).join('·') : '';
-  const title = w ? t('home.dir.way', { name: hubs }) : '';
+  const title = w ? wayName(w, ways ?? [], t, lang) : '';
   const top = (
     <div className="wy-top">
       <Link className="wy-back" href="/" aria-label={t('home.way.back')}><ChevronLeft size={24} aria-hidden /></Link>

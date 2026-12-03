@@ -17,12 +17,26 @@ export type Direction = { key: string; hubs: string[]; to: LatLng & { name: stri
   subway: DirSubway | null };
 
 export const MIN_HUB_M = 1500; // a hub closer than this is where I already am
-export const MAX_WAYS = 3;
+export const MAX_WAYS = 12;
 export const SPREAD_DEG = 40;   // hubs this close in bearing are one way
 export const MAX_SUB_STOPS = 25;
 const gap = (a: number, b: number) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
 
+/** Every stop's every bus shows somewhere: the ways from all of them, then again from the (stop, bus) pairs no way has shown yet
+ *  (the stop across the road, the one round the corner), each its own way; a repeated hub name gets the stop in its key. */
 export function directions(me: LatLng, reach: Reach[], subs: SubCand[] = []): Direction[] {
+  const out: Direction[] = [];
+  for (let left = reach; left.length && out.length < MAX_WAYS;) {
+    const got = waysOnce(me, left, subs).slice(0, MAX_WAYS - out.length);
+    if (!got.length) break;
+    for (const w of got) out.push(out.some(o => o.key === w.key) ? { ...w, key: `${w.key}@${w.stop.id}` } : w);
+    const shown = new Set(got.flatMap(w => w.routes.map(r => `${w.stop.id}:${r.id}`)));
+    left = left.filter(r => !shown.has(`${r.stop.id}:${r.routeId}`));
+  }
+  return out;
+}
+
+function waysOnce(me: LatLng, reach: Reach[], subs: SubCand[]): Direction[] {
   const hubs = new Map<string, { at: LatLng; routes: Set<string>; deg: number; dist: number; lines: number }>();
   for (const r of reach) {
     const dist = distM(me, r.hubAt);
@@ -37,7 +51,7 @@ export function directions(me: LatLng, reach: Reach[], subs: SubCand[] = []): Di
   for (const [name, h] of ranked) {
     const w = ways.find(x => gap(x.deg, h.deg) < SPREAD_DEG);
     if (w) { if (w.hubs.length < 2 && h.routes.size >= 2) w.hubs.push(name); continue; }
-    if (ways.length < MAX_WAYS) ways.push({ deg: h.deg, hubs: [name] });
+    ways.push({ deg: h.deg, hubs: [name] });
   }
   return ways.map(w => {
     const rows = reach.filter(r => w.hubs.includes(r.hub));
@@ -51,9 +65,10 @@ export function directions(me: LatLng, reach: Reach[], subs: SubCand[] = []): Di
       const x = routes.get(r.routeId);
       if (!x || r.hops < x.hops) routes.set(r.routeId, { id: r.routeId, no: r.routeNo, hops: r.hops });
     }
-    const top = hubs.get(w.hubs[0])!;
-    return { key: w.hubs[0], hubs: w.hubs, to: { ...top.at, name: w.hubs[0] }, stop: best[0].stop,
-      routes: [...routes.values()].sort((a, b) => a.hops - b.hops), subway: pickSubway(w.hubs, subs) };
+    const named = w.hubs.filter(h => best.some(r => r.hub === h)); // only the hubs this stop's buses reach
+    const top = hubs.get(named[0])!;
+    return { key: named[0], hubs: named, to: { ...top.at, name: named[0] }, stop: best[0].stop,
+      routes: [...routes.values()].sort((a, b) => a.hops - b.hops), subway: pickSubway(named, subs) };
   });
 }
 

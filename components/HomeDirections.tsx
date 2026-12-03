@@ -3,7 +3,7 @@
 // bus and train — the picked way open with both side by side, the rest one line each; a way opens its own screen (WayView).
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Bus, ChevronRight, Search, TrainFront } from 'lucide-react';
+import { Bus, ChevronRight, MapPin, Search, TrainFront } from 'lucide-react';
 import type { Arrival } from '@/lib/alert-logic.ts';
 import type { Direction, DirStop, DirSubway } from '@/lib/directions.ts';
 import { snapNear, type LatLng } from '@/lib/geo.ts';
@@ -16,6 +16,7 @@ import { stationLabel, stationName } from '@/lib/station-names.ts';
 import { stopLabel } from '@/lib/stop-names-client.ts';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
 import type { Lang, Tr } from '@/lib/i18n/index.ts';
+import type { GeoState } from '@/lib/nearby.ts';
 import Tick from './Tick.tsx';
 
 /** 공덕·삼각지: hub names short, without 역 or the bracketed part. */
@@ -88,21 +89,46 @@ export const stationWhere = (s: DirSubway, t: Tr, lang: Lang) => s.exit ? t('hom
 /** "604번"; "9007성남" as it is. */
 export const busNo = (no: string, t: Tr) => (/\d$/.test(no) ? t('home.out.busNo', { no }) : no);
 export const lineName = (s: DirSubway) => LINES[s.line]?.name ?? '';
+/** "공덕·삼각지 방면"; the same hubs from another stop too: "… 방면 · 명동역.세종호텔". */
+export function wayName(w: Direction, ways: Direction[], t: Tr, lang: Lang) {
+  const hubs = (x: Direction) => x.hubs.map(h => hubLabel(h, lang)).join('·');
+  const name = t('home.dir.way', { name: hubs(w) });
+  return ways.some(x => x !== w && hubs(x) === hubs(w)) ? `${name} · ${stopLabel(w.stop.name)}` : name;
+}
 
-export default function HomeOut({ pos, onEmpty }: { pos: LatLng; onEmpty: () => void }) {
+/** pos null: no location yet — the same frame, asking for it (geo.state 'unknown' = still finding out). */
+export default function HomeOut({ pos, geo, onEmpty }: { pos: LatLng | null; geo: { state: GeoState; ask: () => void }; onEmpty: () => void }) {
   const t = useT();
   const lang = useLang();
-  const near = nearKey(pos);
+  const near = pos ? nearKey(pos) : null;
   const ways = useWays(near);
   const [sel, setSel] = useState(0);
   useEffect(() => { setSel(0); if (ways && !ways.length) onEmpty(); }, [ways]); // eslint-disable-line react-hooks/exhaustive-deps -- onEmpty is a setter
   const now = useNow(10_000);
   const live = useLive((ways ?? []).flatMap(w => [busUrl(w.stop), ...(w.subway ? [trainUrl(w.subway)] : [])]));
-  const name = (w: Direction) => t('home.dir.way', { name: w.hubs.map(h => hubLabel(h, lang)).join('·') });
+  const name = (w: Direction) => wayName(w, ways ?? [], t, lang);
   return (
     <section className="ho" aria-label={t('home.mode.out')}>
       <Link className="ho-search" href="/map?go=1"><Search size={20} aria-hidden /><span>{t('home.out.ask')}</span></Link>
-      {ways === null ? <div className="skeleton ho-skel" /> : ways.length > 0 && <>
+      {!pos ? (geo.state === 'unknown' ? <div className="skeleton ho-skel" /> : <>
+        <div className="ho-label">{t('home.dir.title')}</div>
+        {geo.state === 'denied' || geo.state === 'unsupported' ? (
+          <div className="ho-noloc">
+            <b>{t('home.pick.locOff')}</b>
+            <p>{t('home.out.denied')}</p>
+            <div className="ho-noloc-btns">
+              <Link className="btn" href="/map?find=1"><Bus size={16} aria-hidden /> {t('home.pick.findStop')}</Link>
+              <Link className="btn ghost" href="/subway"><TrainFront size={16} aria-hidden /> {t('home.pick.findStation')}</Link>
+            </div>
+          </div>
+        ) : (
+          <div className="ho-noloc">
+            <p>{t('home.out.noPos')}</p>
+            <button type="button" className="btn" onClick={geo.ask}><MapPin size={16} aria-hidden /> {t('home.out.allow')}</button>
+          </div>
+        )}
+      </>)
+      : ways === null || !near ? <div className="skeleton ho-skel" /> : ways.length > 0 && <>
         <div className="ho-label">{t('home.dir.title')}</div>
         <div className="ho-chips" role="group" aria-label={t('home.dir.title')}>
           {ways.map((w, i) => <button key={w.key} type="button" aria-pressed={i === sel} onClick={() => setSel(i)}>{name(w)}</button>)}
@@ -132,14 +158,15 @@ export default function HomeOut({ pos, onEmpty }: { pos: LatLng; onEmpty: () => 
               </span>
             </Link>
           );
-          // one line: the sooner of the two
-          const useTrain = !!tr && (!b || tr.sec < b.sec);
+          // one line: the sooner of the two I can still walk to in time
+          const cb = buses?.find(x => x.sec >= walkSec(w.stop.d)), ct = w.subway ? trains?.find(x => x.sec >= walkSec(w.subway!.d)) : undefined;
+          const useTrain = !!ct && (!cb || ct.sec < cb.sec);
           return (
             <Link key={w.key} className="ho-way" href={wayHref(near, w)}>
               <span className="ho-way-txt">
                 <b>{name(w)}</b>
-                <small>{useTrain ? `${t('home.out.train', { line: lineName(w.subway!), dest: tr!.dest })} ${whenText(tr!.sec, t)} · ${stationWhere(w.subway!, t, lang)}`
-                  : b ? `${busNo(b.a.routeName, t)} ${whenText(b.sec, t)} · ${stopWhere(w.stop, t)}` : stopWhere(w.stop, t)}</small>
+                <small>{useTrain ? `${t('home.out.train', { line: lineName(w.subway!), dest: ct!.dest })} ${whenText(ct!.sec, t)} · ${stationWhere(w.subway!, t, lang)}`
+                  : cb ? `${busNo(cb.a.routeName, t)} ${whenText(cb.sec, t)} · ${stopWhere(w.stop, t)}` : stopWhere(w.stop, t)}</small>
               </span>
               <ChevronRight size={20} aria-hidden />
             </Link>

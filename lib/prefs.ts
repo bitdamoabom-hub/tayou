@@ -4,7 +4,7 @@ export const HOME_KEY = 'tayou.home';
 export const USE_KEY = 'tayou.use';
 export const SCENE_KEY = 'tayou.scene'; // sceneMark: the 외출 / 집으로 chip picked
 
-export type HomePlace = { name: string; lng: number; lat: number };
+export type HomePlace = { name: string; lng: number; lat: number; addr?: string };
 /** work: 매일 출퇴근·통학, out: 외출·놀러 갈 때 (both may be on). */
 export type Use = { work: boolean; out: boolean };
 
@@ -13,7 +13,7 @@ const write = (k: string, v: unknown) => { try { if (v == null) localStorage.rem
 
 export function parseHome(v: unknown): HomePlace | null {
   const p = v as Partial<HomePlace> | null;
-  return p && typeof p.name === 'string' && p.name && Number.isFinite(p.lng) && Number.isFinite(p.lat) ? { name: p.name, lng: p.lng!, lat: p.lat! } : null;
+  return p && typeof p.name === 'string' && p.name && Number.isFinite(p.lng) && Number.isFinite(p.lat) ? { name: p.name, lng: p.lng!, lat: p.lat!, ...(typeof p.addr === 'string' && p.addr ? { addr: p.addr } : {}) } : null;
 }
 export const readHome = () => parseHome(read(HOME_KEY));
 export const saveHome = (p: HomePlace | null) => write(HOME_KEY, p);

@@ -358,7 +358,7 @@ export default function HomePicker() {
       action={heroAction} />
   ) : undefined);
   const nudge = me && routines?.length === 0 && !suggest && !nudgeNo;
-  const out = scene === 'out' && geo.pos && use?.out !== false && !outEmpty ? <HomeOut pos={geo.pos} onEmpty={() => setOutEmpty(true)} /> : undefined;
+  const out = scene === 'out' && use?.out !== false && !outEmpty ? <HomeOut pos={geo.pos} geo={geo} onEmpty={() => setOutEmpty(true)} /> : undefined;
 
   return (
     <div className="page">
@@ -412,6 +412,7 @@ export default function HomePicker() {
         <Sheet label={t('home.home.setTitle')} onClose={() => setHomeSheet(false)}>
           <h2>{t('home.home.setTitle')}</h2>
           <p className="muted">{t('home.home.setDesc')}</p>
+          {home && <p className="hp-now"><MapPin size={16} aria-hidden /><span><small>{t('home.home.now')}</small><b>{home.name}</b>{home.addr && <small>{home.addr}</small>}</span></p>}
           <HomePlaceSearch onPick={pickHome} />
         </Sheet>
       )}

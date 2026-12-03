@@ -1,5 +1,6 @@
 'use client';
-// 집 찾기 (온보딩, 집으로 가기의 "집 등록"): the 길찾기 place search (/api/places) in a box; a picked place becomes 내 집 on this device.
+// 집 찾기 (온보딩, 집으로 가기의 "집 등록"): real addresses from 네이버 Geocoding (/api/places/address) first, then the 길찾기 place
+// search (/api/places); a picked one becomes 내 집 on this device, with its address.
 import { useEffect, useState } from 'react';
 import { MapPin, Search } from 'lucide-react';
 import type { Place } from '@/lib/attractions.ts';
@@ -16,8 +17,10 @@ export default function HomePlaceSearch({ onPick }: { onPick: (p: HomePlace) => 
     setList(null);
     if (s.length < 2) return;
     const c = new AbortController();
-    const id = setTimeout(() => fetch(`/api/places?q=${encodeURIComponent(s)}&lang=${lang}`, { signal: c.signal })
-      .then(r => (r.ok ? r.json() : null)).then(d => setList(d?.places ?? []), () => {}), 300);
+    const get = (u: string) => fetch(u, { signal: c.signal }).then(r => (r.ok ? r.json() : null), () => null).then(d => (d?.places ?? []) as Place[]);
+    const qs = `q=${encodeURIComponent(s)}&lang=${lang}`;
+    const id = setTimeout(() => Promise.all([get(`/api/places/address?${qs}`), get(`/api/places?${qs}`)])
+      .then(([addr, places]) => !c.signal.aborted && setList([...addr.slice(0, 3), ...places].slice(0, 6))), 300);
     return () => { clearTimeout(id); c.abort(); };
   }, [q, lang]);
   return (
@@ -28,9 +31,9 @@ export default function HomePlaceSearch({ onPick }: { onPick: (p: HomePlace) => 
       </label>
       {list && (list.length ? (
         <ul className="hp-list">
-          {list.slice(0, 5).map(p => (
+          {list.map(p => (
             <li key={p.id}>
-              <button type="button" onClick={() => onPick({ name: p.name, lng: p.lng, lat: p.lat })}>
+              <button type="button" onClick={() => onPick({ name: p.name, lng: p.lng, lat: p.lat, ...(p.addr ? { addr: p.addr } : {}) })}>
                 <MapPin size={16} aria-hidden /><span><b>{p.name}</b>{p.addr && <small>{p.addr}</small>}</span>
               </button>
             </li>
