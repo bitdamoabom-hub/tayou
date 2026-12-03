@@ -12,6 +12,9 @@ declare global {
 
 export const NAVER_KEY = process.env.NEXT_PUBLIC_NAVER_MAP_KEY_ID;
 
+const AUTH_NO = 'tayou.naverAuthNo'; // sessionStorage: Naver refused our key this visit, so every screen uses its fallback map
+const authNo = () => { try { return sessionStorage.getItem(AUTH_NO) === '1'; } catch { return false; } };
+
 let loadedLang: Lang | null = null;
 let loading: { lang: Lang; promise: Promise<any> } | null = null;
 const kept = new Map<string, { box: HTMLDivElement; map: any }>();
@@ -19,6 +22,7 @@ const kept = new Map<string, { box: HTMLDivElement; map: any }>();
 /** Load Naver Maps JS v3 in `lang` (ko/en/ja/zh). Reloads cleanly if the user switched language. */
 export function loadNaver(key: string, lang: Lang): Promise<any> {
   if (typeof window === 'undefined') return Promise.reject(new Error('ssr'));
+  if (authNo()) return Promise.reject(new Error('naver auth'));
   if (window.naver?.maps && loadedLang === lang) return Promise.resolve(window.naver);
   if (loading && loading.lang === lang) return loading.promise;
 
@@ -39,7 +43,13 @@ export function loadNaver(key: string, lang: Lang): Promise<any> {
       loading = null;
       reject(err instanceof Error ? err : new Error(String(err)));
     };
-    window.navermap_authFailure = () => fail(new Error('naver auth'));
+    // Called about 1 s after the first map is made, long after onload resolved. The SDK has wiped itself by then: any call on a map or
+    // marker throws, and one thrown while a screen closes takes the whole app down. So start over once, without Naver.
+    window.navermap_authFailure = () => {
+      console.error('naver auth');
+      try { sessionStorage.setItem(AUTH_NO, '1'); } catch { return; } // can't remember it: a reload would loop
+      location.reload();
+    };
 
     const s = document.createElement('script');
     s.setAttribute('data-naver-maps', lang);
