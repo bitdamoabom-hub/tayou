@@ -789,7 +789,7 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 ### 3-60. 홈 외출·집으로 · 방면 상세 · 집 찾기 (2026-12-03, 배포)
 자세히: `docs/changes-2026-12-02-03.md` 3~6
 - 상황 칩 [출근·퇴근] [외출] [집으로] (`pickScene`), 집으로 `HomeGoHome`, 온보딩 질문
-- 외출 홈 `HomeDirections.tsx`: 400m 안 정류장마다 가는 방면 모두(최대 12, `lib/directions.ts`), 방면마다 지금 제일 빨리 오는 버스·지하철, 위치 없어도 같은 틀
+- 외출 홈 `HomeDirections.tsx`: 400m 안 정류장마다 가는 방면 모두(최대 12, `lib/directions.ts`), 도착 시간은 고른 방면만 조회(버스 30초, 모두 5분 넘으면 60초), 위치 없어도 같은 틀
 - 방면 상세 `/way` (`WayView.tsx`): 네이버 지도에 내 위치·탈 정류장·지하철 출구, 버스 목록, 지하철 대안, 3정거장 전 1회 알림
 - 집 찾기: 네이버 Geocoding 주소 검색(`/api/places/address?q=`), 지도 핀으로 고르기(`?at=`, 카카오 좌표→주소, 건물 이름까지)
 - 커밋: a19b0cf, 441d47b, 9fa040f, fd423fa 외

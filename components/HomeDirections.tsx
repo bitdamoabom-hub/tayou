@@ -1,6 +1,7 @@
 'use client';
-// 외출 홈 (시안 "홈 · 외출 모드", HomeOut.dc.html): 어디 가세요?, the ways from here as chips (lib/directions.ts), then each way's soonest
-// bus and train — the picked way open with both side by side, the rest one line each; a way opens its own screen (WayView).
+// 외출 홈 (시안 "홈 · 외출 모드", HomeOut.dc.html): 어디 가세요?, the ways from here as chips (lib/directions.ts), then each way's stop.
+// Arrivals only for the way picked with a chip (its soonest bus and train side by side): asking for all 12 ways spent the Seoul
+// quota (user 2026-12-03). A way opens its own screen (WayView).
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Bus, ChevronRight, MapPin, Search, TrainFront } from 'lucide-react';
@@ -8,7 +9,7 @@ import type { Arrival } from '@/lib/alert-logic.ts';
 import type { Direction, DirStop, DirSubway } from '@/lib/directions.ts';
 import { snapNear, type LatLng } from '@/lib/geo.ts';
 import { walkSec } from '@/lib/direct-route.ts';
-import { pollVisible } from '@/lib/poll.ts';
+import { arrivalPollMs, pollVisible } from '@/lib/poll.ts';
 import { dataTime, secLeft } from '@/lib/eta.ts';
 import { useNow } from '@/lib/use-now.ts';
 import { LINES, secondsLeft, type SubwayLine } from '@/lib/subway.ts';
@@ -41,19 +42,20 @@ export function useWays(near: string | null): Direction[] | null {
 }
 
 type Live = Record<string, { d: any; at: number }>;
-/** Live arrivals for these URLs (bus stops, stations), every 30 s while visible; a failed refresh keeps the last answer. */
+/** Live arrivals for these URLs while visible, each at its own pace: bus stops by arrivalPollMs (30 s, 60 s when every bus is over
+ *  5 min away), stations every 30 s; a failed refresh keeps the last answer. */
 export function useLive(urls: string[]): Live {
   const [live, setLive] = useState<Live>({});
   const key = [...new Set(urls)].sort().join('\n');
   useEffect(() => {
-    const list = key ? key.split('\n') : [];
-    if (!list.length) return;
-    return pollVisible(async () => {
-      const got = await Promise.all(list.map(u => fetch(u).then(r => (r.ok ? r.json() : null), () => null)));
-      const now = Date.now();
-      setLive(p => ({ ...p, ...Object.fromEntries(list.flatMap((u, i) => (got[i] ? [[u, { d: got[i], at: dataTime(now, got[i].age) }]] : []))) }));
-      return 30_000;
-    });
+    const stops = (key ? key.split('\n') : []).map(u => pollVisible(async () => {
+      const d = await fetch(u).then(r => (r.ok ? r.json() : null)).catch(() => null);
+      if (!d) return 30_000;
+      const at = dataTime(Date.now(), d.age);
+      setLive(p => ({ ...p, [u]: { d, at } }));
+      return d.arrivals ? arrivalPollMs(d.arrivals) : 30_000;
+    }));
+    return () => { stops.forEach(stop => stop()); setLive({}); }; // picked again later: never the old minutes
   }, [key]);
   return live;
 }
@@ -102,10 +104,11 @@ export default function HomeOut({ pos, geo, onEmpty }: { pos: LatLng | null; geo
   const lang = useLang();
   const near = pos ? nearKey(pos) : null;
   const ways = useWays(near);
-  const [sel, setSel] = useState(0);
-  useEffect(() => { setSel(0); if (ways && !ways.length) onEmpty(); }, [ways]); // eslint-disable-line react-hooks/exhaustive-deps -- onEmpty is a setter
+  const [sel, setSel] = useState<string | null>(null); // a way's key; none at first: nothing live is asked until one is picked
+  useEffect(() => { if (ways && !ways.length) onEmpty(); }, [ways]); // eslint-disable-line react-hooks/exhaustive-deps -- onEmpty is a setter
   const now = useNow(10_000);
-  const live = useLive((ways ?? []).flatMap(w => [busUrl(w.stop), ...(w.subway ? [trainUrl(w.subway)] : [])]));
+  const on = ways?.find(w => w.key === sel);
+  const live = useLive(on ? [busUrl(on.stop), ...(on.subway ? [trainUrl(on.subway)] : [])] : []);
   const name = (w: Direction) => wayName(w, ways ?? [], t, lang);
   return (
     <section className="ho" aria-label={t('home.mode.out')}>
@@ -131,15 +134,24 @@ export default function HomeOut({ pos, geo, onEmpty }: { pos: LatLng | null; geo
       : ways === null || !near ? <div className="skeleton ho-skel" /> : ways.length > 0 && <>
         <div className="ho-label">{t('home.dir.title')}</div>
         <div className="ho-chips" role="group" aria-label={t('home.dir.title')}>
-          {ways.map((w, i) => <button key={w.key} type="button" aria-pressed={i === sel} onClick={() => setSel(i)}>{name(w)}</button>)}
+          {ways.map(w => <button key={w.key} type="button" aria-pressed={w === on} onClick={() => setSel(w === on ? null : w.key)}>{name(w)}</button>)}
           <Link className="ho-chip-all" href="/map">{t('home.out.all')}</Link>
         </div>
         <div className="ho-list">
-        <div className="ho-head"><span>{t('home.out.soonest')}</span><small>{t('home.out.noOpposite')}</small></div>
-        {[ways[sel] ?? ways[0], ...ways.filter((_, i) => i !== sel)].map((w, i) => {
+        <div className="ho-head"><span>{t('home.out.byStop')}</span><small>{t('home.out.tap')}</small></div>
+        {(on ? [on, ...ways.filter(w => w !== on)] : ways).map(w => {
+          if (w !== on) return (
+            <Link key={w.key} className="ho-way" href={wayHref(near, w)}>
+              <span className="ho-way-txt">
+                <b>{name(w)}</b>
+                <small>{w.stop.across == null ? stopWhere(w.stop, t) : `${stopLabel(w.stop.name)} · ${stopWhere(w.stop, t)}`}</small>
+              </span>
+              <ChevronRight size={20} aria-hidden />
+            </Link>
+          );
           const buses = busesOf(w, live, now), trains = w.subway ? trainsOf(w.subway, live, now) : undefined;
           const b = buses?.[0], tr = trains?.[0];
-          if (i === 0) return ( // the picked way, open
+          return ( // the picked way, open
             <Link key={w.key} className="ho-way on" href={wayHref(near, w)}>
               <span className="ho-way-top"><b>{name(w)}</b><ChevronRight size={20} aria-hidden /></span>
               <span className="ho-tiles">
@@ -156,19 +168,6 @@ export default function HomeOut({ pos, geo, onEmpty }: { pos: LatLng | null; geo
                   </span>
                 )}
               </span>
-            </Link>
-          );
-          // one line: the sooner of the two I can still walk to in time
-          const cb = buses?.find(x => x.sec >= walkSec(w.stop.d)), ct = w.subway ? trains?.find(x => x.sec >= walkSec(w.subway!.d)) : undefined;
-          const useTrain = !!ct && (!cb || ct.sec < cb.sec);
-          return (
-            <Link key={w.key} className="ho-way" href={wayHref(near, w)}>
-              <span className="ho-way-txt">
-                <b>{name(w)}</b>
-                <small>{useTrain ? `${t('home.out.train', { line: lineName(w.subway!), dest: ct!.dest })} ${whenText(ct!.sec, t)} · ${stationWhere(w.subway!, t, lang)}`
-                  : cb ? `${busNo(cb.a.routeName, t)} ${whenText(cb.sec, t)} · ${stopWhere(w.stop, t)}` : stopWhere(w.stop, t)}</small>
-              </span>
-              <ChevronRight size={20} aria-hidden />
             </Link>
           );
         })}
