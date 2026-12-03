@@ -160,6 +160,7 @@
 - `SEOUL_SUBWAY_ARRIVAL_KEY`: 서울 열린데이터 지하철 실시간 도착 키 (활용사례 승인으로 한도 없음, 11-16)
 - `DATABASE_URL`: Supabase transaction pooler 주소. **로컬 `.env`도 운영 DB를 가리킨다.** 로컬에서 시간대가 켜진 테스트 알림을 만들면 운영 Worker가 실제로 보낸다.
 - `NEXT_PUBLIC_KAKAO_JS_KEY`: 카카오맵 JS 키
+- `NEXT_PUBLIC_NAVER_MAP_KEY_ID`, `NAVER_MAP_CLIENT_SECRET`: 네이버 클라우드 지도 앱 ID·Secret. 지도와 Geocoding(주소 검색, 12-03 켬)에 씀. Reverse Geocoding은 꺼져 있어 좌표→주소는 카카오 `KAKAO_REST_API_KEY`
 - `SESSION_SECRET`: 세션 쿠키 서명용
 - `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`: 웹 푸시 키
 - Worker: `APP_URL = https://tayou.co.kr` (wrangler.toml), 나머지는 비밀값. Worker에도 `DATA_GO_KR_SERVICE_KEY`가 있어야 지연·무정차 알림이 돈다
@@ -778,6 +779,20 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 - 외국인 사용자 의견: 창밖 표지판과 맞춰 보게. `lib/sign-name.ts` `signKo`(지하철은 '역' 붙여, 버스는 노선표 꼬리표 빼고, 이미 한글이면 없음)
 - 안내 화면은 26px 표지판 모양 칩, 경로 단계·하차 시트 목록은 이름 아래 한 줄. 타고 가는 동안의 띠는 아직
 - 커밋: f664275
+
+### 3-59. 알림 설정 UX · 모션 · 홈 출근 모드 (2026-12-02 밤 ~ 12-03, 배포)
+자세히: `docs/changes-2026-12-02-03.md` 1·2
+- 1탭 1회 알림(가까운 버스는 버튼 숨김 `canQuickOnceBus`), 통합 추가 시트 `QuickAlertSheet`, 길찾기에서 출퇴근 루틴, 푸시 자동 켜기
+- 누름 효과·햅틱·화면 슬라이드·시트 3단 스냅·스켈레톤·숫자 틱, 홈 출근 모드 `HomeCommute`
+- 커밋: f248d56, 2840c37, f4291ec
+
+### 3-60. 홈 외출·집으로 · 방면 상세 · 집 찾기 (2026-12-03, 배포)
+자세히: `docs/changes-2026-12-02-03.md` 3~6
+- 상황 칩 [출근·퇴근] [외출] [집으로] (`pickScene`), 집으로 `HomeGoHome`, 온보딩 질문
+- 외출 홈 `HomeDirections.tsx`: 400m 안 정류장마다 가는 방면 모두(최대 12, `lib/directions.ts`), 방면마다 지금 제일 빨리 오는 버스·지하철, 위치 없어도 같은 틀
+- 방면 상세 `/way` (`WayView.tsx`): 네이버 지도에 내 위치·탈 정류장·지하철 출구, 버스 목록, 지하철 대안, 3정거장 전 1회 알림
+- 집 찾기: 네이버 Geocoding 주소 검색(`/api/places/address?q=`), 지도 핀으로 고르기(`?at=`, 카카오 좌표→주소, 건물 이름까지)
+- 커밋: a19b0cf, 441d47b, 9fa040f, fd423fa 외
 
 ## 4. 공공데이터 API와 호출량
 
@@ -1597,6 +1612,10 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 **2026-11-29 밤 ~ 30** (자세히: `docs/changes-2026-11-30.md`)
 - 주인장 픽 맛집 19곳: 장소 검색·동네 탭 목록·지도 마커 (3-57: b28a2e4, f664275)
 - 외국어 화면에 한글 정류장·역 이름 크게 (3-58: f664275)
+
+**2026-12-02 밤 ~ 12-03** (자세히: `docs/changes-2026-12-02-03.md`)
+- 알림 설정 UX·모션·홈 출근 모드 (3-59: f248d56, 2840c37, f4291ec)
+- 홈 외출·집으로·방면 상세·집 찾기 (3-60: a19b0cf..)
 ---
 
 # 부록: 날짜별 작업 정리 원문

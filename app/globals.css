@@ -2022,6 +2022,9 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .hp-list button > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .hp-list small { color: var(--sub); font-size: 13px; }
 .hp-none { margin: 4px 0 0; }
+.hp-onmap { display: flex; align-items: center; gap: 6px; align-self: flex-start; min-height: 40px; padding: 0 4px; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 700; }
+.hp-map { position: relative; height: 300px; border-radius: 16px; overflow: hidden; background: var(--card-2); }
+.hp-pin { position: absolute; left: 50%; top: 50%; z-index: 2; transform: translate(-50%, -100%); color: #e5484d; fill: #fff; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
 .hp-now { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; background: var(--card-2); }
 .hp-now > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .hp-now small { color: var(--sub); font-size: 13px; }
