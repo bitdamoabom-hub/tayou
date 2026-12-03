@@ -29,3 +29,19 @@ test('directions: at most 3 ways; a lone-route hub does not join a way; nothing 
   assert.ok(!ways.some(w => w.hubs.includes('N2'))); // one route only: joins no way
   assert.deepEqual(directions(me, []), []);
 });
+
+test('pickSubway: nearest station whose train reaches a hub, the short way round', async () => {
+  const { pickSubway } = await import('../lib/directions.ts');
+  const c = (name: string, updn: string, d: number, ahead: string[]) => ({ name, line: '1002', updn, heading: ahead[0], d, exit: null, lng: 127, lat: 37.5, ahead });
+  const got = pickSubway(['강남', '역삼'], [
+    c('먼역', '내선', 900, ['역삼', '강남']),
+    c('을지로입구', '외선', 300, ['a', 'b', 'c', '강남']),
+    c('을지로입구', '내선', 300, ['x', '역삼']),
+    c('딴데', '상행', 100, ['y']),
+  ]);
+  assert.equal(got?.name, '을지로입구');
+  assert.equal(got?.updn, '내선');
+  assert.equal(got?.stops, 2);
+  assert.equal(got?.hub, '역삼');
+  assert.equal(pickSubway(['없음'], [c('a', '상행', 10, ['b'])]), null);
+});

@@ -4,18 +4,25 @@
 import { bearing } from './stop-heading.ts';
 import { distM, type LatLng } from './geo.ts';
 
-export type DirStop = LatLng & { id: string; name: string; region: 'seoul' | 'gg'; d: number }; // d: metres from me
+/** d: metres from me; across: the same-name stop on my side is nearer, so this one is across the road (null = no pair found). */
+export type DirStop = LatLng & { id: string; name: string; region: 'seoul' | 'gg'; d: number; across?: boolean | null };
+/** A station near me, one line and way: ahead = the stations that way, in order (lib/subway-ride.ts stationsAhead). */
+export type SubCand = LatLng & { name: string; line: string; updn: string; heading: string; d: number; exit: string | null; ahead: string[] };
+/** The train for a way: heading = the next station's name (as the arrivals' directions name it); stops = to the way's hub. */
+export type DirSubway = Omit<SubCand, 'ahead'> & { stops: number; hub: string };
 /** One bus route from one stop near me reaching one hub (a subway station by a later stop of that route). */
 export type Reach = { routeId: string; routeNo: string; stop: DirStop; hub: string; hubAt: LatLng; hops: number; hubLines?: number }; // hubLines: subway lines there
 /** hubs: 1–2 names for the chip ("사당·이수 방면"); to: where 길찾기 goes; routes: from stop, soonest-reaching first. */
-export type Direction = { key: string; hubs: string[]; to: LatLng & { name: string }; stop: DirStop; routes: { id: string; no: string }[] };
+export type Direction = { key: string; hubs: string[]; to: LatLng & { name: string }; stop: DirStop; routes: { id: string; no: string; hops: number }[];
+  subway: DirSubway | null };
 
 export const MIN_HUB_M = 1500; // a hub closer than this is where I already am
 export const MAX_WAYS = 3;
 export const SPREAD_DEG = 40;   // hubs this close in bearing are one way
+export const MAX_SUB_STOPS = 25;
 const gap = (a: number, b: number) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
 
-export function directions(me: LatLng, reach: Reach[]): Direction[] {
+export function directions(me: LatLng, reach: Reach[], subs: SubCand[] = []): Direction[] {
   const hubs = new Map<string, { at: LatLng; routes: Set<string>; deg: number; dist: number; lines: number }>();
   for (const r of reach) {
     const dist = distM(me, r.hubAt);
@@ -46,6 +53,18 @@ export function directions(me: LatLng, reach: Reach[]): Direction[] {
     }
     const top = hubs.get(w.hubs[0])!;
     return { key: w.hubs[0], hubs: w.hubs, to: { ...top.at, name: w.hubs[0] }, stop: best[0].stop,
-      routes: [...routes.values()].sort((a, b) => a.hops - b.hops).map(({ id, no }) => ({ id, no })) };
+      routes: [...routes.values()].sort((a, b) => a.hops - b.hops), subway: pickSubway(w.hubs, subs) };
   });
+}
+
+/** The nearest station with a train toward one of the hubs (fewest stations on a tie, so line 2 goes the short way round). */
+export function pickSubway(hubs: string[], subs: SubCand[]): DirSubway | null {
+  let best: DirSubway | null = null;
+  for (const { ahead, ...c } of subs) {
+    const at = hubs.map(h => ({ h, i: ahead.indexOf(h) })).filter(x => x.i >= 0).sort((a, b) => a.i - b.i)[0];
+    if (!at || at.i + 1 > MAX_SUB_STOPS) continue;
+    const x = { ...c, stops: at.i + 1, hub: at.h };
+    if (!best || x.d < best.d || (x.d === best.d && x.stops < best.stops)) best = x;
+  }
+  return best;
 }

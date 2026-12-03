@@ -39,7 +39,7 @@ import { NowLast, NowNotice, type NoticeNow } from './HomeNow.tsx';
 import HomeHero, { HeroVerdict, type HeroItem } from './HomeHero.tsx';
 import HomeRideCard from './HomeRideCard.tsx';
 import HomeCommute from './HomeCommute.tsx';
-import HomeDirections from './HomeDirections.tsx';
+import HomeOut from './HomeDirections.tsx';
 import HomeGoHome from './HomeGoHome.tsx';
 import HomePlaceSearch from './HomePlaceSearch.tsx';
 import Sheet from './Sheet.tsx';
@@ -129,7 +129,7 @@ export default function HomePicker() {
   const subSrc = meWait || subFavs === null ? 'wait' : previewSource({ loggedIn, favCount: subFavs.length, geo: geo.state });
 
   // 지금 상황 (docs/tayou-ux-redesign-plan.md §4): 출근·퇴근 while a routine is in effect (HomeCommute), 집으로 at night / weekends away
-  // from 내 집 (HomeGoHome), else 외출 (the ways from here, HomeDirections). A chip picked holds for today (lib/prefs.ts sceneMark).
+  // from 내 집 (HomeGoHome), else 외출 (the ways from here in place of the card, HomeDirections). A chip picked holds for today (lib/prefs.ts sceneMark).
   const now = kstNow(new Date());
   const active = activeRoutine(routines ?? [], now, isHoliday(now.date));
   const later = nextRoutine(routines ?? [], now, isHoliday(now.date));
@@ -138,6 +138,7 @@ export default function HomePicker() {
   const [use, setUse] = useState<Use | null>(null);
   const [homeSheet, setHomeSheet] = useState(false);
   const [nudgeNo, setNudgeNo] = useState(true);
+  const [outEmpty, setOutEmpty] = useState(false); // no ways near here: the usual card
   useEffect(() => {
     try { setScenePicked(localStorage.getItem(SCENE_KEY)); setNudgeNo(localStorage.getItem(NUDGE_NO_KEY) === '1'); } catch { /* private mode */ }
     setHome(readHome()); setUse(readUse());
@@ -357,11 +358,12 @@ export default function HomePicker() {
       action={heroAction} />
   ) : undefined);
   const nudge = me && routines?.length === 0 && !suggest && !nudgeNo;
+  const out = scene === 'out' && geo.pos && use?.out !== false && !outEmpty ? <HomeOut pos={geo.pos} onEmpty={() => setOutEmpty(true)} /> : undefined;
 
   return (
     <div className="page">
       <HomeHero item={hero} mode={mode} onMode={chooseMode} showSwitch={!!busStop && !!station} empty={heroEmpty} weather={weather} lastSoon={lastMin !== null} action={heroAction}
-        chips={chips} commute={commute}
+        chips={chips} commute={commute} out={out}
         sub={byRoutine && routine ? (xfer ? t('home.pick.routineXfer', { label: routineLabel(routine.label, t), off: stopLabel(xfer.off.name), n: xfer.walk })
           : t('home.pick.routine', { label: routineLabel(routine.label, t), start: routine.startTime, end: routine.endTime }))
           : lastMin !== null ? t('home.pick.last', { clock: clockText(last!), left: hm(lastMin, t) }) : undefined}>
@@ -383,8 +385,7 @@ export default function HomePicker() {
       </HomeHero>
       <div className="hh-over">
       {loggedIn && <HomeRideCard loggedIn={loggedIn} />}
-      <Link className="card rp-home" href="/map?go=1"><Search size={18} aria-hidden /><span>{t('route.homeAsk')}</span></Link>
-      {scene === 'out' && geo.pos && use?.out !== false && <HomeDirections pos={geo.pos} />}
+      {!out && <Link className="card rp-home" href="/map?go=1"><Search size={18} aria-hidden /><span>{t('route.homeAsk')}</span></Link>}
       {me && <FavRow bus={busFavs ?? []} subway={subFavs ?? []} onEdit={() => setEditFavs(true)} />}
       {me && busFavs && subFavs && <MyRoadNews places={myPlaces(busFavs, subFavs, alerts, subAlerts)} />}
       {nowCard}

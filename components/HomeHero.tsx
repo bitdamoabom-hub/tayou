@@ -43,7 +43,7 @@ export function HeroVerdict({ a, walkMin: baseWalk, at, paid, weather }: { a: Ar
   );
 }
 
-export default function HomeHero({ item, mode, onMode, showSwitch, empty, sub, lastSoon, weather, action, chips, commute, children }: {
+export default function HomeHero({ item, mode, onMode, showSwitch, empty, sub, lastSoon, weather, action, chips, commute, out, children }: {
   item: HeroItem | null | undefined; mode: HeroMode; onMode: (m: HeroMode) => void; showSwitch: boolean; empty: ReactNode;
   sub?: string; // under the greeting: the routine in effect, or tonight's last train
   lastSoon: boolean; // a 막차 alert's train is tonight: the night greeting says so
@@ -51,6 +51,7 @@ export default function HomeHero({ item, mode, onMode, showSwitch, empty, sub, l
   action?: ReactNode;
   chips?: ReactNode; // 출근 · 외출 (a commute Routine is in effect)
   commute?: ReactNode; // 출근 모드: the card's whole content (components/HomeCommute.tsx)
+  out?: ReactNode; // 외출: in place of the card (components/HomeDirections.tsx)
   children?: ReactNode;
 }) {
   const t = useT();
@@ -86,7 +87,7 @@ export default function HomeHero({ item, mode, onMode, showSwitch, empty, sub, l
           {chips}
         </div>
       </header>
-      <section className={`hh-card${commute ? ' commute' : ''}`} aria-label={t('home.hero.label')}>
+      {out ?? <section className={`hh-card${commute ? ' commute' : ''}`} aria-label={t('home.hero.label')}>
         {commute ? commute : <>
         {showSwitch && (
           <div className="hh-tabs" role="group" aria-label={t('home.hero.switchLabel')}>
@@ -129,7 +130,7 @@ export default function HomeHero({ item, mode, onMode, showSwitch, empty, sub, l
             </>
           )}
         </>}
-      </section>
+      </section>}
     </>
   );
 }
