@@ -1,0 +1,86 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>내 버스 카드: 멀리 있는 버스 줄 시안 4개</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--card-2:#eceef1;--text:#14161a;--sub:#5b616c;--faint:#8a909a;--line:#e1e4e8;--accent:#007a96;--accent-ink:#fff;--accent-soft:rgba(0,122,150,.10);--dot:#c4c8cf}
+:root.dark{--bg:#0b0c0f;--card:#16181d;--card-2:#1e2127;--text:#eceef1;--sub:#959ba6;--faint:#5f6570;--line:#262a31;--accent:#3ddcff;--accent-ink:#00161c;--accent-soft:rgba(61,220,255,.14);--dot:#3a3e47}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Pretendard Variable',sans-serif;word-break:keep-all;-webkit-font-smoothing:antialiased}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,328px),358px));justify-content:center;gap:36px 32px;padding:28px 16px}
+h2{font-size:17px;font-weight:700;margin:0 0 10px}
+.when{font-size:12px;color:var(--sub);margin:12px 0 6px}
+.hero{background:var(--card);border:1.5px solid var(--accent);border-radius:18px;padding:14px 16px}
+.hero.part{border-color:var(--line);border-width:1px;padding-bottom:4px}
+.hero-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.no{font-weight:700;font-size:22px;letter-spacing:-.03em}.dir{color:var(--sub);font-size:12px;margin-left:6px;font-weight:500}
+.hero-eta{font-weight:700;font-size:30px;letter-spacing:-.05em;color:var(--accent);white-space:nowrap}
+.hero-sub{display:flex;gap:8px;align-items:center;color:var(--sub);font-size:12px;margin:2px 0 10px}
+.pill{font-size:11px;font-weight:600;padding:4px 8px;border-radius:999px;background:var(--card-2);color:var(--sub)}
+.hero-verdict{border-radius:12px;padding:10px 12px;font-size:14px;background:var(--accent-soft);line-height:1.45}
+.hero-actions{display:flex;gap:8px;margin-top:12px}
+.btn{flex:1;border-radius:14px;padding:10px;font:700 14px 'Pretendard Variable';background:transparent;color:var(--text);border:1px solid var(--line);white-space:nowrap}
+svg.bus{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+
+.a{margin:16px 0 14px}
+.a .track{position:relative;height:28px;margin:0 7px 0 14px}
+.a .track::before{content:'';position:absolute;inset:13px 0 auto -14px;height:2px;border-radius:1px;background:var(--line)}
+.a .ahead{position:absolute;top:13px;right:0;left:var(--p);height:2px;background:var(--accent)}
+.a .me{position:absolute;right:-7px;top:7px;width:14px;height:14px;border-radius:50%;border:3px solid var(--accent);background:var(--card)}
+.a .b{position:absolute;left:var(--p);top:0;margin-left:-14px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center}
+.ends{display:flex;justify-content:space-between;gap:12px;font-size:13px;margin-top:6px}
+.ends b{font-weight:700}.ends span{color:var(--sub)}
+
+.b2{margin:16px 0 14px}
+.b2 .ticks{display:flex;align-items:flex-end;justify-content:space-between;height:22px}
+.b2 i{width:2px;height:8px;border-radius:1px;background:var(--dot)}
+.b2 i.t{height:14px;background:var(--faint)}
+.b2 i.me{width:4px;height:22px;border-radius:2px;background:var(--accent)}
+.b2 .bus{color:var(--accent);margin-right:6px;align-self:flex-end}
+
+.c{display:grid;grid-template-columns:1fr 1fr;margin:14px 0;border-top:1px solid var(--line);padding-top:12px}
+.c div+div{border-left:1px solid var(--line);padding-left:16px}
+.c span{display:block;font-size:12px;color:var(--sub)}
+.c b{font-size:20px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.c small{font-size:13px;font-weight:600;margin-left:1px;letter-spacing:0}
+
+.d{margin:8px 0 14px}
+.d svg.arc{display:block;width:100%;height:auto;overflow:visible}
+.d .ends{margin-top:8px}
+.e{margin:14px 0 16px}
+.e .head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.e .n{font-size:15px;font-weight:600}.e .n b{font-size:26px;font-weight:700;letter-spacing:-.04em;margin-right:2px}
+.e .head span{font-size:12px;color:var(--sub)}
+.e .track{position:relative;height:28px;margin:0 7px 0 14px}
+.e .track::before{content:'';position:absolute;inset:12px 0 auto -14px;height:4px;border-radius:2px;background:var(--line)}
+.e .ahead{position:absolute;top:12px;right:0;left:var(--p);height:4px;background:var(--accent)}
+.e .me{position:absolute;right:-7px;top:6px;width:16px;height:16px;border-radius:50%;border:4px solid var(--accent);background:var(--card)}
+.e .b{position:absolute;left:var(--p);top:0;margin-left:-14px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center}
+
+.f{margin:14px 0 14px}
+.f .track{display:flex;align-items:center;height:36px;position:relative}
+.f .past{height:2px;background:var(--line);flex:var(--past) 1 0}
+.f .tag{flex:none;display:flex;align-items:center;gap:6px;height:36px;padding:0 14px 0 11px;border-radius:18px;background:var(--accent);color:var(--accent-ink);font-size:16px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
+.f .go{flex:var(--left) 1 0;height:2px;background:var(--accent);display:flex;align-items:center}
+.f .go i{flex:1;display:flex;justify-content:flex-end;align-items:center}
+.f .go i::after{content:'';width:7px;height:7px;border-radius:50%;background:var(--card);border:2px solid var(--accent);margin-right:-3.5px}
+.f .go i:last-child::after{visibility:hidden}
+.f .me{flex:none;width:16px;height:16px;border-radius:50%;background:var(--accent);z-index:1}
+.f .cap{text-align:right;font-size:12px;color:var(--sub);margin-top:2px}
+</style></head><body><main></main><script>
+if(location.search.includes('dark'))document.documentElement.classList.add('dark');
+const bus=s=>`<svg class="bus" width="${s}" height="${s}" viewBox="0 0 24 24"><path d="M8 6v6M15 6v6M2 12h19.6M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3M9 18h5"/><circle cx="7" cy="18" r="2"/><circle cx="16" cy="18" r="2"/></svg>`;
+const p=n=>Math.max(0,1-n/40);
+const ends=n=>`<div class="ends"><b>${n}정거장 전</b><span>내 정류장</span></div>`;
+function arc(n){const W=324,H=52,x0=14,x1=W-8,y0=H-2,cy=-34,t=p(n),q=(a,b,c,u)=>(1-u)**2*a+2*(1-u)*u*b+u*u*c,xm=(x0+x1)/2;
+ const x=q(x0,xm,x1,t),y=q(y0,cy,y0,t),ax=(1-t)*xm+t*x1,ay=(1-t)*cy+t*y0;
+ return `<div class="d"><svg class="arc" viewBox="0 -2 ${W} ${H+16}"><path d="M${x0} ${y0}Q${xm} ${cy} ${x1} ${y0}" fill="none" stroke="var(--dot)" stroke-width="2" stroke-dasharray="1 6" stroke-linecap="round"/><path d="M${x} ${y}Q${ax} ${ay} ${x1} ${y0}" fill="none" stroke="var(--accent)" stroke-width="2"/><circle cx="${x1}" cy="${y0}" r="5.5" fill="var(--card)" stroke="var(--accent)" stroke-width="3"/><circle cx="${x}" cy="${y}" r="14" fill="var(--accent)"/><g transform="translate(${x-8} ${y-8})" color="var(--accent-ink)">${bus(16)}</g><text x="${xm}" y="${y0-4}" text-anchor="middle" font-size="18" font-weight="700" letter-spacing="-.4" fill="var(--text)">${n}정거장 전</text></svg></div>`}
+const rows=[
+ ['1. 노선 한 줄',n=>`<div class="a"><div class="track" style="--p:${p(n)*100}%"><i class="ahead"></i><i class="me"></i><span class="b">${bus(16)}</span></div>${ends(n)}</div>`],
+ ['2. 정거장 눈금',n=>`<div class="b2"><div class="ticks">${bus(20)}${Array.from({length:n},(_,i)=>{const k=n-1-i;return `<i class="${k===0?'me':k%10===0?'t':''}"></i>`}).join('')}</div>${ends(n)}</div>`],
+ ['3. 숫자만',(n,at)=>`<div class="c"><div><span>남은 정거장</span><b>${n}<small>개</small></b></div><div><span>도착 예상</span><b>${at}<small>쯤</small></b></div></div>`],
+ ['4. 곡선 노선',arc],
+ ['5. 숫자 먼저, 그 아래 한 줄',n=>`<div class="e"><div class="head"><div class="n"><b>${n}</b>정거장 남았어요</div><span>내 정류장</span></div><div class="track" style="--p:calc((100% - 30px) * ${p(n)/p(1)})"><i class="ahead"></i><i class="me"></i><span class="b">${bus(16)}</span></div></div>`],
+ ['6. 숫자를 달고 오는 버스',n=>{const k=Math.min(n,7);return `<div class="f"><div class="track" style="--past:${7-k};--left:${k}"><i class="past"></i><span class="tag">${bus(18)}${n}정거장 남음</span><span class="go">${n>7?'':'<i></i>'.repeat(n)}</span><i class="me"></i></div><div class="cap">내 정류장</div></div>`}]];
+const more=location.search.includes('more');if(more)rows.splice(0,4);
+document.querySelector('main').innerHTML=rows.map(([h,f])=>`<section><h2>${h}</h2><div class="hero"><div class="hero-top"><div><span class="no">9-3안양</span><span class="dir">범계역 방면</span></div><div class="hero-eta">74분</div></div><div class="hero-sub"><span class="pill">고른 버스</span><span>보통 59~96분</span></div>${f(39,'6:26')}<div class="hero-verdict">🚶 걸어서 3분 · <b>여유 있어요 · 55분 뒤 나가세요</b></div><div class="hero-actions"><button class="btn">위치 크게 ›</button><button class="btn">알림</button><button class="btn">제보</button></div></div>${(more?[5,1]:[7]).map(n=>`<div class="when">${n}정거장 전일 때</div><div class="hero part">${f(n,'5:24')}</div>`).join('')}</section>`).join('');
+</script></body></html>

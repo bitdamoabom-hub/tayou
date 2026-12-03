@@ -14,7 +14,7 @@ import { walkWithWeather } from '@/lib/weather.ts';
 import { useWeather } from '@/lib/use-weather.ts';
 import { arrivalPollMs, pollVisible } from '@/lib/poll.ts';
 import { getJson, once } from './BusView.tsx';
-import { Bell, Megaphone } from 'lucide-react';
+import { Bell, Bus, Megaphone } from 'lucide-react';
 import { useT } from '@/lib/i18n/client.tsx';
 import { stopLabel } from '@/lib/stop-names-client.ts';
 import { useStopNames } from '@/lib/use-stop-names.ts';
@@ -22,8 +22,8 @@ import { useAccessible } from './useAccessible.ts';
 import type { Key, Tr } from '@/lib/i18n/index.ts';
 import Tick from './Tick.tsx';
 
-const DOTS_MAX = 7; // dots = the stops between the bus and mine; farther buses get "···" first
-const STRIP_MAX_STOPS = 15; // farther than this: no position polling (daily quota), dots only
+const STEPS_MAX = 7; // from here each stop left is one step on the line; farther buses wait at its left end
+const STRIP_MAX_STOPS = 15; // farther than this: no position polling (daily quota), line only
 const CROWD: Key[] = ['home.crowd1', 'home.crowd2', 'home.crowd3', 'home.crowd4']; // crowd 1~4
 const POS_FRESH_MS = 30_000;
 // Last strip data per route, so reopening the screen draws the strip at once (positions only while fresh; the poll refreshes them).
@@ -67,7 +67,7 @@ export default function MyBusHero({ stop, pick, fetchedAt, onOpen, onAlert, onRi
   const [accessible] = useAccessible();
   const a = pick.arrival;
 
-  // Strip data: stops once per route, positions every 30 s while visible (60 s while the bus is 5+ min away); any failure (429 quota, 502) → dots only.
+  // Strip data: stops once per route, positions every 30 s while visible (60 s while the bus is 5+ min away); any failure (429 quota, 502) → line only.
   const base = `/api/routes/${a.routeId}`;
   const [stops, setStops] = useState<RouteStop[] | null>(() => stopsMemo.get(base) ?? null);
   const [buses, setBuses] = useState<BusPos[] | null>(() => freshPos(base));
@@ -91,7 +91,7 @@ export default function MyBusHero({ stop, pick, fetchedAt, onOpen, onAlert, onRi
   const coming = buses && mySeq !== null ? approaching(buses, mySeq) : [];
   const bus = heroBus(coming, a.plateNo1, a.locationNo1);
   const rows = bus && stops && mySeq !== null && !posFailed ? stripRows(stops, bus.seq, mySeq) : null;
-  // Strip still loading: hold its space (same rows, same height) instead of flashing the dots first.
+  // Strip still loading: hold its space (same rows, same height) instead of flashing the line first.
   const loading = !rows && near && !posFailed && (stops === null || buses === null);
 
   const baseWalk = stop.walkMin ?? pick.alert?.lead_min ?? null;
@@ -115,6 +115,7 @@ export default function MyBusHero({ stop, pick, fetchedAt, onOpen, onAlert, onRi
   const advice = paid && band ? crowdAdvice({ eta: band.eta, crowd: bus?.crowd ?? null, seats: a.remainSeatCnt1 },
     band2 ? { eta: band2.eta, crowd: second?.crowd ?? null, seats: a.remainSeatCnt2 } : null, walkMin ? walkMin * 60 : null, t) : null;
 
+  const steps = Math.min(a.locationNo1 ?? 0, STEPS_MAX);
   const reason = pick.reason === 'alert' ? t('home.bus.alertAt', { h: Number(pick.alert!.start_time.slice(0, 2)) })
     : t(pick.reason === 'pinned' ? 'home.bus.pinned' : pick.reason === 'picked' ? 'home.bus.picked' : 'home.bus.soonest');
   const lowText = t('home.bus.lowFloor');
@@ -163,12 +164,16 @@ export default function MyBusHero({ stop, pick, fetchedAt, onOpen, onAlert, onRi
             ))}
         </ol>
       ) : a.locationNo1 !== null && (
-        <div className="hero-dots" aria-label={t('home.stopsAway', { n: a.locationNo1! })}>
-          <span aria-hidden>🚌</span>
-          {a.locationNo1 > DOTS_MAX && <span className="more" aria-hidden>···</span>}
-          {Array.from({ length: Math.max(0, Math.min(a.locationNo1, DOTS_MAX) - 1) }, (_, i) => <span key={i} className="dot" aria-hidden />)}
-          <span className="dot mine" aria-hidden />
-          <span className="left">{t('home.stopsAway', { n: a.locationNo1 })}</span>
+        <div className="hero-line">
+          <div className="track">
+            <i className="past" style={{ flexGrow: STEPS_MAX - steps }} />
+            <b><Bus size={18} aria-hidden /> {a.locationNo1 > 0 ? t('home.stopsLeft', { n: a.locationNo1 }) : t('home.soon')}</b>
+            <span className="ahead" style={{ flexGrow: steps }} aria-hidden>
+              {a.locationNo1 <= STEPS_MAX && Array.from({ length: steps }, (_, i) => <i key={i} />)}
+            </span>
+            <i className="end" />
+          </div>
+          <small>{t('bus.view.mine')}</small>
         </div>
       )}
 

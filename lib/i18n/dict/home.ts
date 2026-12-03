@@ -11,6 +11,7 @@ const ko = {
   'home.toward': '{dest} 방면',
   'home.bound': '{dest}행',
   'home.stopsAway': '{n}정거장 전',
+  'home.stopsLeft': '{n}정거장 남음',
   'home.seats': '{n}석',
   'home.walk': '걸어서 {n}분',
   'home.walkWx': '걸어서 {from}→{to}분',

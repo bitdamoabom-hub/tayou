@@ -447,13 +447,20 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .hero-strip li { display: flex; align-items: center; gap: 10px; min-height: 30px; font-size: 13px; color: var(--sub); position: relative; }
 .hero-strip li.gap { padding-left: 22px; color: var(--faint); font-size: 12px; min-height: 24px; }
 .hero-strip .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hero-strip .dot, .hero-dots .dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--faint); background: var(--card); flex: none; box-sizing: border-box; z-index: 1; }
+.hero-strip .dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--faint); background: var(--card); flex: none; box-sizing: border-box; z-index: 1; }
 .hero-strip li.mine { color: var(--text); }
-.hero-strip li.mine .dot, .hero-dots .dot.mine { border-color: var(--accent); background: var(--accent); }
-.hero-strip .left, .hero-dots .left { color: var(--accent); font-weight: 700; font-size: 13px; white-space: nowrap; }
-.hero-dots { display: flex; align-items: center; gap: 6px; margin: 4px 0 12px; flex-wrap: wrap; }
-.hero-dots .left { margin-left: auto; }
-.hero-dots .more { color: var(--faint); font-weight: 700; letter-spacing: 1px; }
+.hero-strip li.mine .dot { border-color: var(--accent); background: var(--accent); }
+.hero-strip .left { color: var(--accent); font-weight: 700; font-size: 13px; white-space: nowrap; }
+.hero-line { margin: 14px 0; }
+.hero-line .track { display: flex; align-items: center; }
+.hero-line .past { flex: 0 1 0; height: 2px; background: var(--line); }
+.hero-line b { flex: none; display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px 0 11px; border-radius: 18px;
+  background: var(--accent); color: var(--accent-ink); font-size: 16px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; }
+.hero-line .ahead { flex: 0 1 0; display: flex; align-items: center; height: 2px; background: var(--accent); }
+.hero-line .ahead i { flex: 1; display: flex; justify-content: flex-end; }
+.hero-line .ahead i:not(:last-child)::after { content: ''; flex: none; width: 7px; height: 7px; margin-right: -3.5px; border: 2px solid var(--accent); border-radius: 50%; background: var(--card); }
+.hero-line .end { flex: none; width: 16px; height: 16px; border-radius: 50%; background: var(--accent); }
+.hero-line small { display: block; margin-top: 2px; text-align: right; font-size: 12px; color: var(--sub); }
 .hero-strip .strip-skel { flex: 1; max-width: 55%; height: 12px; border-radius: 6px; }
 .hero-strip .gap .strip-skel { flex: none; width: 70px; }
 .hero-verdict { display: block; width: 100%; text-align: left; border: 0; border-radius: 12px; padding: 10px 12px; font-size: 14px;
