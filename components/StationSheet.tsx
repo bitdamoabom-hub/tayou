@@ -1,11 +1,11 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { DEFAULT_STOPS, type Arrival } from '@/lib/alert-logic.ts';
 import { canQuickOnceBus } from '@/lib/alert-presets.ts';
 import AlertForm from './AlertForm.tsx';
 import AlertKindSheet from './AlertKindSheet.tsx';
-import BusView from './BusView.tsx';
-import Sheet from './Sheet.tsx';
+import Sheet, { leaveSheet } from './Sheet.tsx';
 import ReportSheet, { ReportList } from './ReportSheet.tsx';
 import PostList from './PostList.tsx';
 import { usePlace } from './PlaceTicker.tsx';
@@ -13,6 +13,7 @@ import { usePush } from './usePush.ts';
 import { sameStop, toggleFavorite, useFavorites } from '@/lib/favorites.ts';
 import { notify, requestLogin } from '@/lib/fav-store.ts';
 import { buzz } from '@/lib/haptics.ts';
+import { stopHref } from '@/lib/my-bus.ts';
 import { arrivalPollMs, pollVisible } from '@/lib/poll.ts';
 import { staleLabel } from '@/lib/stale.ts';
 import { dataTime, secLeft } from '@/lib/eta.ts';
@@ -34,6 +35,7 @@ const order = (a: Arrival) => a.predictTimeSec1 ?? Infinity;
 /** onDirections: only the 지도 tab passes it (2026-11-29 시안 B) — the stop sheet is that stop's detail panel there. */
 export default function StationSheet({ station, onClose, onDirections }: { station: Station; onClose: () => void; onDirections?: () => void }) {
   const t = useT();
+  const router = useRouter();
   useStopNames();
   const [arrivals, setArrivals] = useState<Arrival[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -42,7 +44,6 @@ export default function StationSheet({ station, onClose, onDirections }: { stati
   const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
   const [quickFor, setQuickFor] = useState<Arrival | null>(null); // 1-tap choice sheet
   const [form, setForm] = useState<{ arrival: Arrival; kind: 'arrival' | 'last'; initialOnce?: boolean } | null>(null);
-  const [bus, setBus] = useState<Arrival | null>(null); // 버스 위치 보기
   const [story, setStory] = useState(false); // 정류장 이야기 바로 보기 (즐겨찾기 없이도 열람·제보)
   const [reporting, setReporting] = useState(false);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
@@ -98,13 +99,10 @@ export default function StationSheet({ station, onClose, onDirections }: { stati
 
   return (
     <>
-    <Sheet label={t('bus.sheet.label', { name: stopTitle(station) })} onClose={onClose} full={!!form || !!bus || story}>
+    <Sheet label={t('bus.sheet.label', { name: stopTitle(station) })} onClose={onClose} full={!!form || story}>
       {form ? (
         <AlertForm station={station} arrival={form.arrival} kind={form.kind} initialOnce={form.initialOnce}
-          onCancel={() => setForm(null)} onSaved={() => { setForm(null); setBus(null); setSavedMsg(t('bus.sheet.savedOk')); buzz(); }} />
-      ) : bus ? (
-        <BusView target={{ routeId: String(bus.routeId), routeName: bus.routeName, dest: bus.routeDestName, stationId: station.id, staOrder: bus.staOrder, plate: bus.plateNo1, region: station.region, stopName: station.name }}
-          onBack={() => setBus(null)} onAlert={() => tapAlert(bus)} />
+          onCancel={() => setForm(null)} onSaved={() => { setForm(null); setSavedMsg(t('bus.sheet.savedOk')); buzz(); }} />
       ) : story ? (
         <div className="st-story">
           <div className="st-story-head">
@@ -147,7 +145,7 @@ export default function StationSheet({ station, onClose, onDirections }: { stati
           {arrivals?.length === 0 && <p className="muted">{t('bus.noBuses')}</p>}
           {arrivals && [...arrivals].sort((a, b) => order(a) - order(b)).map(a => (
             <div className="row" key={`${a.routeId}-${a.staOrder}`}>
-              <button className="row-main" onClick={() => setBus(a)} aria-label={t('bus.whereLabel', { route: a.routeName })}>
+              <button className="row-main" onClick={() => leaveSheet(() => router.push(stopHref(station, a)))} aria-label={t('bus.whereLabel', { route: a.routeName })}>
               <div className="route">{a.routeName}</div>
               <div className="grow" style={{ minWidth: 0 }}>
                 <div className="eta">

@@ -83,7 +83,7 @@ const ko = {
   'home.crowd1': '여유', 'home.crowd2': '보통', 'home.crowd3': '혼잡', 'home.crowd4': '매우혼잡',
   'home.bus.alertAt': '{h}시 알림',
   'home.bus.pinned': '★ 고정',
-  'home.bus.soonest': '가장 빨리 와요',
+  'home.bus.soonest': '가장 빨리 와요', 'home.bus.picked': '고른 버스',
   'home.bus.lowFloor': '저상',
   'home.bus.ifMissed': '놓치면 다음 {t}',
   'home.bus.label': '내 버스 {route}번 위치 크게 보기',

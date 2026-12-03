@@ -3,8 +3,9 @@
 import type { Arrival } from './alert-logic.ts';
 import type { AlertItem } from './alerts-client.ts';
 import type { RouteStop } from './bus-position.ts';
+import { parseLngLat } from './geo.ts';
 
-export type MyBusPick = { arrival: Arrival; reason: 'alert' | 'pinned' | 'soonest'; alert?: AlertItem };
+export type MyBusPick = { arrival: Arrival; reason: 'alert' | 'pinned' | 'soonest' | 'picked'; alert?: AlertItem };
 
 export const hasInfo = (a: Arrival) => a.locationNo1 !== null || a.predictTimeSec1 !== null;
 
@@ -19,8 +20,17 @@ const soonest = (list: Arrival[]) => {
 /** The alert watches this route: its own, or one of a routine leg's extra buses. */
 export const watches = (a: AlertItem, routeId: number) => a.route_id === String(routeId) || !!a.also_routes?.some(x => x.routeId === routeId);
 
-/** watching = the user's alerts already filtered to status 'watching'. Order: alert now → ★ pinned → soonest. */
-export function pickMyBus(arrivals: Arrival[], stop: { region: string; id: string; pinned?: number }, watching: AlertItem[]): MyBusPick | null {
+/** One bus at one stop: a route can pass the same stop twice. */
+export const busKey = (a: Arrival) => `${a.routeId}-${a.staOrder}`;
+
+/** watching = the user's alerts already filtered to status 'watching'. Order: the bus just tapped (busKey) → alert now → ★ pinned → soonest. */
+export function pickMyBus(arrivals: Arrival[], stop: { region: string; id: string; pinned?: number }, watching: AlertItem[], tapped?: string | null): MyBusPick | null {
+  const usual = usualBus(arrivals, stop, watching);
+  const mine = tapped ? arrivals.find(a => busKey(a) === tapped) : undefined;
+  return mine && mine !== usual?.arrival ? { arrival: mine, reason: 'picked' } : usual;
+}
+
+function usualBus(arrivals: Arrival[], stop: { region: string; id: string; pinned?: number }, watching: AlertItem[]): MyBusPick | null {
   const live = arrivals.filter(hasInfo);
   const alerted = watching.filter(a => at(a, stop));
   const byAlert = soonest(live.filter(r => alerted.some(a => watches(a, r.routeId))));
@@ -86,4 +96,17 @@ export function soonBuses(live: Arrival[], pinned: number | undefined, alertRout
   const sorted = [...live].sort((a, b) => Number(b.routeId === pinned) - Number(a.routeId === pinned) || (a.predictTimeSec1 ?? Infinity) - (b.predictTimeSec1 ?? Infinity));
   const top = sorted.slice(0, n);
   return [...top, ...sorted.slice(n).filter(a => alertRoutes.has(a.routeId))];
+}
+
+type LinkStop = { region: 'gg' | 'seoul'; id: string; name: string; mobile_no: string | null; lng: number; lat: number; toward?: string | null };
+
+/** The stop screen on any stop, with the tapped bus on top: it knows only favorites and the 5 nearest, so the link carries the stop. */
+export const stopHref = (s: LinkStop, a: Arrival) => `/buses?${new URLSearchParams({ stop: `${s.region}:${s.id}`, bus: busKey(a), name: s.name, at: `${s.lng},${s.lat}`,
+  ...(s.mobile_no ? { no: s.mobile_no.trim() } : {}), ...(s.toward ? { to: s.toward } : {}) })}`;
+
+/** The stop a stopHref link carries; null = a link with only ?stop= (a favorite), or a broken one. */
+export function linkedStop(q: URLSearchParams): LinkStop | null {
+  const [, region, id] = /^(gg|seoul):(\d{6,12})$/.exec(q.get('stop') ?? '') ?? [];
+  const at = parseLngLat(q.get('at')), name = q.get('name');
+  return id && at && name ? { region: region as LinkStop['region'], id, name: name.slice(0, 60), mobile_no: q.get('no'), lng: at.lng, lat: at.lat, toward: q.get('to')?.slice(0, 60) ?? null } : null;
 }

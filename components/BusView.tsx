@@ -56,9 +56,9 @@ const scroller = (el: Element): Element => {
 const badges = (t: Tr, b: BusPos) => [b.seats !== null ? t('bus.view.seats', { n: b.seats }) : null, b.crowd ? t(CROWD[b.crowd]) : null, b.low ? t('bus.view.low') : null].filter(Boolean).join(' · ');
 const hms = (t: number) => new Date(t).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
 
-type Props = { target: BusTarget; onBack?: () => void; onAlert?: () => void };
+type Props = { target: BusTarget; onAlert?: () => void };
 
-export default function BusView({ target, onBack, onAlert }: Props) {
+export default function BusView({ target, onAlert }: Props) {
   const t = useT();
   useStopNames();
   const base = `/api/routes/${target.routeId}`;
@@ -162,7 +162,6 @@ export default function BusView({ target, onBack, onAlert }: Props) {
   return (
     <div className="bv">
       <div className="bv-head">
-        {onBack && <button className="bv-back tap" onClick={onBack} aria-label={t('bus.view.back')}>‹</button>}
         <div className="grow">
           <h2>{t('bus.route', { route: target.routeName })} <span className="muted">{target.dest ? t('bus.dir', { dir: stopLabel(target.dest) }) : ''}</span></h2>
           {myName && <div className="muted ellipsis">{t('bus.view.fromStop', { name: myName })}</div>}

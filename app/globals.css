@@ -392,7 +392,6 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .bv-head { display: flex; align-items: flex-start; gap: 8px; }
 .bv-head h2 { margin: 0; }
 .bv-head h2 .muted { font-size: 13px; font-weight: 500; }
-.bv-back { border: 0; background: none; color: var(--text); font-size: 28px; line-height: 1; width: 36px; margin-left: -8px; }
 .bv-summary { margin: 12px 0 4px; padding: 12px 14px; border-radius: 14px; background: var(--accent-soft); font-weight: 700; }
 .bv-summary b { color: var(--accent); margin-right: 4px; }
 .bv-tabs { margin: 12px 0; gap: 4px; padding: 4px; border-radius: 12px; background: var(--card-2); } /* a view switch, not a main action */

@@ -13,7 +13,7 @@ import { notify } from '@/lib/fav-store.ts';
 import { useGeo } from '@/lib/use-geo.ts';
 import { saveMode } from '@/lib/mode.ts';
 import { walkMinFromDist } from '@/lib/nearby.ts';
-import { byDistance, formatDist, sideOf, snapNear } from '@/lib/geo.ts';
+import { byDistance, distM, formatDist, sideOf, snapNear } from '@/lib/geo.ts';
 import { arrivalPollMs, pollVisible } from '@/lib/poll.ts';
 import { useWeather } from '@/lib/use-weather.ts';
 import { weatherText } from '@/lib/weather.ts';
@@ -26,7 +26,7 @@ import type { Key, Tr } from '@/lib/i18n/index.ts';
 
 const REFRESH_MS = 30_000; // same as the station sheet; only the selected stop is polled (daily API quota)
 import { busesJustLeft, type LeftBus } from '@/lib/just-left.ts';
-import { pickMyBus, pickStartStop, roadBuses, watches, soonBuses, splitNoInfo, SOON_COUNT } from '@/lib/my-bus.ts';
+import { linkedStop, pickMyBus, pickStartStop, roadBuses, watches, soonBuses, splitNoInfo, SOON_COUNT } from '@/lib/my-bus.ts';
 import { chipsFor } from '@/lib/community.ts';
 import { requestLogin } from '@/lib/fav-store.ts';
 import PlaceTicker, { usePlace } from './PlaceTicker.tsx';
@@ -56,6 +56,7 @@ import Tick from './Tick.tsx';
 
 const SOON_SEC = 180;
 const NEAR_COUNT = 5;
+const WALK_MAX_M = 1500; // a stop looked up on the map from farther away: no walk time (walkMinFromDist stops at 30 min)
 const NEAR = 'near'; // selKey of the "가까운 정류장" chip: the closest stop
 const IC = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const; // same line icons as the subway screen
 const ROAD_MAX = 3; // stops drawn before mine on the road
@@ -71,8 +72,10 @@ export default function MyBuses() {
   useStopNames();
   const favorites = useFavorites();
   const [selKey, setSelKey] = useState<string | null>(null);
-  // /buses?stop=gg:200000078 (a home favorite card): open that stop.
-  useEffect(() => { const q = new URLSearchParams(location.search), s = q.get('stop'); if (s) setSelKey(s); if (q.get('tab') === 'story') setTab('story'); }, []); // tab=story: home's 제보 line
+  const [linked, setLinked] = useState<Station | null>(null); // the stop a stop sheet's bus row opened: any stop, not only a favorite or near
+  const [tapped, setTapped] = useState<string | null>(null); // … and that bus (busKey), on top until another stop is picked
+  // /buses?stop=gg:200000078 (a home favorite card, or lib/my-bus.ts stopHref): open that stop.
+  useEffect(() => { const q = new URLSearchParams(location.search), s = q.get('stop'); if (s) setSelKey(s); setLinked(linkedStop(q)); setTapped(q.get('bus')); if (q.get('tab') === 'story') setTab('story'); }, []); // tab=story: home's 제보 line
   const [me, setMe] = useState<Me | undefined>(undefined);
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [form, setForm] = useState<{ arrival: Arrival; kind: 'arrival' | 'last' } | null>(null);
@@ -107,19 +110,23 @@ export default function MyBuses() {
   const watching = me ? alerts.filter(a => statusOf(a, me.pausedUntil) === 'watching') : [];
   const startKey = me && favorites?.length ? pickStartStop(favorites, watching) ?? `${favorites[0].region}:${favorites[0].id}` : NEAR;
   // A stop key from a link that's no longer a favorite (unsaved, or never was) opens the start stop instead of an empty screen.
-  const stale = !!selKey && selKey !== NEAR && !selKey.startsWith('near:') && !!favorites && !favorites.some(f => `${f.region}:${f.id}` === selKey);
+  const linkKey = linked && `${linked.region}:${linked.id}`;
+  const stale = !!selKey && selKey !== linkKey && selKey !== NEAR && !selKey.startsWith('near:') && !!favorites && !favorites.some(f => `${f.region}:${f.id}` === selKey);
   const key = (!stale && selKey) || startKey;
-  const nearSel = key === NEAR ? near?.[0] : near?.find(s => `near:${s.region}:${s.id}` === key);
+  const onLink = !!linked && key === linkKey && !favorites?.some(f => sameStop(f, linked)); // a favorite shows as one
+  const nearSel = onLink ? { ...linked, dist: geo.pos ? distM(geo.pos, linked) : null }
+    : key === NEAR ? near?.[0] : near?.find(s => `near:${s.region}:${s.id}` === key);
   // A nearby stop walks by distance; a favorite keeps its own walk time and ★.
   const sel: Favorite | null = (!ready || favorites === null) && !selKey ? null
-    : nearSel ? { ...nearSel, walkMin: walkMinFromDist(nearSel.dist, false) }
+    : nearSel ? { ...nearSel, walkMin: nearSel.dist === null || nearSel.dist > WALK_MAX_M ? undefined : walkMinFromDist(nearSel.dist, false) }
     : favorites?.find(f => `${f.region}:${f.id}` === key) ?? null;
   const isFav = !!sel && !!favorites?.some(f => sameStop(f, sel));
-  const nearMode = key === NEAR || key.startsWith('near:');
+  const nearMode = onLink || key === NEAR || key.startsWith('near:');
+  const nearOn = onLink ? near?.findIndex(s => s.id === linked.id) ?? -1 : -1; // the linked stop is one of the near chips
   const arrivals = useArrivals(sel);
   const now = useNow(10_000), left = (sec: number) => (arrivals.at ? secLeft(sec, arrivals.at.getTime(), now) : sec);
   useEffect(() => { if (sel) recordOpen(`bus:${sel.region}:${sel.id}`, kstNow(new Date())); }, [sel?.region, sel?.id]); // eslint-disable-line react-hooks/exhaustive-deps -- once per stop
-  const pick = sel && arrivals.list ? pickMyBus(arrivals.list, sel, watching) : null;
+  const pick = sel && arrivals.list ? pickMyBus(arrivals.list, sel, watching, tapped) : null;
   // The hero's bus stays in the list too: its card keeps the alert status, ★ and 🌙 막차 the hero doesn't repeat.
   const { live, noInfo } = splitNoInfo(arrivals.list ?? []);
   const placeKey = sel ? `bus_stop:${sel.region}:${sel.id}` : null;
@@ -141,7 +148,7 @@ export default function MyBuses() {
   const canRide = (a: Arrival) => !!me && a.locationNo1 !== null && a.locationNo1 <= 1 && a.predictTimeSec1 !== null;
   const rideOnCard = (a: Arrival) => canRide(a) && a.predictTimeSec1! < 60; // "곧 도착"
   const soon = arrivals.list?.some(a => a.predictTimeSec1 !== null && a.predictTimeSec1 < SOON_SEC);
-  const choose = (k: string) => { setSelKey(k); setShowNoInfo(false); setTab('soon'); };
+  const choose = (k: string) => { setSelKey(k); setTapped(null); setShowNoInfo(false); setTab('soon'); };
   const openReport = (target: string | null) => (me === null ? requestLogin('login.why.report') : setReport({ target }));
   const openStory = () => { setTab('story'); setTimeout(() => tabsRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 0); };
   const soonList = soonBuses(live, isFav ? sel?.pinned : undefined, new Set(alerts.filter(x => sel && sameStop({ region: x.region, id: x.station_id }, sel)).flatMap(x => [Number(x.route_id), ...(x.also_routes ?? []).map(r => r.routeId)])));
@@ -221,21 +228,24 @@ export default function MyBuses() {
             <CityChips city={city} bus onOpen={() => setCityOpen(true)} />
             {/* tap again = unsave; a removed favorite falls back to the start stop */}
             <button className={isFav ? 'on' : ''} aria-pressed={isFav}
-              onClick={() => { if (isFav && !nearMode) setSelKey(null); toggleFavorite(sel); buzz(); }}><Star {...IC} />{t(isFav ? 'bus.my.faved' : 'bus.my.fav')}</button>
+              onClick={() => { if (isFav && !nearMode && key !== linkKey) setSelKey(null); toggleFavorite(sel); buzz(); }}><Star {...IC} />{t(isFav ? 'bus.my.faved' : 'bus.my.fav')}</button>
             {isFav && !nearMode && alias === null && <button onClick={() => setAlias(sel.alias ?? '')}><Pencil {...IC} /> {t('bus.my.alias')}</button>}
           </div>
         )}
         {sel && <PlaceTicker groups={place.groups} posts={place.posts} acc={incidentTicks(city, Date.now(), t)} onAcc={() => setCityOpen(true)} onOpen={openStory} onReport={() => openReport(null)} />}
         <div className="sub-pick" role="group" aria-label={t('bus.my.pickStop')}>
-          <button aria-pressed={key === NEAR} onClick={() => choose(NEAR)}>
+          <button aria-pressed={key === NEAR || nearOn === 0} onClick={() => choose(NEAR)}>
             <MapPin {...IC} />{t('bus.my.nearStop')}{near?.[0] && <small>{formatDist(near[0].dist)}</small>}
           </button>
-          {nearMode && near?.slice(1).map(s => {
+          {onLink && nearOn < 0 && (near || (geo.state !== 'granted' && geo.state !== 'unknown')) && (
+            <button aria-pressed>{stopTitle(linked)}{linked.toward && <small>{t('bus.dir', { dir: stopToward(linked)! })}</small>}</button>
+          )}
+          {nearMode && near?.slice(1).map((s, i) => {
             const k = `near:${s.region}:${s.id}`;
             const same = near.filter(o => o.name === s.name);
             const side = (same.length > 1 && s.toward ? t('bus.dir', { dir: stopToward(s)! }) : sideOf(s, same, t)) ?? s.mobile_no?.trim();
             return (
-              <button key={k} aria-pressed={key === k} onClick={() => choose(k)}>
+              <button key={k} aria-pressed={key === k || nearOn === i + 1} onClick={() => choose(k)}>
                 {stopTitle(s)}<small>{side ? `${side} · ` : ''}{formatDist(s.dist)}</small>
               </button>
             );

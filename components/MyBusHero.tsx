@@ -116,7 +116,7 @@ export default function MyBusHero({ stop, pick, fetchedAt, onOpen, onAlert, onRi
     band2 ? { eta: band2.eta, crowd: second?.crowd ?? null, seats: a.remainSeatCnt2 } : null, walkMin ? walkMin * 60 : null, t) : null;
 
   const reason = pick.reason === 'alert' ? t('home.bus.alertAt', { h: Number(pick.alert!.start_time.slice(0, 2)) })
-    : t(pick.reason === 'pinned' ? 'home.bus.pinned' : 'home.bus.soonest');
+    : t(pick.reason === 'pinned' ? 'home.bus.pinned' : pick.reason === 'picked' ? 'home.bus.picked' : 'home.bus.soonest');
   const lowText = t('home.bus.lowFloor');
   const chips = [
     a.remainSeatCnt1 !== null && a.remainSeatCnt1 >= 0 ? t('home.seats', { n: a.remainSeatCnt1 }) : null,
@@ -177,7 +177,7 @@ export default function MyBusHero({ stop, pick, fetchedAt, onOpen, onAlert, onRi
           🚶 {wx ? <>{wx} · {t('home.walkWx', { from: baseWalk ?? '', to: walkMin })}</> : t('home.walk', { n: walkMin })} · <b>{VERDICT[v.kind](v, t)}</b>
           {v2 && <span className="next"> · {t('home.bus.nextBus', { t: minText(band2!.eta, t), v: VERDICT[v2.kind](v2, t) })}</span>}
         </button>
-      ) : (
+      ) : band && (
         <button className="hero-verdict unset" onClick={onWalk}>🚶 {t('home.walkUnset')}</button>
       )}
 

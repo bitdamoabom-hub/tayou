@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { watches, pickMyBus, pickStartStop, stripRows, stripShape, splitNoInfo, heroBus, roadBuses } from '../lib/my-bus.ts';
+import { busKey, linkedStop, stopHref, watches, pickMyBus, pickStartStop, stripRows, stripShape, splitNoInfo, heroBus, roadBuses } from '../lib/my-bus.ts';
 import type { Arrival } from '../lib/alert-logic.ts';
 import type { AlertItem } from '../lib/alerts-client.ts';
 import type { RouteStop } from '../lib/bus-position.ts';
@@ -103,4 +103,26 @@ test('pickMyBus: 알림 추가 노선이 더 빨리 오면 그 버스', () => {
 test('watches: 알림의 본 노선이나 추가 노선이면 true', () => {
   const a = alert(143, { also_routes: [{ routeId: 6512, routeName: '6512', staOrder: 4 }] });
   assert.deepEqual([watches(a, 143), watches(a, 6512), watches(a, 999), watches(alert(143, { also_routes: null as any }), 6512)], [true, true, false, false]);
+});
+
+test('pickMyBus: the bus tapped in the stop sheet comes first, even with no arrival info', () => {
+  assert.deepEqual([pickMyBus([A, B], stop, [], busKey(B))].map(p => [p?.arrival.routeId, p?.reason]), [[2, 'picked']]);
+  assert.deepEqual([pickMyBus([A, B, NONE], stop, [alert(1)], busKey(NONE))].map(p => [p?.arrival.routeId, p?.reason]), [[3, 'picked']]);
+  assert.equal(pickMyBus([A, B], stop, [], busKey(A))?.reason, 'soonest'); // already the one: its reason says more
+  assert.equal(pickMyBus([A, B], stop, [], '999-1')?.arrival.routeId, 1); // not at this stop (any more)
+});
+
+test('stopHref → linkedStop: the stop and the tapped bus survive the link; a bad or plain link gives no stop', () => {
+  const s = { region: 'seoul' as const, id: '220000028', name: '찬우물', mobile_no: '37012', lng: 126.984, lat: 37.4148, toward: '과천지식정보타운&린파밀리에' };
+  const href = stopHref(s, A), q = new URLSearchParams(href.split('?')[1]);
+  assert.ok(href.startsWith('/buses?'));
+  assert.equal(q.get('stop'), 'seoul:220000028');
+  assert.equal(q.get('bus'), busKey(A));
+  assert.deepEqual(linkedStop(q), s);
+  assert.deepEqual(linkedStop(new URLSearchParams(stopHref({ ...s, mobile_no: null, toward: undefined }, A).split('?')[1])), { ...s, mobile_no: null, toward: null });
+  assert.equal(linkedStop(new URLSearchParams('stop=gg:200000078')), null); // a home favorite card
+  for (const [k, v] of [['stop', 'seoul:../x'], ['stop', 'busan:220000028'], ['at', 'a,b'], ['at', '']]) {
+    const bad = new URLSearchParams(q); bad.set(k, v);
+    assert.equal(linkedStop(bad), null);
+  }
 });
