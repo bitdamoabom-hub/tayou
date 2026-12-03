@@ -605,7 +605,7 @@ export default function BusMap() {
   return (
     <>
       <div ref={el} className="map" />
-      {!find && !mapReady && <div className="map-loading" role="status"><span className="spinner" />{t('bus.map.loading')}</div>}
+      {!find && !mapReady && <div className="map-loading skeleton" role="status">{t('bus.map.loading')}</div>}
       <div className="searchbar" onFocus={e => { if (e.target === input.current) setFocused(true); }}
         onBlur={e => { if (e.target === input.current) setFocused(false); }}>
         {dest && !picking ? (

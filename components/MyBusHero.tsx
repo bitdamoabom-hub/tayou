@@ -20,6 +20,7 @@ import { stopLabel } from '@/lib/stop-names-client.ts';
 import { useStopNames } from '@/lib/use-stop-names.ts';
 import { useAccessible } from './useAccessible.ts';
 import type { Key, Tr } from '@/lib/i18n/index.ts';
+import Tick from './Tick.tsx';
 
 const DOTS_MAX = 7; // dots = the stops between the bus and mine; farther buses get "···" first
 const STRIP_MAX_STOPS = 15; // farther than this: no position polling (daily quota), dots only
@@ -130,7 +131,7 @@ export default function MyBusHero({ stop, pick, fetchedAt, onOpen, onAlert, onRi
       onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpen(); } }}>
       <div className="hero-top">
         <div><span className="no">{a.routeName}</span><span className="dir">{t('home.toward', { dest: stopLabel(a.routeDestName) })}</span></div>
-        <div className="hero-eta">{band ? minText(band.eta, t) : t('home.noInfo')}</div>
+        <div className="hero-eta">{band ? <Tick>{minText(band.eta, t)}</Tick> : t('home.noInfo')}</div>
       </div>
       <div className="hero-sub">
         <span className="pill">{reason}</span>

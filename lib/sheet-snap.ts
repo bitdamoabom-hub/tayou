@@ -25,3 +25,18 @@ export function keyboardBox(innerH: number, vvH: number, vvTop: number): { botto
 export function townSheetStop(height: number, velocity: number, peek: number, full: number): number {
   return snapHeight(height, velocity, [peek, full]) || peek;
 }
+
+/** Spring the sheet uses to settle after a drag (docs/ux-motion-benchmark.md §4): stiffness 380, damping 32, mass 1. */
+export const SPRING = { k: 380, c: 32 };
+
+/** One step of the spring toward `target`: position x (px), velocity v (px/s), dt (s). Semi-implicit Euler in ≤ 4 ms slices,
+ *  so a dropped frame doesn't blow it up. `done` once it is within half a pixel and nearly still. */
+export function springStep(x: number, v: number, target: number, dt: number): { x: number; v: number; done: boolean } {
+  for (let left = Math.min(dt, 0.064); left > 0; left -= 0.004) {
+    const h = Math.min(0.004, left);
+    v += (-SPRING.k * (x - target) - SPRING.c * v) * h;
+    x += v * h;
+  }
+  const done = Math.abs(x - target) < 0.5 && Math.abs(v) < 20;
+  return { x: done ? target : x, v: done ? 0 : v, done };
+}

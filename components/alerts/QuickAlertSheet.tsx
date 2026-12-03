@@ -21,6 +21,7 @@ import SubwayAlertSheet from '../SubwayAlertSheet.tsx';
 import { usePush } from '../usePush.ts';
 import type { Station } from '../StationSheet.tsx';
 import { Bell, Bus, ChevronLeft, MapPin, Search, Star, TrainFront, Zap } from 'lucide-react';
+import Tick from '../Tick.tsx';
 
 type Mode = 'all' | 'bus' | 'subway';
 type PickedPlace = { kind: 'bus'; stop: Station } | { kind: 'subway'; name: string; lines?: string[] };
@@ -167,7 +168,7 @@ export default function QuickAlertSheet({ initialMode = 'all', onClose, onSaved 
                         <div className="qa-bus-info">
                           <span className="route">{a.routeName}</span>
                           <span className="grow">
-                            <b>{mins(a.predictTimeSec1, t)}</b>
+                            <b><Tick>{mins(a.predictTimeSec1, t)}</Tick></b>
                             <small className="muted">{t('alerts.toward', { name: stopLabel(a.routeDestName) })}</small>
                           </span>
                         </div>

@@ -3,6 +3,7 @@ import Script from 'next/script';
 import { notFound } from 'next/navigation';
 import { lang as rootLang } from 'next/root-params';
 import TabBar from '@/components/TabBar.tsx';
+import PageTransition from '@/components/PageTransition.tsx';
 import Splash from '@/components/Splash.tsx';
 import Onboarding from '@/components/Onboarding.tsx';
 import LoginNudge from '@/components/LoginNudge.tsx';
@@ -59,7 +60,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link rel="stylesheet" precedence="default"
           href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
         <I18nProvider lang={l} dict={dictFor(l)}>
-          <main className="screen">{children}</main>
+          <main className="screen"><PageTransition>{children}</PageTransition></main>
           <TabBar />
           <Onboarding />
           <LoginNudge />

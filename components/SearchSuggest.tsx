@@ -98,7 +98,7 @@ export default function SearchSuggest({ inputRef, value, onChange, onClear, item
             ))}
           </div>
           {items?.length === 0 && <div className="u429-no">{t('search.none')}</div>}
-          {!items && searching && <div className="u429-no">{t('search.searchingDots')}</div>}
+          {!items && searching && <div className="u429-no" aria-hidden>{[0, 1, 2].map(i => <div key={i} className="skeleton row-skel" />)}</div>}
         </div>
       </div>
       <p className="u429-live" role="status">{status}</p>

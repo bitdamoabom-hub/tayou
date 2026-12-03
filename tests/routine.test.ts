@@ -82,3 +82,15 @@ test('myRoutines: one /api/routines read for a minute, again after forgetMyRouti
     forgetMyRoutines(); assert.deepEqual(await myRoutines(70_000), []);
   } finally { globalThis.fetch = real; forgetMyRoutines(); }
 });
+
+import { nextRoutine } from '../lib/routine.ts';
+
+test('nextRoutine: the earliest one still to start today, skipping other days, holidays and 오늘만 쉬기', () => {
+  const now = { date: '2026-11-16', dayBit: MON, time: '08:10:00' };
+  const rs = [r({ id: 'go' }), r({ id: 'late', startTime: '21:00', endTime: '22:00' }), r({ id: 'back', label: '퇴근', startTime: '18:30', endTime: '20:00' })];
+  assert.equal(nextRoutine(rs, now, false)?.id, 'back');
+  assert.equal(nextRoutine([r({ id: 'back', startTime: '18:30', endTime: '20:00', pausedOn: '2026-11-16' })], now, false), null);
+  assert.equal(nextRoutine([r({ id: 'back', startTime: '18:30', endTime: '20:00' })], now, true), null); // skipHolidays
+  assert.equal(nextRoutine([r({ id: 'sat', days: SAT, startTime: '18:30', endTime: '20:00' })], now, false), null);
+  assert.equal(nextRoutine([r({ id: 'go' })], now, false), null); // already started
+});

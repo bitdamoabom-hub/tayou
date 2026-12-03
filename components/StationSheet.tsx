@@ -23,6 +23,7 @@ import { useT } from '@/lib/i18n/client.tsx';
 import type { Key, Tr } from '@/lib/i18n/index.ts';
 import { stopKo, stopLabel, stopTitle, stopToward } from '@/lib/stop-names-client.ts';
 import { useStopNames } from '@/lib/use-stop-names.ts';
+import Tick from './Tick.tsx';
 
 export type Station = { region: 'gg' | 'seoul'; id: string; name: string; mobile_no: string | null; lng: number; lat: number;
   heading?: number | null; toward?: string | null }; // which way buses leave (map lists only)
@@ -150,7 +151,7 @@ export default function StationSheet({ station, onClose, onDirections }: { stati
               <div className="route">{a.routeName}</div>
               <div className="grow" style={{ minWidth: 0 }}>
                 <div className="eta">
-                  {a.predictTimeSec1 === null ? <span className="muted">{t('bus.sheet.noArrival')}</span> : mins(t, left(a.predictTimeSec1))}
+                  {a.predictTimeSec1 === null ? <span className="muted">{t('bus.sheet.noArrival')}</span> : <Tick>{mins(t, left(a.predictTimeSec1))}</Tick>}
                   {a.locationNo1 !== null && <span className="muted"> · {t('bus.sheet.nth', { n: a.locationNo1 })}</span>}
                 </div>
                 <div className="muted ellipsis">

@@ -52,6 +52,7 @@ import Sheet from './Sheet.tsx';
 import BusView from './BusView.tsx';
 import BusRideSheet, { BusRideBanner, cancelBusRide, loadBusRide, type BusRide } from './BusRideSheet.tsx';
 import LateRideButton from './LateRideButton.tsx';
+import Tick from './Tick.tsx';
 
 const SOON_SEC = 180;
 const NEAR_COUNT = 5;
@@ -170,7 +171,7 @@ export default function MyBuses() {
         <div className="bottom">
           <div>
             <div className={`big${a.predictTimeSec1 !== null && left(a.predictTimeSec1) < SOON_SEC ? '' : ' later'}`}>
-              {a.predictTimeSec1 === null ? t('bus.noInfo') : mins(t, left(a.predictTimeSec1))}
+              {a.predictTimeSec1 === null ? t('bus.noInfo') : <Tick>{mins(t, left(a.predictTimeSec1))}</Tick>}
             </div>
             <div className="sub">
               {[a.locationNo1 !== null ? t('bus.stopsAway', { n: a.locationNo1 }) : null, a.predictTimeSec2 !== null ? t('bus.next', { time: mins(t, left(a.predictTimeSec2)) }) : null].filter(Boolean).join(' · ')}
@@ -402,7 +403,7 @@ function BusRoad({ list, picked, name, left }: { list: Arrival[]; picked: number
       <span className="nm me" style={{ left: roadX(0) }}>{name}</span>
       {roadBuses(list, ROAD_MAX, picked).map(({ a, n, more }) => (
         <span key={`${a.routeId}-${a.staOrder}`} className={`bus${a.routeId === picked ? '' : ' off'}`} style={{ left: roadX(Math.max(0, n - 0.25)) }}>
-          <b>{mins(t, left(a.predictTimeSec1!))}</b>
+          <b><Tick>{mins(t, left(a.predictTimeSec1!))}</Tick></b>
           <i>{a.routeName}{more ? ` +${more}` : ''}</i>
         </span>
       ))}

@@ -16,6 +16,7 @@ import { useT } from '@/lib/i18n/client.tsx';
 import { stopLabel } from '@/lib/stop-names-client.ts';
 import { useStopNames } from '@/lib/use-stop-names.ts';
 import type { Tr } from '@/lib/i18n/index.ts';
+import Tick from './Tick.tsx';
 
 const mins = (sec: number | null, t: Tr) => (sec === null ? t('alerts.once.noInfo') : sec < 60 ? t('alerts.once.soon') : t('alerts.min', { n: Math.round(sec / 60) }));
 
@@ -67,7 +68,7 @@ export default function OnceSheet({ station, arrivals, initial, onClose, onSaved
           <button key={`${a.routeId}-${a.staOrder}`} role="radio" aria-checked={pick === a} className="once-row" onClick={() => setPick(a)}>
             <span className="route">{a.routeName}</span>
             <span className="grow muted">{t('alerts.toward', { name: stopLabel(a.routeDestName) })}</span>
-            <span className="eta">{mins(a.predictTimeSec1, t)}</span>
+            <span className="eta"><Tick>{mins(a.predictTimeSec1, t)}</Tick></span>
           </button>
         ))}
       </div>

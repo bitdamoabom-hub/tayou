@@ -1,38 +1,42 @@
 'use client';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { keyboardBox, snapHeight } from '@/lib/sheet-snap.ts';
+import { keyboardBox, snapHeight, springStep } from '@/lib/sheet-snap.ts';
+import { tapHaptic } from '@/lib/haptics.ts';
+import { setNav } from './PageTransition.tsx';
 import { useT } from '@/lib/i18n/client.tsx';
 
 type Props = {
   label: string;
   onClose: () => void;
-  /** Open at full height with no half step (forms). Can change while open. */
+  /** Open at full height with no peek / half steps (forms). Can change while open. */
   full?: boolean;
   children: ReactNode;
 };
 
-const HALF = 0.6; // keep in sync with --sheet-half in globals.css
+const PEEK = 0.25, HALF = 0.55; // of the screen height; keep in sync with .sheet / .sheet.peek in globals.css
 const TOP_GAP = 24; // keep in sync with --sheet-full
 const CLOSE_MS = 220;
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+type Stop = 'peek' | 'half' | 'full';
+
 /**
- * Bottom sheet: opens at ~60% (or full), drag the top / pull down from the top of the list to resize or close,
- * Android back and Esc close it.
+ * Bottom sheet: opens at 55% (or full) and snaps to 25% / 55% / full, springing there from the drag's speed with a light haptic.
+ * Drag the top / pull down from the top of the list to resize or close; Android back and Esc close it.
  */
 export default function Sheet({ label, onClose, full = false, children }: Props) {
   const t = useT();
   const el = useRef<HTMLElement>(null);
   const body = useRef<HTMLDivElement>(null);
-  const [expanded, setExpanded] = useState(full);
+  const [stop, setStop] = useState<Stop>(full ? 'full' : 'half');
   const [closing, setClosing] = useState(false);
   const [kb, setKb] = useState<{ bottom: number; max: number } | null>(null);
   const done = useRef(false);
   const onCloseRef = useRef(onClose);
   useEffect(() => { onCloseRef.current = onClose; });
   const expandedRef = useRef(full);
-  useEffect(() => { expandedRef.current = expanded; }, [expanded]);
-  useEffect(() => { setExpanded(full); }, [full]);
+  useEffect(() => { expandedRef.current = stop === 'full'; }, [stop]);
+  useEffect(() => { setStop(full ? 'full' : 'half'); }, [full]);
 
   const finish = useCallback(() => {
     if (done.current) return;
@@ -64,9 +68,10 @@ export default function Sheet({ label, onClose, full = false, children }: Props)
   useEffect(() => {
     const s = el.current!, b = body.current!;
     let mode: 'idle' | 'wait' | 'drag' | 'scroll' = 'idle';
-    let handle = false, startY = 0, startH = 0, lastY = 0, lastT = 0, v = 0;
+    let handle = false, startY = 0, startH = 0, lastY = 0, lastT = 0, v = 0, raf = 0, springs = 0;
 
     const begin = (y: number, onHandle: boolean) => {
+      if (raf) { cancelAnimationFrame(raf); raf = 0; } // caught mid-spring: carry on from where it is
       mode = 'wait'; handle = onHandle; startY = lastY = y; lastT = performance.now(); v = 0;
       startH = s.offsetHeight;
     };
@@ -90,13 +95,35 @@ export default function Sheet({ label, onClose, full = false, children }: Props)
       const was = mode;
       mode = 'idle';
       if (was !== 'drag') return;
-      s.classList.remove('dragging');
       const fullH = maxH(s);
-      const target = snapHeight(s.offsetHeight, v, full ? [fullH] : [Math.round(fullH * HALF), fullH]);
-      if (target === 0) return close(); // keeps the dragged height and slides out from there
-      s.classList.toggle('full', target === fullH); // now, not on React's next render, so the height never dips toward half
-      s.style.height = '';
-      setExpanded(target === fullH);
+      const stops: [Stop, number][] = full ? [['full', fullH]]
+        : [['peek', Math.min(fullH, Math.round(innerHeight * PEEK))], ['half', Math.min(fullH, Math.round(innerHeight * HALF))], ['full', fullH]];
+      const target = snapHeight(s.offsetHeight, v, stops.map(([, h]) => h));
+      if (target === 0) { s.classList.remove('dragging'); return close(); } // keeps the dragged height and slides out from there
+      const next = stops.find(([, h]) => h === target)![0];
+      const at: Stop = s.classList.contains('full') ? 'full' : s.classList.contains('peek') ? 'peek' : 'half';
+      if (next !== at) tapHaptic();
+      // Spring from the drag's speed (finger px/ms down = height shrinking), then hand the height back to CSS.
+      let x = s.offsetHeight, hv = -v * 1000, last = performance.now();
+      const settle = () => {
+        raf = 0;
+        s.classList.remove('dragging');
+        s.classList.toggle('full', next === 'full'); // now, not on React's next render, so the height never jumps
+        s.classList.toggle('peek', next === 'peek');
+        s.style.height = '';
+        setStop(next);
+      };
+      if (reduced()) return settle();
+      const frame = (now: number) => {
+        const r = springStep(x, hv, target, (now - last) / 1000);
+        x = r.x; hv = r.v; last = now;
+        s.style.height = `${x}px`;
+        if (r.done) settle(); else raf = requestAnimationFrame(frame);
+      };
+      raf = requestAnimationFrame(frame);
+      const id = ++springs;
+      // no frames (app sent to the background mid-spring): don't leave the sheet stuck mid-way
+      setTimeout(() => { if (raf && springs === id) { cancelAnimationFrame(raf); settle(); } }, 1500);
     };
 
     const ts = (e: TouchEvent) => {
@@ -118,6 +145,7 @@ export default function Sheet({ label, onClose, full = false, children }: Props)
     s.addEventListener('touchcancel', end);
     s.addEventListener('pointerdown', pd);
     return () => {
+      if (raf) cancelAnimationFrame(raf);
       s.removeEventListener('touchstart', ts);
       s.removeEventListener('touchmove', tm);
       s.removeEventListener('touchend', end);
@@ -141,7 +169,7 @@ export default function Sheet({ label, onClose, full = false, children }: Props)
   return (
     <>
       <div className={`sheet-backdrop${closing ? ' closing' : ''}`} onClick={close} />
-      <section ref={el} className={`sheet${expanded ? ' full' : ''}${closing ? ' closing' : ''}`} role="dialog" aria-modal="true" aria-label={label}
+      <section ref={el} className={`sheet${stop === 'half' ? '' : ` ${stop}`}${closing ? ' closing' : ''}`} role="dialog" aria-modal="true" aria-label={label}
         style={kb ? { bottom: kb.bottom, height: kb.max, maxHeight: kb.max } : undefined}>
         <div className="sheet-handle">
           <div className="grip" />
@@ -158,7 +186,7 @@ export default function Sheet({ label, onClose, full = false, children }: Props)
  *  post). Here the sheet's entry goes first; the popstate closes the sheet, then `go` runs. */
 export function leaveSheet(go: () => void) {
   if (!history.state?.sheet) return go();
-  addEventListener('popstate', () => setTimeout(go, 0), { once: true });
+  addEventListener('popstate', () => setTimeout(() => { setNav('push'); go(); }, 0), { once: true }); // that back said pop
   history.back();
 }
 

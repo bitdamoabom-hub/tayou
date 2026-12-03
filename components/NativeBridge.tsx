@@ -13,6 +13,7 @@ import { myRoutines } from '@/lib/routine.ts';
 import { widgetFavorites, widgetSlots } from '@/lib/widget-slots.ts';
 import { syncWidget } from '@/lib/native-widget.ts';
 import { plansOn } from '@/lib/plan.ts';
+import { tapHaptic } from '@/lib/haptics.ts';
 import { savePush } from './usePush.ts';
 
 type Plan = 'free' | 'paid' | null;
@@ -48,6 +49,14 @@ export default function NativeBridge() {
       setPlan(user?.plan ?? 'free'); // logged out = free
       if (user) await import('@/lib/native-billing.ts').then(b => b.restorePurchases());
     }).catch(e => console.error('native start', e));
+  }, []);
+
+  // App: a light haptic on every button / link / card tap (the visual press is CSS, see "press feedback" in globals.css).
+  useEffect(() => {
+    if (!isNativeApp()) return;
+    const on = (e: MouseEvent) => { if ((e.target as Element).closest?.('button:not(:disabled), a[href], [role="button"]')) tapHaptic(); };
+    addEventListener('click', on, true);
+    return () => removeEventListener('click', on, true);
   }, []);
 
   useEffect(() => {

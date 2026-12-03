@@ -39,3 +39,30 @@ test('town sheet: settles on peek or full, never below peek', () => {
   assert.equal(townSheetStop(200, -1, 140, 600), 600); // flicked up
   assert.equal(townSheetStop(560, 1, 140, 600), 140); // flicked down from full
 });
+
+import { springStep } from '../lib/sheet-snap.ts';
+
+test('three stops (peek / half / full): nearest wins, a flick moves one stop', () => {
+  const S = [200, 440, 760];
+  assert.equal(snapHeight(300, 0, S), 200);
+  assert.equal(snapHeight(330, 0, S), 440);
+  assert.equal(snapHeight(450, -1, S), 760); // half, flicked up → full
+  assert.equal(snapHeight(430, 1, S), 200); // half, flicked down → peek
+  assert.equal(snapHeight(190, 1, S), 0); // peek, flicked down → close
+});
+
+test('spring: settles on the target within ~0.6 s, overshooting only a little, also with a flick behind it', () => {
+  for (const [from, v0] of [[300, 0], [300, 3000], [760, -2500]] as const) {
+    const target = 440;
+    let s = { x: from as number, v: v0 as number, done: false }, t = 0, far = 0;
+    while (!s.done && t < 2) { s = springStep(s.x, s.v, target, 1 / 60); t += 1 / 60; far = Math.max(far, (s.x - target) * Math.sign(target - from)); }
+    assert.ok(s.done && s.x === target, `settled from ${from}`);
+    assert.ok(t < 0.6, `took ${t.toFixed(2)} s`);
+    assert.ok(far < 60, `overshoot ${far.toFixed(0)} px`);
+  }
+});
+
+test('spring: a long dropped frame does not blow it up', () => {
+  const s = springStep(0, 0, 400, 0.5);
+  assert.ok(s.x > 0 && s.x < 500);
+});

@@ -14,11 +14,23 @@ export type OpenEntry = { key: string; date: string; hour: number; weekday: bool
 export const ROUTINE_LOG_KEY = 'tayou.openLog';
 export const ROUTINE_NO_KEY = 'tayou.routineNo'; // keys the user said "괜찮아요" to
 
+const today = (r: Routine, now: KstNow, holiday: boolean) => (r.days & now.dayBit) !== 0 && !(holiday && r.skipHolidays) && r.pausedOn !== now.date;
+
 /** The routine in effect now (start inclusive, end exclusive), else null. */
 export function activeRoutine(rs: Routine[], now: KstNow, holiday: boolean): Routine | null {
   const t = now.time.slice(0, 5);
-  return rs.find(r => (r.days & now.dayBit) !== 0 && !(holiday && r.skipHolidays) && r.pausedOn !== now.date && r.startTime <= t && t < r.endTime) ?? null;
+  return rs.find(r => today(r, now, holiday) && r.startTime <= t && t < r.endTime) ?? null;
 }
+
+/** Today's next routine still to start (출근 card: "퇴근 18:30부터 자동으로"), else null. */
+export function nextRoutine(rs: Routine[], now: KstNow, holiday: boolean): Routine | null {
+  const t = now.time.slice(0, 5);
+  return rs.filter(r => today(r, now, holiday) && r.startTime > t).sort((a, b) => a.startTime.localeCompare(b.startTime))[0] ?? null;
+}
+
+// 출근 모드 → 외출: the home shows what's around me instead of the routine, for that routine today only.
+export const OUTING_KEY = 'tayou.outing';
+export const outingMark = (r: Routine, now: KstNow) => `${r.id}:${now.date}`;
 
 /** Two routines that could both be active at some moment (the API refuses the second). */
 export const overlaps = (a: Pick<Routine, 'days' | 'startTime' | 'endTime'>, b: Pick<Routine, 'days' | 'startTime' | 'endTime'>) =>

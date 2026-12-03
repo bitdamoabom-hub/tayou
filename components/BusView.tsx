@@ -373,7 +373,7 @@ function BusRouteMap({ base, stops, win, mySeq, coming, chosen }:
   return (
     <div className="bv-map" data-sheet-nodrag>
       <div ref={el} style={{ position: 'absolute', inset: 0 }} />
-      {!ready && !error && <div className="map-loading"><span className="spinner" /></div>}
+      {!ready && !error && <div className="map-loading skeleton" aria-hidden />}
       {error && <p className="error" style={{ position: 'absolute', inset: 16 }}>{error}</p>}
     </div>
   );

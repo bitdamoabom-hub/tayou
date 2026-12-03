@@ -26,7 +26,7 @@ import { track } from '@/lib/track.ts';
 import { HERO_MODE_KEY, heroPick, parseMode, type HeroMode } from '@/lib/home-hero.ts';
 import { limitPlan, plansOn } from '@/lib/plan.ts';
 import { isHoliday } from '@/lib/holidays.ts';
-import { activeRoutine, routineLabel, suggestRoutine, transferStage, ROUTINE_LOG_KEY, ROUTINE_NO_KEY, XFER_KEY, type Routine } from '@/lib/routine.ts';
+import { activeRoutine, nextRoutine, outingMark, routineLabel, suggestRoutine, transferStage, OUTING_KEY, ROUTINE_LOG_KEY, ROUTINE_NO_KEY, XFER_KEY, type Routine } from '@/lib/routine.ts';
 import { useWeather } from '@/lib/use-weather.ts';
 import type { Station } from './StationSheet.tsx';
 import MyAlerts from './MyAlerts.tsx';
@@ -37,6 +37,7 @@ import LoadError from './LoadError.tsx';
 import { NowLast, NowNotice, type NoticeNow } from './HomeNow.tsx';
 import HomeHero, { HeroVerdict, type HeroItem } from './HomeHero.tsx';
 import HomeRideCard from './HomeRideCard.tsx';
+import HomeCommute from './HomeCommute.tsx';
 import SubwayAlertSheet from './SubwayAlertSheet.tsx';
 import { usePush } from './usePush.ts';
 import { usePlace } from './PlaceTicker.tsx';
@@ -52,6 +53,7 @@ import { useStopNames } from '@/lib/use-stop-names.ts';
 import { Bell, Bus, Check, MapPin, Megaphone, Search, TrainFront, TriangleAlert, Zap } from 'lucide-react';
 
 const REFRESH_MS = 30_000;
+const NUDGE_NO_KEY = 'tayou.commuteNudgeNo'; // "괜찮아요" on the 출퇴근 등록 card
 
 /** Polls a JSON url while the page is visible; null url = nothing to show. */
 function useLive<T>(url: string | null, pick: (d: any) => T | null, every: (d: any) => number = () => REFRESH_MS): T | null | undefined {
@@ -121,9 +123,19 @@ export default function HomePicker() {
   const busSrc = meWait || busFavs === null ? 'wait' : previewSource({ loggedIn, favCount: busFavs.length, geo: geo.state });
   const subSrc = meWait || subFavs === null ? 'wait' : previewSource({ loggedIn, favCount: subFavs.length, geo: geo.state });
 
-  // 출퇴근 루틴: inside its window (and on 자동) the header shows that favorite instead of the first one.
+  // 출퇴근 루틴: inside its window the header becomes the 출근 card (HomeCommute) for that favorite, unless 외출 was picked for it today.
   const now = kstNow(new Date());
-  const routine = activeRoutine(routines ?? [], now, isHoliday(now.date));
+  const active = activeRoutine(routines ?? [], now, isHoliday(now.date));
+  const later = nextRoutine(routines ?? [], now, isHoliday(now.date));
+  const [outing, setOuting] = useState<string | null>(null);
+  const [nudgeNo, setNudgeNo] = useState(true);
+  useEffect(() => { try { setOuting(localStorage.getItem(OUTING_KEY)); setNudgeNo(localStorage.getItem(NUDGE_NO_KEY) === '1'); } catch { /* private mode */ } }, []);
+  const routine = active && outing !== outingMark(active, now) ? active : null;
+  const goOut = (out: boolean) => {
+    const v = out && active ? outingMark(active, now) : null;
+    setOuting(v);
+    try { if (v) localStorage.setItem(OUTING_KEY, v); else localStorage.removeItem(OUTING_KEY); } catch { /* private mode */ }
+  };
   // 환승 단계: after 탔어요 on the routine's first ride (lib/routine.ts markTransfer), the header shows where I change to.
   const [xferMark, setXferMark] = useState<{ off?: unknown; at?: unknown } | null>(null);
   useEffect(() => { try { setXferMark(JSON.parse(localStorage.getItem(XFER_KEY) ?? 'null')); } catch { /* private mode */ } }, []);
@@ -200,8 +212,11 @@ export default function HomePicker() {
     return <Link className="pick-line" href={href}><span>{label}</span><b>{live ?? t('home.pick.loadFail')}</b></Link>;
   };
 
-  // Header: the bus (alert → ★ pinned → soonest at a favorite; soonest nearby) or the train, per the switch.
-  const heroBus = busStop && busLive ? pick?.arrival ?? soonest ?? null : null;
+  // Header: the bus (routine's own route → alert → ★ pinned → soonest at a favorite; soonest nearby) or the train, per the switch.
+  const byRoutine = rBus ? 'bus' : rSub ? 'subway' : null; // the routine in effect wins over the 버스·지하철 switch
+  const routineArr = byRoutine === 'bus' && !xfer && routine?.routeId
+    ? busLive?.list.find(x => String(x.routeId) === routine.routeId && x.predictTimeSec1 !== null) : undefined;
+  const heroBus = busStop && busLive ? routineArr ?? pick?.arrival ?? soonest ?? null : null;
   const busItem: HeroItem | null | undefined = !busStop ? (busStop === undefined || busSrc === 'wait' ? undefined : null)
     : busLive === undefined ? undefined : !heroBus ? null : {
       kind: 'bus', sec: heroBus.predictTimeSec1, at: busLive!.at.getTime(), stops: heroBus.locationNo1,
@@ -222,7 +237,6 @@ export default function HomePicker() {
       href: `/subway?station=${encodeURIComponent(station.name)}`, left: tb.t.now ? `${tb.t.now} · ${t('home.bound', { dest: tb.t.dest })}` : t('home.bound', { dest: tb.t.dest }),
       next: trains!.slice(1, 3).map(x => ({ key: `${x.l.id}|${x.t.no}|${x.heading}`, badge: x.l.name, color: x.l.color, t: mins(x.sec), s: t('home.toward', { dest: x.heading }) })),
     };
-  const byRoutine = mode === 'auto' && (rBus || rSub) ? (rBus ? 'bus' : 'subway') : null;
   const hero = heroPick(byRoutine ?? mode, busItem, subItem);
   // 길 위 제보 for the hero bus's route at this stop (the same CDN-cached place read as the stop screen)
   const place = usePlace(hero?.kind === 'bus' && busStop ? `bus_stop:${busStop.region}:${busStop.id}` : null);
@@ -301,14 +315,33 @@ export default function HomePicker() {
     </button>
   ) : null;
 
+  const paid = limitPlan(me?.plan ?? 'free', plansOn()) === 'paid';
+  const chips = active ? (
+    <div className="hh-modes" role="group" aria-label={t('home.mode.label')}>
+      <button type="button" aria-pressed={!!routine} onClick={() => goOut(false)}>{routineLabel(active.label, t)}</button>
+      <button type="button" aria-pressed={!routine} onClick={() => goOut(true)}>{t('home.mode.out')}</button>
+    </div>
+  ) : undefined;
+  const commute = byRoutine && routine && hero ? (
+    <HomeCommute item={hero} title={routineLabel(routine.label, t)} until={t('home.commute.until', { end: routine.endTime })}
+      bus={hero.kind === 'bus' && heroBus ? { a: heroBus, at: busLive!.at,
+        walkMin: (busStop as Favorite).walkMin ?? (pick?.arrival === heroBus ? pick.alert?.lead_min ?? null : null) } : null}
+      paid={paid} weather={weather}
+      missed={hero.kind === 'bus' && heroBus?.predictTimeSec2 != null ? t('home.bus.ifMissed', { t: mins(heroBus.predictTimeSec2) }) : null}
+      later={later ? t('home.commute.next', { time: later.startTime, label: routineLabel(later.label, t) }) : null}
+      action={heroAction} />
+  ) : undefined;
+  const nudge = me && routines?.length === 0 && !suggest && !nudgeNo;
+
   return (
     <div className="page">
       <HomeHero item={hero} mode={mode} onMode={chooseMode} showSwitch={!!busStop && !!station} empty={heroEmpty} weather={weather} lastSoon={lastMin !== null} action={heroAction}
+        chips={chips} commute={commute}
         sub={byRoutine && routine ? (xfer ? t('home.pick.routineXfer', { label: routineLabel(routine.label, t), off: stopLabel(xfer.off.name), n: xfer.walk })
           : t('home.pick.routine', { label: routineLabel(routine.label, t), start: routine.startTime, end: routine.endTime }))
           : lastMin !== null ? t('home.pick.last', { clock: clockText(last!), left: hm(lastMin, t) }) : undefined}>
         {hero?.kind === 'bus' && pick && heroBus === pick.arrival && (
-          <HeroVerdict paid={limitPlan(me?.plan ?? 'free', plansOn()) === 'paid'} weather={weather} a={pick.arrival} walkMin={(busStop as Favorite).walkMin ?? pick.alert?.lead_min ?? null} at={busLive!.at} />
+          <HeroVerdict paid={paid} weather={weather} a={pick.arrival} walkMin={(busStop as Favorite).walkMin ?? pick.alert?.lead_min ?? null} at={busLive!.at} />
         )}
         {hero?.kind === 'bus' && (way || nearAcc) && (
           <div className="cm-hint warn" role="status">
@@ -336,6 +369,15 @@ export default function HomePicker() {
           <div className="rt-actions">
             <button className="btn ghost" onClick={() => sayNo(suggest.key)} style={{ flex: 1 }}>{t('home.pick.no')}</button>
             <a className="btn" href="/alerts" onClick={() => sayNo(suggest.key)} style={{ flex: 2 }}>{t('home.pick.makeRoutine')}</a>
+          </div>
+        </div>
+      )}
+      {nudge && (
+        <div className="card rt-suggest" role="status">
+          <p>{t('home.commute.nudge')}</p>
+          <div className="rt-actions">
+            <button className="btn ghost" onClick={() => { setNudgeNo(true); try { localStorage.setItem(NUDGE_NO_KEY, '1'); } catch { /* private mode */ } }} style={{ flex: 1 }}>{t('home.pick.no')}</button>
+            <a className="btn" href="/alerts" style={{ flex: 2 }}>{t('home.commute.nudgeBtn')}</a>
           </div>
         </div>
       )}
