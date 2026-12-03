@@ -7,7 +7,7 @@ export const MAX_RECENT = 6;
 const validPlace = (x: unknown): x is Place => {
   if (!x || typeof x !== 'object') return false;
   const p = x as Record<string, unknown>;
-  return typeof p.id === 'string' && p.id.length > 0 && p.id !== 'me'
+  return typeof p.id === 'string' && p.id.length > 0 && p.id !== 'me' && !p.id.startsWith('to:') // to: handed over by the home, saved there under its own id
     && typeof p.name === 'string' && p.name.length > 0
     && typeof p.lng === 'number' && Number.isFinite(p.lng)
     && typeof p.lat === 'number' && Number.isFinite(p.lat);

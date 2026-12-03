@@ -55,12 +55,7 @@ export default function HomeStops({ me, stops, paused, onOpen }: { me: LatLng; s
         {shown.map(c => (
           <button key={c.id} type="button" className="nst-stop" onClick={() => onOpen(c)}>
             <Head c={c} />
-            {c === first ? <Next c={c} live={live} /> : (
-              <span className="nst-nos">
-                {c.routes.slice(0, NOS).map(r => <b key={r.id}>{r.no}</b>)}
-                {c.routes.length > NOS && <small>{t('home.stops.more', { n: c.routes.length - NOS })}</small>}
-              </span>
-            )}
+            {c === first ? <Next c={c} live={live} /> : <Nos c={c} />}
           </button>
         ))}
         {cards.length > FIRST && !all && (
@@ -86,6 +81,16 @@ function Head({ c }: { c: StopCard }) {
   );
 }
 
+function Nos({ c }: { c: StopCard }) {
+  const t = useT();
+  return (
+    <span className="nst-nos">
+      {c.routes.slice(0, NOS).map(r => <b key={r.id}>{r.no}</b>)}
+      {c.routes.length > NOS && <small>{t('home.stops.more', { n: c.routes.length - NOS })}</small>}
+    </span>
+  );
+}
+
 function Next({ c, live }: { c: StopCard; live: Live | null | undefined }) {
   const t = useT();
   const now = useNow(10_000);
@@ -93,8 +98,7 @@ function Next({ c, live }: { c: StopCard; live: Live | null | undefined }) {
   return (
     <span className="nst-next">
       {live === undefined ? <span className="skeleton nst-skel" />
-        : !live || !next ? <span className="nst-none">{t('home.stops.fail')}</span>
-        : !next.length ? <span className="nst-none">{t('home.stops.noBus')}</span>
+        : !live || !next?.length ? <><span className="nst-none">{t(live ? 'home.stops.noBus' : 'home.stops.fail')}</span><Nos c={c} /></>
         : next.map(a => (
           <span key={`${a.routeId}-${a.staOrder}`} className="nst-bus">
             <b className="nst-no">{a.routeName}</b>

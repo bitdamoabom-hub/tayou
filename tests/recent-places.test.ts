@@ -39,3 +39,9 @@ test('parseRecent: drops malformed items and invalid JSON', () => {
   assert.equal(out[1].ko, '명동');
   assert.equal(out[1].pick, 'p1');
 });
+
+test('최근 장소: 홈에서 지도로 넘긴 목적지(to:)는 다시 저장하지 않고, 이미 저장된 것도 빼기', () => {
+  const list = pushRecent([], pl('sub:강남', '강남역'));
+  assert.deepEqual(pushRecent(list, pl('to:127.02,37.49', '강남역')).map(x => x.id), ['sub:강남']);
+  assert.deepEqual(parseRecent(JSON.stringify([pl('to:127.02,37.49', '강남역'), pl('sub:강남', '강남역')])).map(x => x.id), ['sub:강남']);
+});

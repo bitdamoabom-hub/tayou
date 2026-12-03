@@ -1979,8 +1979,8 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .ho-search > svg { flex: none; }
 .ho-top { position: relative; }
 .ho-x { position: absolute; right: 4px; top: 4px; width: 48px; height: 48px; border: 0; background: none; color: var(--sub); display: grid; place-items: center; }
-.ho-recent { display: flex; gap: 8px; }
-.ho-recent > button { flex: 0 1 auto; min-width: 0; height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--card); color: var(--text-2);
+.ho-recent { display: flex; gap: 8px; margin: 0 -16px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+.ho-recent > button { flex: none; max-width: 62%; height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--card); color: var(--text-2);
   font: inherit; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
 .ho-recent svg { flex: none; color: var(--sub); }
 .ho-find .u429-dd { max-height: none; padding: 0; margin-top: 12px; background: none; box-shadow: none; overflow: visible; } /* already in a sheet: the list is the page, not a pop-up on it */
@@ -2004,7 +2004,7 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .nst-bus > span { font-size: 13px; color: var(--sub); }
 .nst-no { font-size: 17px; font-weight: 700; color: var(--c-bus); }
 .nst-when { font-size: 19px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.nst-none { padding: 6px 0; font-size: 14px; color: var(--sub); }
+.nst-none { font-size: 14px; color: var(--sub); }
 .nst-skel { display: block; height: 96px; border-radius: 10px; }
 .nst-all { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; font-size: 14px; color: var(--sub); }
 .nst > .nst-rest { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 48px; padding: 12px 16px; font-size: 14px; color: var(--sub); }
