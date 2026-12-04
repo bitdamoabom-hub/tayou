@@ -13,7 +13,8 @@ export async function GET(req: Request) {
   const hangul = /[가-힣]/.test(q);
   // No Hangul ("Myeongdong", "明洞"): stops named after the matching subway stations (명동, 명동역4번출구); else q as typed (stop numbers).
   const keys = hangul ? [] : stationKeysFor(q, 3).map(k => (k === '서울' ? '서울역' : k));
-  const like = (keys.length ? keys : [q]).map(s => `%${esc(s)}%`);
+  const starts = (keys.length ? keys : [q]).map(s => `${esc(s)}%`);
+  const like = starts.map(s => `%${s}`);
   // ...and stops whose own translation has it (stations.names): English without spaces or hyphens ("myeongdong" = "Myeong-dong").
   const en = hangul ? '' : q.toLowerCase().replace(/[^a-z0-9]+/g, '');
   const tr = hangul ? '' : `%${esc(q)}%`;
@@ -28,6 +29,7 @@ export async function GET(req: Request) {
         select ${cols}, round(st_distance(s.geom, st_makepoint(${near.lng}, ${near.lat})::geography))::int as dist_m
         from stations s where ${match}
         order by s.geom <-> st_makepoint(${near.lng}, ${near.lat})::geography limit 30`
-    : await sql`select ${cols} from stations s where ${match} order by length(s.name) limit 30`;
+    : await sql`select ${cols} from stations s where ${match}
+        order by s.name like any(${starts}::text[]) desc, length(s.name) limit 30`; // 수원역 before 가수원역 (대전)
   return Response.json({ stations }, { headers: STOPS_CACHE });
 }
