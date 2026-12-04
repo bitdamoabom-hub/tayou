@@ -1,6 +1,7 @@
 import { getSql } from '@/lib/db.ts';
 import { getUserId } from '@/lib/session.ts';
 import { parseSubwayAlertInput } from '@/lib/subway-alert-input.ts';
+import { kstNow } from '@/lib/alert-logic.ts';
 import { restTodayRequest } from '@/lib/alert-input.ts';
 import { serviceDay } from '@/lib/subway-tt.ts';
 import { subwayAlertClass } from '@/lib/plan.ts';
@@ -35,7 +36,8 @@ export async function PATCH(req: Request, ctx: Ctx) {
     const parsed = parseSubwayAlertInput({ ...body, name: row.name, lineId: row.line_id, updn: row.updn, heading: row.heading, kind: row.kind }, langOf(req));
     if (!parsed.ok) return Response.json({ error: parsed.error }, { status: 400 });
     const a = parsed.value;
-    await sql`update subway_alerts set threshold = ${a.threshold}, lead_min = ${a.leadMin}, days = ${a.days}, start_time = ${a.startTime},
+    // Already rung today and its time moved to later today: it rings then too.
+    await sql`update subway_alerts set last_notified_on = case when start_time <> ${a.startTime}::time and ${a.startTime}::time > ${kstNow(new Date()).time}::time then null else last_notified_on end, threshold = ${a.threshold}, lead_min = ${a.leadMin}, days = ${a.days}, start_time = ${a.startTime},
       end_time = ${a.endTime}, skip_holidays = ${a.skipHolidays}, express_only = ${a.expressOnly} where id = ${id} and user_id = ${uid}`;
     return Response.json({ ok: true });
   }

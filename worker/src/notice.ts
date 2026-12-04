@@ -81,20 +81,20 @@ export async function noticeRound(env: NoticeEnv, sql: ReturnType<typeof getSql>
   const subsOf = new Map<number, PushSub[]>();
   for (const r of subRows) subsOf.set(Number(r.user_id), [...(subsOf.get(Number(r.user_id)) ?? []), r as PushSub]);
 
-  const sentIds: string[] = [], sentUsers: number[] = [];
   const logs: NotifLog[] = [];
   for (const { userId, notice } of targets) {
     const subs = subsOf.get(userId) ?? [];
     const cost = pushCost(subs);
-    if (used + cost + 2 > SUBREQUESTS) break; // the rest get it on a later run (nothing recorded for them); 2 = sends + 받은 알림 writes
-    used += cost;
+    if (used + cost + 3 > SUBREQUESTS) break; // the rest get it on a later run (nothing recorded for them); 3 = claim + undo + 받은 알림 writes
+    used += cost + 1;
+    // Recorded before the push (claim.ts): a write that failed after it would send the same notice again two minutes later.
+    const got = await sql`insert into subway_notice_sends (notice_id, user_id) values (${notice.id}, ${userId}) on conflict do nothing returning user_id`;
+    if (!got.length) continue;
     const ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(noticeMessage(notice), `${env.APP_URL}/subway`, `notice-${notice.id}`), env.FCM_SERVICE_ACCOUNT);
     console.log('notice send', notice.id, userId, ok ? 'ok' : 'FAILED');
-    if (ok) { sentIds.push(notice.id); sentUsers.push(userId); logs.push(logOf({ userId, mode: 'subway', kind: 'notice', label: notice.lines.join('·') || '지하철',
-      message: noticeMessage(notice), url: `${env.APP_URL}/subway`, lang: langOf.get(userId) })); }
+    if (ok) logs.push(logOf({ userId, mode: 'subway', kind: 'notice', label: notice.lines.join('·') || '지하철',
+      message: noticeMessage(notice), url: `${env.APP_URL}/subway`, lang: langOf.get(userId) }));
+    else { used++; await sql`delete from subway_notice_sends where notice_id = ${notice.id} and user_id = ${userId}`; }
   }
   await logNotifications(sql, logs);
-  if (sentIds.length) await sql`
-    insert into subway_notice_sends (notice_id, user_id) select * from unnest(${sentIds}::text[], ${sentUsers}::bigint[])
-    on conflict do nothing`;
 }

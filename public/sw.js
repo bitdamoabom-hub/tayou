@@ -18,7 +18,7 @@ self.addEventListener('notificationclick', event => {
     event.waitUntil(fetch(`/api/alerts/${again.id}/again`, {
       method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plate: again.plate }),
     }).then(r => self.registration.showNotification(r.ok ? '다음 차도 알려드릴게요' : '다음 차 알림을 만들지 못했어요',
-      { body: r.ok ? '1시간 안에 오는 다음 버스를 지켜볼게요.' : '앱에서 다시 시도해 주세요.', icon: '/icon.svg', tag: `again-${again.id}` }))
+      { body: r.ok ? '30분 안에 오는 다음 버스를 지켜볼게요.' : '앱에서 다시 시도해 주세요.', icon: '/icon.svg', tag: `again-${again.id}` }))
       .catch(() => {}));
     return;
   }

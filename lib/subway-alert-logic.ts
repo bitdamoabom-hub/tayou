@@ -69,14 +69,14 @@ export const EARLY_MARGIN_SEC = 30;
 
 /**
  * Arrival alert at one station: the first catchable train of the alert's line and direction. leadMin (walk time) wins over the
- * stops threshold. nextMin = when to ask the realtime API again: 2 after a failed call, 10 when nothing comes that way.
+ * stops threshold. nextMin = when to ask the realtime API again.
  */
 export function decideSubwayArrival(a: SubwayAlertRow, lines: SubwayLine[] | null, nowMs: number): Decision & { nextMin: number } {
-  if (!lines) return { notify: false, diff: null, nextMin: 2 };
+  if (!lines) return { notify: false, diff: null, nextMin: 1 };
   const dir = lines.find(l => l.id === a.lineId)?.directions.find(d => d.updn === a.updn);
   const trains = (dir?.trains ?? []).filter(t => !a.expressOnly || isExpressKind(t.kind)).map(t => ({ t, s: secondsLeft(t, nowMs) }))
     .filter(x => !x.t.arriving && !x.s.stale && x.s.sec !== null && x.s.sec > ARRIVING_SEC);
-  if (!trains.length) return { notify: false, diff: null, nextMin: 10 };
+  if (!trains.length) return { notify: false, diff: null, nextMin: 1 };
   const w = words(a), t: Tr = w.t, mins = (sec: number) => Math.max(1, Math.round(sec / 60));
   const tt = lines.find(l => l.id === a.lineId)?.timetable ? t('push.sub.tt') : ''; // no real-time feed: no delays
   const wait = (diff: number | null) => ({ notify: false as const, diff, nextMin: nextIntervalMin(diff) });

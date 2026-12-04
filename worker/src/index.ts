@@ -1,5 +1,5 @@
 // Cron every minute: check due alerts, send web push when a bus is within N stops / the walk time, or the last bus is near.
-import { kstNow, isDue, planStation, nextCheckAt, secondRoundDelay, markGgLast, fitSends, needsConfirm, planTagoFallback, routesOf, type AlertRow, type Send, type Arrival } from '../../lib/alert-logic.ts';
+import { dayOf, kstNow, isDue, nightOf, planStation, nextCheckAt, secondRoundDelay, markGgLast, fitSends, needsConfirm, planTagoFallback, routesOf, type AlertRow, type Send, type Arrival } from '../../lib/alert-logic.ts';
 import { fetchStationArrivals, ARRIVAL_API, REGIONS, type Region } from '../../lib/arrivals.ts';
 import { fetchRouteLast } from '../../lib/gbis.ts';
 import { stationFromRoutes, routeArrivalsUrl, planSeoulStops, fetchSeoulRouteStopArrivals } from '../../lib/seoul.ts';
@@ -9,6 +9,7 @@ import { countCall, getSql } from '../../lib/db.ts';
 import { LIMITS } from '../../lib/quota.ts';
 import { pushAll, pushCost, toPayload, type PushSub } from '../../lib/push.ts';
 import { limitPlan } from '../../lib/plan.ts';
+import { claimAlerts, releaseAlerts, type Claim } from './claim.ts';
 import { runSubway, SUBWAY_CRON, type SubwayEnv } from './subway.ts';
 import { runCity, CITY_CRON, type CityEnv } from './city.ts';
 import { busKind, logOf } from '../../lib/notifications.ts';
@@ -21,10 +22,10 @@ import { loadLive, ringAt, sendLive, waitNexts, waitsOf, type LiveNext, type Wai
 // HYPERDRIVE on Cloudflare (Workers verify TLS and Supabase's pooler cert is from its own CA); DATABASE_URL in run-worker-once.
 type Env = { HYPERDRIVE?: { connectionString: string }; DATABASE_URL?: string; DATA_GO_KR_SERVICE_KEY: string; APP_URL: string; VAPID_PRIVATE_KEY: string; FCM_SERVICE_ACCOUNT?: string; PLANS_ON?: string };
 
-// Workers Paid (since 2026-11-16): 10,000 subrequests per run; we stop at 1,000 per round, two rounds per run (counted per DB query and fetch). Going over throws, and the
-// final "notified" write must never be lost (it would re-send), so sends are counted against SUBREQUESTS.
+// Workers Paid (since 2026-11-16): 10,000 subrequests per run; we stop at 1,000 per round, two rounds per run (counted per DB query and fetch). Going over throws,
+// so sends are counted against SUBREQUESTS.
 const SUBREQUESTS = 1000;
-const FINAL_WRITES = 5; // notified + station_polls upsert + delete + 받은 알림 log + live_state upsert
+const FINAL_WRITES = 5; // releaseAlerts + station_polls upsert + delete + 받은 알림 log + live_state upsert
 const MAX_STATIONS = 150;
 const MAX_ROUTE_FETCHES = 4; // 경기 막차: route last-departure lookups per run (cached for the day in route_last)
 const ROUTE_API = 'gbis_route';
@@ -57,7 +58,7 @@ export async function run(env: Env) {
 
 async function round(env: Env, sql: ReturnType<typeof getSql>) {
   const runStart = Date.now();
-  const now = kstNow(new Date(runStart));
+  const now = kstNow(new Date(runStart)), night = nightOf(now); // night: the 막차 alerts' clock
   let used = 0; // subrequests so far
   used++;
   // Only users with a push subscription can be told anything. 휴가 모드 silences recurring alerts, not one-offs.
@@ -76,9 +77,10 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
     where a.active
       and exists (select 1 from push_subscriptions p where p.user_id = u.id)
       and (u.paused_until is null or u.paused_until < ${now.date}::date or a.once_on is not null)
-      and (a.last_notified_on is null or a.last_notified_on < ${now.date}::date)
-      and (a.once_on is null or a.once_on = ${now.date}::date)
-      and (a.days & ${now.dayBit}::int) <> 0 and a.start_time <= ${now.time}::time and ${now.time}::time < a.end_time`;
+      and case when a.kind = 'last'
+        then (a.last_notified_on is null or a.last_notified_on < ${night.date}::date) and (a.days & ${night.dayBit}::int) <> 0
+        else (a.last_notified_on is null or a.last_notified_on < ${now.date}::date) and (a.days & ${now.dayBit}::int) <> 0
+          and (a.once_on is null or a.once_on = ${now.date}::date) and a.start_time <= ${now.time}::time and ${now.time}::time < a.end_time end`;
   const due: Due[] = rows.map(r => ({
     row: { id: Number(r.id), routeId: Number(r.route_id), routeName: r.route_name, stationName: r.station_name,
       threshold: r.threshold, days: r.days, startTime: r.start_time, endTime: r.end_time, active: r.active,
@@ -143,7 +145,7 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
   }
 
   // Gyeonggi stops watch TAGO (one call per TAGO city of the alerts' routes, ~500,000/day). GBIS (10,000/day) only confirms
-  // an alert TAGO says is a stop from going off (needsConfirm), or stands in when TAGO can't answer.
+  // an alert TAGO says is close to going off (needsConfirm), or stands in when TAGO can't answer.
   const rowsOf = (k: string) => byStation.get(k)!.map(i => i.row);
   const ggKeys = ready.filter(k => byStation.get(k)![0].region === 'gg');
   const idsOf = (k: string) => rowsOf(k).flatMap(r => routesOf(r).map(x => x.routeId));
@@ -242,7 +244,6 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
   used++;
   const live = await loadLive(sql, userIds, 'bus');
 
-  const notified: number[] = [];
   const pollRegions: string[] = [], pollIds: string[] = [], pollAts: string[] = [];
   const doneRegions: string[] = [], doneIds: string[] = [];
 
@@ -253,7 +254,7 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
       const item = items.find(i => i.row.id === s.alertId)!;
       const subs = subsOf.get(item.userId) ?? [];
       const paid = limitPlan(item.paid ? 'paid' : 'free', env.PLANS_ON === '1') === 'paid';
-      const again = paid && item.row.kind !== 'last' ? { id: s.alertId, plate: s.plate } : undefined; // 놓쳤어요 is paid only (everyone while plans are off)
+      const again = paid && item.row.kind !== 'last' ? { id: s.alertId, plate: s.veh ?? s.plate } : undefined; // 놓쳤어요 is paid only (everyone while plans are off)
       // App devices: the lock-screen notification rings instead of the alert push (no line to show → the alert push).
       const lines: LiveWait[] = live.has(item.userId) ? waitsOf(waits, item.userId, live.get(item.userId)!.prev, runStart) : [];
       return { s, item, subs, again, lines, cost: pushCost(subs, lines.length > 0) };
@@ -261,14 +262,18 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
   });
   // Reserve the budget for every send first, then send them all at once (one by one, a busy minute outlasts the run).
   const all = stations.flatMap(st => st.sends);
+  used++; // claimAlerts
   const fits = fitSends(all.map(x => x.cost), SUBREQUESTS - used - FINAL_WRITES);
   all.forEach((x, i) => { if (fits[i]) used += x.cost; });
   const rings = all.map((x, i) => (x.lines.length ? waitLive(x.lines, ringAt(i), { message: x.s.message, ...(x.again && { again: x.again }) }) : undefined));
+  const claimOf = (x: (typeof all)[number]): Claim => ({ id: x.s.alertId, day: dayOf(x.item.row.kind, now).date, prev: x.item.row.lastNotifiedOn });
+  const claimed = await claimAlerts(sql, 'alerts', all.filter((_, i) => fits[i]).map(claimOf));
   const sent = await Promise.all(all.map((x, i) => {
-    if (!fits[i]) return false;
+    if (!claimed.has(x.s.alertId)) return false;
     return pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, x.subs, toPayload(x.s.message, busUrl(env.APP_URL, x.item, x.s.plate, x.s.route), `bus-${x.s.alertId}`, x.again),
       env.FCM_SERVICE_ACCOUNT, rings[i]);
   }));
+  await releaseAlerts(sql, 'alerts', all.filter((x, i) => claimed.has(x.s.alertId) && !sent[i]).map(claimOf));
   const ok = new Map(all.map((x, i) => [x, sent[i]]));
   const rung: LiveNext[] = all.flatMap((x, i) => (sent[i] && rings[i] ? [{ userId: x.item.userId, p: rings[i]!, items: x.lines }] : []));
 
@@ -276,8 +281,7 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
     let nextMin = plan.nextMin;
     for (const x of sends) {
       console.log('send', x.s.alertId, ok.get(x) ? 'ok' : 'FAILED', x.s.message.split('\n')[0]);
-      if (ok.get(x)) notified.push(x.s.alertId);
-      else nextMin = 1; // not sent (send failed or over this run's budget): try again next minute
+      if (!ok.get(x)) nextMin = 1; // not sent (send failed or over this run's budget): try again next minute
     }
     const { region, stationId } = items[0];
     if (nextMin === null) { doneRegions.push(region); doneIds.push(stationId); }
@@ -287,7 +291,6 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
   // The other lock screens, then one live_state upsert with the rings (the budget the alerts left; rings were counted with them).
   const at = Date.now();
   await sendLive(sql, env.FCM_SERVICE_ACCOUNT, live, waitNexts(waits, live, new Set(rung.map(r => r.userId)), at), rung, at, SUBREQUESTS - used - FINAL_WRITES + 1);
-  if (notified.length) await sql`update alerts set last_notified_on = ${now.date}::date, active = active and once_on is null where id = any(${notified}::bigint[])`;
   await logNotifications(sql, all.filter(x => ok.get(x)).map(x => logOf({ userId: x.item.userId, mode: 'bus', kind: busKind(x.item.row), routine: x.item.routine,
     label: `${x.s.route?.routeName ?? x.item.row.routeName}번`, message: x.s.message, url: busUrl(env.APP_URL, x.item, x.s.plate, x.s.route), place: x.item.row.stationName, lang: x.item.row.lang })));
   if (pollIds.length) await sql`

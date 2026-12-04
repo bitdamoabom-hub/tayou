@@ -13,6 +13,7 @@ import { logNotifications } from '../../lib/notifications-server.ts';
 import type { Transfer } from '../../lib/routine-transfer.ts';
 import { withTransfer } from './transfer.ts';
 import { rideLive, type LivePayload, type LiveRing } from '../../lib/live.ts';
+import { restoreRide } from './claim.ts';
 import { loadLive, ringAt, sendLive, type LiveNext } from './live.ts';
 
 type Env = { APP_URL: string; VAPID_PRIVATE_KEY: string; DATA_GO_KR_SERVICE_KEY: string; FCM_SERVICE_ACCOUNT?: string };
@@ -78,7 +79,7 @@ export async function busRideRound(env: Env, sql: ReturnType<typeof getSql>, now
     let reserve = used + 1; // +1 for the atomic claim DELETE below
     for (const x of sends) {
       const subs = subRows.filter(r => Number(r.user_id) === x.userId) as unknown as PushSub[];
-      const cost = pushCost(subs, true);
+      const cost = pushCost(subs, true) + 1; // + restoreRide
       if (reserve + cost + 3 > BUDGET) continue;
       reserve += cost;
       subsOf.set(x.userId, subs);
@@ -88,15 +89,15 @@ export async function busRideRound(env: Env, sql: ReturnType<typeof getSql>, now
   // Claim (delete) expired and sendable rides *before* pushing so a post-push DB failure or overlapping run can never send twice.
   // Matching created_at avoids touching a brand-new ride the user started while positions were being fetched.
   const toClaim = [...expired, ...sendable.map(x => ({ userId: x.userId, createdAt: x.createdAt }))];
-  const claimed = new Set<number>();
+  const claimed = new Map<number, unknown>(); // the deleted rows, to put back if the push fails
   if (toClaim.length) {
     used++;
     const claimedRows = await sql`
       delete from bus_rides b
       using unnest(${toClaim.map(x => x.userId)}::bigint[], ${toClaim.map(x => x.createdAt)}::timestamptz[]) v(uid, cat)
       where b.user_id = v.uid and b.created_at = v.cat
-      returning b.user_id`;
-    for (const r of claimedRows) claimed.add(Number(r.user_id));
+      returning b.user_id, to_jsonb(b) as ride`;
+    for (const r of claimedRows) claimed.set(Number(r.user_id), r.ride);
   }
   for (const [i, x] of sendable.filter(x => claimed.has(x.userId)).entries()) {
     const subs = subsOf.get(x.userId) ?? [];
@@ -105,6 +106,7 @@ export async function busRideRound(env: Env, sql: ReturnType<typeof getSql>, now
     const ring = x.payload(ringAt(i), { message: x.message }); // app devices: the ride notification rings instead of the 하차 push
     const ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(x.message, x.url, 'ride'), env.FCM_SERVICE_ACCOUNT, ring);
     console.log('bus ride send', x.userId, ok ? 'ok' : 'FAILED', x.message);
+    if (!ok && subs.length) { used++; await restoreRide(sql, 'bus_rides', claimed.get(x.userId)); }
     if (ok) logs.push(logOf({ userId: x.userId, mode: 'bus', kind: 'ride', label: x.label, message: x.message, url: x.url, place: x.place, lang: x.lang }));
     if (ok && subs.some(s => s.kind === 'fcm')) rung.push({ userId: x.userId, p: ring, items: null });
   }

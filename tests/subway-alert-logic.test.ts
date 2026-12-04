@@ -62,13 +62,13 @@ test('decideSubwayArrival: walk time picks the first catchable train', () => {
   assert.equal(decideSubwayArrival(arr({ threshold: null, leadMin: 15 }), lines(), NOW).notify, false);
 });
 
-test('decideSubwayArrival: no train that way waits long; a failed call retries soon', () => {
+test('decideSubwayArrival: no train that way or a failed call: look again next minute', () => {
   const other = decideSubwayArrival(arr(), lines('외선'), NOW);
   assert.equal(other.notify, false);
-  assert.equal(other.nextMin, 10);
+  assert.equal(other.nextMin, 1);
   const failed = decideSubwayArrival(arr(), null, NOW);
   assert.equal(failed.notify, false);
-  assert.equal(failed.nextMin, 2);
+  assert.equal(failed.nextMin, 1);
 });
 
 test('decideSubwayArrival: express only ignores local trains and says 급행', () => {

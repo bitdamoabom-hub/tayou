@@ -19,6 +19,7 @@ import { withSchedule } from '../../lib/subway-eta.ts';
 import type { Graph } from '../../lib/subway-graph.ts';
 import { parsePositions, POSITION_LINES, positionUrl, type LiveTrain } from '../../lib/subway-live.ts';
 import { rideDecision, rideMessage, type RideRow } from '../../lib/subway-ride.ts';
+import { claimAlerts, releaseAlerts, restoreRide, type Claim } from './claim.ts';
 import { noticeRound, type NoticeEnv } from './notice.ts';
 import { lineName } from '../../lib/subway-alert-logic.ts';
 import { logOf, type NotifLog } from '../../lib/notifications.ts';
@@ -39,7 +40,7 @@ export type SubwayEnv = NoticeEnv & {
 };
 
 const SUBREQUESTS = 1000; // Workers Paid allows 10,000; see worker/src/index.ts
-const FINAL_WRITES = 5; // last_notified_on + subway_polls upsert + delete + 받은 알림 log + live_state upsert
+const FINAL_WRITES = 5; // releaseAlerts + subway_polls upsert + delete + 받은 알림 log + live_state upsert
 const MAX_TT_FETCHES = 4; // timetable refreshes per run (cached 7 days in subway_last)
 const KEEP_DAYS = 7;
 
@@ -105,16 +106,19 @@ export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>
   b.used++;
   const live = await loadLive(sql, [...new Set([...sends.map(s => s.d.userId), ...waits.fresh.keys()])], 'subway');
 
-  const notified: number[] = [];
+  const failed: Claim[] = [];
   const logs: NotifLog[] = [];
   const rung: LiveNext[] = [];
   if (sends.length) {
     const userIds = [...new Set(sends.map(s => s.d.userId))];
-    b.used++;
+    b.used += 2;
     const subRows = await sql`select user_id, endpoint, p256dh, auth, kind from push_subscriptions where user_id = any(${userIds}::bigint[])`;
     const subsOf = new Map<number, PushSub[]>();
     for (const r of subRows) subsOf.set(Number(r.user_id), [...(subsOf.get(Number(r.user_id)) ?? []), r as PushSub]);
+    const claimOf = (d: Due): Claim => ({ id: d.row.id, day: day.date, prev: d.row.lastNotifiedOn });
+    const claimed = await claimAlerts(sql, 'subway_alerts', sends.map(s => claimOf(s.d)));
     for (const [i, { d, message, train }] of sends.entries()) {
+      if (!claimed.has(d.row.id)) continue; // another run rang it, or it was just turned off
       const subs = subsOf.get(d.userId) ?? [];
       // App devices: the lock-screen notification rings instead of the alert push (no line to show → the alert push).
       const lines: LiveWait[] = live.has(d.userId) ? waitsOf(waits, d.userId, live.get(d.userId)!.prev, runStart) : [];
@@ -130,15 +134,16 @@ export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>
       if (ok) logs.push(logOf({ userId: d.userId, mode: 'subway', kind: d.row.kind, routine: d.routine, label: lineName(d.row.lineId), lang: d.row.lang,
         message, url, place: stationTitle(d.row.name) }));
       console.log('subway send', d.row.id, ok ? 'ok' : 'FAILED', message.split('\n')[0]);
-      if (ok) notified.push(d.row.id);
-      else if (d.row.kind === 'arrival') polls.set(d.row.name, 1); // not sent: try again next minute (a last alert is retried anyway)
+      if (ok) continue;
+      failed.push(claimOf(d));
+      if (d.row.kind === 'arrival') polls.set(d.row.name, 1); // not sent: try again next minute (a last alert is retried anyway)
     }
+    await releaseAlerts(sql, 'subway_alerts', failed);
   }
 
   // The other lock screens, then one live_state upsert with the rings (counted in FINAL_WRITES).
   const at = Date.now();
   b.used += await sendLive(sql, env.FCM_SERVICE_ACCOUNT, live, waitNexts(waits, live, new Set(rung.map(r => r.userId)), at), rung, at, SUBREQUESTS - b.used - FINAL_WRITES + 1);
-  if (notified.length) await sql`update subway_alerts set last_notified_on = ${day.date}::date where id = any(${notified}::bigint[])`;
   const later = [...polls].filter(([, m]) => m !== null) as [string, number][];
   const done = [...polls].filter(([, m]) => m === null).map(([n]) => n);
   if (later.length) await sql`
@@ -191,7 +196,7 @@ async function rideRound(env: SubwayEnv, key: string, sql: ReturnType<typeof get
     let reserve = b.used + 1; // +1 for the atomic claim DELETE below
     for (const x of sends) {
       const subs = subRows.filter(r => Number(r.user_id) === x.userId) as unknown as PushSub[];
-      const cost = pushCost(subs, true);
+      const cost = pushCost(subs, true) + 1; // + restoreRide
       if (reserve + cost + 3 > SUBREQUESTS) continue; // no budget: keep the ride for the next round
       reserve += cost;
       subsOf.set(x.userId, subs);
@@ -200,15 +205,15 @@ async function rideRound(env: SubwayEnv, key: string, sql: ReturnType<typeof get
   }
   // Claim (delete) expired and sendable rides *before* pushing so a post-push DB failure or overlapping run can never send twice.
   const toClaim = [...expired, ...sendable.map(x => ({ userId: x.userId, createdAt: x.createdAt }))];
-  const claimed = new Set<number>();
+  const claimed = new Map<number, unknown>(); // the deleted rows, to put back if the push fails
   if (toClaim.length) {
     b.used++;
     const claimedRows = await sql`
       delete from subway_rides s
       using unnest(${toClaim.map(x => x.userId)}::bigint[], ${toClaim.map(x => x.createdAt)}::timestamptz[]) v(uid, cat)
       where s.user_id = v.uid and s.created_at = v.cat
-      returning s.user_id`;
-    for (const r of claimedRows) claimed.add(Number(r.user_id));
+      returning s.user_id, to_jsonb(s) as ride`;
+    for (const r of claimedRows) claimed.set(Number(r.user_id), r.ride);
   }
   for (const [i, x] of sendable.filter(x => claimed.has(x.userId)).entries()) {
     const subs = subsOf.get(x.userId) ?? [];
@@ -217,6 +222,7 @@ async function rideRound(env: SubwayEnv, key: string, sql: ReturnType<typeof get
     const ring = x.payload(ringAt(i), { message: x.message }); // app devices: the ride notification rings instead of the 하차 push
     const ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(x.message, `${env.APP_URL}/subway`, 'ride'), env.FCM_SERVICE_ACCOUNT, ring);
     console.log('ride send', x.userId, ok ? 'ok' : 'FAILED', x.message);
+    if (!ok && subs.length) { b.used++; await restoreRide(sql, 'subway_rides', claimed.get(x.userId)); }
     if (ok) logs.push(logOf({ userId: x.userId, mode: 'subway', kind: 'ride', label: x.label, message: x.message, url: `${env.APP_URL}/subway`, place: x.place, lang: x.lang }));
     if (ok && subs.some(s => s.kind === 'fcm')) rung.push({ userId: x.userId, p: ring, items: null });
   }

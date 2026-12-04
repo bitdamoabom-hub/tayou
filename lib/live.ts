@@ -1,5 +1,5 @@
 // 안드로이드 잠금화면 실시간 알림(live FCM 데이터 메시지)의 내용 계산. 순수 함수. 시각은 모두 epoch ms.
-import { routesOf, type AlertRow, type Arrival } from './alert-logic.ts';
+import { missed, routesOf, type AlertRow, type Arrival } from './alert-logic.ts';
 import { ARRIVING_SEC, EARLY_MARGIN_SEC, lineName, type SubwayAlertRow } from './subway-alert-logic.ts';
 import { isExpressKind } from './subway-express.ts';
 import { secondsLeft, stationTitle, type SubwayLine } from './subway.ts';
@@ -94,9 +94,9 @@ export function busWait(a: AlertRow, setNo: number | null, arrivals: Arrival[], 
     const x = arrivals.find((y) => y.routeId === r.routeId);
     if (!x) continue;
     const bus = [
-      { loc: x.locationNo1, sec: x.predictTimeSec1, seat: x.remainSeatCnt1, plate: x.plateNo1, last: !!x.last1, at: x.nowName1 ?? null },
-      { loc: x.locationNo2, sec: x.predictTimeSec2, seat: x.remainSeatCnt2, plate: x.plateNo2, last: !!x.last2, at: x.nowName2 ?? null },
-    ].find((b) => b.loc !== null && b.sec !== null && !(a.skipPlate && b.plate === a.skipPlate)
+      { loc: x.locationNo1, sec: x.predictTimeSec1, seat: x.remainSeatCnt1, plate: x.plateNo1, veh: x.veh1, last: !!x.last1, at: x.nowName1 ?? null },
+      { loc: x.locationNo2, sec: x.predictTimeSec2, seat: x.remainSeatCnt2, plate: x.plateNo2, veh: x.veh2, last: !!x.last2, at: x.nowName2 ?? null },
+    ].find((b) => b.loc !== null && b.sec !== null && !missed(a, b)
       && !(a.minSeats && b.seat !== null && b.seat >= 0 && b.seat < a.minSeats)
       && (a.kind === 'last' ? b.last : lead !== null ? b.sec >= lead - 60 : !(b.loc <= 1 && b.sec < 60)));
     if (bus && (!best || bus.sec! < best.sec)) best = { loc: bus.loc!, sec: bus.sec!, plate: bus.plate, at: bus.at, routeId: r.routeId, routeName: r.routeName, staOrder: x.staOrder };

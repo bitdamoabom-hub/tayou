@@ -107,7 +107,8 @@ export async function pushLive(sql: Sql, fcmServiceAccount: string, subs: PushSu
 
 async function dropGone(sql: Sql, subs: PushSub[], res: ('ok' | 'gone' | 'fail')[]): Promise<boolean> {
   const gone = subs.filter((_, i) => res[i] === 'gone').map(s => s.endpoint);
-  if (gone.length) await sql`delete from push_subscriptions where endpoint = any(${gone}::text[])`;
+  // The pushes are out: a failed clean-up must not make the caller think they weren't (it runs again with the next push).
+  if (gone.length) await sql`delete from push_subscriptions where endpoint = any(${gone}::text[])`.catch(e => console.error('gone subscription not deleted', (e as Error).message));
   return res.includes('ok');
 }
 

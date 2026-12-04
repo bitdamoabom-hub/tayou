@@ -5,11 +5,11 @@ import { fetchHedged } from './http.ts';
 
 const BASE = 'http://ws.bus.go.kr/api/rest';
 
-/** Stops away from arrmsg: "6분후[2번째 전]" → 2, "곧 도착" → 1, "운행종료"/"출발대기" → null. */
+/** Stops away from arrmsg: "6분후[2번째 전]" → 2, "곧 도착" and [0번째 전] → 1, "운행종료"/"출발대기" → null. */
 function stops(msg: unknown): number | null {
   const s = String(msg ?? '');
   const m = s.match(/\[(\d+)번째 전\]/);
-  if (m) return Number(m[1]);
+  if (m) return Math.max(1, Number(m[1]));
   return s.includes('곧 도착') ? 1 : null;
 }
 
@@ -22,10 +22,12 @@ export function parseSeoulArrivals(json: unknown): Arrival[] | null {
   const list = (json as any).msgBody?.itemList ?? [];
   return (Array.isArray(list) ? list : [list]).map((r: any): Arrival => {
     const loc1 = stops(r.arrmsg1), loc2 = stops(r.arrmsg2);
+    const veh1 = loc1 !== null && Number(r.vehId1) > 0 && String(r.vehId1), veh2 = loc2 !== null && Number(r.vehId2) > 0 && String(r.vehId2);
     return {
       routeId: Number(r.busRouteId), routeName: String(r.rtNm), routeDestName: String(r.adirection ?? ''), staOrder: Number(r.staOrd),
       locationNo1: loc1, predictTimeSec1: loc1 === null ? null : Number(r.traTime1), remainSeatCnt1: null, plateNo1: str(r.plainNo1), last1: r.isLast1 === '1',
       locationNo2: loc2, predictTimeSec2: loc2 === null ? null : Number(r.traTime2), remainSeatCnt2: null, plateNo2: str(r.plainNo2), last2: r.isLast2 === '1',
+      ...(veh1 && { veh1 }), ...(veh2 && { veh2 }),
       ...(r.stId != null && { stationId: String(r.stId) }),
       nowName1: loc1 === null ? null : str(r.stationNm1), nowName2: loc2 === null ? null : str(r.stationNm2),
       ...(r.arrmsg1 === '운행종료' && { ended: /^\d{4}$/.test(String(r.firstTm ?? '').trim()) ? String(r.firstTm).trim() : null }),

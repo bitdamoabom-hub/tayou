@@ -88,8 +88,8 @@ test('decide: no bus or route missing gives diff null', () => {
 });
 
 test('nextIntervalMin table', () => {
-  assert.deepEqual([1, 3, 4, 8, 9, 30].map(nextIntervalMin), [0.5, 0.5, 2, 2, 4, 4]); // within 3 stops of the alert point: every 30s
-  assert.equal(nextIntervalMin(null), 5);
+  assert.deepEqual([1, 3, 4, 8, 9, 30].map(nextIntervalMin), [0.5, 0.5, 1, 1, 1, 1]); // within 3 stops of the alert point: every 30s
+  assert.equal(nextIntervalMin(null), 1); // a bus can show up and pass within minutes
 });
 
 test('planStation: one alert sends, the other sets the interval', () => {
@@ -99,7 +99,7 @@ test('planStation: one alert sends, the other sets the interval', () => {
     arr({ routeId: 999, routeName: '1007', locationNo1: 12, predictTimeSec1: 1200 }),
   ]);
   assert.deepEqual(p.sends.map(s => s.alertId), [1]);
-  assert.equal(p.nextMin, 2); // 12 − 5 = 7 → 2분
+  assert.equal(p.nextMin, 1); // 7 stops to go
 });
 
 test('planStation: API failure retries in 1 minute, all sent → null', () => {
@@ -200,7 +200,34 @@ test('markGgLast: after the route\'s last departure, a lone bus is the last one;
   assert.equal(markGgLast([one], dep, '22:20:00')[0].last1, undefined); // still before the last departure
   assert.equal(markGgLast([{ ...one, locationNo2: 20 }], dep, '22:40:00')[0].last1, undefined); // two buses: not the last yet
   assert.equal(markGgLast([{ ...one, staOrder: 50 }], dep, '22:40:00')[0].last1, undefined); // down direction, leaves 23:10
-  assert.equal(markGgLast([one], new Map([[200000120, { up: '00:20', down: null }]]), '22:40:00')[0].last1, undefined); // after midnight
+  const late = new Map([[200000120, { up: '00:20', down: null }]]);
+  assert.equal(markGgLast([one], late, '22:40:00')[0].last1, undefined); // leaves after midnight: not yet
+  assert.equal(markGgLast([one], late, '00:10:00')[0].last1, undefined);
+  assert.equal(markGgLast([one], late, '00:25:00')[0].last1, true);
+  assert.equal(markGgLast([one], dep, '00:25:00')[0].last1, true); // left at 22:30, still on its way after midnight
+});
+
+test('막차 알림: a window to 23:59 goes on past midnight and belongs to the evening it started', () => {
+  const last: AlertRow = { ...alert, kind: 'last', days: 16, startTime: '21:00:00', endTime: '23:59:00', lastNotifiedOn: '2026-12-03' }; // Fridays
+  const at = (date: string, dayBit: number, time: string) => ({ date, dayBit, time });
+  assert.equal(isDue(last, at('2026-12-04', 16, '20:59:00')), false);
+  assert.equal(isDue(last, at('2026-12-04', 16, '23:59:30')), true);
+  const sat = at('2026-12-05', 32, '00:41:00');
+  assert.equal(isDue(last, sat), true); // Friday night's last bus
+  assert.equal(alertStatus(last, sat), 'watching');
+  assert.equal(isDue({ ...last, lastNotifiedOn: '2026-12-04' }, sat), false); // already told on Friday evening
+  assert.equal(alertStatus({ ...last, lastNotifiedOn: '2026-12-04' }, sat), 'sent');
+  assert.equal(isDue(last, at('2026-12-04', 16, '00:41:00')), false); // Thursday night
+  assert.equal(isDue(last, at('2026-12-05', 32, '04:00:00')), false);
+  assert.equal(isDue({ ...last, endTime: '23:00:00' }, sat), false); // a window the user ended earlier stays ended
+  assert.equal(isDue({ ...last, kind: 'arrival' }, sat), false);
+});
+
+test('decide: the missed bus is known by its vehicle id when the stop feed has no plates', () => {
+  const stop = arr({ locationNo1: 2, predictTimeSec1: 150, veh1: '121000123', locationNo2: 9, predictTimeSec2: 900, veh2: '121000124' });
+  const first = decide(alert, stop);
+  assert.ok(first.notify && first.plate === null && first.veh === '121000123');
+  assert.deepEqual(decide({ ...alert, skipPlate: '121000123' }, stop), { notify: false, diff: 6 });
 });
 
 test('holidays: recurring alerts with skipHolidays rest (status rest), one-offs still run; vacation shows rest', () => {
@@ -220,12 +247,15 @@ test('fitSends keeps order and stops at the budget', () => {
   assert.deepEqual(fitSends([], 5), []);
 });
 
-test('needsConfirm at threshold + 1', () => {
+test('needsConfirm: up to 6 stops (or minutes) before the alert point, or when TAGO shows no bus of the route', () => {
   const a5 = { ...alert, threshold: 5 };
-  assert.equal(needsConfirm([a5], [arr({ locationNo1: 6, predictTimeSec1: 1200 })]), true);
-  assert.equal(needsConfirm([a5], [arr({ locationNo1: 7, predictTimeSec1: 1400 })]), false);
-  assert.equal(needsConfirm([{ ...alert, leadMin: 4 }], [arr({ locationNo1: 3, predictTimeSec1: 300 })]), true);
-  assert.equal(needsConfirm([a5], [arr({ routeId: 999, locationNo1: 1, predictTimeSec1: 60 })]), false);
+  assert.equal(needsConfirm([a5], [arr({ locationNo1: 11, predictTimeSec1: 1200 })]), true);
+  assert.equal(needsConfirm([a5], [arr({ locationNo1: 12, predictTimeSec1: 1400 })]), false);
+  assert.equal(needsConfirm([a5], [arr({ locationNo1: 1, predictTimeSec1: 30, locationNo2: 20, predictTimeSec2: 2000 })]), true); // TAGO lags: the first may have gone by
+  assert.equal(needsConfirm([{ ...alert, leadMin: 4 }], [arr({ locationNo1: 12, predictTimeSec1: 720 })]), true);
+  assert.equal(needsConfirm([{ ...alert, leadMin: 4 }], [arr({ locationNo1: 3, predictTimeSec1: 721 })]), false);
+  assert.equal(needsConfirm([a5], [arr({ routeId: 999, locationNo1: 1, predictTimeSec1: 60 })]), true);
+  assert.equal(needsConfirm([a5], [arr({})]), true);
 });
 
 test('needsConfirm for a 막차 alert once its route has a bus within 25 minutes', () => {
@@ -294,8 +324,8 @@ test('planStation: alsoRoutes 없는 옛 알림은 그대로', () => {
 });
 
 test('needsConfirm: 추가 노선이 TAGO에서 울릴 조건이면 true', () => {
-  assert.equal(needsConfirm([multi], [extra({ locationNo1: 4, predictTimeSec1: 600 })]), true);
-  assert.equal(needsConfirm([alert], [extra({ locationNo1: 4, predictTimeSec1: 600 })]), false);
+  assert.equal(needsConfirm([multi], [arr({ locationNo1: 20, predictTimeSec1: 2000 }), extra({ locationNo1: 4, predictTimeSec1: 600 })]), true);
+  assert.equal(needsConfirm([alert], [arr({ locationNo1: 20, predictTimeSec1: 2000 }), extra({ locationNo1: 4, predictTimeSec1: 600 })]), false);
 });
 
 test('planStation: 추가 노선으로 울리면 Send에 그 노선(링크·기록용)', () => {

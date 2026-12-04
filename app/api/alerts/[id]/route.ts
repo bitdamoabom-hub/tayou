@@ -1,6 +1,6 @@
 import { getSql } from '@/lib/db.ts';
 import { getUserId } from '@/lib/session.ts';
-import { kstNow } from '@/lib/alert-logic.ts';
+import { dayOf, kstNow } from '@/lib/alert-logic.ts';
 import { parseAlertInput, restTodayRequest } from '@/lib/alert-input.ts';
 import { busAlertClass } from '@/lib/plan.ts';
 import { busLimitError, limitResponse } from '@/lib/subscription.ts';
@@ -24,7 +24,9 @@ export async function PATCH(req: Request, ctx: Ctx) {
   if (rest === 'bad') return Response.json({ error: 'bad request' }, { status: 400 });
   const sql = getSql();
   if (rest) {
-    const rows = await sql`update alerts set last_notified_on = ${kstNow(new Date()).date}::date where id = ${id} and user_id = ${uid} returning id`;
+    const now = kstNow(new Date()); // 막차 after midnight: tonight is still yesterday's
+    const rows = await sql`update alerts set last_notified_on = case when kind = 'last' then ${dayOf('last', now).date}::date else ${now.date}::date end
+      where id = ${id} and user_id = ${uid} returning id`;
     return rows.length ? Response.json({ ok: true }) : Response.json({ error: 'not found' }, { status: 404 });
   }
   const [row] = await sql`select region, station_id::text, station_name, route_id::text, route_name, sta_order, kind, once_on::text, routine
@@ -36,7 +38,8 @@ export async function PATCH(req: Request, ctx: Ctx) {
       routeId: row.route_id, routeName: row.route_name, staOrder: row.sta_order, kind: row.kind }, langOf(req));
     if (!parsed.ok) return Response.json({ error: parsed.error }, { status: 400 });
     const a = parsed.value;
-    await sql`update alerts set threshold = ${a.threshold}, days = ${a.days}, start_time = ${a.startTime}, end_time = ${a.endTime},
+    // Already rung today and its time moved to later today: it rings then too.
+    await sql`update alerts set last_notified_on = case when start_time <> ${a.startTime}::time and ${a.startTime}::time > ${kstNow(new Date()).time}::time then null else last_notified_on end, threshold = ${a.threshold}, days = ${a.days}, start_time = ${a.startTime}, end_time = ${a.endTime},
       lead_min = ${a.leadMin}, min_seats = ${a.minSeats}, skip_holidays = ${a.skipHolidays} where id = ${id} and user_id = ${uid}`;
     return Response.json({ ok: true });
   }

@@ -35,6 +35,13 @@ test('parseSeoulArrivals: 곧 도착 → 1, 운행종료/출발대기 → null, 
   assert.equal(b.locationNo2, null);
 });
 
+test('parseSeoulArrivals: vehicle ids (every call has them, getStationByUid has no plates); 0번째 전 = 1', () => {
+  const [a] = parseSeoulArrivals(res([item({ vehId1: '121000123', vehId2: '0', arrmsg1: '30초후[0번째 전]' })]))!;
+  assert.equal(a.veh1, '121000123');
+  assert.equal(a.veh2, undefined);
+  assert.equal(a.locationNo1, 1);
+});
+
 test('parseSeoulArrivals: no result → [], errors → null', () => {
   assert.deepEqual(parseSeoulArrivals(res([], '4')), []);
   assert.deepEqual(parseSeoulArrivals({ msgHeader: { headerCd: '0' }, msgBody: { itemList: null } }), []);
