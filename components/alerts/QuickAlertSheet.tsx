@@ -6,6 +6,7 @@ import { canQuickOnceBus } from '@/lib/alert-presets.ts';
 import { useFavorites, favLabel, type Favorite } from '@/lib/favorites.ts';
 import { useSubwayFavorites, subwayFavLabel, type SubwayFav } from '@/lib/subway-favorites.ts';
 import { byDistance, formatDist } from '@/lib/geo.ts';
+import { searchCity } from '@/lib/region.ts';
 import { useGeo } from '@/lib/use-geo.ts';
 import type { SubwayDirection, SubwayLine, SubwayStation } from '@/lib/subway.ts';
 import { lineName, stationLabel, stationName } from '@/lib/station-names.ts';
@@ -69,6 +70,7 @@ export default function QuickAlertSheet({ initialMode = 'all', onClose, onSaved 
   }, [geo.pos?.lat, geo.pos?.lng]); // eslint-disable-line react-hooks/exhaustive-deps -- coordinates identify position
 
   // Debounced live search across bus stops and subway stations.
+  const city = searchCity(geo.pos);
   useEffect(() => {
     const query = q.trim();
     if (!query) { setResBus(null); setResSub(null); return; }
@@ -77,8 +79,8 @@ export default function QuickAlertSheet({ initialMode = 'all', onClose, onSaved 
       const wantBus = mode !== 'subway';
       const wantSub = mode !== 'bus';
       Promise.all([
-        wantBus ? fetch(`/api/stations/search?q=${encodeURIComponent(query)}`).then(r => (r.ok ? r.json() : null)).catch(() => null) : Promise.resolve(null),
-        wantSub ? fetch(`/api/subway/stations/search?q=${encodeURIComponent(query)}`).then(r => (r.ok ? r.json() : null)).catch(() => null) : Promise.resolve(null),
+        wantBus ? fetch(`/api/stations/search?q=${encodeURIComponent(query)}${city}`).then(r => (r.ok ? r.json() : null)).catch(() => null) : Promise.resolve(null),
+        wantSub ? fetch(`/api/subway/stations/search?q=${encodeURIComponent(query)}${city}`).then(r => (r.ok ? r.json() : null)).catch(() => null) : Promise.resolve(null),
       ]).then(([b, s]) => {
         if (!alive) return;
         setResBus(wantBus ? (b?.stations ?? []).slice(0, 10) : []);
@@ -86,7 +88,7 @@ export default function QuickAlertSheet({ initialMode = 'all', onClose, onSaved 
       });
     }, 200);
     return () => { alive = false; clearTimeout(timer); };
-  }, [q, mode]);
+  }, [q, mode, city]);
 
   // Load live arrivals for the selected stop or station.
   useEffect(() => {

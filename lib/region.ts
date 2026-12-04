@@ -26,3 +26,9 @@ export function fromTagoId(v: unknown): number {
   return city === 'GGB' ? Number(n) : city === 'DJB' ? djId(n) : NaN;
 }
 export const toTagoId = (id: number | string) => (isDaejeonId(id) ? `DJB${djSrc(id)}` : `GGB${id}`);
+
+/** Around every Daejeon stop (2026-12-05: 36.126–36.619, 127.212–127.580; the next stop north is at 36.9). Takes in 계룡 and part of 세종. */
+export const DJ_BOX = { lng0: 127.21, lat0: 36.12, lng1: 127.59, lat1: 36.63 };
+export const inDaejeon = (p: { lat: number; lng: number }) => p.lat >= DJ_BOX.lat0 && p.lat <= DJ_BOX.lat1 && p.lng >= DJ_BOX.lng0 && p.lng <= DJ_BOX.lng1;
+/** Added to a stop or station search: someone in Daejeon gets Daejeon only (2026-12-05, user). me = where I am, never the map's centre. */
+export const searchCity = (me: { lat: number; lng: number } | null) => (me && inDaejeon(me) ? '&city=dj' : '');

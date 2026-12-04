@@ -7,6 +7,7 @@ import { distM, snapNear, type LatLng } from './geo.ts';
 import type { Lang } from './i18n/index.ts';
 import { PLACES_N } from './map-search.ts';
 import { START } from './map-view.ts';
+import { searchCity } from './region.ts';
 import type { SubwayStation } from './subway.ts';
 import type { Found } from '@/components/search-rows.tsx';
 
@@ -24,7 +25,7 @@ export function useSearchAll(q: string, { at, center, lang, places: withPlaces =
     searching(true);
     const c = new AbortController();
     const id = setTimeout(async () => {
-      const r = await fetch(`/api/subway/stations/search?q=${encodeURIComponent(text)}`, { signal: c.signal }).then(r => r.json()).catch(() => null);
+      const r = await fetch(`/api/subway/stations/search?q=${encodeURIComponent(text)}${searchCity(at())}`, { signal: c.signal }).then(r => r.json()).catch(() => null);
       if (c.signal.aborted) return;
       setSubway(r?.stations ?? []);
       searching(false);
@@ -39,7 +40,7 @@ export function useSearchAll(q: string, { at, center, lang, places: withPlaces =
     const c = new AbortController();
     const id = setTimeout(async () => {
       const here = at() ?? center?.() ?? null, n = snapNear(here ?? START);
-      const r = await fetch(`/api/stations/search?q=${encodeURIComponent(text)}&near=${n.lng},${n.lat}`, { signal: c.signal }).then(r => r.json()).catch(() => null);
+      const r = await fetch(`/api/stations/search?q=${encodeURIComponent(text)}&near=${n.lng},${n.lat}${searchCity(at())}`, { signal: c.signal }).then(r => r.json()).catch(() => null);
       if (c.signal.aborted) return;
       setStops((r?.stations ?? []).map((s: Found) => (here ? { ...s, dist_m: distM(here, s) } : s)));
       searching(false);

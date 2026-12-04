@@ -6,6 +6,7 @@ import { useFavorites, favLabel, type Favorite } from '@/lib/favorites.ts';
 import { useSubwayFavorites, subwayFavLabel, type SubwayFav } from '@/lib/subway-favorites.ts';
 import { DAY_KEYS, dayText } from '@/lib/alerts-client.ts';
 import { DAY_PRESETS, dayPresetOf, ROUTINE_TIME_PRESETS, type DayPreset } from '@/lib/alert-presets.ts';
+import { searchCity } from '@/lib/region.ts';
 import { useGeo } from '@/lib/use-geo.ts';
 import { usePush } from './usePush.ts';
 import { rich, useLang, useT } from '@/lib/i18n/client.tsx';
@@ -312,14 +313,15 @@ export default function RoutineBuilder({ edit, prefill, onClose, onSaved }: { ed
   }, [step, geo.pos?.lat, geo.pos?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Step 1: live search across all stops & stations so users aren't limited to favorites.
+  const city = searchCity(geo.pos);
   useEffect(() => {
     const q = placeQ.trim();
     if (step !== 1 || !q) { setFoundBus(null); setFoundSub(null); return; }
     let alive = true;
     const timer = setTimeout(() => {
       Promise.all([
-        mode !== 'subway' ? json(`/api/stations/search?q=${encodeURIComponent(q)}`).catch(() => ({})) : Promise.resolve({}),
-        mode !== 'bus' ? json(`/api/subway/stations/search?q=${encodeURIComponent(q)}`).catch(() => ({})) : Promise.resolve({}),
+        mode !== 'subway' ? json(`/api/stations/search?q=${encodeURIComponent(q)}${city}`).catch(() => ({})) : Promise.resolve({}),
+        mode !== 'bus' ? json(`/api/subway/stations/search?q=${encodeURIComponent(q)}${city}`).catch(() => ({})) : Promise.resolve({}),
       ]).then(([b, s]) => {
         if (!alive) return;
         setFoundBus(((b.stations ?? []) as Favorite[]).slice(0, 8));
@@ -327,7 +329,7 @@ export default function RoutineBuilder({ edit, prefill, onClose, onSaved }: { ed
       });
     }, 200);
     return () => { alive = false; clearTimeout(timer); };
-  }, [step, placeQ, mode]);
+  }, [step, placeQ, mode, city]);
   const choices = useChoices(step === 2 ? d.place : null);
   const x = d.xfer, setX = (p: Partial<Xfer>) => set({ xfer: { ...x, ...p } });
   const offs = useOffs(d, step === 3 && x.on);

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { djId, djSrc, fromTagoId, isDaejeonId, isRegion, regionOf, toTagoId, stopKeyOf } from '../lib/region.ts';
+import { djId, djSrc, fromTagoId, inDaejeon, isDaejeonId, searchCity, isRegion, regionOf, toTagoId, stopKeyOf } from '../lib/region.ts';
 import { parseBusFavPost } from '../lib/favorites-input.ts';
 import { parseTransfer } from '../lib/routine-transfer.ts';
 import { linkedStop } from '../lib/my-bus.ts';
@@ -57,4 +57,17 @@ test('map reports: Daejeon is in, the towns between it and 경기 are not', () =
   assert.ok(inArea({ lat: 36.3504, lng: 127.3845 })); // 대전시청
   assert.ok(!inArea({ lat: 36.8151, lng: 127.1139 })); // 천안
   assert.equal(dongPlace([{ region_type: 'B', code: '3017011200', region_1depth_name: '대전광역시', region_2depth_name: '서구', region_3depth_name: '둔산동' }])?.area, '대전 서구 둔산동');
+});
+
+test('someone in Daejeon searches Daejeon only; anywhere else, or with no position, everything', () => {
+  for (const p of [{ lat: 36.3504, lng: 127.3848 }, { lat: 36.4500, lng: 127.4290 }, { lat: 36.2890, lng: 127.3980 }]) { // 시청, 신탄진, 오월드
+    assert.equal(inDaejeon(p), true);
+    assert.equal(searchCity(p), '&city=dj');
+  }
+  // 서울역, 수원역, 평택역, 천안역, 신창역 (the southernmost station on the Seoul network)
+  for (const p of [{ lat: 37.5547, lng: 126.9707 }, { lat: 37.2660, lng: 127.0002 }, { lat: 36.9907, lng: 127.0853 }, { lat: 36.8099, lng: 127.1465 }, { lat: 36.7695, lng: 126.9510 }]) {
+    assert.equal(inDaejeon(p), false);
+    assert.equal(searchCity(p), '');
+  }
+  assert.equal(searchCity(null), '');
 });

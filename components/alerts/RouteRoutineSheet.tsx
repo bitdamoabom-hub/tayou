@@ -47,7 +47,7 @@ export default function RouteRoutineSheet({ onPrefill, onManual, onClose }: {
     if (!query) { setPlaces(null); return; }
     let alive = true;
     const timer = setTimeout(() => {
-      const near = geo.pos ? `&at=${geo.pos.lng},${geo.pos.lat}` : '';
+      const near = geo.pos ? `&near=${geo.pos.lng.toFixed(6)},${geo.pos.lat.toFixed(6)}` : '';
       fetch(`/api/places?q=${encodeURIComponent(query)}&lang=${lang}${near}`)
         .then(r => (r.ok ? r.json() : null))
         .then(d => { if (alive) setPlaces((d?.places ?? []).slice(0, 8)); }, () => alive && setPlaces([]));
