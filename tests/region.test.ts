@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { djId, djSrc, fromTagoId, inDaejeon, isDaejeonId, searchCity, isRegion, regionOf, toTagoId, stopKeyOf } from '../lib/region.ts';
+import { djId, djSrc, fromTagoId, isDaejeonId, searchCity, placeShown, isRegion, regionOf, toTagoId, stopKeyOf } from '../lib/region.ts';
 import { parseBusFavPost } from '../lib/favorites-input.ts';
 import { parseTransfer } from '../lib/routine-transfer.ts';
 import { linkedStop } from '../lib/my-bus.ts';
@@ -59,15 +59,21 @@ test('map reports: Daejeon is in, the towns between it and 경기 are not', () =
   assert.equal(dongPlace([{ region_type: 'B', code: '3017011200', region_1depth_name: '대전광역시', region_2depth_name: '서구', region_3depth_name: '둔산동' }])?.area, '대전 서구 둔산동');
 });
 
-test('someone in Daejeon searches Daejeon only; anywhere else, or with no position, everything', () => {
-  for (const p of [{ lat: 36.3504, lng: 127.3848 }, { lat: 36.4500, lng: 127.4290 }, { lat: 36.2890, lng: 127.3980 }]) { // 시청, 신탄진, 오월드
-    assert.equal(inDaejeon(p), true);
-    assert.equal(searchCity(p), '&city=dj');
-  }
-  // 서울역, 수원역, 평택역, 천안역, 신창역 (the southernmost station on the Seoul network)
-  for (const p of [{ lat: 37.5547, lng: 126.9707 }, { lat: 37.2660, lng: 127.0002 }, { lat: 36.9907, lng: 127.0853 }, { lat: 36.8099, lng: 127.1465 }, { lat: 36.7695, lng: 126.9510 }]) {
-    assert.equal(inDaejeon(p), false);
-    assert.equal(searchCity(p), '');
-  }
-  assert.equal(searchCity(null), '');
+const DAEJEON = [{ lat: 36.3504, lng: 127.3848 }, { lat: 36.4500, lng: 127.4290 }, { lat: 36.2890, lng: 127.3980 }]; // 시청, 신탄진, 오월드
+// 서울역, 수원역, 평택역, 천안역, 신창역 (the southernmost station on the Seoul network), 인천 강화, 연천
+const CAPITAL = [{ lat: 37.5547, lng: 126.9707 }, { lat: 37.2660, lng: 127.0002 }, { lat: 36.9907, lng: 127.0853 }, { lat: 36.8099, lng: 127.1465 },
+  { lat: 36.7695, lng: 126.9510 }, { lat: 37.7470, lng: 126.4878 }, { lat: 38.1007, lng: 127.0744 }];
+const ELSEWHERE = [{ lat: 35.1152, lng: 129.0422 }, { lat: 36.6424, lng: 127.4890 }, { lat: 35.1595, lng: 126.8526 }]; // 부산역, 청주시청, 광주
+
+test('someone in Daejeon searches Daejeon only, on the Seoul network everything but Daejeon; elsewhere or with no position, everything', () => {
+  for (const p of DAEJEON) assert.equal(searchCity(p), '&city=dj');
+  for (const p of CAPITAL) assert.equal(searchCity(p), '&city=cap');
+  for (const p of [...ELSEWHERE, null]) assert.equal(searchCity(p), '');
+});
+
+test('places follow the same rule', () => {
+  const all = [DAEJEON[0], CAPITAL[0], ELSEWHERE[0]];
+  assert.deepEqual(all.filter(placeShown(DAEJEON[1])), [DAEJEON[0]]);
+  assert.deepEqual(all.filter(placeShown(CAPITAL[1])), [CAPITAL[0], ELSEWHERE[0]]);
+  for (const me of [ELSEWHERE[0], null]) assert.deepEqual(all.filter(placeShown(me)), all);
 });

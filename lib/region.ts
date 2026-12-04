@@ -29,6 +29,14 @@ export const toTagoId = (id: number | string) => (isDaejeonId(id) ? `DJB${djSrc(
 
 /** Around every Daejeon stop (2026-12-05: 36.126–36.619, 127.212–127.580; the next stop north is at 36.9). Takes in 계룡 and part of 세종. */
 export const DJ_BOX = { lng0: 127.21, lat0: 36.12, lng1: 127.59, lat1: 36.63 };
-export const inDaejeon = (p: { lat: number; lng: number }) => p.lat >= DJ_BOX.lat0 && p.lat <= DJ_BOX.lat1 && p.lng >= DJ_BOX.lng0 && p.lng <= DJ_BOX.lng1;
-/** Added to a stop or station search: someone in Daejeon gets Daejeon only (2026-12-05, user). me = where I am, never the map's centre. */
-export const searchCity = (me: { lat: number; lng: number } | null) => (me && inDaejeon(me) ? '&city=dj' : '');
+/** The Seoul network: 서울·경기·인천, and 천안·아산 where its trains end (신창 36.77). 청주 (36.64) is out. */
+const CAP_BOX = { lng0: 125.9, lat0: 36.7, lng1: 127.9, lat1: 38.3 };
+type At = { lat: number; lng: number };
+const inBox = (b: typeof DJ_BOX) => (p: At) => p.lat >= b.lat0 && p.lat <= b.lat1 && p.lng >= b.lng0 && p.lng <= b.lng1;
+export const inDaejeon = inBox(DJ_BOX);
+const inCapital = inBox(CAP_BOX);
+/** Added to a stop or station search (2026-12-05, user): someone in Daejeon gets Daejeon only, someone on the Seoul network never gets
+ *  Daejeon; anyone else, or with no position, gets everything. me = where I am, never the map's centre. */
+export const searchCity = (me: At | null) => (!me ? '' : inDaejeon(me) ? '&city=dj' : inCapital(me) ? '&city=cap' : '');
+/** The same rule for places. */
+export const placeShown = (me: At | null) => (p: At) => !me || (inDaejeon(me) ? inDaejeon(p) : !inCapital(me) || !inDaejeon(p));

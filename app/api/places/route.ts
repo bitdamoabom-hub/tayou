@@ -1,7 +1,7 @@
 import { distM, parseLngLat, snapNear } from '@/lib/geo.ts';
 import { getSql } from '@/lib/db.ts';
 import { fromKakao, likePattern, mergePlaces, pickName, type Place } from '@/lib/attractions.ts';
-import { DJ_BOX, inDaejeon } from '@/lib/region.ts';
+import { DJ_BOX, inDaejeon, placeShown } from '@/lib/region.ts';
 import { pickLang, t } from '@/lib/i18n/index.ts';
 import { pickPlace, searchPicks, type FoodPick } from '@/lib/food-picks.ts';
 import picksJson from '@/lib/food-picks.json' with { type: 'json' };
@@ -13,7 +13,7 @@ const ATTRACTIONS = 3, PICKS = 5;
 // GET /api/places?q=코엑스[&near=lng,lat][&lang=zh] — 길찾기 destination search: Kakao Local keyword search (REST key, server side),
 // nearest first around `near`, with up to 3 서울 관광 명소 on top whose name matches in any language (景福宫 → 경복궁; Kakao finds
 // nothing for it). 주인장 픽 맛집 (lib/food-picks.ts) come first: by name anywhere, by 맛집·food·美食 or a dish only near me.
-// near in Daejeon: only places there (lib/region.ts, 2026-12-05).
+// near in Daejeon: only places there; on the Seoul network: none there (lib/region.ts, 2026-12-05).
 // near is snapped to ~100 m so one CDN copy serves everyone close by; lang is in the URL for the same reason.
 export async function GET(req: Request) {
   const p = new URL(req.url).searchParams;
@@ -25,7 +25,7 @@ export async function GET(req: Request) {
   const picks = searchPicks(picksJson as FoodPick[], q, near).slice(0, PICKS).map(x => pickPlace(x, lang, near));
   const places = mergePlaces([...picks, ...attr], kakao);
   if (!places) return Response.json({ error: 'upstream', message: errText(req, 'err.placeFail') }, { status: 502 });
-  return Response.json({ places: near && inDaejeon(near) ? places.filter(inDaejeon) : places }, { headers: { 'Cache-Control': 'public, max-age=300, s-maxage=3600' } });
+  return Response.json({ places: places.filter(placeShown(near)) }, { headers: { 'Cache-Control': 'public, max-age=300, s-maxage=3600' } });
 }
 
 async function kakaoPlaces(q: string, near: ReturnType<typeof parseLngLat>): Promise<Place[] | null> {
