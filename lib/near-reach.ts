@@ -5,6 +5,7 @@ import type { LatLng } from './geo.ts';
 import type { Reach } from './directions.ts';
 import { g } from './subway-line-source.ts';
 import { linesByName } from './subway-ride.ts';
+import { regionOf } from './region.ts';
 
 export const NEAR_M = 400;
 const MAX_HOPS = 40;
@@ -38,6 +39,6 @@ export async function nearReach(sql: Sql, me: LatLng, hubM: number): Promise<Rea
   const at = stationLines();
   return rows.map(r => ({
     routeId: r.route_id, routeNo: r.route_no, hops: r.hops, hub: r.hub, hubAt: { lng: r.hlng, lat: r.hlat }, hubLines: at.get(r.hub)?.length ?? 1,
-    stop: { id: r.stop_id, name: r.name, lng: r.lng, lat: r.lat, d: Math.round(r.d), region: (r.regions as string[]).includes('seoul') ? 'seoul' : 'gg' },
+    stop: { id: r.stop_id, name: r.name, lng: r.lng, lat: r.lat, d: Math.round(r.d), region: regionOf(r.regions) },
   }));
 }

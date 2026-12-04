@@ -3,9 +3,10 @@
 // /api/places/directions feeds it from the DB (routes and stops, no upstream calls).
 import { bearing } from './stop-heading.ts';
 import { distM, type LatLng } from './geo.ts';
+import type { Region } from './region.ts';
 
 /** d: metres from me; across: the same-name stop on my side is nearer, so this one is across the road (null = no pair found). */
-export type DirStop = LatLng & { id: string; name: string; region: 'seoul' | 'gg'; d: number; across?: boolean | null };
+export type DirStop = LatLng & { id: string; name: string; region: Region; d: number; across?: boolean | null };
 /** A station near me, one line and way: ahead = the stations that way, in order (lib/subway-ride.ts stationsAhead). */
 export type SubCand = LatLng & { name: string; line: string; updn: string; heading: string; d: number; exit: string | null; ahead: string[] };
 /** The train for a way: heading = the next station's name (as the arrivals' directions name it); stops = to the way's hub. */

@@ -2,6 +2,7 @@
 // Spec: docs/superpowers/specs/2026-11-19-community-plan.md §2, §9. No pushes: reports are only read on screen.
 // Shown words come from lib/i18n/dict/town.ts (t: Tr, Korean by default for callers that don't pass one); API errors take the request's lang.
 import { tFor, type Key, type Lang, type Tr } from './i18n/index.ts';
+import { stopKeyOf, type Region } from './region.ts';
 
 const KO = tFor('ko');
 
@@ -33,20 +34,20 @@ export const ttlMin = (kind: string) => KINDS[kind]?.ttl ?? 60;
 export const VOTE_MIN = 30;
 export const HOURLY_LIMIT = 10;
 
-/** bus_stop:<seoul|gg>:<station id>, subway_station:<station name>, or dong:<법정동 code> (posts only: mode null = no reports). */
+/** bus_stop:<region>:<station id>, subway_station:<station name>, or dong:<법정동 code> (posts only: mode null = no reports). */
 /** 타유 운영: the one board for 문의·건의 (내 정보 › 문의·건의하기). Posts there are public like any 동네 글; the operator answers in comments. */
 export const BOARD = { key: 'board:tayou', name: '타유 운영' } as const;
 
 export function parsePlace(key: unknown): { kind: 'bus_stop' | 'subway_station' | 'dong' | 'board'; mode: Mode | null } | null {
   if (typeof key !== 'string') return null;
-  if (/^bus_stop:(seoul|gg):\d{6,12}$/.test(key)) return { kind: 'bus_stop', mode: 'bus' };
+  if (key.startsWith('bus_stop:') && stopKeyOf(key.slice(9))) return { kind: 'bus_stop', mode: 'bus' };
   if (/^subway_station:[가-힣A-Za-z0-9·()]{1,30}$/.test(key)) return { kind: 'subway_station', mode: 'subway' };
   if (/^dong:\d{10}$/.test(key)) return { kind: 'dong', mode: null };
   if (key === BOARD.key) return { kind: 'board', mode: null };
   return null;
 }
 
-const SIDO: Record<string, string> = { 서울특별시: '서울', 경기도: '경기', 인천광역시: '인천', 경기: '경기', 서울: '서울', 인천: '인천' };
+const SIDO: Record<string, string> = { 서울특별시: '서울', 경기도: '경기', 인천광역시: '인천', 대전광역시: '대전', 경기: '경기', 서울: '서울', 인천: '인천' };
 type RegionDoc = { region_type: string; code: string; region_1depth_name: string; region_2depth_name: string; region_3depth_name: string };
 /** My 동네 from Kakao's coord2RegionCode (법정동, "서초동"); the area line for the 동네 tab's header. null = no 동 there. */
 export function dongPlace(docs: RegionDoc[] | null | undefined): { key: string; name: string; area: string } | null {
@@ -175,8 +176,9 @@ export const kindLabel = (cat: string, t: Tr = KO) => t(SPOTS[cat] || CATEGORIES
 export const kindEmoji = (cat: string) => SPOTS[cat]?.emoji ?? CATEGORIES[cat]?.emoji ?? OLD_CATEGORIES[cat]?.emoji ?? '💬';
 /** When a map report's pin leaves the map; null = the old categories, which stay. */
 export const spotEnds = (cat: string, now: Date) => (SPOTS[cat] ? new Date(now.getTime() + SPOTS[cat].hours * 3600_000) : null);
-/** 서울·경기·인천 (with the islands) as a box: event locations outside it are refused. */
-export const inArea = (p: { lat: number; lng: number }) => p.lat >= 36.9 && p.lat <= 38.3 && p.lng >= 125.9 && p.lng <= 127.9;
+/** 서울·경기·인천 (with the islands) and 대전 as boxes: event locations outside them are refused. */
+const AREAS = [[36.9, 38.3, 125.9, 127.9], [36.18, 36.51, 127.24, 127.57]];
+export const inArea = (p: { lat: number; lng: number }) => AREAS.some(([s, n, w, e]) => p.lat >= s && p.lat <= n && p.lng >= w && p.lng <= e);
 export const TITLE_MAX = 40, SPOT_MAX = 60;
 export const POST_MAX = 500;
 export const COMMENT_MAX = 300;
@@ -189,7 +191,7 @@ export const TOWN_RADII = [500, 1000, 2000] as const;
 export const TOWN_RADIUS = 1000;
 /** A pin on the 동네 map: every station in the radius, and the bus stops with posts (30 days) or live reports. */
 export type TownPin = { key: string; name: string; mode: Mode; lng: number; lat: number; dist: number; posts: number; reports: number;
-  region: 'seoul' | 'gg' | null; id: string | null; mobile_no: string | null };
+  region: Region | null; id: string | null; mobile_no: string | null };
 /** A post photo's public URL (tayou-photos Worker). */
 export const photoUrl = (key: string) => `${process.env.NEXT_PUBLIC_PHOTO_URL ?? ''}/p/${key}`;
 /** A map report past its time (지난 제보): still listed, off the map. */
@@ -224,7 +226,7 @@ export type PostInput = { place: string; placeName: string; category: string; ti
 
 const given = (v: unknown) => v != null && v !== '';
 
-/** The POST /api/community/posts body: a title (1–40) and a body (0–500); map reports also an event location in 서울·경기·인천 and
+/** The POST /api/community/posts body: a title (1–40) and a body (0–500); map reports also an event location inArea and
  *  its address line. 맛집·카페 keeps a walk in minutes. (Route and time were for 분실물, which new posts can't take since 11-23.) */
 export function parsePostInput(b: any, lang: Lang = 'ko'): { ok: true; value: PostInput } | { ok: false; error: string } {
   const tr = tFor(lang);

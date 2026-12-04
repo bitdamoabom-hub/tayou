@@ -3,6 +3,7 @@ import { parseLngLat } from '@/lib/geo.ts';
 import { errText } from '@/lib/i18n/server.ts';
 import { inKorea, nearReach, NEAR_M } from '@/lib/near-reach.ts';
 import { stopHubs, type NearStop } from '@/lib/near-stops.ts';
+import { regionOf } from '@/lib/region.ts';
 
 const HUB_M = 300; // 사당역's bus stops are over 200 m from the station's point: at 200 m, 6 of 찬우물's 8 buses there are missed
 
@@ -28,7 +29,7 @@ export async function GET(req: Request) {
   const hubs = reach ? stopHubs(me, reach) : null;
   const stops = new Map<string, NearStop>();
   for (const r of rows) {
-    const s = stops.get(r.id) ?? stops.set(r.id, { id: r.id, name: r.name, region: (r.regions as string[]).includes('seoul') ? 'seoul' : 'gg',
+    const s = stops.get(r.id) ?? stops.set(r.id, { id: r.id, name: r.name, region: regionOf(r.regions),
       mobile_no: r.mobile_no, toward: r.toward, lng: r.lng, lat: r.lat, routes: [], hubs: hubs?.get(r.id) ?? [] }).get(r.id)!;
     s.routes.push({ id: r.route_id, no: r.route_no });
   }

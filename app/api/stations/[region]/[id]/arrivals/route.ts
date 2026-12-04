@@ -1,10 +1,11 @@
 import { getSql } from '@/lib/db.ts';
 import { screenQuota } from '@/lib/quota.ts';
-import { isRegion } from '@/lib/arrivals.ts';
+import { isRegion } from '@/lib/region.ts';
+import { fetchDjArrivals } from '@/lib/daejeon.ts';
 import { fetchArrivals } from '@/lib/gbis.ts';
 import { fetchSeoulArrivals, routeArrivalsUrl } from '@/lib/seoul.ts';
 import { fetchTagoArrivals, routesAt } from '@/lib/tago.ts';
-import { ggStop, seoulStop, type RouteAt } from '@/lib/stop-arrivals.ts';
+import { djStop, ggStop, seoulStop, type RouteAt } from '@/lib/stop-arrivals.ts';
 import { fetchHedged } from '@/lib/http.ts';
 import type { Arrival } from '@/lib/alert-logic.ts';
 import { memo } from '@/lib/memo.ts';
@@ -36,6 +37,9 @@ const tagoOf = memo<string, unknown>(20_000, async k => {
 }, keepData);
 const seoulStationOf = memo<string, Arrival[] | 'limited' | null>(20_000, async mobileNo =>
   (await screenQuota.spend('seoul_arrival', 'screen')) ? fetchSeoulArrivals(mobileNo, process.env.DATA_GO_KR_SERVICE_KEY!, HEDGE_MS) : 'limited', keepData);
+
+const djOf = memo<string, Arrival[] | 'limited' | null>(20_000, async id =>
+  (await screenQuota.spend('dj_arrival', 'screen')) ? fetchDjArrivals(id, process.env.DATA_GO_KR_SERVICE_KEY!, HEDGE_MS) : 'limited', keepData);
 
 async function routeCopy(origin: string, routeId: number): Promise<Arrival[] | null> {
   try {
@@ -72,7 +76,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ region: 
     station: async () => { if (!st.mobile_no) return null; const k = st.mobile_no.trim(), v = unlimit(await seoulStationOf(k)); return seen(seoulStationOf.at(k), v); },
     fresh: (routeId: number) => seoulRouteCopy.has(String(routeId)),
   };
-  const data = await (region === 'gg' ? ggStop : seoulStop)(Number(id), deps);
+  const city = cdn
+    ? async () => ((await spend('dj_arrival')) ? fetchDjArrivals(id, key, HEDGE_MS) : null)
+    : async () => { const v = unlimit(await djOf(id)); return seen(djOf.at(id), v); };
+  const data = await (region === 'dj' ? djStop(Number(id), { ...deps, city }) : (region === 'gg' ? ggStop : seoulStop)(Number(id), deps));
   if (!data && limited) {
     return Response.json({ error: 'quota', message: '오늘 조회 한도에 거의 다 왔어요. 알림은 계속 동작해요.' }, { status: 429, headers: busHeaders('quota', cdn) });
   }

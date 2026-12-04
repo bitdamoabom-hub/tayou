@@ -7,9 +7,10 @@ import { LINES, SUBWAY_PER_STOP_SEC, secondsLeft, type SubwayLine } from './subw
 import { tFor, type Lang, type Tr } from './i18n/index.ts';
 import { lineName, stationLabel, stationName } from './station-names.ts';
 import type { Plan } from './plan.ts';
+import { isRegion, type Region } from './region.ts';
 
 export type TransferNext =
-  | { kind: 'bus'; region: 'gg' | 'seoul'; stationId: string; stationName: string; routeId: string; routeName: string }
+  | { kind: 'bus'; region: Region; stationId: string; stationName: string; routeId: string; routeName: string }
   | { kind: 'subway'; name: string; lineId: string; updn: string; heading: string };
 /** off = where I get off the first ride (bus: its seq on the route; subway: seq null), with its place for the nearby list;
  *  walk = minutes from there to the next ride;
@@ -39,7 +40,7 @@ export function parseTransfer(b: any, first: { kind: 'bus'; staOrder: number } |
   if (!e.ok) return e;
   const dest = e.value ? { dest: e.value } : {};
   if (n.kind === 'bus') {
-    if (!['gg', 'seoul'].includes(n.region) || !digits(n.stationId) || !text(n.stationName, 100) || !digits(n.routeId) || !text(n.routeName, 20)) return bad;
+    if (!isRegion(n.region) || !digits(n.stationId) || !text(n.stationName, 100) || !digits(n.routeId) || !text(n.routeName, 20)) return bad;
     return { ok: true, value: { off, walk: b.walk, next: { kind: 'bus', region: n.region, stationId: String(n.stationId), stationName: n.stationName,
       routeId: String(n.routeId), routeName: n.routeName }, ...dest } };
   }

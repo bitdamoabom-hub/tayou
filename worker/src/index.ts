@@ -1,6 +1,8 @@
 // Cron every minute: check due alerts, send web push when a bus is within N stops / the walk time, or the last bus is near.
 import { dayOf, kstNow, isDue, nightOf, planStation, nextCheckAt, secondRoundDelay, markGgLast, fitSends, needsConfirm, planTagoFallback, routesOf, type AlertRow, type Send, type Arrival } from '../../lib/alert-logic.ts';
-import { fetchStationArrivals, ARRIVAL_API, REGIONS, type Region } from '../../lib/arrivals.ts';
+import { fetchStationArrivals, ARRIVAL_API } from '../../lib/arrivals.ts';
+import { DJ_CITY, type Region } from '../../lib/region.ts';
+import { fetchDjArrivals } from '../../lib/daejeon.ts';
 import { fetchRouteLast } from '../../lib/gbis.ts';
 import { stationFromRoutes, routeArrivalsUrl, planSeoulStops, fetchSeoulRouteStopArrivals } from '../../lib/seoul.ts';
 import { fetchTagoArrivals, parseTagoArrivals } from '../../lib/tago.ts';
@@ -28,6 +30,9 @@ const SUBREQUESTS = 1000;
 const FINAL_WRITES = 5; // releaseAlerts + station_polls upsert + delete + 받은 알림 log + live_state upsert
 const MAX_STATIONS = 150;
 const MAX_ROUTE_FETCHES = 4; // 경기 막차: route last-departure lookups per run (cached for the day in route_last)
+// Daejeon refuses bursts (its per-second limit isn't published; 10 at once without a pause got 80 answers, then 429): 10 a second.
+// shortcut: the whole round waits for them; past ~50 due Daejeon stops (5 s) give Daejeon its own cron.
+const DJ_GAP_MS = 100;
 const ROUTE_API = 'gbis_route';
 const ROUTE_LIMIT = LIMITS[ROUTE_API].worker!; // the web app stops earlier (LIMITS.screen)
 
@@ -173,14 +178,35 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
     }
   }
 
+  // Daejeon stops: the city's own arrivals (plates, seconds), spaced; one it refuses or fails is judged on TAGO a stop early.
+  const djKeys = ready.filter(k => byStation.get(k)![0].region === 'dj');
+  const djGot = new Map<string, { src: string; arr: Arrival[] }>();
+  if (djKeys.length) {
+    used += 1 + djKeys.length;
+    const over = Math.max(0, (await countCall(sql, 'dj_arrival', djKeys.length)) - LIMITS.dj_arrival.worker!);
+    await Promise.all(djKeys.slice(0, djKeys.length - over).map(async (k, i) => {
+      await new Promise(r => setTimeout(r, i * DJ_GAP_MS));
+      const arr = await fetchDjArrivals(byStation.get(k)![0].stationId, env.DATA_GO_KR_SERVICE_KEY);
+      if (arr) djGot.set(k, { src: 'city', arr });
+    }));
+    const rest = djKeys.filter(k => !djGot.has(k));
+    if (rest.length) {
+      used += 1 + rest.length;
+      if (await countCall(sql, 'tago_arrival', rest.length) <= LIMITS.tago_arrival.worker!) await Promise.all(rest.map(async k => {
+        const f = byStation.get(k)![0], json = await fetchTagoArrivals(DJ_CITY, Number(f.stationId), env.DATA_GO_KR_SERVICE_KEY);
+        if (json) djGot.set(k, { src: 'tago-fallback', arr: parseTagoArrivals(json, () => f.staOrder) });
+      }));
+    }
+  }
+
   // The stop's own call (GBIS 10,000/day / getStationByUid 50,000/day): reserve each region's quota in one query. Over the limit, a
   // Gyeonggi stop with TAGO judges on TAGO one stop early (planTagoFallback); any other stop is skipped this round.
-  const direct: Record<Region, string[]> = {
+  const direct = {
     gg: ggKeys.filter(k => !tagoOf.has(k) || needsConfirm(rowsOf(k), tagoOf.get(k)!)),
     seoul: seoulKeys.filter(k => !seoulGot.has(k)),
   };
   const refused = new Set<string>();
-  for (const region of REGIONS) {
+  for (const region of ['gg', 'seoul'] as const) {
     const mine = direct[region];
     if (!mine.length) continue;
     used++;
@@ -209,6 +235,10 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
   const [results, subRows] = await Promise.all([
     Promise.all(ready.map(async k => {
       const f = byStation.get(k)![0], rows = rowsOf(k), tago = tagoOf.get(k);
+      if (f.region === 'dj') {
+        const g = djGot.get(k);
+        return { k, src: g?.src ?? 'fail', arr: g?.arr ?? null, plan: g?.src === 'tago-fallback' ? planTagoFallback(rows, g.arr) : planStation(rows, g?.arr ?? null) };
+      }
       const own = calls.has(k) ? await fetchStationArrivals(f.region, f.stationId, f.mobileNo, env.DATA_GO_KR_SERVICE_KEY) : null;
       if (f.region === 'seoul') {
         const g = seoulGot.get(k);

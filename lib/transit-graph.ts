@@ -7,10 +7,11 @@ import type { Times } from './subway-segments.ts';
 import { LINES, SUBWAY_PER_STOP_SEC } from './subway.ts';
 import { DEFAULT_DWELL_SEC } from './subway-live.ts';
 
-/** lib/transit-graph.json. Coordinates ×1e5 as integers; rg: 1 gg, 2 seoul, 3 both (ids shared by both are one stop). */
+/** lib/transit-graph.json. Coordinates ×1e5 as integers; rg: 1 gg, 2 seoul, 3 both (ids shared by both are one stop), 4 dj. */
+export type Rg = 1 | 2 | 3 | 4;
 export type TransitFile = {
   built: string;
-  stops: [id: string, lng5: number, lat5: number, rg: 1 | 2 | 3][];
+  stops: [id: string, lng5: number, lat5: number, rg: Rg][];
   routes: [routeId: string, no: string, tp: string | null, inSeoul: 0 | 1, termMin: number | null,
     firstTm: string | null, lastTm: string | null, stops: number[], cum: number[]][];
   subway: Record<string, [lng5: number, lat5: number]>; // subway_stations.name → coordinates
@@ -29,7 +30,7 @@ export function buildRoute(stops: { id: string; lng: number | null; lat: number 
 
 // ── The network in memory: bus stops and subway platforms (one per line) as one list, bus routes and subway train paths as routes.
 
-export type NetStop = { lng: number; lat: number; bus?: { id: string; rg: 1 | 2 | 3 }; sub?: { statnId: string; name: string; line: string } };
+export type NetStop = { lng: number; lat: number; bus?: { id: string; rg: Rg }; sub?: { statnId: string; name: string; line: string } };
 export type NetRoute = {
   kind: 'bus' | 'subway'; id: string; name: string; tp: string | null; inSeoul: boolean; color?: string;
   updn?: string; headway: number; // subway id = the line ('1002'); each branch is a route of its own

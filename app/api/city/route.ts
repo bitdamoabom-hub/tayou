@@ -1,4 +1,5 @@
 import { getSql } from '@/lib/db.ts';
+import { stopKeyOf } from '@/lib/region.ts';
 import { incidentKind, PPLTN_FRESH_MS, ROAD_FRESH_MS, SUBWAY_ACC, type CityAnswer, type CityIncident, type Fcst } from '@/lib/city.ts';
 
 const NEAR_M = 500, WAY_M = 300, WAY_STOPS = 10, MAX = 5;
@@ -9,7 +10,7 @@ const NEAR_M = 500, WAY_M = 300, WAY_STOPS = 10, MAX = 5;
 // Spec: docs/superpowers/specs/2026-11-25-seoul-citydata-design.md §3–4.
 export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
-  const bus = q.get('bus')?.match(/^(gg|seoul):(\d{6,12})$/), subway = q.get('subway');
+  const bus = stopKeyOf(q.get('bus')), subway = q.get('subway');
   const route = q.get('route'), seq = Number(q.get('seq'));
   const wantWay = route !== null || q.get('seq') !== null;
   if ((!bus === !subway) || (subway !== null && (!subway.trim() || subway.length > 30))
@@ -17,8 +18,8 @@ export async function GET(req: Request) {
     return Response.json({ error: 'bad request' }, { status: 400 });
 
   const sql = getSql();
-  const at = bus ? sql`(select geom from stations where region = ${bus[1]} and id = ${bus[2]})` : sql`(select geom from subway_stations where name = ${subway})`;
-  const placeKey = bus ? (bus[1] === 'seoul' ? bus[2] : null) : subway;
+  const at = bus ? sql`(select geom from stations where region = ${bus.region} and id = ${bus.id})` : sql`(select geom from subway_stations where name = ${subway})`;
+  const placeKey = bus ? (bus.region === 'seoul' ? bus.id : null) : subway;
   const types = subway ? sql`and i.type = any(${SUBWAY_ACC}::text[])` : sql``;
   const res = await Promise.all([
     placeKey === null ? [] : sql`
@@ -32,7 +33,7 @@ export async function GET(req: Request) {
       order by dist limit 20`,
     !wantWay ? [] : sql`
       with mine as ( -- my stop's place on the route: Gyeonggi staOrder is off by one from our seq, and a loop lists a stop twice
-        select coalesce((select s.seq from bus_route_stops s where s.route_id = ${route} and s.station_id = ${bus?.[2] ?? null}
+        select coalesce((select s.seq from bus_route_stops s where s.route_id = ${route} and s.station_id = ${bus?.id ?? null}
                          order by abs(s.seq - ${seq}) limit 1), ${seq}) as seq),
       way as ( -- the 10 located stops before mine: expressway pass-through points (미정차) have no row in stations
         select st.geom from bus_route_stops s

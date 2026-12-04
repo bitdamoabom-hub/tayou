@@ -28,7 +28,7 @@ export async function POST(req: Request) {
   const pt = p.at ? sql`st_makepoint(${p.at.lng}, ${p.at.lat})::geography` : null;
   if (p.category === 'stop_issue' && pt) { // the stop it is about: the nearest one within 200m
     const [st] = await sql`select region, id, name from stations
-      where not hidden and region in ('seoul', 'gg') and st_dwithin(geom, ${pt}, 200) order by st_distance(geom, ${pt}) limit 1`;
+      where not hidden and st_dwithin(geom, ${pt}, 200) order by st_distance(geom, ${pt}) limit 1`;
     if (st) { p.place = `bus_stop:${st.region}:${st.id}`; p.placeName = st.name; }
   }
   const handle = await ensureHandle(sql, uid);

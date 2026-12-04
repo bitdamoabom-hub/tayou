@@ -1,9 +1,10 @@
-// 국토교통부 TAGO bus APIs (~500,000/day 운영계정). Every call needs the route's or stop's cityCode; ids are GGB + the GBIS id.
+// 국토교통부 TAGO bus APIs (~500,000/day 운영계정). Every call needs the route's or stop's cityCode; ids are a city prefix + its id (lib/region.ts).
 // Parsers and fetchers (fetch only, Worker-safe); route→city and route stops come from bus_routes / bus_route_stops (scripts/import-bus-routes.ts).
 import type { Sql } from 'postgres';
 import type { Arrival } from './alert-logic.ts';
 import type { BusPos } from './bus-position.ts';
 import { fetchHedged } from './http.ts';
+import { fromTagoId, toTagoId } from './region.ts';
 
 export const TAGO = 'https://apis.data.go.kr/1613000';
 
@@ -15,12 +16,11 @@ export function tagoItems(json: unknown): any[] | null {
   return Array.isArray(item) ? item : [item];
 }
 
-const gg = (id: unknown) => Number(String(id).replace(/^GGB/, ''));
 const text = (v: unknown) => (v == null || v === '' ? null : String(v));
 
 export function parseRouteList(json: unknown, cityCode: number) {
-  return (tagoItems(json) ?? []).filter(r => String(r.routeid).startsWith('GGB')).map(r => ({
-    routeId: gg(r.routeid), cityCode, routeNo: String(r.routeno), routeTp: text(r.routetp), startNode: text(r.startnodenm), endNode: text(r.endnodenm),
+  return (tagoItems(json) ?? []).filter(r => fromTagoId(r.routeid)).map(r => ({
+    routeId: fromTagoId(r.routeid), cityCode, routeNo: String(r.routeno), routeTp: text(r.routetp), startNode: text(r.startnodenm), endNode: text(r.endnodenm),
   }));
 }
 
@@ -32,7 +32,7 @@ export function parseHhmm(v: unknown): string | null {
 }
 
 export function parseTagoRouteStops(json: unknown): { seq: number; stationId: number }[] {
-  return (tagoItems(json) ?? []).map(r => ({ seq: Number(r.nodeord), stationId: gg(r.nodeid) })).filter(s => s.seq > 0 && s.stationId > 0);
+  return (tagoItems(json) ?? []).map(r => ({ seq: Number(r.nodeord), stationId: fromTagoId(r.nodeid) })).filter(s => s.seq > 0 && s.stationId > 0);
 }
 
 /** My stop's place on a route: the pass nearest the alert's sta_order (GBIS and TAGO numbering can drift by one), else the first. */
@@ -62,7 +62,10 @@ export async function routesAt(sql: Sql, stationId: number) {
 /** One TAGO row per bus → one Arrival per route (soonest bus first). TAGO has no seats or plates. */
 export function parseTagoArrivals(json: unknown, seqOf: (routeId: number) => number | null): Arrival[] {
   const byRoute = new Map<number, any[]>();
-  for (const r of tagoItems(json) ?? []) byRoute.set(gg(r.routeid), [...(byRoute.get(gg(r.routeid)) ?? []), r]);
+  for (const r of tagoItems(json) ?? []) {
+    const id = fromTagoId(r.routeid);
+    if (id) byRoute.set(id, [...(byRoute.get(id) ?? []), r]); // NaN: a bus of a city we don't have (세종)
+  }
   return [...byRoute].map(([routeId, rows]) => {
     const [b1, b2] = rows.sort((a, b) => Number(a.arrtime) - Number(b.arrtime));
     const n = (v: unknown) => (v == null || v === '' ? null : Number(v));
@@ -95,8 +98,8 @@ async function fetchTago(url: string): Promise<unknown> {
 
 /** Arrivals at a stop for one city's routes (counter tago_arrival). serviceKey already URL-encoded: append raw. */
 export const fetchTagoArrivals = (cityCode: number, stationId: number, serviceKey: string) =>
-  fetchTago(`${TAGO}/ArvlInfoInqireService/getSttnAcctoArvlPrearngeInfoList?serviceKey=${serviceKey}&_type=json&cityCode=${cityCode}&nodeId=GGB${stationId}&numOfRows=200`);
+  fetchTago(`${TAGO}/ArvlInfoInqireService/getSttnAcctoArvlPrearngeInfoList?serviceKey=${serviceKey}&_type=json&cityCode=${cityCode}&nodeId=${toTagoId(stationId)}&numOfRows=200`);
 
 /** Buses on one route (counter tago_location). */
 export const fetchTagoPositions = (cityCode: number, routeId: number, serviceKey: string) =>
-  fetchTago(`${TAGO}/BusLcInfoInqireService/getRouteAcctoBusLcList?serviceKey=${serviceKey}&_type=json&cityCode=${cityCode}&routeId=GGB${routeId}&numOfRows=200`);
+  fetchTago(`${TAGO}/BusLcInfoInqireService/getRouteAcctoBusLcList?serviceKey=${serviceKey}&_type=json&cityCode=${cityCode}&routeId=${toTagoId(routeId)}&numOfRows=200`);

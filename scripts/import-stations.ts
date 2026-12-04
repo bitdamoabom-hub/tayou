@@ -1,10 +1,12 @@
-// One-off: load every Gyeonggi bus stop (TAGO) into `stations`. Re-runnable (upsert).
-// Usage: npm run import-stations
+// Load every Gyeonggi or Daejeon bus stop (TAGO) into `stations`. Re-runnable (upsert).
+// Usage: npm run import-stations [-- dj]
 import { getSql } from '../lib/db.ts';
+import { DJ_CITY, fromTagoId, isDaejeonId, type Region } from '../lib/region.ts';
 
 const KEY = process.env.DATA_GO_KR_SERVICE_KEY!; // already URL-encoded
 const TAGO = 'https://apis.data.go.kr/1613000/BusSttnInfoInqireService';
 const sql = getSql();
+const region: Region = process.argv[2] === 'dj' ? 'dj' : 'gg';
 
 async function tago(path: string, params: string) {
   // TAGO sometimes answers "가용한 세션이 존재하지 않습니다 (30/30)" when busy: back off and retry.
@@ -22,23 +24,23 @@ async function tago(path: string, params: string) {
 }
 
 const { items: cities } = await tago('getCtyCodeList', '');
-const gyeonggi = cities.filter((c: any) => String(c.citycode).startsWith('31'));
-console.log(`경기도 도시 ${gyeonggi.length}곳`);
+const mine = cities.filter((c: any) => (region === 'dj' ? Number(c.citycode) === DJ_CITY : String(c.citycode).startsWith('31')));
+console.log(`${region} 도시 ${mine.length}곳`);
 
 let total = 0;
-for (const c of gyeonggi) {
+for (const c of mine) {
   for (let page = 1; ; page++) {
     const { items, total: cityTotal } = await tago('getSttnNoList', `cityCode=${c.citycode}&numOfRows=1000&pageNo=${page}`);
-    const rows = items.filter((s: any) => String(s.nodeid).startsWith('GGB') && s.gpslati && s.gpslong);
+    const rows = items.filter((s: any) => fromTagoId(s.nodeid) && isDaejeonId(fromTagoId(s.nodeid)) === (region === 'dj') && s.gpslati && s.gpslong);
     if (rows.length) {
       await sql`
-        insert into stations (id, name, mobile_no, geom)
-        select id, name, no, st_setsrid(st_makepoint(lng, lat), 4326)::geography
-        from unnest(${rows.map((s: any) => s.nodeid.slice(3))}::bigint[], ${rows.map((s: any) => s.nodenm)}::text[],
+        insert into stations (region, id, name, mobile_no, geom)
+        select ${region}, id, name, no, st_setsrid(st_makepoint(lng, lat), 4326)::geography
+        from unnest(${rows.map((s: any) => fromTagoId(s.nodeid))}::bigint[], ${rows.map((s: any) => s.nodenm)}::text[],
                     ${rows.map((s: any) => (s.nodeno ? String(s.nodeno).padStart(5, '0') : null))}::text[],
                     ${rows.map((s: any) => s.gpslong)}::float8[], ${rows.map((s: any) => s.gpslati)}::float8[])
              as t(id, name, no, lng, lat)
-        on conflict (id) do update set name = excluded.name, mobile_no = excluded.mobile_no, geom = excluded.geom`;
+        on conflict (region, id) do update set name = excluded.name, mobile_no = excluded.mobile_no, geom = excluded.geom`;
     }
     total += rows.length;
     if (page * 1000 >= cityTotal) break;

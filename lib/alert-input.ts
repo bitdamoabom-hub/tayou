@@ -1,5 +1,5 @@
 // Validates the alert form body at the API boundary.
-import { isRegion, type Region } from './arrivals.ts';
+import { isRegion, type Region } from './region.ts';
 import { MAX_ALSO, MAX_STOPS, MIN_STOPS } from './alert-logic.ts';
 import { tFor, type Lang } from './i18n/index.ts';
 

@@ -3,7 +3,7 @@
 // Run after npm run import-bus-routes (about monthly), then commit the file. Usage: npm run build-transit-graph
 import { writeFileSync } from 'node:fs';
 import { getSql } from '../lib/db.ts';
-import { buildRoute, type TransitFile } from '../lib/transit-graph.ts';
+import { buildRoute, type Rg, type TransitFile } from '../lib/transit-graph.ts';
 
 const OUT = new URL('../lib/transit-graph.json', import.meta.url);
 const sql = getSql();
@@ -26,8 +26,8 @@ const index = new Map<string, number>();
 const indexOf = (id: string) => {
   let i = index.get(id);
   if (i === undefined) {
-    const s = at.get(id)!, rg = (s.regions.includes('gg') ? 1 : 0) | (s.regions.includes('seoul') ? 2 : 0);
-    index.set(id, (i = stops.push([id, e5(s.lng), e5(s.lat), (rg || 2) as 1 | 2 | 3]) - 1));
+    const s = at.get(id)!, rg = (s.regions.includes('gg') ? 1 : 0) | (s.regions.includes('seoul') ? 2 : 0) | (s.regions.includes('dj') ? 4 : 0);
+    index.set(id, (i = stops.push([id, e5(s.lng), e5(s.lat), (rg || 2) as Rg]) - 1));
   }
   return i;
 };

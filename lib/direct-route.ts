@@ -3,6 +3,7 @@
 // The wait for the first bus or train is added on the screen from the arrival APIs it already uses (routine-transfer nextSecs).
 // Spec: docs/superpowers/specs/2026-11-23-transfer-routing-design.md (round 0 of A; changes come in step 2).
 import { distM, type LatLng } from './geo.ts';
+import { regionOf, type Region } from './region.ts';
 import { nextSecs, type TransferNext } from './routine-transfer.ts';
 import type { Arrival } from './alert-logic.ts';
 import { directionsAt, headingOf, stationIds, type Graph } from './subway-graph.ts';
@@ -68,8 +69,8 @@ export type DirectOption = {
 const base = (o: DirectOption) => o.walkIn + o.ride + o.walkOut;
 
 /** The stop's region for its arrivals: a Seoul route reads the Seoul copy when the stop has one (ids shared by both are one stop). */
-export const regionFor = (n: Pick<BusNear, 'regions'>, inSeoul: boolean): 'gg' | 'seoul' =>
-  inSeoul && n.regions.includes('seoul') ? 'seoul' : n.regions.includes('gg') ? 'gg' : 'seoul';
+export const regionFor = (n: Pick<BusNear, 'regions'>, inSeoul: boolean): Region =>
+  regionOf(inSeoul || !n.regions.includes('gg') ? n.regions : ['gg']);
 
 /** Best boarding and getting-off pair per route; ride time from the stops in between (missing coordinates are skipped). */
 export function busOptions(pairs: BusPair[], stops: Map<string, RouteStop[]>): DirectOption[] {

@@ -4,6 +4,7 @@ import type { Arrival } from './alert-logic.ts';
 import type { AlertItem } from './alerts-client.ts';
 import type { RouteStop } from './bus-position.ts';
 import { parseLngLat } from './geo.ts';
+import { stopKeyOf, type Region } from './region.ts';
 
 export type MyBusPick = { arrival: Arrival; reason: 'alert' | 'pinned' | 'soonest' | 'picked'; alert?: AlertItem };
 
@@ -98,7 +99,7 @@ export function soonBuses(live: Arrival[], pinned: number | undefined, alertRout
   return [...top, ...sorted.slice(n).filter(a => alertRoutes.has(a.routeId))];
 }
 
-type LinkStop = { region: 'gg' | 'seoul'; id: string; name: string; mobile_no: string | null; lng: number; lat: number; toward?: string | null };
+type LinkStop = { region: Region; id: string; name: string; mobile_no: string | null; lng: number; lat: number; toward?: string | null };
 
 /** The stop screen on any stop, with the tapped bus on top: it knows only favorites and the 5 nearest, so the link carries the stop. */
 export const stopHref = (s: LinkStop, a: Arrival) => `/buses?${new URLSearchParams({ stop: `${s.region}:${s.id}`, bus: busKey(a), name: s.name, at: `${s.lng},${s.lat}`,
@@ -106,7 +107,7 @@ export const stopHref = (s: LinkStop, a: Arrival) => `/buses?${new URLSearchPara
 
 /** The stop a stopHref link carries; null = a link with only ?stop= (a favorite), or a broken one. */
 export function linkedStop(q: URLSearchParams): LinkStop | null {
-  const [, region, id] = /^(gg|seoul):(\d{6,12})$/.exec(q.get('stop') ?? '') ?? [];
+  const key = stopKeyOf(q.get('stop'));
   const at = parseLngLat(q.get('at')), name = q.get('name');
-  return id && at && name ? { region: region as LinkStop['region'], id, name: name.slice(0, 60), mobile_no: q.get('no'), lng: at.lng, lat: at.lat, toward: q.get('to')?.slice(0, 60) ?? null } : null;
+  return key && at && name ? { ...key, name: name.slice(0, 60), mobile_no: q.get('no'), lng: at.lng, lat: at.lat, toward: q.get('to')?.slice(0, 60) ?? null } : null;
 }

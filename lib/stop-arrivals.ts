@@ -1,9 +1,11 @@
 // A stop's arrivals for the screens: Gyeonggi from TAGO (~500,000/day, one call per city whose routes stop here), Seoul from
 // the stop's own call, its routes' shared route-wide copies standing in. GBIS (10,000/day) only adds seats when a seat route is near.
+// Daejeon from the city's own API, TAGO standing in.
 // Fetchers are injected (app/api/stations/[region]/[id]/arrivals/route.ts wires them with the quota). Spec: 2026-11-17-bus-quota-design.md.
 import type { Arrival } from './alert-logic.ts';
 import { parseTagoArrivals, type routesAt } from './tago.ts';
 import { routeItemsAt } from './seoul.ts';
+import { DJ_CITY } from './region.ts';
 
 export type RouteAt = Awaited<ReturnType<typeof routesAt>>[number];
 export type StopDeps = {
@@ -74,4 +76,13 @@ export async function seoulStop(stationId: number, deps: StopDeps): Promise<Arri
   const routes = (await deps.routesAt(stationId)).filter(r => r.inSeoul);
   const parts = await fromCopies(routes, stationId, deps);
   return parts.some(p => p) ? withDest(parts.flatMap(p => p ?? []), routes) : null;
+}
+
+/** Daejeon: the city's own call (TAGO missed a quarter of its buses, 2026-12-04); TAGO when it fails or rests. */
+export async function djStop(stationId: number, deps: Pick<StopDeps, 'routesAt' | 'tago'> & { city: () => Promise<Arrival[] | null> }): Promise<Arrival[] | null> {
+  const [routes, own] = await Promise.all([deps.routesAt(stationId), deps.city()]);
+  const seq = new Map(routes.map(r => [r.routeId, r.seq]));
+  if (own) return withDest(own.map(a => ({ ...a, staOrder: seq.get(a.routeId) ?? 0 })), routes);
+  const json = await deps.tago(DJ_CITY);
+  return json ? withDest(parseTagoArrivals(json, id => seq.get(id) ?? null), routes) : null;
 }

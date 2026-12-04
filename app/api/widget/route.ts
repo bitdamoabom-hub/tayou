@@ -1,5 +1,5 @@
 import { getSql } from '@/lib/db.ts';
-import { isRegion } from '@/lib/arrivals.ts';
+import { isRegion } from '@/lib/region.ts';
 import { busCdn, busHeaders } from '@/lib/bus-cache.ts';
 import { kstNow, type Arrival } from '@/lib/alert-logic.ts';
 import type { RouteStop } from '@/lib/bus-position.ts';

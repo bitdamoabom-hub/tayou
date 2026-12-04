@@ -2,13 +2,17 @@
 // Gyeonggi from TAGO (~2,200 calls, tago_route), Seoul's route list in one call, Seoul-only routes' stops (~590 calls, seoul_route).
 // Also each route's headway and first/last bus (길찾기 2단계): Seoul's list has them, Gyeonggi one getRouteInfoIem per route (~1,620 calls).
 // Then run npm run build-transit-graph to rebuild lib/transit-graph.json from these tables.
+// Daejeon by itself (~250 calls), leaving the others' rows alone: npm run import-bus-routes -- dj
 // Usage: npm run import-bus-routes
 import { countCall, getSql } from '../lib/db.ts';
 import { TAGO, tagoItems, parseHhmm, parseRouteList, parseTagoRouteStops } from '../lib/tago.ts';
+import { DJ_CITY, toTagoId } from '../lib/region.ts';
+import { stopHeadings, type RouteStop } from '../lib/stop-heading.ts';
 
 const KEY = process.env.DATA_GO_KR_SERVICE_KEY!; // already URL-encoded: append raw
 const SEOUL = 'http://ws.bus.go.kr/api/rest/busRouteInfo';
 const sql = getSql();
+const dj = process.argv[2] === 'dj';
 const today = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
 const calls = { tago_route: 0, seoul_route: 0 };
 
@@ -59,8 +63,8 @@ async function each<T>(items: T[], fn: (t: T) => Promise<void>, n = 5) {
   for (let i = 0; i < items.length; i += n) await Promise.all(items.slice(i, i + n).map(fn));
 }
 
-// Gyeonggi: each route is listed under exactly one TAGO city.
-const cities = tagoItems(await tago('getCtyCodeList', ''))!.filter(c => String(c.citycode).startsWith('31'));
+// TAGO: each route is listed under exactly one city.
+const cities = tagoItems(await tago('getCtyCodeList', ''))!.filter(c => (dj ? Number(c.citycode) === DJ_CITY : String(c.citycode).startsWith('31')));
 const ggIds = new Set<number>();
 for (const c of cities) {
   const cityCode = Number(c.citycode);
@@ -72,8 +76,8 @@ for (const c of cities) {
   }
   await each(routes, async r => {
     const [stopsJson, infoJson] = await Promise.all([
-      tago('getRouteAcctoThrghSttnList', `cityCode=${cityCode}&routeId=GGB${r.routeId}&numOfRows=500&pageNo=1`),
-      tago('getRouteInfoIem', `cityCode=${cityCode}&routeId=GGB${r.routeId}`),
+      tago('getRouteAcctoThrghSttnList', `cityCode=${cityCode}&routeId=${toTagoId(r.routeId)}&numOfRows=500&pageNo=1`),
+      tago('getRouteInfoIem', `cityCode=${cityCode}&routeId=${toTagoId(r.routeId)}`),
     ]);
     const info = tagoItems(infoJson)?.[0];
     await save({ ...r, termMin: minutes(info?.intervaltime), firstTm: parseHhmm(info?.startvehicletime), lastTm: parseHhmm(info?.endvehicletime) },
@@ -82,6 +86,25 @@ for (const c of cities) {
   });
   await flushCalls();
   console.log(`${c.cityname} ${routes.length}개 (누적 ${ggIds.size})`);
+}
+
+if (dj) {
+  await sql`delete from bus_routes where city_code = ${DJ_CITY} and fetched_on < ${today}::date`;
+  // Which way buses leave each stop: Seoul and Gyeonggi get it from scripts/import-stop-headings.ts, Daejeon from the rows just saved.
+  const rows = await sql`
+    select r.route_id::text as route, st.id::text as id, st.name, st_x(st.geom::geometry) as lng, st_y(st.geom::geometry) as lat
+    from bus_routes r join bus_route_stops s using (route_id) join stations st on st.region = 'dj' and st.id = s.station_id
+    where r.city_code = ${DJ_CITY} order by s.route_id, s.seq`;
+  const byRoute = new Map<string, RouteStop[]>();
+  for (const r of rows) (byRoute.get(r.route) ?? byRoute.set(r.route, []).get(r.route)!).push({ id: r.id, name: r.name, lng: r.lng, lat: r.lat });
+  const h = [...stopHeadings([...byRoute.values()])];
+  await sql`
+    update stations s set heading = t.heading, toward = t.toward
+    from unnest(${h.map(([id]) => id)}::bigint[], ${h.map(([, v]) => v.heading)}::smallint[], ${h.map(([, v]) => v.toward)}::text[]) as t(id, heading, toward)
+    where s.region = 'dj' and s.id = t.id`;
+  console.log(`대전 노선 ${ggIds.size}개, 방향을 안 정류장 ${h.length}개`);
+  await sql.end();
+  process.exit();
 }
 
 // Seoul: the route list marks what getArrInfoByRouteAll serves; routes TAGO doesn't know get their stops from Seoul.
@@ -103,7 +126,7 @@ await sql`
   from unnest(${inSeoul}::bigint[], ${svc.map(x => x.termMin)}::smallint[], ${svc.map(x => x.firstTm)}::text[], ${svc.map(x => x.lastTm)}::text[])
     as v(id, term, first, last)
   where b.route_id = v.id`;
-await sql`delete from bus_routes where fetched_on < ${today}::date`; // routes gone since the last full run
+await sql`delete from bus_routes where fetched_on < ${today}::date and city_code is distinct from ${DJ_CITY}`; // routes gone since the last full run
 await flushCalls();
 console.log(`끝: 경기 ${ggIds.size}개, 서울 목록 ${list.length}개 (서울 전용 ${seoulOnly.length}개)`);
 await sql.end();

@@ -25,8 +25,9 @@ import type { Key, Tr } from '@/lib/i18n/index.ts';
 import { stopKo, stopLabel, stopTitle, stopToward } from '@/lib/stop-names-client.ts';
 import { useStopNames } from '@/lib/use-stop-names.ts';
 import Tick from './Tick.tsx';
+import type { Region } from '@/lib/region.ts';
 
-export type Station = { region: 'gg' | 'seoul'; id: string; name: string; mobile_no: string | null; lng: number; lat: number;
+export type Station = { region: Region; id: string; name: string; mobile_no: string | null; lng: number; lat: number;
   heading?: number | null; toward?: string | null }; // which way buses leave (map lists only)
 
 const mins = (t: Tr, sec: number) => (sec < 60 ? t('bus.soon') : t('bus.min', { n: Math.round(sec / 60) }));
@@ -121,7 +122,7 @@ export default function StationSheet({ station, onClose, onDirections, close }: 
             <div className="grow">
               <h2>{stopTitle(station)}</h2>
               <div className="muted">
-                {stopKo(station) ? `${stopKo(station)} · ` : ''}{station.toward ? `${t('bus.dir', { dir: stopToward(station)! })} · ` : ''}{t(station.region === 'seoul' ? 'bus.seoul' : 'bus.gyeonggi')}{station.mobile_no ? ` · ${t('bus.sheet.stopNo', { no: station.mobile_no.trim() })}` : ''}
+                {stopKo(station) ? `${stopKo(station)} · ` : ''}{station.toward ? `${t('bus.dir', { dir: stopToward(station)! })} · ` : ''}{t(`bus.region.${station.region}`)}{station.mobile_no ? ` · ${t('bus.sheet.stopNo', { no: station.mobile_no.trim() })}` : ''}
               </div>
             </div>
             {onDirections && <button className="star" onClick={onDirections}>{close ? <MapPin size={14} aria-hidden /> : <Navigation size={14} aria-hidden />} {t(close ? 'bus.sheet.where' : 'route.directions')}</button>}

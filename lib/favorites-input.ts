@@ -1,5 +1,6 @@
 // Checks for the favorites APIs (bus + subway). Login-only, saved per account. Spec §6-4, §6-5.
 import { tFor, type Lang } from './i18n/index.ts';
+import { isRegion, type Region } from './region.ts';
 
 export const MAX_FAVORITES = 8; // the most any plan keeps (lib/plan.ts FAVORITES); per-plan limits are checked on add
 
@@ -7,7 +8,7 @@ export const MAX_FAVORITES = 8; // the most any plan keeps (lib/plan.ts FAVORITE
 export const localMoveDone = (status: number | null) => status !== null && status !== 401 && status < 500;
 
 export type FavFields = { alias?: string | null; walkMin?: number | null; pinnedRoute?: number | null };
-export type BusFavIn = { region: 'gg' | 'seoul'; id: string } & FavFields;
+export type BusFavIn = { region: Region; id: string } & FavFields;
 type Result<T> = { ok: true; value: T } | { ok: false; error: string };
 
 const BAD = '잘못된 요청이에요.';
@@ -43,7 +44,7 @@ export function parseBusFavPost(body: unknown): Result<BusFavIn[]> {
   if (!isObj(body) || !Array.isArray(body.stops) || body.stops.length < 1 || body.stops.length > MAX_FAVORITES) return fail();
   const out: BusFavIn[] = [];
   for (const s of body.stops) {
-    if (!isObj(s) || (s.region !== 'gg' && s.region !== 'seoul') || typeof s.id !== 'string' || !/^\d{6,12}$/.test(s.id)) return fail();
+    if (!isObj(s) || !isRegion(s.region) || typeof s.id !== 'string' || !/^\d{6,12}$/.test(s.id)) return fail();
     const { region, id, ...rest } = s;
     const f = parseFavPatch(rest);
     if (!f.ok) return f;

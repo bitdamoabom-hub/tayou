@@ -6,6 +6,7 @@ import { overlaps } from './routine.ts';
 import { parseLegDest, parseTransfer, type LegDest, type Transfer } from './routine-transfer.ts';
 import type { KstNow } from './alert-logic.ts';
 import { tFor, type Lang } from './i18n/index.ts';
+import type { Region } from './region.ts';
 
 /** transfer: where I get off and what I take next (lib/routine-transfer.ts), null = straight there. */
 export type Leg = ({ kind: 'bus'; alert: AlertInput } | { kind: 'subway'; alert: SubwayAlertInput }) & { transfer: Transfer | null; dest: LegDest | null }; // dest: a straight leg's end (null when changing)
@@ -14,7 +15,7 @@ type Window = { days: number; startTime: string; endTime: string };
 /** A leg as GET /api/routines/sets returns it (with what its alert watches). */
 export type SetLeg = Window & {
   id: string; setNo: number; leg: 'go' | 'back'; label: string; skipHolidays: boolean; kind: 'bus' | 'subway'; target: string; pausedOn: string | null;
-  walkMin: number | null; region: 'gg' | 'seoul' | null; stationId: string | null; stationName: string | null; routeId: string | null; routeName: string | null; staOrder: number | null;
+  walkMin: number | null; region: Region | null; stationId: string | null; stationName: string | null; routeId: string | null; routeName: string | null; staOrder: number | null;
   lineId: string | null; updn: string | null; heading: string | null; transfer: Transfer | null; dest?: LegDest | null;
   alsoRoutes?: AlsoRoute[]; // a bus leg's extra buses at the same stop
 };

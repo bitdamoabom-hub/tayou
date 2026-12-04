@@ -32,6 +32,6 @@ export function hitRow(h: SearchHit, stops: Found[], t: Tr, lang: Lang): Suggest
   }
   const s = h.v, side = sideOf(s, stops.filter(o => o.name === s.name), t); // same-name stops: which one is which
   return { key: `${s.region}-${s.id}`, title: stopTitle(s), icon: <Bus aria-hidden />,
-    meta: [stopKo(s), s.toward ? t('bus.dir', { dir: stopToward(s)! }) : side && t('bus.map.sideStop', { side }), t(s.region === 'seoul' ? 'bus.seoul' : 'bus.gyeonggi'), s.mobile_no?.trim(), s.dist_m != null ? formatDist(s.dist_m) : null]
+    meta: [stopKo(s), s.toward ? t('bus.dir', { dir: stopToward(s)! }) : side && t('bus.map.sideStop', { side }), t(`bus.region.${s.region}`), s.mobile_no?.trim(), s.dist_m != null ? formatDist(s.dist_m) : null]
       .filter(Boolean).join(' · ') };
 }

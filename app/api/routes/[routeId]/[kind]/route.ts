@@ -3,6 +3,8 @@ import { screenQuota } from '@/lib/quota.ts';
 import { fetchBusPositions, fetchRouteLine, fetchRouteStops, isSeoulRoute, type BusPos, type RouteStop } from '@/lib/bus-position.ts';
 import { fetchSeoulRouteArrivals, routeArrivalsUrl } from '@/lib/seoul.ts';
 import { fetchTagoPositions, parseTagoPositions } from '@/lib/tago.ts';
+import { fetchDjPositions } from '@/lib/daejeon.ts';
+import { DJ_CITY, isDaejeonId } from '@/lib/region.ts';
 import { fetchHedged } from '@/lib/http.ts';
 import { memo } from '@/lib/memo.ts';
 import { busCdn, busHeaders } from '@/lib/bus-cache.ts';
@@ -10,6 +12,7 @@ import { seoulRouteCopy } from '@/lib/bus-live.ts';
 
 // stops/line barely change: one upstream call per route per day at the edge (stops come from bus_route_stops, no call at all).
 // positions: Gyeonggi from TAGO (GBIS when it fails), Seoul from getBusPosByRtid (the route-wide copy when it fails).
+// Daejeon: positions from the city (TAGO when it fails), no seats, and the shape drawn stop to stop (it has no shape API).
 // arrivals: every stop of a route in the Seoul list (Gyeonggi routes too), shared by screens and the alert Worker.
 // seats: GBIS, for a Gyeonggi bus near my stop. Daily quotas per counter: lib/quota.ts LIMITS ('gbis_route' is shared with the
 // Worker's 막차 lookups, which stop later).
@@ -46,6 +49,18 @@ async function load(kind: Kind, routeId: string, origin: string, cdn: boolean): 
     return r?.ok ? ((await r.json()) as { buses: BusPos[] }).buses : null;
   };
 
+  const tagoBuses = async (city: number): Promise<BusPos[] | null> => {
+    const json = (await spend('tago_location')) ? await fetchTagoPositions(city, Number(routeId), key) : null;
+    return json ? parseTagoPositions(json) : null;
+  };
+  if (isDaejeonId(routeId)) {
+    if (kind === 'seats') return [];
+    const stops = kind === 'arrivals' ? null : await dbStops(routeId);
+    if (!stops || kind === 'stops') return stops;
+    if (kind === 'line') return stops.flatMap(s => [s.x, s.y]);
+    return (await upstream('dj_location', () => fetchDjPositions(routeId, stops, key))()) ?? (await tagoBuses(DJ_CITY)) ?? (limited ? 'limited' : null);
+  }
+
   const get: Record<Kind, () => Promise<unknown>> = {
     stops: async () => (await dbStops(routeId)) ?? upstream(seoul ? 'seoul_route' : 'gbis_route', () => fetchRouteStops(routeId, key))(),
     line: upstream(seoul ? 'seoul_route' : 'gbis_route', () => fetchRouteLine(routeId, key)),
@@ -55,8 +70,7 @@ async function load(kind: Kind, routeId: string, origin: string, cdn: boolean): 
       // Seoul: getBusPosByRtid first (its own 10,000/day, GPS and crowding); the route-wide copy's positions stand in.
       if (seoul) return (await upstream('seoul_location', () => fetchBusPositions(routeId, key))()) ?? seoulBuses();
       const [row] = await getSql()`select city_code from bus_routes where route_id = ${routeId} and city_code is not null`;
-      const json = row && (await spend('tago_location')) ? await fetchTagoPositions(row.city_code, Number(routeId), key) : null;
-      return (json ? parseTagoPositions(json) : null) ?? upstream('gbis_location', () => fetchBusPositions(routeId, key))();
+      return (row && (await tagoBuses(row.city_code))) ?? upstream('gbis_location', () => fetchBusPositions(routeId, key))();
     },
   };
   return (await get[kind]()) ?? (limited ? 'limited' : null);

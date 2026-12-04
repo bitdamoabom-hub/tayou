@@ -2,12 +2,13 @@ import { getSql } from '@/lib/db.ts';
 import { getUserId } from '@/lib/session.ts';
 import { parseFavPatch } from '@/lib/favorites-input.ts';
 import { langOf } from '@/lib/i18n/server.ts';
+import { isRegion } from '@/lib/region.ts';
 
 type Ctx = { params: Promise<{ region: string; id: string }> };
 
 async function target(ctx: Ctx) {
   const { region, id } = await ctx.params;
-  return (region === 'gg' || region === 'seoul') && /^\d{6,12}$/.test(id) ? { region, id } : null;
+  return isRegion(region) && /^\d{6,12}$/.test(id) ? { region, id } : null;
 }
 
 // PATCH { alias?, walkMin?, pinnedRoute? }: only the fields sent change.

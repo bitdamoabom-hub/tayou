@@ -7,7 +7,7 @@ import { buzz } from '@/lib/haptics.ts';
 import { pollVisible } from '@/lib/poll.ts';
 import { LATE_STOPS } from '@/lib/bus-ride.ts';
 import { chipsFor } from '@/lib/community.ts';
-import type { Region } from '@/lib/arrivals.ts';
+import { isDaejeonId, type Region } from '@/lib/region.ts';
 import { requestLogin } from '@/lib/fav-store.ts';
 import { usePlace } from './PlaceTicker.tsx';
 import ReportSheet from './ReportSheet.tsx';
@@ -121,7 +121,7 @@ export default function BusView({ target, onAlert }: Props) {
   noPoll.current = unsupported;
 
   // Positions (TAGO) carry no seats: ask GBIS once a minute while the chosen bus is within 2 stops.
-  const seatsNear = !isSeoulRoute(target.routeId) && !!chosen && chosen.left <= SEATS_NEAR;
+  const seatsNear = !isSeoulRoute(target.routeId) && !isDaejeonId(target.routeId) && !!chosen && chosen.left <= SEATS_NEAR;
   useEffect(() => {
     if (!seatsNear) return;
     let alive = true;

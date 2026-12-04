@@ -1,10 +1,11 @@
 // 외출 홈 "가까운 정류장" (docs/superpowers/specs/2026-12-04-outing-home-design.md): the stops within 400 m with every bus that stops
 // there. Pure; /api/places/stops feeds it. Distances, order and sides are worked out on the phone: the API's near is snapped to ~100 m.
 import { distM, type LatLng } from './geo.ts';
+import type { Region } from './region.ts';
 import { MIN_HUB_M, type Reach } from './directions.ts';
 
 /** toward: the next stop's name; hubs: the subway stations its buses go to ("과천·사당·양재 쪽"). */
-export type NearStop = LatLng & { id: string; name: string; region: 'seoul' | 'gg'; mobile_no: string | null; toward: string | null;
+export type NearStop = LatLng & { id: string; name: string; region: Region; mobile_no: string | null; toward: string | null;
   routes: { id: string; no: string }[]; hubs: string[] };
 /** d: metres from me; across: the same-name stop on my side is nearer (null = alone, or too close to tell). */
 export type StopCard = NearStop & { d: number; across: boolean | null; fav: boolean };

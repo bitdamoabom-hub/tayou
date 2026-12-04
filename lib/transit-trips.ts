@@ -26,7 +26,7 @@ export function toTrips(net: Net, js: Journey[], names: Map<string, string>, min
       if (on.bus) {
         const name = names.get(on.bus.id);
         if (!name) return [];
-        const regions = [...(on.bus.rg & 1 ? ['gg'] : []), ...(on.bus.rg & 2 ? ['seoul'] : [])];
+        const regions = [...(on.bus.rg & 1 ? ['gg'] : []), ...(on.bus.rg & 2 ? ['seoul'] : []), ...(on.bus.rg & 4 ? ['dj'] : [])];
         const routes = [l.route, ...sameLegRoutes(net, l, minuteOfDay).filter(r => r !== l.route)]
           .map(r => ({ routeId: net.routes[r].id, routeName: net.routes[r].name }));
         legs.push({ ...base, routes, board: { kind: 'bus', region: regionFor({ regions }, R.inSeoul), stationId: on.bus.id, stationName: name, routeId: R.id, routeName: R.name } });

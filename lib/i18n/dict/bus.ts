@@ -17,7 +17,7 @@ const ko = {
   'bus.save': '저장',
   'bus.cancel': '취소',
   'bus.err.arrivals': '도착정보를 불러오지 못했어요.',
-  'bus.seoul': '서울', 'bus.gyeonggi': '경기',
+  'bus.region.seoul': '서울', 'bus.region.gg': '경기', 'bus.region.dj': '대전',
   'bus.side.n': '북쪽', 'bus.side.s': '남쪽', 'bus.side.e': '동쪽', 'bus.side.w': '서쪽',
   'bus.fav.saveFail': '저장하지 못했어요. 잠시 후 다시 해 주세요.',
 
@@ -181,7 +181,7 @@ const ko = {
   'bus.map.pinLabel': '{name} 도착 정보 보기',
 
   // components/LocationPicker.tsx
-  'bus.loc.out': '서울·경기·인천에서만 올릴 수 있어요.',
+  'bus.loc.out': '서울·경기·인천·대전에서만 올릴 수 있어요.',
   'bus.loc.picked': '고른 위치',
   'bus.loc.checking': '위치를 확인하는 중…',
   'bus.loc.failed': '위치를 확인하지 못했어요. 위치 권한을 켜 주세요.',
@@ -244,7 +244,7 @@ export default {
     'bus.save': 'Save',
     'bus.cancel': 'Cancel',
     'bus.err.arrivals': "Couldn't load arrivals.",
-    'bus.seoul': 'Seoul', 'bus.gyeonggi': 'Gyeonggi',
+    'bus.region.seoul': 'Seoul', 'bus.region.gg': 'Gyeonggi',
     'bus.side.n': 'North side', 'bus.side.s': 'South side', 'bus.side.e': 'East side', 'bus.side.w': 'West side',
     'bus.fav.saveFail': "Couldn't save. Please try again in a moment.",
 
@@ -458,7 +458,7 @@ export default {
     'bus.save': '保存',
     'bus.cancel': '取消',
     'bus.err.arrivals': '无法加载到站信息。',
-    'bus.seoul': '首尔', 'bus.gyeonggi': '京畿',
+    'bus.region.seoul': '首尔', 'bus.region.gg': '京畿',
     'bus.side.n': '北侧', 'bus.side.s': '南侧', 'bus.side.e': '东侧', 'bus.side.w': '西侧',
     'bus.fav.saveFail': '保存失败，请稍后再试。',
 
@@ -670,7 +670,7 @@ export default {
     'bus.save': '保存',
     'bus.cancel': 'キャンセル',
     'bus.err.arrivals': '到着情報を読み込めませんでした。',
-    'bus.seoul': 'ソウル', 'bus.gyeonggi': '京畿',
+    'bus.region.seoul': 'ソウル', 'bus.region.gg': '京畿',
     'bus.side.n': '北側', 'bus.side.s': '南側', 'bus.side.e': '東側', 'bus.side.w': '西側',
     'bus.fav.saveFail': '保存できませんでした。しばらくしてからもう一度お試しください。',
 

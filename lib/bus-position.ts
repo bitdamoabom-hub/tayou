@@ -15,7 +15,7 @@ export type RouteStop = { seq: number; id: string; name: string; x: number; y: n
 export type BusPos = { plate: string; seq: number; at: boolean; seats: number | null; crowd: number | null; low: boolean;
   frac?: number; gps?: { x: number; y: number }; veh?: string }; // veh: Seoul vehId, for getBusPosByVehId (bus ride alerts)
 
-/** Seoul route ids start with 1, Gyeonggi with 2. */
+/** Seoul route ids start with 1, Gyeonggi with 2 (and the 12 digits of a new city, lib/region.ts isDaejeonId). */
 export const isSeoulRoute = (routeId: string) => routeId.startsWith('1');
 
 const list = (json: unknown, key: string): any[] | null | undefined => {
