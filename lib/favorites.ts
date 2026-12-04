@@ -41,6 +41,8 @@ const store = createFavStore<Favorite>({
 
 /** null while loading; [] when logged out. */
 export const useFavorites = store.use;
+/** The first favorite stop (null = none or logged out): where the map starts without a location. */
+export const firstFavorite = async (): Promise<Favorite | null> => { await store.ready(); return store.get()[0] ?? null; };
 
 /** Stops still on this device (not moved to an account yet): the logged-out screen offers login to keep them. */
 export const useLocalFavoriteCount = (): number => useSyncExternalStore(store.subscribe, () => readLocal().length, () => 0);

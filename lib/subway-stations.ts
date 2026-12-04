@@ -2,7 +2,7 @@
 // Spec §6-2. Used by scripts/import-subway-stations.ts.
 
 /** Lines the real-time arrival API doesn't cover: stations on only these get realtime = false. */
-export const NO_REALTIME = ['인천1호선', '인천2호선', '에버라인선', '의정부선', '김포골드라인', '진접선'];
+export const NO_REALTIME = ['인천1호선', '인천2호선', '에버라인선', '의정부선', '김포골드라인', '진접선', '대전1호선'];
 
 /** Joins a station's real-time names in api_name (live names can hold commas: "남한산성입구(성남법원,검찰청)"). */
 export const API_NAME_SEP = '|';
@@ -10,9 +10,10 @@ export const API_NAME_SEP = '|';
 export type MasterRow = { BLDN_NM: string; ROUTE: string; LAT: string; LOT: string };
 export type SubwayStationRow = { name: string; apiName: string; lines: string[]; realtime: boolean; lat: number; lng: number };
 
-/** Same station across the two sources: "천호(풍납토성)" = "천호", "4.19 민주묘지" = "4·19민주묘지", "서울역" = "서울". */
+/** Same station across the two sources: "천호(풍납토성)" = "천호", "4.19 민주묘지" = "4·19민주묘지", "서울역" = "서울". (대전) stays: that
+ *  station only shares its name with a Seoul one (lib/daejeon-subway.ts). */
 export function matchKey(name: string): string {
-  const k = name.replace(/\(.*\)$/, '').replace(/[\s.·]/g, '');
+  const k = name.replace(/\((?!대전\)).*\)$/, '').replace(/[\s.·]/g, '');
   return k === '서울역' ? '서울' : k;
 }
 

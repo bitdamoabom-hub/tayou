@@ -163,6 +163,7 @@ const ko = {
   'bus.map.subFail': '지하철역을 불러오지 못했어요',
   'bus.map.noSubway': '3km 안에 지하철역이 없어요',
   'bus.map.noLoc': '위치를 알 수 없어 서울역 주변을 보여드려요. 위치 권한을 켜고 ◎를 눌러 주세요',
+  'bus.map.noLocFav': '위치를 알 수 없어 즐겨찾기 정류장 주변을 보여드려요. 위치 권한을 켜고 ◎를 눌러 주세요',
   'bus.map.osm': '카카오 지도를 불러오지 못해 오픈스트리트맵으로 보여드려요',
   'bus.map.loading': '지도를 불러오는 중…',
   'bus.map.phAll': '장소, 역, 정류장 검색', 'bus.map.searchAll': '장소·역·정류장 검색',

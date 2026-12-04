@@ -89,8 +89,10 @@ export function filterTripOptions(opts: TripOption[], filter: TripFilter, access
 
 const isRedBus = (name: string) => /^M\d+/i.test(name) || /^9\d{3}$/.test(name);
 
-/** Approximate Seoul/Gyeonggi integrated T-money transit fare in KRW (adult card basis). */
-export function estimateFareKrw(o: TripOption): number {
+/** Approximate Seoul/Gyeonggi integrated T-money transit fare in KRW (adult card basis). null in Daejeon.
+ *  shortcut: no Daejeon fares, sources disagree (2026-12-04); add them once 대전시 confirms. */
+export function estimateFareKrw(o: TripOption): number | null {
+  if (o.rides.some(r => (r.board.kind === 'bus' ? r.board.region === 'dj' : r.board.lineId === 'D1'))) return null;
   let base = 0, distKm = 0, extra = 0;
   let hasShinbundang = false, hasGtx = false;
   for (const r of o.rides) {

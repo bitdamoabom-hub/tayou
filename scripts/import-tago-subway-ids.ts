@@ -2,6 +2,7 @@
 // (인천1·2, 에버라인, 의정부, 김포골드, 진접), whose timetables come from TAGO (lib/subway-tago.ts). Reads subway_stations, writes
 // nothing to the DB. ~100 TAGO calls. Usage: npm run import-tago-subway-ids
 import { writeFileSync } from 'node:fs';
+import { DJ1_LINE, DJ1_STATIONS } from '../lib/daejeon-subway.ts';
 import { getSql } from '../lib/db.ts';
 import { TT_LINES } from '../lib/subway-tago.ts';
 
@@ -14,7 +15,8 @@ const OVERRIDES: Record<string, string> = { '인천2호선|서구청': 'MTRICI22
 const out: Record<string, Record<string, string>> = {};
 const missing: string[] = [];
 for (const [, l] of Object.entries(TT_LINES)) {
-  out[l.master] = {};
+  out[l.master] = l.master === DJ1_LINE ? Object.fromEntries(DJ1_STATIONS.map(s => [s.name, s.tago])) : {};
+  if (l.master === DJ1_LINE) continue;
   const rows = await sql`select name from subway_stations where ${l.master} = any(lines) order by name`;
   for (const { name } of rows) {
     if (OVERRIDES[`${l.master}|${name}`]) { out[l.master][name] = OVERRIDES[`${l.master}|${name}`]; continue; }

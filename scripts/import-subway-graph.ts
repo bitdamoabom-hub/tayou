@@ -2,6 +2,7 @@
 // updnLine 0/1 points on each line). Rounds are merged with the existing file, since one snapshot misses edges where no
 // train happens to be. Reads subway_stations only. Usage: npm run import-subway-graph -- [rounds=3] [gapSec=120]
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { DJ1_GRAPH } from '../lib/daejeon-subway.ts';
 import { getSql } from '../lib/db.ts';
 import { API_NAME_SEP } from '../lib/subway-stations.ts';
 import { buildGraph, JINJEOP, mergeGraphs, positionUrl, POSITION_LINES, type ArrivalRow, type Graph, type PositionRow } from '../lib/subway-graph.ts';
@@ -38,7 +39,7 @@ for (let i = 0; i < rounds; i++) {
   console.log(`round ${i + 1}/${rounds}: arrival rows ${rows.length}, trains ${positions.length}`);
 }
 
-graph = mergeGraphs(graph, JINJEOP); // not in the feeds
+graph = mergeGraphs(mergeGraphs(graph, JINJEOP), DJ1_GRAPH); // not in the feeds
 // Sorted keys so re-runs give small diffs.
 const sortObj = <T>(o: Record<string, T>) => Object.fromEntries(Object.entries(o).sort(([x], [y]) => x.localeCompare(y)));
 writeFileSync(OUT, JSON.stringify({ stations: sortObj(graph.stations), next: sortObj(graph.next), express: graph.express, posUpdn: sortObj(graph.posUpdn) }) + '\n');

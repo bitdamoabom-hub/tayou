@@ -30,6 +30,7 @@ export const LINES: Record<string, { name: string; color: string; tt: string }> 
   // No real-time arrivals: TAGO timetables instead, shown as 시간표 기준 (lib/subway-tago.ts TT_LINES). tt '' = not in Seoul's timetable.
   I1: { name: '인천1호선', color: '#7CA8D5', tt: '' }, I2: { name: '인천2호선', color: '#ED8B00', tt: '' },
   EV: { name: '에버라인', color: '#56AD2D', tt: '' }, UJ: { name: '의정부경전철', color: '#FDA600', tt: '' },
+  D1: { name: '대전1호선', color: '#007448', tt: '' },
   GG: { name: '김포골드', color: '#A17800', tt: '' }, JJ: { name: '진접선', color: '#00A5DE', tt: '' },
 };
 

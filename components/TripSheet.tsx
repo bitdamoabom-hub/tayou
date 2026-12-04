@@ -31,6 +31,7 @@ import ShowCard, { type ShowCardData } from './ShowCard.tsx';
 type Ride = DirectOption | TripLeg;
 const TAG_KEY = { fast: 'route.tagFast', walk: 'route.tagWalk' } as const satisfies Record<WayTag, string>;
 const mins = (s: number) => Math.max(1, Math.round(s / 60));
+const fareText = (o: TripOption, t: Tr) => { const n = estimateFareKrw(o); return n === null ? '' : ` · ${t('route.fare', { n: n.toLocaleString('en-US') })}`; };
 export const boardHref = (b: TransferNext) => (b.kind === 'bus'
   ? `/bus?route=${b.routeId}&name=${encodeURIComponent(b.routeName)}&s=${b.stationId}&rg=${b.region}`
   : `/subway?station=${encodeURIComponent(b.name)}`);
@@ -188,7 +189,7 @@ export default function TripSheet({ from, fromName, to, view, onPickPlace, onRid
                   <span className="muted">{o.kind === 'direct'
                     ? t('route.ride', { from: boardName(o.o, lang), to: offName(o.o, lang), n: o.o.stops })
                     : `${t('route.xfer', { n: o.trip.legs.length - 1 })} · ${t('route.walk', { n: mins(parts(o).filter(p => !p.ride).reduce((s, p) => s + p.s, 0)) })}`}
-                    {` · ${t('route.fare', { n: estimateFareKrw(o).toLocaleString('en-US') })}`}</span>
+                    {fareText(o, t)}</span>
                 </span>
                 <span className="ts-end"><b className={o.total === null || o.estimated ? 'muted' : undefined}>{t('route.total', { n: mins(secsOf(o)) })}</b>
                   <span className="muted">{t('route.arrive', { time: clock(lang, baseMs + secsOf(o) * 1000) })}</span></span>
@@ -244,7 +245,7 @@ function Steps({ o, fromName, to, baseMs, at, destExits, onFocusExits, onBack, o
       <button className="link-btn ts-back" onClick={onBack}><ChevronLeft size={16} aria-hidden /> {t('route.back')}</button>
       <div className="ts-sum">
         <b>{t('route.total', { n: mins(sec) })}</b>
-        <span>{at ? `${t('route.departClock', { time: at })} · ` : ''}{t('route.arrive', { time: clock(lang, baseMs + sec * 1000) })} · {t('route.fare', { n: estimateFareKrw(o).toLocaleString('en-US') })}</span>
+        <span>{at ? `${t('route.departClock', { time: at })} · ` : ''}{t('route.arrive', { time: clock(lang, baseMs + sec * 1000) })}{fareText(o, t)}</span>
       </div>
       <ol className="ts-steps">
         <li className="walk"><b>{fromName || t('route.myPlace')}</b><span className="muted">{t('route.walk', { n: mins(ps[0].s) })}</span></li>

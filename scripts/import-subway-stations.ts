@@ -1,11 +1,26 @@
 // Loads subway_stations from 서울시 역사마스터 + the real-time API's station names. Re-runnable.
 // Also fills subway_lines (timetable station codes, one SearchSTNBySubwayLineInfo call).
 // Uses 4 calls of the key's daily quota (master 1 + ALL arrivals 2 + line info 1). Usage: npm run import-subway-stations
+// npm run import-subway-stations -- dj: only adds 대전 1호선 (lib/daejeon-subway.ts), no calls, nothing else touched.
 import { getSql } from '../lib/db.ts';
+import { DJ1_LINE, DJ1_STATIONS } from '../lib/daejeon-subway.ts';
 import { buildStations, buildLineCodes, fixMaster, type SubwayStationRow } from '../lib/subway-stations.ts';
 
 const KEY = process.env.SEOUL_SUBWAY_ARRIVAL_KEY!;
 const sql = getSql();
+const DAEJEON: SubwayStationRow[] = DJ1_STATIONS.map(s => ({ name: s.name, apiName: s.name, lines: [DJ1_LINE], realtime: false, lat: s.lat, lng: s.lng }));
+const save = (all: SubwayStationRow[]) => sql`
+  insert into subway_stations (name, api_name, lines, realtime, geom)
+  select name, api_name, string_to_array(lines, '|'), realtime, st_setsrid(st_makepoint(lng, lat), 4326)::geography
+  from unnest(${all.map(s => s.name)}::text[], ${all.map(s => s.apiName)}::text[], ${all.map(s => s.lines.join('|'))}::text[],
+              ${all.map(s => s.realtime)}::boolean[], ${all.map(s => s.lng)}::float8[], ${all.map(s => s.lat)}::float8[]) as t(name, api_name, lines, realtime, lng, lat)
+  on conflict (name) do update set api_name = excluded.api_name, lines = excluded.lines, realtime = excluded.realtime, geom = excluded.geom`;
+if (process.argv[2] === 'dj') {
+  await save(DAEJEON);
+  console.log(`대전 1호선 ${DAEJEON.length}역`);
+  await sql.end();
+  process.exit(0);
+}
 
 // Real-time name → 역사마스터 name, where matchKey can't pair them.
 const ALIASES: Record<string, string> = { '응암순환(상선)': '응암', '세종왕릉': '세종대왕릉', '신도림지선': '신도림' };
@@ -31,14 +46,9 @@ const live: any[] = [];
 for (const range of ['0/1000', '1000/1999']) live.push(...((await json(`http://swopenapi.seoul.go.kr/api/subway/${KEY}/json/realtimeStationArrival/${range}/ALL`)).realtimeArrivalList ?? []));
 
 const { rows, unmatched } = buildStations(master.map(fixMaster), live.map(r => r.statnNm), ALIASES);
-const all = [...rows, ...EXTRA.filter(e => !rows.some(r => r.name === e.name))];
+const all = [...rows, ...EXTRA.filter(e => !rows.some(r => r.name === e.name)), ...DAEJEON];
 
-await sql`
-  insert into subway_stations (name, api_name, lines, realtime, geom)
-  select name, api_name, string_to_array(lines, '|'), realtime, st_setsrid(st_makepoint(lng, lat), 4326)::geography
-  from unnest(${all.map(s => s.name)}::text[], ${all.map(s => s.apiName)}::text[], ${all.map(s => s.lines.join('|'))}::text[],
-              ${all.map(s => s.realtime)}::boolean[], ${all.map(s => s.lng)}::float8[], ${all.map(s => s.lat)}::float8[]) as t(name, api_name, lines, realtime, lng, lat)
-  on conflict (name) do update set api_name = excluded.api_name, lines = excluded.lines, realtime = excluded.realtime, geom = excluded.geom`;
+await save(all);
 // Stations no longer in the sources (renamed or merged); a favorited or alerted one stays so nothing of the user's is lost.
 const gone = await sql`delete from subway_stations where name <> all(${all.map(s => s.name)}::text[])
   and name not in (select name from subway_favorites) and name not in (select name from subway_alerts) returning name`;

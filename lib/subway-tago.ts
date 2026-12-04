@@ -1,4 +1,4 @@
-// Timetables for the lines Seoul's real-time API doesn't cover (인천1·2, 에버라인, 의정부, 김포골드, 진접), from TAGO 지하철정보
+// Timetables for the lines Seoul's real-time API doesn't cover (인천1·2, 에버라인, 의정부, 김포골드, 진접, 대전1), from TAGO 지하철정보
 // (GetSubwaySttnAcctoSchdulList, the ~500,000/day 운영계정 key). Shown as "시간표 기준": no delays. Cached per station and day
 // type in subway_tago_tt for 7 days; the app and the Worker share it. Station ids: lib/subway-tago-stations.json
 // (npm run import-tago-subway-ids).
@@ -9,7 +9,7 @@ import { LINES, type SubwayDirection, type SubwayLine, type SubwayTrain } from '
 import stationIds from './subway-tago-stations.json' with { type: 'json' };
 
 /** id = the LINES key. master = the line in subway_stations.lines; route = TAGO station id prefix; heads = 방면 per updn
- *  (상행 = toward the line's lower-numbered end); alerts = arrival/last/first alerts allowed (인천 only, 2026-11-20). */
+ *  (상행 = toward the line's lower-numbered end); alerts = arrival/last/first alerts allowed (인천 2026-11-20, 대전 2026-12-04). */
 export const TT_LINES: Record<string, { name: string; master: string; route: string; heads: Record<'상행' | '하행', string>; alerts: boolean }> = {
   I1: { name: '인천1호선', master: '인천1호선', route: 'MTRICI1', heads: { 상행: '검단호수공원', 하행: '송도달빛축제공원' }, alerts: true },
   I2: { name: '인천2호선', master: '인천2호선', route: 'MTRICI2', heads: { 상행: '검단오류', 하행: '운연' }, alerts: true },
@@ -17,6 +17,7 @@ export const TT_LINES: Record<string, { name: string; master: string; route: str
   UJ: { name: '의정부경전철', master: '의정부선', route: 'MTRULU', heads: { 상행: '발곡', 하행: '탑석' }, alerts: false },
   GG: { name: '김포골드', master: '김포골드라인', route: 'MTRGMG', heads: { 상행: '양촌', 하행: '김포공항' }, alerts: false },
   JJ: { name: '진접선', master: '진접선', route: 'MTRNU4', heads: { 상행: '진접', 하행: '서울' }, alerts: false },
+  D1: { name: '대전1호선', master: '대전1호선', route: 'MTRDJ1', heads: { 상행: '판암', 하행: '반석' }, alerts: true },
 };
 
 export const ttLineOfMaster = (master: string) => Object.entries(TT_LINES).find(([, l]) => l.master === master)?.[0] ?? null;
@@ -43,7 +44,7 @@ export function parseTagoTt(json: unknown): TtTrain[] | null {
   for (const r of items) {
     const dep = hms(r.depTime);
     if (!dep || r.endSubwayStationId === r.subwayStationId) continue; // ends here: nothing to board
-    out.push({ arr: hms(r.arrTime) ?? dep, dep, dest: r.endSubwayStationNm ? String(r.endSubwayStationNm).replaceAll('.', '·') : '', end: String(r.endSubwayStationId ?? '') });
+    out.push({ arr: hms(r.arrTime) ?? dep, dep, dest: r.endSubwayStationNm ? String(r.endSubwayStationNm).replace(/\(.*\)$/, '').replaceAll('.', '·') : '', end: String(r.endSubwayStationId ?? '') });
   }
   return out.sort((a, b) => a.dep.localeCompare(b.dep));
 }
@@ -53,7 +54,11 @@ const num = (id: string) => Number(/(\d+)$/.exec(id)?.[1] ?? NaN);
 export const updnOf = (station: string, end: string): '상행' | '하행' =>
   end.slice(0, 6) === station.slice(0, 6) && num(end) < num(station) ? '상행' : '하행';
 
-export const dailyCode = (date: string) => (`0${weekTag(date)}`) as '01' | '02' | '03';
+/** Daejeon's Saturday list is empty: Saturdays run on the holiday timetable there (TAGO, 2026-12-04). */
+export const dailyCode = (date: string, station = ''): '01' | '02' | '03' => {
+  const tag = weekTag(date);
+  return tag === 2 && station.startsWith('MTRDJ') ? '03' : `0${tag}`;
+};
 
 /** Last departure of one direction, with its first (the LastTrain shape of lib/subway-last.ts). */
 export function firstLast(rows: TtTrain[]): { time: string; dest: string; first: { time: string; dest: string } } | null {
@@ -98,7 +103,7 @@ const daysBetween = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 
  * (quota, the Worker's budget) says yes, else the stale copy. null = none.
  */
 export async function getTagoTt(sql: Sql, key: string, station: string, date: string, allowFetch: () => Promise<boolean>): Promise<TtTrain[] | null> {
-  const daily = dailyCode(date);
+  const daily = dailyCode(date, station);
   const [row] = await sql`select trains, to_char(fetched_on, 'YYYY-MM-DD') as fetched_on from subway_tago_tt where station_id = ${station} and daily = ${daily}`;
   const cached = (row?.trains as TtTrain[] | undefined) ?? null;
   if (row && daysBetween(row.fetched_on, date) < KEEP_DAYS) return cached;

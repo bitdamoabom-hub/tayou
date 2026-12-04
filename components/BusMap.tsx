@@ -34,6 +34,7 @@ import { loadNaver, NAVER_KEY } from '@/lib/naver.ts';
 import { naverView } from '@/lib/naver-view.ts';
 import { escArrow, kakaoView, START, type MapView } from '@/lib/map-view.ts';
 import { isClose } from '@/lib/direct-route.ts';
+import { firstFavorite } from '@/lib/favorites.ts';
 import { RADIUS_OPTIONS, byDistance, devPos, distM, formatDist, parseLngLat, pickRadius, planLoad, snapNear, type LatLng } from '@/lib/geo.ts';
 import { readMode, saveMode, type Mode } from '@/lib/mode.ts';
 import { LINES, type SubwayStation } from '@/lib/subway.ts';
@@ -131,7 +132,8 @@ export default function BusMap() {
   const [focused, setFocused] = useState(false);
   const key = process.env.NEXT_PUBLIC_KAKAO_JS_KEY;
 
-  const origin = () => myPos.current ?? START;
+  const favPos = useRef<LatLng | null>(null); // my first favorite stop, when there's no location
+  const origin = () => myPos.current ?? favPos.current ?? START;
 
   function drawCircle() {
     view.current?.setCircle(origin(), modeRef.current === 'subway' ? SUB_RADIUS_M : radiusRef.current);
@@ -223,7 +225,16 @@ export default function BusMap() {
       if (!destRef.current && !detailRef.current && !pinnedStationRef.current) { drawCircle(); view.current?.center(p); refresh(); }
       return;
     }
-    const fallback = () => { setGeoOff(true); setToast('bus.map.noLoc'); if (!destRef.current && !detailRef.current && !pinnedStationRef.current) { drawCircle(); refresh(); } };
+    const fallback = async () => {
+      setGeoOff(true);
+      favPos.current = await Promise.race([firstFavorite().catch(() => null), new Promise<null>(r => setTimeout(r, 2000, null))]); // slow or offline: 서울역
+      if (myPos.current) return; // ◎ found me meanwhile
+      setToast(favPos.current ? 'bus.map.noLocFav' : 'bus.map.noLoc');
+      if (destRef.current || detailRef.current || pinnedStationRef.current) return;
+      drawCircle();
+      if (favPos.current) view.current?.center(favPos.current);
+      refresh();
+    };
     if (!navigator.geolocation) return fallback();
     navigator.geolocation.getCurrentPosition(
       pos => {

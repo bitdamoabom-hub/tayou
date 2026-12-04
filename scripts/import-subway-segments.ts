@@ -7,6 +7,7 @@ import { countCall, getSql, SUBWAY_TT_LIMIT } from '../lib/db.ts';
 import { LINES } from '../lib/subway.ts';
 import { ttUrl } from '../lib/subway-last.ts';
 import { inoutOf } from '../lib/subway-tt.ts';
+import { DJ1_RUN } from '../lib/daejeon-subway.ts';
 import { directionsAt, JINJEOP_RUN, stationIds, type Graph } from '../lib/subway-graph.ts';
 import { segmentTimes, ttSeconds, type TtStop } from '../lib/subway-segments.ts';
 
@@ -41,7 +42,7 @@ await sql.end();
 
 const t = segmentTimes(stops, g);
 const sortObj = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).sort(([x], [y]) => x.localeCompare(y)));
-writeFileSync(OUT, JSON.stringify({ run: sortObj({ ...JINJEOP_RUN, ...t.run }), dwell: sortObj(t.dwell) }) + '\n'); // 진접선: not in the Seoul timetable
+writeFileSync(OUT, JSON.stringify({ run: sortObj({ ...JINJEOP_RUN, ...DJ1_RUN, ...t.run }), dwell: sortObj(t.dwell) }) + '\n'); // 진접선, 대전: not in the Seoul timetable
 
 console.log(`calls ${jobs.length} (failed ${failed}), timetable rows ${stops.length}, runs ${Object.keys(t.run).length}, dwells ${Object.keys(t.dwell).length}`);
 for (const line of [...graphLines].sort()) {

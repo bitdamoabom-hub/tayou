@@ -147,3 +147,11 @@ test('worthRiding: a ride must save 5 minutes on foot, else walking is the answe
   assert.deepEqual(keys(worthRiding([tr('환승', 60, [120, 60]), tr('많이 걷는 환승', 300, [300, 300])], 900)), ['환승']);
   assert.deepEqual(keys(worthRiding([d('멀어서 못 걷는 곳', 600, 600)], null)), ['멀어서 못 걷는 곳']);
 });
+
+test('estimateFareKrw: none in Daejeon, whose fares are its own', () => {
+  const path: [number, number][] = [[127.43, 36.33], [127.42, 36.33]];
+  const ride = (board: object) => ({ rides: [{ board, path }] }) as unknown as TripOption;
+  assert.equal(estimateFareKrw(ride({ kind: 'bus', region: 'dj', routeName: '102' })), null);
+  assert.equal(estimateFareKrw(ride({ kind: 'subway', lineId: 'D1' })), null);
+  assert.equal(estimateFareKrw(ride({ kind: 'bus', region: 'seoul', routeName: '102' })), 1500);
+});

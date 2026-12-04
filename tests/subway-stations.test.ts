@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { matchKey, buildStations, fixMaster, NO_REALTIME, API_NAME_SEP, buildLineCodes } from '../lib/subway-stations.ts';
 
 test('NO_REALTIME lines', () => {
-  assert.deepEqual(NO_REALTIME, ['인천1호선', '인천2호선', '에버라인선', '의정부선', '김포골드라인', '진접선']);
+  assert.deepEqual(NO_REALTIME, ['인천1호선', '인천2호선', '에버라인선', '의정부선', '김포골드라인', '진접선', '대전1호선']);
 });
 
 test('matchKey: trailing parentheses, dots, spaces, 서울역', () => {

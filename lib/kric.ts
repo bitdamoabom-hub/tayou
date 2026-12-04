@@ -1,5 +1,6 @@
 // 레일포털 (data.kric.go.kr) station data → our files: station names in en/zh/ja, station toilets, and transfer doors on lines the 국토부 file misses.
 // Helpers for scripts/import-kric-stations.ts (lib/station-names.json, lib/subway-toilets.json) and scripts/import-kric-transfers.ts (fast_transfers).
+import { DJ1_LINE } from './daejeon-subway.ts';
 import { matchKey } from './subway-stations.ts';
 import type { FastTransfer } from './fast-info.ts';
 
@@ -30,6 +31,7 @@ export const KRIC_LINES: { op: string; ln: string; line: string }[] = [
   { op: 'IC', ln: '7', line: '7호선' }, { op: 'IC', ln: 'I1', line: '인천1호선' }, { op: 'IC', ln: 'I2', line: '인천2호선' },
   { op: 'UI', ln: 'UI', line: '우이신설선' }, { op: 'UL', ln: 'U1', line: '의정부선' }, { op: 'EV', ln: 'E1', line: '에버라인선' },
   { op: 'GM', ln: 'G1', line: '김포골드라인' }, { op: 'SL', ln: 'L1', line: '신림선' },
+  { op: 'DJ', ln: '1', line: DJ1_LINE },
 ];
 
 export type KricStation = { railOprIsttCd: string; lnCd: string; stinCd: string; stinNm: string; stinNmEng: string | null; stinNmRom: string | null; stinNmJpn: string | null; stinNmSimpcina: string | null };
