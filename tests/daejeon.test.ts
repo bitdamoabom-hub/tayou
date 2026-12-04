@@ -1,6 +1,6 @@
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { fetchDjArrivals, parseDjArrivals, parseDjPositions } from '../lib/daejeon.ts';
+import { fetchDjArrivals, parseDjArrivals, parseDjPositions, djIsLast } from '../lib/daejeon.ts';
 import { djStop } from '../lib/stop-arrivals.ts';
 import type { RouteAt } from '../lib/stop-arrivals.ts';
 
@@ -79,4 +79,22 @@ test('a Daejeon stop reads the city, with its order on the route; TAGO stands in
   const tago = async () => tagoJson([{ routeid: 'DJB30300037', routeno: 102, arrprevstationcnt: 8, arrtime: 700 }, { routeid: 'SJB1', routeno: 1001, arrprevstationcnt: 1, arrtime: 60 }]);
   assert.deepEqual((await djStop(250008003054, { ...deps, city: async () => null, tago }))!.map(a => [a.routeId, a.staOrder, a.locationNo1, a.routeDestName]), [[250030300037, 40, 8, '대전역']]);
   assert.equal(await djStop(250008003054, { ...deps, city: async () => null, tago: async () => null }), null);
+});
+
+test('djIsLast: after the last departure, a bus with none behind it is the last one', () => {
+  const at = (plate: string, seq: number) => ({ plate, seq, at: false, seats: null, crowd: null, low: false });
+  const bus = { plate: 'B', seq: 50, staOrder: 60 }, dep = { lastTm: '2230', stops: 100 };
+  assert.equal(djIsLast(bus, [at('B', 50), at('A', 70)], dep, '22:45:00'), true); // A has passed the stop
+  assert.equal(djIsLast(bus, [at('B', 50), at('C', 5)], dep, '22:45:00'), false); // C comes after it
+  assert.equal(djIsLast(bus, [at('B', 50)], dep, '22:29:00'), false); // one more departure
+  assert.equal(djIsLast(bus, [at('B', 50)], dep, '22:35:00'), false); // the last one may leave late, and shows up minutes after it left
+  assert.equal(djIsLast(bus, [], dep, '22:45:00'), false); // a list without the bus itself can't be trusted to show the one behind
+  assert.equal(djIsLast(bus, [at('B', 50)], dep, '00:20:00'), true); // past midnight, the same night
+  assert.equal(djIsLast(bus, [at('B', 50)], dep, '05:40:00'), false); // the next morning
+  assert.equal(djIsLast(bus, [at('B', 50)], { ...dep, lastTm: '0010' }, '23:50:00'), false); // leaves after midnight
+  assert.equal(djIsLast({ ...bus, plate: null }, [at('B', 50)], dep, '22:45:00'), false); // unknown bus
+});
+
+test('djIsLast: 47-1 as recorded 2026-12-04: just left at its last departure, not in the list yet', () => {
+  assert.equal(djIsLast({ plate: '충남78자1035', seq: 1, staOrder: 36 }, [], { lastTm: '1940', stops: 103 }, '19:41:56'), true);
 });

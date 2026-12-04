@@ -1,8 +1,8 @@
 // Cron every minute: check due alerts, send web push when a bus is within N stops / the walk time, or the last bus is near.
-import { dayOf, kstNow, isDue, nightOf, planStation, nextCheckAt, secondRoundDelay, markGgLast, fitSends, needsConfirm, planTagoFallback, routesOf, type AlertRow, type Send, type Arrival } from '../../lib/alert-logic.ts';
+import { dayOf, kstNow, isDue, nightOf, planStation, nextCheckAt, secondRoundDelay, nightTime, markGgLast, fitSends, needsConfirm, planTagoFallback, routesOf, LAST_MIN, type AlertRow, type Send, type Arrival } from '../../lib/alert-logic.ts';
 import { fetchStationArrivals, ARRIVAL_API } from '../../lib/arrivals.ts';
 import { DJ_CITY, type Region } from '../../lib/region.ts';
-import { fetchDjArrivals } from '../../lib/daejeon.ts';
+import { djIsLast, fetchDjArrivals, fetchDjPositions } from '../../lib/daejeon.ts';
 import { fetchRouteLast } from '../../lib/gbis.ts';
 import { stationFromRoutes, routeArrivalsUrl, planSeoulStops, fetchSeoulRouteStopArrivals } from '../../lib/seoul.ts';
 import { fetchTagoArrivals, parseTagoArrivals } from '../../lib/tago.ts';
@@ -197,6 +197,8 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
         if (json) djGot.set(k, { src: 'tago-fallback', arr: parseTagoArrivals(json, () => f.staOrder) });
       }));
     }
+    await markDjLast(env, sql, djKeys.flatMap(k => (djGot.get(k)?.src === 'city'
+      ? byStation.get(k)!.filter(i => i.row.kind === 'last').map(i => ({ row: i.row, staOrder: i.staOrder, arr: djGot.get(k)!.arr })) : [])), now.time, n => { used += n; });
   }
 
   // The stop's own call (GBIS 10,000/day / getStationByUid 50,000/day): reserve each region's quota in one query. Over the limit, a
@@ -350,6 +352,30 @@ export function busUrl(app: string, d: Due, plate: string | null, route?: Send['
   const q = new URLSearchParams({ route: String(r.routeId), name: r.routeName, s: d.stationId, o: String(r.staOrder ?? d.staOrder), rg: d.region });
   if (plate) { q.set('p', plate); q.set('ride', '1'); }
   return `${app}/bus?${q}`;
+}
+
+/** Daejeon 막차 alerts with a bus near enough to ring: is it the last one (djIsLast)? One position call per route, only once its last departure has left. */
+async function markDjLast(env: Env, sql: ReturnType<typeof getSql>, items: { row: AlertRow; staOrder: number; arr: Arrival[] }[], nowTime: string, spend: (n: number) => void) {
+  const near = items.flatMap(i => {
+    const a = i.arr.find(x => x.routeId === i.row.routeId);
+    return a?.predictTimeSec1 != null && a.predictTimeSec1 <= (LAST_MIN + 3) * 60 ? [{ ...i, a }] : [];
+  });
+  if (!near.length) return;
+  spend(1);
+  const past = (await sql`select route_id::text as id, last_tm from bus_routes where route_id = any(${[...new Set(near.map(n => n.row.routeId))]}::bigint[]) and last_tm is not null`)
+    .filter(r => nightTime(`${r.last_tm.slice(0, 2)}:${r.last_tm.slice(2)}`) <= nightTime(nowTime));
+  if (!past.length) return;
+  spend(2 + past.length);
+  const stops = await sql`select route_id::text as route, seq, station_id::text as id from bus_route_stops where route_id = any(${past.map(r => r.id)}::bigint[]) order by seq`;
+  if (await countCall(sql, 'dj_location', past.length) > LIMITS.dj_location.worker!) return;
+  await Promise.all(past.map(async (r, i) => {
+    await new Promise(ok => setTimeout(ok, i * DJ_GAP_MS));
+    const mine = stops.filter(s => s.route === r.id).map(s => ({ seq: Number(s.seq), id: String(s.id) }));
+    const pos = await fetchDjPositions(r.id, mine, env.DATA_GO_KR_SERVICE_KEY);
+    if (pos) for (const { row, staOrder, a } of near) if (String(row.routeId) === r.id) {
+      a.last1 = djIsLast({ plate: a.plateNo1, seq: staOrder - a.locationNo1!, staOrder }, pos, { lastTm: r.last_tm, stops: mine.length }, nowTime);
+    }
+  }));
 }
 
 /** Last departure times for the Gyeonggi routes of due 막차 alerts: today's cache, refreshing a few stale routes per run. */

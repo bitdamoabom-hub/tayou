@@ -1,12 +1,12 @@
 // 대전광역시 bus API (data.go.kr 15157920 도착, 15157881 위치): XML, 1,000,000 calls a day but few per second (number not published).
 // Ids here are ours (lib/region.ts). fetch only, Worker-safe.
-import type { Arrival } from './alert-logic.ts';
+import { nightTime, type Arrival } from './alert-logic.ts';
 import type { BusPos } from './bus-position.ts';
 import { fetchHedged } from './http.ts';
 import { djId, djSrc } from './region.ts';
 
 const BASE = 'https://apis.data.go.kr/6300000';
-const WAITING = '07'; // MSG_TP: at the depot, not left yet (STATUS_POS 0, mostly no plate), 2026-12-04. 03 running, 06 one stop away
+const WAITING = '07'; // MSG_TP: at the depot or resting at the turning point, 2026-12-04. 03 running, 06 one stop away
 
 type Item = Record<string, string>;
 /** The itemList rows; [] = 결과 없음, null = an error or not an answer. */
@@ -47,6 +47,18 @@ export function parseDjPositions(xml: string, stops: { seq: number; id: string }
     return b.PLATE_NO && at !== undefined ? [{ plate: b.PLATE_NO, seq: at, at: false, seats: null, crowd: null, low: false,
       ...(Number(b.GPS_LONG) > 0 && { gps: { x: Number(b.GPS_LONG), y: Number(b.GPS_LATI) } }) }] : [];
   }) ?? null;
+}
+
+const LATE_MIN = 10;
+/** 막차: the route's last departure (last_tm, HHMM) has left and no other bus is still on its way to the stop. The city's LAST_CAT doesn't
+ *  tell: 2026-12-04 it was 3 on 47-1's last bus and 2 on 71-1 with a departure left. For LATE_MIN after that time only a bus in the first
+ *  tenth of the route counts: the last one may leave late, and the list shows it minutes after it left.
+ *  shortcut: last_tm is the first stop's; a route whose last bus starts at the far end later needs that end's time too. */
+export function djIsLast(bus: { plate: string | null; seq: number; staOrder: number }, positions: BusPos[], route: { lastTm: string; stops: number }, nowTime: string): boolean {
+  const min = (t: string) => { const [h, m] = nightTime(t).split(':'); return Number(h) * 60 + Number(m); };
+  const since = min(nowTime) - min(`${route.lastTm.slice(0, 2)}:${route.lastTm.slice(2)}`);
+  if (!bus.plate || !(since >= 0) || positions.some(p => p.plate !== bus.plate && p.seq < bus.staOrder)) return false;
+  return bus.seq <= route.stops / 10 || (since >= LATE_MIN && positions.some(p => p.plate === bus.plate));
 }
 
 // Over the per-second limit it answers 429 and keeps refusing while asked: this instance leaves it alone for a minute (TAGO stands in).

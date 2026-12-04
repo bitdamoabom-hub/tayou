@@ -25,7 +25,7 @@ export const LIMITS: Record<string, { screen: number; worker?: number; paced?: b
   seoul_bus_veh: { screen: 0, worker: 49_000 }, // getBusPosByVehId: bus ride alerts on a route one person rides
   // 대전 city API: 1,000,000/day (2026-12-04); what runs out is its per-second limit (lib/daejeon.ts, the Worker's DJ_GAP_MS).
   dj_arrival: { screen: 900_000, worker: 980_000 },
-  dj_location: { screen: 900_000 },
+  dj_location: { screen: 900_000, worker: 980_000 },
   gbis_route: { screen: 9_500, worker: 9_800 },
   seoul_route: { screen: 9_500 },
 };

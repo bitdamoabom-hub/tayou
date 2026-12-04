@@ -6,7 +6,7 @@ export type Arrival = {
   routeId: number; routeName: string; routeDestName: string; staOrder: number;
   locationNo1: number | null; predictTimeSec1: number | null; remainSeatCnt1: number | null; plateNo1: string | null;
   locationNo2: number | null; predictTimeSec2: number | null; remainSeatCnt2: number | null; plateNo2: string | null;
-  last1?: boolean | null; last2?: boolean | null; // 막차: Seoul isLast1/2, Gyeonggi from markGgLast
+  last1?: boolean | null; last2?: boolean | null; // 막차: Seoul isLast1/2, Gyeonggi from markGgLast, Daejeon from djIsLast (Worker only)
   turnSeq?: number | null; // Gyeonggi: staOrder <= turnSeq is the 기점→종점 (up) direction
   stationId?: string; // route-wide items (Seoul getArrInfoByRouteAll): which stop this row is for
   veh1?: string; veh2?: string; // Seoul vehicle ids: in every feed, while getStationByUid has no plates ("놓쳤어요")
@@ -167,14 +167,16 @@ export function decideAny(a: AlertRow, arrivals: Arrival[]): Decision {
   return { notify: false, diff };
 }
 
+/** HH:MM(:SS) on the night's clock: before 04:00 is still the evening before, "24:41:00" (as nightOf). */
+export const nightTime = (t: string) => (t < '04:00' ? `${Number(t.slice(0, 2)) + 24}${hms(t).slice(2)}` : hms(t));
+
 /** Gyeonggi has no last-bus flag: once the route's last departure (for this stop's direction) has left, a route with a single bus
  * still coming is on its last bus. Times before 04:00 are after midnight, the same night (as nightOf). Returns new objects. */
 export function markGgLast(arrivals: Arrival[], lastDep: Map<number, { up: string | null; down: string | null }>, nowTime: string): Arrival[] {
-  const night = (t: string) => (t < '04:00' ? `${Number(t.slice(0, 2)) + 24}${hms(t).slice(2)}` : hms(t));
   return arrivals.map(r => {
     const t = lastDep.get(r.routeId);
     const dep = t && (r.turnSeq == null || r.staOrder <= r.turnSeq ? t.up : t.down);
-    const last = !!dep && night(dep) <= night(nowTime) && r.locationNo1 !== null && r.locationNo2 === null;
+    const last = !!dep && nightTime(dep) <= nightTime(nowTime) && r.locationNo1 !== null && r.locationNo2 === null;
     return last ? { ...r, last1: true } : r;
   });
 }
