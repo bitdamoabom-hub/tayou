@@ -4,7 +4,7 @@
 // Fetchers are injected (app/api/stations/[region]/[id]/arrivals/route.ts wires them with the quota). Spec: 2026-11-17-bus-quota-design.md.
 import type { Arrival } from './alert-logic.ts';
 import { parseTagoArrivals, type routesAt } from './tago.ts';
-import { routeItemsAt } from './seoul.ts';
+import { atStation, routeItemsAt } from './seoul.ts';
 import { DJ_CITY } from './region.ts';
 
 export type RouteAt = Awaited<ReturnType<typeof routesAt>>[number];
@@ -72,7 +72,7 @@ export async function seoulStop(stationId: number, deps: StopDeps): Promise<Arri
     }
   }
   const own = await deps.station();
-  if (own) return own;
+  if (own) return atStation(own, stationId);
   const routes = (await deps.routesAt(stationId)).filter(r => r.inSeoul);
   const parts = await fromCopies(routes, stationId, deps);
   return parts.some(p => p) ? withDest(parts.flatMap(p => p ?? []), routes) : null;

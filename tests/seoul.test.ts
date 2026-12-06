@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { planSeoulStops, BUSY_ROUTE_STOPS, parseSeoulArrivals, routeItemsAt, parseSeoulRoutePositions, stationFromRoutes } from '../lib/seoul.ts';
+import { atStation, planSeoulStops, BUSY_ROUTE_STOPS, parseSeoulArrivals, routeItemsAt, parseSeoulRoutePositions, stationFromRoutes } from '../lib/seoul.ts';
 import type { AlertRow, Arrival } from '../lib/alert-logic.ts';
 
 // Trimmed from a real getStationByUid response (arsId 22009, 2026-11-14).
@@ -110,4 +110,17 @@ test('parseSeoulArrivals: 운행종료 keeps the route first-bus time (firstTm "
   assert.equal(waiting.ended, undefined);
   assert.equal(running.ended, undefined);
   assert.equal(unknown.ended, null);
+});
+
+test('atStation drops rows from another stop sharing the same 5-digit arsId (21028 사당역 vs 과천 화훼단지)', () => {
+  const items = parseSeoulArrivals(res([
+    item({ stId: '121001314', busRouteId: '100100234', rtNm: '4212', adirection: '남태령역' }),
+    item({ stId: ' 220000016 ', busRouteId: '208000006', rtNm: '11-3안양', adirection: '잠실종합운동장' }),
+    item({ stId: '220000016', busRouteId: '100100070', rtNm: '441', adirection: '한강버스압구정선착장' }),
+    item({ stId: '  ', busRouteId: '100100410', rtNm: '502', adirection: '월암공영차고지' }),
+  ]))!;
+  assert.equal(items[1].stationId, '220000016');
+  assert.equal(items[3].stationId, undefined);
+  assert.deepEqual(atStation(items, 121001314).map(a => a.routeName), ['4212', '502']);
+  assert.deepEqual(atStation(items, '220000016').map(a => a.routeName), ['11-3안양', '441', '502']);
 });

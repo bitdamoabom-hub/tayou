@@ -168,3 +168,24 @@ test('seoulStop: a stop the import does not know (no routes) → the stop call',
   await seoulStop(121000929, held([], {}, [], log));
   assert.equal(log.station, 1);
 });
+
+test('seoulStop filters getStationByUid rows by stationId when two stops share an arsId', async () => {
+  const mixed = [
+    arr({ routeId: 100100234, routeName: '4212', stationId: '121001314', locationNo1: 1 }),
+    arr({ routeId: 208000006, routeName: '11-3안양', stationId: '220000016', locationNo1: 1 }),
+    arr({ routeId: 100100070, routeName: '441', stationId: '220000016', locationNo1: 7 }),
+  ];
+  const sadang = await seoulStop(121001314, deps({ station: async () => mixed }));
+  assert.deepEqual(sadang!.map(a => a.routeName), ['4212']);
+  const flower = await seoulStop(220000016, deps({ station: async () => mixed }));
+  assert.deepEqual(flower!.map(a => a.routeName), ['11-3안양', '441']);
+  // Only rows for the other colliding stop → [] stands (no fallback to route copies).
+  const asked: number[] = [];
+  const none = await seoulStop(121001314, deps({
+    routesAt: async () => [route({ routeId: 100100234, inSeoul: true })],
+    station: async () => mixed.slice(1),
+    route: async id => { asked.push(id); return []; },
+  }));
+  assert.deepEqual(none, []);
+  assert.deepEqual(asked, []);
+});

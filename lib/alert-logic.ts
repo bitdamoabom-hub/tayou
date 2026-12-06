@@ -8,7 +8,7 @@ export type Arrival = {
   locationNo2: number | null; predictTimeSec2: number | null; remainSeatCnt2: number | null; plateNo2: string | null;
   last1?: boolean | null; last2?: boolean | null; // 막차: Seoul isLast1/2, Gyeonggi from markGgLast, Daejeon from djIsLast (Worker only)
   turnSeq?: number | null; // Gyeonggi: staOrder <= turnSeq is the 기점→종점 (up) direction
-  stationId?: string; // route-wide items (Seoul getArrInfoByRouteAll): which stop this row is for
+  stationId?: string; // Seoul getStationByUid & getArrInfoByRouteAll: which stop this row is for
   veh1?: string; veh2?: string; // Seoul vehicle ids: in every feed, while getStationByUid has no plates ("놓쳤어요")
   nowName1?: string | null; nowName2?: string | null; // the stop each bus is at now (GBIS/Seoul stationNm1/2; TAGO has none)
   ended?: string | null; // Seoul 운행종료 for today: the route's first bus HHMM (firstTm), null = not given
