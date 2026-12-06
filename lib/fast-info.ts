@@ -100,11 +100,18 @@ export function loopToward(here: string, end: string, loop: string[]): string | 
 
 const UPDNS = ['상행', '하행', '내선', '외선'] as const;
 
+const lineIds = (g: Graph, lineId: string, name: string): string[] => {
+  const exact = idsOf(g, lineId, name);
+  if (exact.length) return exact;
+  const k = matchKey(name);
+  return k ? Object.entries(g.stations).filter(([, s]) => s.line === lineId && matchKey(s.name) === k).map(([id]) => id) : [];
+};
+
 /** Maps a fast_transfers row's terminal (`end`, or Line 2's `toward`) to the graph's `updn` at `stationName`. */
 export function transferUpdn(g: Graph, stationName: string, lineName: string, end: string, toward?: string): string | undefined {
   const lineId = Object.entries(LINES).find(([, l]) => l.name === lineName)?.[0];
   if (!lineId) return undefined;
-  const here = idsOf(g, lineId, stationName);
+  const here = lineIds(g, lineId, stationName);
   if (!here.length) return undefined;
   if (toward) {
     const tKey = matchKey(toward);
@@ -112,7 +119,7 @@ export function transferUpdn(g: Graph, stationName: string, lineName: string, en
     if (hits.length === 1) return hits[0];
   }
   if (!end) return undefined;
-  const target = idsOf(g, lineId, end);
+  const target = lineIds(g, lineId, end);
   if (!target.length) return undefined;
   const hits = UPDNS.filter(u => way(g, here, target, u) !== null);
   return hits.length === 1 ? hits[0] : undefined;

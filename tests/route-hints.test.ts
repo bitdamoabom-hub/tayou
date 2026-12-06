@@ -1,10 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { buildSubwayExits, nearestExit, type ExitsMap } from '../lib/subway-exits.ts';
 import { attachDirectExits, attachTripHints, transferStationNames, walkHint } from '../lib/route-hints.ts';
+import { transferUpdn, type FastTransfer } from '../lib/fast-info.ts';
+import type { Graph } from '../lib/subway-graph.ts';
 import { transferDoor } from '../lib/trip-guide.ts';
 import type { DirectOption } from '../lib/direct-route.ts';
-import type { FastTransfer } from '../lib/fast-info.ts';
 import type { Trip } from '../lib/transit-trips.ts';
 
 const EXITS: ExitsMap = {
@@ -150,4 +152,9 @@ test('transferDoor matches parenthetical toNext names (총신대입구 vs 총신
     { line: '2호선', end: '교대(법원.검찰청)', updn: '내선', toLine: '4호선', toNext: '총신대입구(이수)', car: 5, door: 3 },
   ];
   assert.deepEqual(transferDoor(rows, '2호선', '4호선', '총신대입구', '내선'), { car: 5, door: 3 });
+});
+
+test('transferUpdn resolves parenthetical terminal names like 불암산(당고개) on Line 4', () => {
+  const g = JSON.parse(fs.readFileSync('lib/subway-graph.json', 'utf8')) as Graph;
+  assert.equal(transferUpdn(g, '이촌(국립중앙박물관)', '4호선', '불암산(당고개)'), '상행');
 });
