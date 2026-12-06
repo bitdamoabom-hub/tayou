@@ -64,6 +64,8 @@ export type DirectOption = {
   path: Path; // board → off
   color?: string; // subway line
   routes?: { routeId: string; routeName: string }[]; // bus: every route between the same two stops, whichever comes first
+  boardExit?: string; // subway: nearest exit number to enter from the street
+  offExit?: string; // subway: nearest exit number to leave toward the destination
 };
 
 const base = (o: DirectOption) => o.walkIn + o.ride + o.walkOut;

@@ -1804,6 +1804,7 @@ a.tw-peek { color: inherit; text-decoration: none; }
 :root:not([data-theme='light']) .ts-chip { color: #f0c98e; }
 .ts-chip.esc { color: var(--accent); }
 .ts-esc-hint { align-self: flex-start; padding: 2px 0; font-size: 12px; font-weight: 700; color: var(--accent); text-align: left; }
+.ts-xfer-hint { font-size: 13px; font-weight: 700; color: var(--accent); line-height: 1.4; }
 .ts-place { position: absolute; right: 12px; bottom: calc(100% + 10px); width: min(230px, calc(100% - 160px)); display: flex; flex-direction: column;
   gap: 4px; padding: 12px 14px; font-size: 13px; box-shadow: 0 4px 16px rgb(20 22 26 / .2); }
 .ts-place b { font-size: 14px; padding-right: 24px; }
@@ -1821,7 +1822,7 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .ts-steps li.walk::before { background: var(--accent); border-color: var(--accent); }
 .ts-steps li.ride::after { border-left: 5px solid var(--c); left: 9px; }
 .ts-steps li.end::before { border-color: var(--danger, #d93a4a); } .ts-steps li.end::after { display: none; }
-.ts-live { display: flex; align-items: center; gap: 8px; background: var(--card-2); border-radius: 12px; padding: 8px 10px; align-self: flex-start; }
+.ts-live { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; background: var(--card-2); border-radius: 12px; padding: 8px 10px; align-self: flex-start; }
 .ts-acts { position: sticky; bottom: -18px; margin: 4px -14px -18px; padding: 12px 14px 16px; background: var(--bg); border-top: 1px solid var(--line);
   display: flex; flex-direction: column; gap: 4px; }
 .ts-acts .btn { height: 52px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; }
@@ -2038,7 +2039,7 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .htr .ts-steps li.walk { color: var(--sub); font-size: 14px; }
 .htr .ts-steps li:last-child { padding-bottom: 0; }
 .htr .ts-steps li:last-child::after { display: none; }
-.htr-ride { display: flex; align-items: center; gap: 10px; font-size: 15px; }
+.htr-ride { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; font-size: 15px; }
 .htr-ride .eta { font-size: 17px; }
 .htr-next { display: flex; align-items: center; gap: 12px; }
 .htr-next > b { font-size: 17px; font-weight: 700; white-space: nowrap; }

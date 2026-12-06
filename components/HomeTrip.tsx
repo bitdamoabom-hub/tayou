@@ -6,7 +6,9 @@ import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import type { Place } from '@/lib/attractions.ts';
 import { formatDist, type LatLng } from '@/lib/geo.ts';
-import type { SubwayStation } from '@/lib/subway.ts';
+import { walkHint } from '@/lib/route-hints.ts';
+import { lineName, stationName } from '@/lib/station-names.ts';
+import { LINES, type SubwayStation } from '@/lib/subway.ts';
 import { guideSteps } from '@/lib/trip-guide.ts';
 import type { TripOption } from '@/lib/trip-options.ts';
 import { useTrip } from '@/lib/use-trip.ts';
@@ -76,12 +78,32 @@ function First({ o, to }: { o: TripOption; to: Place }) {
       <ol className="ts-steps">
         {guideSteps(o, to).map((s, i) => {
           if (s.kind === 'end') return null;
-          if (s.kind === 'walk') return <li key={i} className="walk">{t('route.walkAll', { n: mins(s.sec) })}</li>;
+          if (s.kind === 'walk') {
+            const h = walkHint(o.rides, s.next, to.id.startsWith('sub:'));
+            const exits = [
+              h.leaveExit && t('route.leaveExit', { no: h.leaveExit }),
+              h.enterExit && t('route.enterExit', { no: h.enterExit }),
+            ].filter(Boolean).join(' · ');
+            const walkLine = h.xfer
+              ? `${t('route.xferTo', { line: lineName(LINES[h.xfer.toLineId]?.name ?? '', lang) })} · ${t('route.walkAll', { n: mins(s.sec) })}`
+              : t('route.walkAll', { n: mins(s.sec) });
+            return (
+              <li key={i} className="walk">
+                {exits && <span className="ts-xfer-hint">{exits}</span>}
+                <span>{walkLine}</span>
+                {h.xfer?.door && <span className="ts-xfer-hint">{t('route.fastXfer', h.xfer.door)}</span>}
+              </li>
+            );
+          }
           const r = o.rides[s.ride], color = { '--c': r.color ?? 'var(--c-bus)' } as CSSProperties;
           return s.kind === 'board' ? (
             <li key={i} className="ride" style={color}>
               <b>{t('route.getOn', { name: boardName(r, lang) })}</b>
-              <span className="htr-ride"><Chips rides={[r]} />{s.ride === 0 && (o.first === null ? <small>{firstText(t, null)}</small> : <b className="eta"><Tick>{firstText(t, o.first)}</Tick></b>)}</span>
+              <span className="htr-ride">
+                <Chips rides={[r]} />
+                {r.board.kind === 'subway' && r.board.heading && <small>{t('alerts.toward', { name: stationName(r.board.heading, lang) })}</small>}
+                {s.ride === 0 && (o.first === null ? <small>{firstText(t, null)}</small> : <b className="eta"><Tick>{firstText(t, o.first)}</Tick></b>)}
+              </span>
             </li>
           ) : <li key={i} className="off" style={color}><b>{t('route.getOff', { name: offName(r, lang) })}</b></li>;
         })}

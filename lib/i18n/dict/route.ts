@@ -78,6 +78,10 @@ const ko = {
   'route.showCard': '큰 글씨로 보여주기',
   'route.showGo': '여기로 가고 싶어요',
   'route.showOff': '이 정류장·역에서 내려요',
+  'route.enterExit': '{no}번 출구로 들어가기',
+  'route.leaveExit': '{no}번 출구로 나가기',
+  'route.xferTo': '{line} 환승',
+  'route.fastXfer': '빠른 환승 {car}-{door}',
 };
 
 export default {
@@ -163,6 +167,10 @@ export default {
     'route.showCard': 'Show in big Korean',
     'route.showGo': 'Please take me here',
     'route.showOff': 'I am getting off here',
+    'route.enterExit': 'Enter via Exit {no}',
+    'route.leaveExit': 'Leave via Exit {no}',
+    'route.xferTo': 'Transfer to {line}',
+    'route.fastXfer': 'Fast transfer · Car {car}, Door {door}',
   },
   zh: {
     'route.title': '路线',
@@ -241,6 +249,10 @@ export default {
     'route.showCard': '大字韩语展示',
     'route.showGo': '我想去这里',
     'route.showOff': '我要在这一站下车',
+    'route.enterExit': '从{no}号口进站',
+    'route.leaveExit': '从{no}号口出站',
+    'route.xferTo': '换乘{line}',
+    'route.fastXfer': '快速换乘 {car}车{door}门',
   },
   ja: {
     'route.title': '経路検索',
@@ -319,5 +331,9 @@ export default {
     'route.showCard': '大きい韓国語で見せる',
     'route.showGo': 'ここへ行きたいです',
     'route.showOff': 'ここで降ります',
+    'route.enterExit': '{no}番出口から入る',
+    'route.leaveExit': '{no}番出口から出る',
+    'route.xferTo': '{line}へ乗換',
+    'route.fastXfer': '乗換に便利 {car}-{door}',
   },
 } satisfies Part<typeof ko>;

@@ -3,6 +3,7 @@
 import { distM } from './geo.ts';
 import type { Place } from './attractions.ts';
 import type { FastTransfer } from './fast-info.ts';
+import { matchKey } from './subway-stations.ts';
 import type { TripOption } from './trip-options.ts';
 import type { DirectOption } from './direct-route.ts';
 import type { TripLeg } from './transit-trips.ts';
@@ -55,7 +56,8 @@ export function transferDoor(
   toNext: string,
   fromUpdn?: string,
 ): { car: number; door: number } | null {
-  const base = rows.filter(r => r.line === fromLine && r.toLine === toLine && r.toNext === toNext);
+  const nextKey = matchKey(toNext);
+  const base = rows.filter(r => r.line === fromLine && r.toLine === toLine && matchKey(r.toNext) === nextKey);
   if (!base.length) return null;
   if (fromUpdn) {
     const exact = base.filter(r => r.updn === fromUpdn);

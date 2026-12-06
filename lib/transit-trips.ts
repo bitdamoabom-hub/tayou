@@ -10,6 +10,9 @@ export type TripLeg = {
   ride: number; stops: number; headway: number; walkAfter: number; // seconds
   path: Path; // board → off, every stop ridden
   color?: string; routes?: { routeId: string; routeName: string }[]; // bus: every route between the same two stops
+  boardExit?: string; // subway: nearest exit number to enter (from street, bus stop, or out-of-station transfer)
+  offExit?: string; // subway: nearest exit number to leave (toward bus stop, out-of-station transfer, or destination)
+  xferDoor?: { car: number; door: number }; // subway→subway same-station transfer: car and door nearest the passage
 };
 export type Trip = { key: string; walkIn: number; legs: TripLeg[] };
 

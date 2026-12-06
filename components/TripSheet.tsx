@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { Bell, ChevronLeft, ChevronRight, Clock, Footprints, Landmark, Maximize2, MoveUpRight, Navigation, Repeat, X } from 'lucide-react';
 import { useTrip, type TripState } from '@/lib/use-trip.ts';
 import { arrivedAt, guideSteps, transferDoor } from '@/lib/trip-guide.ts';
+import { walkHint } from '@/lib/route-hints.ts';
 import { canPrefillRoutine } from '@/lib/trip-routine.ts';
 import { fetchRoad } from '@/lib/route-line.ts';
 import { walkSec, type DirectOption } from '@/lib/direct-route.ts';
@@ -248,29 +249,54 @@ function Steps({ o, fromName, to, baseMs, at, destExits, onFocusExits, onBack, o
         <span>{at ? `${t('route.departClock', { time: at })} · ` : ''}{t('route.arrive', { time: clock(lang, baseMs + sec * 1000) })}{fareText(o, t)}</span>
       </div>
       <ol className="ts-steps">
-        <li className="walk"><b>{fromName || t('route.myPlace')}</b><span className="muted">{t('route.walk', { n: mins(ps[0].s) })}</span></li>
-        {o.rides.map((r, i) => (
-          <Fragment key={i}>
-            <li className="ride" style={{ '--c': r.color ?? 'var(--c-bus)' } as CSSProperties}>
-              <b>{t('route.getOn', { name: boardName(r, lang) })}</b><Ko ko={boardKo(r, lang)} />
-              <span className="ts-live"><Chips rides={[r]} />{i === 0 && !at && <b className="eta">{firstText(t, o.first)}</b>}</span>
-              <span className="muted">{t('route.stopsMin', { n: r.stops, m: mins(r.ride) })}</span>
+        {(() => {
+          const h0 = walkHint(o.rides, 0, to.id.startsWith('sub:'));
+          return (
+            <li className="walk">
+              <b>{fromName || t('route.myPlace')}</b>
+              <span className="muted">{t('route.walk', { n: mins(ps[0].s) })}</span>
+              {h0.enterExit && <span className="ts-xfer-hint">{t('route.enterExit', { no: h0.enterExit })}</span>}
             </li>
-            <li className="off" style={{ '--c': r.color ?? 'var(--c-bus)' } as CSSProperties}>
-              <b>{t('route.getOff', { name: offName(r, lang) })}</b><Ko ko={offKo(r, lang)} />
-              <span className="muted">{t('route.walk', { n: mins(ps[2 * i + 2].s) })}</span>
-              {i === lastSubIdx && destExits.length > 0 && (
-                onFocusExits ? (
-                  <button type="button" className="link-btn ts-esc-hint" onClick={onFocusExits}>
-                    {t('subway.esc.tripHint', { list: exitSummary(destExits, t) })}
-                  </button>
-                ) : (
-                  <span className="ts-esc-hint">{t('subway.esc.tripHint', { list: exitSummary(destExits, t) })}</span>
-                )
-              )}
-            </li>
-          </Fragment>
-        ))}
+          );
+        })()}
+        {o.rides.map((r, i) => {
+          const h = walkHint(o.rides, i + 1 < o.rides.length ? i + 1 : null, to.id.startsWith('sub:'));
+          const exits = [
+            h.leaveExit && t('route.leaveExit', { no: h.leaveExit }),
+            h.enterExit && t('route.enterExit', { no: h.enterExit }),
+          ].filter(Boolean).join(' · ');
+          const walkLabel = h.xfer
+            ? `${t('route.xferTo', { line: lineName(LINES[h.xfer.toLineId]?.name ?? '', lang) })} · ${t('route.walk', { n: mins(ps[2 * i + 2].s) })}`
+            : t('route.walk', { n: mins(ps[2 * i + 2].s) });
+          return (
+            <Fragment key={i}>
+              <li className="ride" style={{ '--c': r.color ?? 'var(--c-bus)' } as CSSProperties}>
+                <b>{t('route.getOn', { name: boardName(r, lang) })}</b><Ko ko={boardKo(r, lang)} />
+                <span className="ts-live">
+                  <Chips rides={[r]} />
+                  {r.board.kind === 'subway' && r.board.heading && <span className="muted">{t('alerts.toward', { name: stationName(r.board.heading, lang) })}</span>}
+                  {i === 0 && !at && <b className="eta">{firstText(t, o.first)}</b>}
+                </span>
+                <span className="muted">{t('route.stopsMin', { n: r.stops, m: mins(r.ride) })}</span>
+              </li>
+              <li className="off" style={{ '--c': r.color ?? 'var(--c-bus)' } as CSSProperties}>
+                <b>{t('route.getOff', { name: offName(r, lang) })}</b><Ko ko={offKo(r, lang)} />
+                <span className="muted">{walkLabel}</span>
+                {h.xfer?.door && <span className="ts-xfer-hint">{t('route.fastXfer', h.xfer.door)}</span>}
+                {exits && <span className="ts-xfer-hint">{exits}</span>}
+                {i === lastSubIdx && destExits.length > 0 && (
+                  onFocusExits ? (
+                    <button type="button" className="link-btn ts-esc-hint" onClick={onFocusExits}>
+                      {t('subway.esc.tripHint', { list: exitSummary(destExits, t) })}
+                    </button>
+                  ) : (
+                    <span className="ts-esc-hint">{t('subway.esc.tripHint', { list: exitSummary(destExits, t) })}</span>
+                  )
+                )}
+              </li>
+            </Fragment>
+          );
+        })}
         <li className="end"><b>{to.name}</b><Ko ko={placeKo(to)} /><span className="muted">{t('route.arrive', { time: clock(lang, baseMs + sec * 1000) })}</span></li>
       </ol>
       <div className="ts-acts">
@@ -346,17 +372,19 @@ function Guide({ o, to, from, view, secsAt, destExits, onRide, onClose }: { o: T
       : [pos ?? before(step.kind === 'walk' ? step.next : null), step.to]);
   }, [view, i]); // eslint-disable-line react-hooks/exhaustive-deps -- reframed when the step changes, not on every fix
 
-  // Subway → subway: the car and door nearest the change, when the station's rows agree on one.
+  // Subway → subway: the car and door nearest the change (preloaded from /api/route/transfer, falling back to /api/subway/fast).
   const prev = step.kind === 'board' && step.ride > 0 ? o.rides[step.ride - 1] : null, cur = step.kind === 'board' ? o.rides[step.ride] : null;
+  const preDoor = prev && 'xferDoor' in prev ? prev.xferDoor ?? null : null;
   const change = prev?.board.kind === 'subway' && cur?.board.kind === 'subway' ? { prev: prev.board, cur: cur.board } : null;
   useEffect(() => {
+    if (preDoor) { setDoor(preDoor); return; }
     setDoor(null);
     if (!change) return;
     const c = new AbortController();
     fetch(`/api/subway/fast?name=${encodeURIComponent(change.cur.name)}`, { signal: c.signal }).then(r => (r.ok ? r.json() : null))
       .then(d => d && setDoor(transferDoor(d.transfers ?? [], LINES[change.prev.lineId]?.name ?? '', LINES[change.cur.lineId]?.name ?? '', change.cur.heading, change.prev.updn)), () => {});
     return () => c.abort();
-  }, [change?.cur.name, change?.prev.lineId, change?.prev.updn]); // eslint-disable-line react-hooks/exhaustive-deps -- the change names it
+  }, [preDoor, change?.cur.name, change?.prev.lineId, change?.prev.updn]); // eslint-disable-line react-hooks/exhaustive-deps -- the change names it
 
   const eta = (r: Ride) => <b className="eta">{firstText(t, secsAt(r)?.find(s => s >= 0) ?? null)}</b>;
   const koBoard = (r: Ride) => (r.board.kind === 'subway' ? stationLabel(r.board.name, 'ko') : r.board.stationName);
@@ -380,10 +408,17 @@ function Guide({ o, to, from, view, secsAt, destExits, onRide, onClose }: { o: T
       {step.kind === 'walk' && (() => {
         // the walk itself, stop (or home) to target, as the way planned it — not from wherever the phone is (11-29: 16 km when stepped ahead)
         const next = step.next === null ? null : o.rides[step.next], d = distM(before(step.next), step.to);
+        const h = walkHint(o.rides, step.next, to.id.startsWith('sub:'));
+        const exits = [
+          h.leaveExit && t('route.leaveExit', { no: h.leaveExit }),
+          h.enterExit && t('route.enterExit', { no: h.enterExit }),
+        ].filter(Boolean).join(' · ');
         return <>
           <b className="tg-main"><Footprints size={22} aria-hidden /> {t('route.guideWalkTo', { name: next ? boardName(next, lang) : to.name })}</b>
           <Ko big ko={next ? boardKo(next, lang) : placeKo(to)} />
           <span className="tg-sub">{t('route.guideLeft', { dist: formatDist(d), n: mins(step.sec) })}</span>
+          {exits && <span className="tg-door">{exits}</span>}
+          {h.xfer?.door && <span className="tg-door">{t('route.guideDoor', h.xfer.door)}</span>}
           {!next && o.rides[o.rides.length - 1]?.board.kind === 'subway' && destExits.length > 0 && (
             <span className="tg-door">{t('subway.esc.tripHint', { list: exitSummary(destExits, t) })}</span>
           )}

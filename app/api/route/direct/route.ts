@@ -4,6 +4,11 @@ import { errText } from '@/lib/i18n/server.ts';
 import { g, times, expressJson } from '@/lib/subway-line-source.ts';
 import expressServices from '@/lib/subway-express-services.json';
 import { BUS_RADIUS_M, SUBWAY_RADIUS_M, busOptions, rankOptions, subwayOptions, walkOnly, type BusPair, type RouteStop } from '@/lib/direct-route.ts';
+import { attachDirectExits } from '@/lib/route-hints.ts';
+import type { ExitsMap } from '@/lib/subway-exits.ts';
+import subwayExitsJson from '@/lib/subway-exits.json' with { type: 'json' };
+
+const SUBWAY_EXITS = subwayExitsJson as unknown as ExitsMap;
 
 const MAX_BUS_ROUTES = 20; // routes whose stops are read for ride times (closest boarding first)
 const inKorea = (p: LatLng) => p.lng > 124 && p.lng < 132 && p.lat > 33 && p.lat < 39;
@@ -60,10 +65,10 @@ export async function GET(req: Request) {
     stationAt ??= new Map((await sql`select name, st_x(geom::geometry) as lng, st_y(geom::geometry) as lat from subway_stations`)
       .map(r => [r.name as string, { lng: r.lng as number, lat: r.lat as number }]));
     const side = (s: string) => subRows.filter(r => r.side === s).map(r => ({ name: r.name, lng: r.lng, lat: r.lat, d: r.d }));
-    const options = rankOptions([
+    const options = attachDirectExits(rankOptions([
       ...busOptions(pairs.filter(p => stops.has(p.routeId)), stops),
       ...subwayOptions(g, times, expressJson, expressServices, side('from'), side('to'), stationAt),
-    ]);
+    ]), from, to, SUBWAY_EXITS);
     return Response.json({ options, walk: walkOnly(from, to) }, { headers: STOPS_CACHE });
   } catch (e) {
     console.error('route/direct', e);
