@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { buildSubwayExits, nearestExit, type ExitsMap } from '../lib/subway-exits.ts';
+import { buildSubwayExits, nearestExit, parseKakaoExit, type ExitsMap } from '../lib/subway-exits.ts';
 import { attachDirectExits, attachTripHints, transferStationNames, walkHint } from '../lib/route-hints.ts';
 import { transferUpdn, type FastTransfer } from '../lib/fast-info.ts';
 import type { Graph } from '../lib/subway-graph.ts';
@@ -157,4 +157,23 @@ test('transferDoor matches parenthetical toNext names (총신대입구 vs 총신
 test('transferUpdn resolves parenthetical terminal names like 불암산(당고개) on Line 4', () => {
   const g = JSON.parse(fs.readFileSync('lib/subway-graph.json', 'utf8')) as Graph;
   assert.equal(transferUpdn(g, '이촌(국립중앙박물관)', '4호선', '불암산(당고개)'), '상행');
+});
+
+test('parseKakaoExit accepts official subway exits and skips non-exit or closed places', () => {
+  const cat = '교통,수송 > 지하철,전철 > 지하철출구';
+  assert.deepEqual(parseKakaoExit('종로5가역 1호선 8번출구', cat), { stationKey: '종로5가', no: '8' });
+  assert.deepEqual(parseKakaoExit('시청역 대전1호선 4번출구', cat), { stationKey: '시청', no: '4' });
+  assert.deepEqual(parseKakaoExit('고속터미널역 3호선 8-1번출구', cat), { stationKey: '고속터미널', no: '8-1' });
+  assert.equal(parseKakaoExit('여의도역 5호선 4번출구(임시폐쇄)', cat), null);
+  assert.equal(parseKakaoExit('종로5가역 1호선 8번출구', '음식점 > 카페'), null);
+});
+
+test('generated Kakao subway-exits.json separates same-name stations and matches major landmarks', () => {
+  const exits = JSON.parse(fs.readFileSync('lib/subway-exits.json', 'utf8')) as ExitsMap;
+  assert.deepEqual(exits['종로5가'].map(x => x[0]), ['1', '2', '3', '4', '5', '6', '7', '8']);
+  assert.deepEqual(exits['신촌(경의중앙선)'].map(x => x[0]), ['1', '2']);
+  assert.equal(nearestExit(exits, '종로5가', { lat: 37.5701, lng: 126.9997 }), '8'); // 광장시장
+  assert.equal(nearestExit(exits, '삼성', { lat: 37.5117, lng: 127.0592 }), '5'); // 코엑스
+  assert.equal(nearestExit(exits, '시청', { lat: 37.5663, lng: 126.9779 }), '5'); // 서울시청
+  assert.equal(nearestExit(exits, '시청(대전)', { lat: 36.3504, lng: 127.3845 }), '2'); // 대전시청
 });
