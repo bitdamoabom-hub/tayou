@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { startTransition, useEffect, useState } from 'react';
 import { pollVisible } from './poll.ts';
 import type { CityAnswer } from './city.ts';
 
@@ -15,7 +15,7 @@ export function useCity(query: string | null): CityAnswer | null {
     let alive = true;
     const stop = pollVisible(async () => {
       const d = await fetch(`/api/city?${query}`).then(r => (r.ok ? r.json() : null), () => null);
-      if (alive && d) setA(d as CityAnswer);
+      if (alive && d) startTransition(() => setA(d as CityAnswer));
       return POLL_MS;
     });
     return () => { alive = false; stop(); };

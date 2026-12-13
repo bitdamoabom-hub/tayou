@@ -869,6 +869,7 @@ details.card summary { cursor: pointer; font-weight: 700; }
 /* minmax(0, 1fr): the column stays the screen width even when a card's content is wider (동네 map card at 320px pushed it 3px out, 11-21) */
 .sub-over { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: -44px 0 10px; }
 .sub-over > * { margin: 0; }
+.sub-over > :not(.skeleton) { animation: fade-in .24s ease-out; } /* cards take the skeleton's place softly */
 .sub-board { padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 16px 40px rgb(var(--shadow-rgb) / calc(.45 * var(--shadow-k))); }
 .sub-tabs { display: flex; border-bottom: 1px solid var(--line); }
 .sub-tabs button { flex: 1; min-width: 0; border: 0; background: none; color: var(--sub); padding: 12px 6px 10px; line-height: 1.25; }
@@ -2091,8 +2092,9 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .eta-tick { display: inline-block; animation: eta-tick .18s ease-out; }
 @keyframes eta-tick { from { transform: translateY(6px); opacity: 0; } }
 /* page changes (components/PageTransition.tsx). <html data-nav>: push = into a detail screen, pop = back, tab = tab bar (no slide).
-   Push: the new screen slides in from the right over the old one, which drifts 18% left and dims. Pop plays it backwards
-   on the whole page (root), since back navigations run through our own view transition. */
+   Push: the new screen slides in from the right over the old one, which drifts left and fades a little. Pop plays it backwards.
+   The curve is the iOS push's: quick to answer the tap, long to settle. Transform and opacity only, so it runs off the main thread. */
+:root { --page-ease: cubic-bezier(.32, .72, 0, 1); --page-in: .42s; --page-back: .36s; }
 ::view-transition { pointer-events: none; }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 ::view-transition-group(tabbar) { z-index: 100; animation: none; }
@@ -2100,17 +2102,15 @@ a.tw-peek { color: inherit; text-decoration: none; }
 ::view-transition-new(tabbar) { animation: none; }
 ::view-transition-old(.page-out), ::view-transition-new(.page-in) { animation: none; background: var(--bg); }
 :root[data-nav='tab']::view-transition-old(.page-out) { display: none; }
-:root[data-nav='push']::view-transition-new(.page-in) { animation: page-from-right .26s cubic-bezier(.22, 1, .36, 1) both; }
-:root[data-nav='push']::view-transition-old(.page-out) { animation: page-to-back .26s cubic-bezier(.22, 1, .36, 1) both; }
+:root[data-nav='push']::view-transition-new(.page-in) { animation: page-from-right var(--page-in) var(--page-ease) both; }
+:root[data-nav='push']::view-transition-old(.page-out) { animation: page-to-back var(--page-in) var(--page-ease) both; }
 :root[data-nav='pop']::view-transition-group(.page-out) { z-index: 1; }
-:root[data-nav='pop']::view-transition-old(.page-out) { animation: page-to-right .22s cubic-bezier(.22, 1, .36, 1) both; }
-:root[data-nav='pop']::view-transition-new(.page-in) { animation: page-from-back .22s cubic-bezier(.22, 1, .36, 1) both; }
-:root[data-nav='pop']::view-transition-old(root) { z-index: 1; animation: page-to-right .22s cubic-bezier(.22, 1, .36, 1) both; }
-:root[data-nav='pop']::view-transition-new(root) { animation: page-from-back .22s cubic-bezier(.22, 1, .36, 1) both; }
+:root[data-nav='pop']::view-transition-old(.page-out) { animation: page-to-right var(--page-back) var(--page-ease) both; }
+:root[data-nav='pop']::view-transition-new(.page-in) { animation: page-from-back var(--page-back) var(--page-ease) both; }
 @keyframes page-from-right { from { transform: translateX(100%); } }
 @keyframes page-to-right { to { transform: translateX(100%); } }
-@keyframes page-to-back { to { transform: translateX(-18%); filter: brightness(.92); } }
-@keyframes page-from-back { from { transform: translateX(-18%); filter: brightness(.92); } }
+@keyframes page-to-back { to { transform: translateX(-24%); opacity: .7; } }
+@keyframes page-from-back { from { transform: translateX(-24%); opacity: .7; } }
 @media (prefers-reduced-motion: reduce) {
   :where(button, a[href], [role='button']):active { scale: none; }
   .showcard-bg, .showcard-bg .showcard, .showcard-bg.closing, .showcard-bg.closing .showcard, .welcome-back, .welcome-back .welcome-card, .eta-tick { animation: none; }

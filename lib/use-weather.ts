@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { startTransition, useEffect, useState } from 'react';
 import { toGrid, type Weather } from './weather.ts';
 
 const FRESH_MS = 5 * 60_000; // same as the CDN
@@ -17,7 +17,7 @@ export function useWeather(place: { lat: number; lng: number } | null | undefine
     let alive = true;
     fetch(`/api/weather?${key}`).then(r => r.json()).then(d => {
       memo.set(key, { at: Date.now(), w: d.weather ?? null });
-      if (alive) setW(d.weather ?? null);
+      if (alive) startTransition(() => setW(d.weather ?? null));
     }, () => {});
     return () => { alive = false; };
   }, [key]);

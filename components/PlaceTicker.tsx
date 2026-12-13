@@ -1,7 +1,7 @@
 'use client';
 // 실시간 소식 한 줄: under a stop's / station's header, its reports and posts rolling up every 3 s. Tapping it opens the 이야기 list.
 // Spec: docs/superpowers/specs/2026-11-19-community-plan.md §9 (ticker rules). Design: docs/design/community-on-app.html
-import { useCallback, useEffect, useState } from 'react';
+import { startTransition, useCallback, useEffect, useState } from 'react';
 import { groupReports, tickerItems, type PostRow, type ReportGroup, type ReportRow, type TickerItem } from '@/lib/community.ts';
 import { loadCommunityMe } from '@/lib/community-client.ts';
 import { pollVisible } from '@/lib/poll.ts';
@@ -21,7 +21,7 @@ export function usePlace(key: string | null) {
     ]);
     const d = await r?.json().catch(() => null);
     const blocked = new Set(me?.blocked ?? []);
-    if (d?.reports) setData({ groups: groupReports(d.reports as ReportRow[]), posts: ((d.posts ?? []) as PostRow[]).filter(p => !blocked.has(p.author)) });
+    if (d?.reports) startTransition(() => setData({ groups: groupReports(d.reports as ReportRow[]), posts: ((d.posts ?? []) as PostRow[]).filter(p => !blocked.has(p.author)) }));
   }, [key]);
   useEffect(() => {
     setData(null);

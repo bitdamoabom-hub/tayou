@@ -1,6 +1,6 @@
 'use client';
 // The bus screen: the home sky with the stop, a road of the buses coming, and the cards hanging off it. Design: docs/design/bus-mockups.html (A)
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Bell, Bus, CalendarDays, Clock, Footprints, MapPin, Megaphone, Moon, PenLine, Pencil, Search, Star } from 'lucide-react';
 import { staleLabel } from '@/lib/stale.ts';
 import { dataTime, secLeft } from '@/lib/eta.ts';
@@ -74,8 +74,8 @@ export default function MyBuses() {
   const [selKey, setSelKey] = useState<string | null>(null);
   const [linked, setLinked] = useState<Station | null>(null); // the stop a stop sheet's bus row opened: any stop, not only a favorite or near
   const [tapped, setTapped] = useState<string | null>(null); // … and that bus (busKey), on top until another stop is picked
-  // /buses?stop=gg:200000078 (a home favorite card, or lib/my-bus.ts stopHref): open that stop.
-  useEffect(() => { const q = new URLSearchParams(location.search), s = q.get('stop'); if (s) setSelKey(s); setLinked(linkedStop(q)); setTapped(q.get('bus')); if (q.get('tab') === 'story') setTab('story'); }, []); // tab=story: home's 제보 line
+  // /buses?stop=gg:200000078 (a home favorite card, or lib/my-bus.ts stopHref): open that stop. Before the first paint: the screen slides in with its stop on it.
+  useLayoutEffect(() => { const q = new URLSearchParams(location.search), s = q.get('stop'); if (s) setSelKey(s); setLinked(linkedStop(q)); setTapped(q.get('bus')); if (q.get('tab') === 'story') setTab('story'); }, []); // tab=story: home's 제보 line
   const [me, setMe] = useState<Me | undefined>(undefined);
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [form, setForm] = useState<{ arrival: Arrival; kind: 'arrival' | 'last' } | null>(null);
@@ -103,7 +103,7 @@ export default function MyBuses() {
     if (!p) return;
     const q = snapNear(p);
     fetch(`/api/stations?near=${q.lng},${q.lat}&r=1000`).then(r => r.json())
-      .then(d => setNear(byDistance(p, (d.stations ?? []) as Station[]).slice(0, NEAR_COUNT)), () => setNear([]));
+      .then(d => startTransition(() => setNear(byDistance(p, (d.stations ?? []) as Station[]).slice(0, NEAR_COUNT))), () => setNear([]));
   }, [geo.pos]);
 
   // Alerts being watched right now: they decide which stop opens first (until the user picks one) and which bus is "내 버스".
@@ -137,8 +137,8 @@ export default function MyBuses() {
   const [meErr, setMeErr] = useState(false); // login or my alerts failed: arrivals still show, the alert status can't
   const loadMine = () => {
     setMeErr(false);
-    loadMe().then(async u => { setMe(u); if (u) { loadBusRide().then(r => setRide(r ?? null)); setAlerts(await loadAlerts()); } })
-      .catch(() => setMeErr(true)).finally(() => setReady(true));
+    loadMe().then(async u => { startTransition(() => setMe(u)); if (u) { loadBusRide().then(r => startTransition(() => setRide(r ?? null))); const l = await loadAlerts(); startTransition(() => setAlerts(l)); } })
+      .catch(() => setMeErr(true)).finally(() => startTransition(() => setReady(true)));
   };
   useEffect(() => { saveMode('bus'); loadMine(); }, []);
 
@@ -158,7 +158,7 @@ export default function MyBuses() {
   const city = useCity(cityQuery(sel));
   const [cityOpen, setCityOpen] = useState(false);
   const [scene, setScene] = useState<Scene | null>(null); // after mount: server and phone clocks differ
-  useEffect(() => { const f = () => setScene(sceneAt(new Date())); f(); const t = setInterval(f, 60_000); return () => clearInterval(t); }, []);
+  useLayoutEffect(() => { const f = () => setScene(sceneAt(new Date())); f(); const t = setInterval(f, 60_000); return () => clearInterval(t); }, []);
   const wx = skyWeather(weather);
   const svg = useMemo(() => (scene ? skySvg(scene, wx) : ''), [scene, wx]);
 
@@ -262,7 +262,8 @@ export default function MyBuses() {
           })}
           <Link href="/map?find=1"><Search {...IC} />{t('bus.my.findStop')}</Link>
         </div>
-        {sel && !!live.length && <BusRoad list={live} picked={pick?.arrival.routeId ?? null} name={favLabel(sel)} left={left} />}
+        {/* drawn empty while loading, so the header keeps its height when the buses land */}
+        {sel && (arrivals.list ? !!live.length : !arrivals.error) && <BusRoad list={live} picked={pick?.arrival.routeId ?? null} name={favLabel(sel)} left={left} />}
       </header>
 
       <div className="sub-over">
@@ -296,7 +297,8 @@ export default function MyBuses() {
                 onRide={canRide(pick.arrival) ? () => setRiding(pick.arrival) : undefined}
                 reports={chipsFor(groups, String(pick.arrival.routeId), t)} onReport={() => openReport(String(pick.arrival.routeId))} />
             )}
-            {me ? <button className="once-cta" onClick={() => setKinds({ arrival: null })} disabled={!arrivals.list?.length}><Bell size={18} aria-hidden /> {t('bus.my.alertCta')}</button>
+            {!arrivals.list && !arrivals.error ? null /* with the buses, or their card would push it down */
+              : me ? <button className="once-cta" onClick={() => setKinds({ arrival: null })} disabled={!arrivals.list?.length}><Bell size={18} aria-hidden /> {t('bus.my.alertCta')}</button>
               : me === null ? <a className="once-cta" href="/login?go=1"><Bell size={18} aria-hidden /> {t('bus.my.alertCta')}</a> : null}
             {arrivals.error && !arrivals.list && <p className="error">{t(arrivals.error as Key)}</p>}
             {arrivals.error && arrivals.at && staleLabel(arrivals.at.getTime(), Date.now(), t) && <p className="muted">{staleLabel(arrivals.at.getTime(), Date.now(), t)}</p>}
@@ -436,7 +438,8 @@ function useArrivals(stop: Station | null) {
       if (!alive) return null;
       if (!r?.ok) { setState(s => ({ ...s, error: d?.error === 'quota' ? 'err.arrQuota' : 'bus.err.arrivals' })); return REFRESH_MS; }
       const list = [...d.arrivals].sort((a: Arrival, b: Arrival) => order(a) - order(b)), now = dataTime(Date.now(), d.age); // when it was true
-      setState(s => ({ list, error: null, at: new Date(now), left: s.list && s.at ? busesJustLeft(s.left, s.list, s.at.getTime(), list, now) : s.left }));
+      // a transition: React holds it while the screen is still sliding in (PageTransition.tsx), so the slide doesn't stutter
+      startTransition(() => setState(s => ({ list, error: null, at: new Date(now), left: s.list && s.at ? busesJustLeft(s.left, s.list, s.at.getTime(), list, now) : s.left })));
       return arrivalPollMs(list);
     });
     return () => { alive = false; stop(); };

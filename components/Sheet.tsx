@@ -205,6 +205,11 @@ export function leaveSheet(go: () => void) {
   history.go(-Math.max(1, open.length));
 }
 
+/** A row in an open sheet that opens another screen: the screen takes over the sheet's history entry and slides in over the open sheet,
+ *  in one move (leaveSheet first lowers the sheet, steps back and only then goes). Back lands on the screen under the sheet. */
+export const goFromSheet = (router: { push: (href: string) => void; replace: (href: string) => void }, href: string) =>
+  (entry() ? router.replace(href) : router.push(href));
+
 /** Full height = from the sheet's bottom edge to TOP_GAP below the top of the screen. Layout offsets, so the
  * slide-in transform doesn't count. */
 const maxH = (s: HTMLElement) => s.offsetTop + s.offsetHeight - TOP_GAP;

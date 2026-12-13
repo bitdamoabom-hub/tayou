@@ -5,7 +5,7 @@ import { DEFAULT_STOPS, type Arrival } from '@/lib/alert-logic.ts';
 import { canQuickOnceBus } from '@/lib/alert-presets.ts';
 import AlertForm from './AlertForm.tsx';
 import AlertKindSheet from './AlertKindSheet.tsx';
-import Sheet, { leaveSheet } from './Sheet.tsx';
+import Sheet, { goFromSheet } from './Sheet.tsx';
 import ReportSheet, { ReportList } from './ReportSheet.tsx';
 import PostList from './PostList.tsx';
 import { usePlace } from './PlaceTicker.tsx';
@@ -147,7 +147,7 @@ export default function StationSheet({ station, onClose, onDirections, close }: 
           {arrivals?.length === 0 && <p className="muted">{t('bus.noBuses')}</p>}
           {arrivals && [...arrivals].sort((a, b) => order(a) - order(b)).map(a => (
             <div className="row" key={`${a.routeId}-${a.staOrder}`}>
-              <button className="row-main" onClick={() => leaveSheet(() => router.push(stopHref(station, a)))} aria-label={t('bus.whereLabel', { route: a.routeName })}>
+              <button className="row-main" onPointerDown={() => router.prefetch(stopHref(station, a))} onClick={() => goFromSheet(router, stopHref(station, a))} aria-label={t('bus.whereLabel', { route: a.routeName })}>
               <div className="route">{a.routeName}</div>
               <div className="grow" style={{ minWidth: 0 }}>
                 <div className="eta">

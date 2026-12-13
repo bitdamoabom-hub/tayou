@@ -2,7 +2,7 @@
 // /subway: arrivals at the nearest station (or the first favorite when logged in), by line and direction. Spec §4-3.
 // Layout: the home header's sky with the station and a rail of both directions' trains, then one 방면 at a time behind tabs.
 // Design: docs/design/subway-c.html
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { Bell, CalendarDays, Footprints, Map as MapIcon, MapPin, Megaphone, Moon, OctagonX, PenLine, Pencil, Search, Star, Sunrise, TrainFront, TriangleAlert } from 'lucide-react';
 import { useSubwayFavorites, toggleSubwayFavorite, renameSubwayFavorite, setSubwayWalkMin } from '@/lib/subway-favorites.ts';
@@ -105,7 +105,7 @@ export default function Subway() {
 
   useEffect(() => {
     loadMe().then(u => {
-      setMe(u);
+      startTransition(() => setMe(u)); // transitions: held while the screen slides in (PageTransition.tsx)
       if (u) { loadSubwayAlerts().then(setSubAlerts); fetch('/api/subway/rides').then(r => r.json()).then(d => setRide(d.ride ?? null), () => {}); }
     });
     saveMode('subway');
@@ -121,7 +121,7 @@ export default function Subway() {
     fetch(`/api/subway/stations/search?q=${encodeURIComponent(n)}`).then(r => r.json())
       .then(d => {
         const s: SubwayStation | undefined = d.stations?.find((x: SubwayStation) => x.name === n);
-        if (s) { setPicked(s); setSelKey(`pick:${s.name}`); } else setUrlName(null);
+        startTransition(() => { if (s) { setPicked(s); setSelKey(`pick:${s.name}`); } else setUrlName(null); });
       }, () => setUrlName(null));
   }, []);
   const waitUrl = urlName === undefined || (!!urlName && !selKey);
@@ -130,7 +130,7 @@ export default function Subway() {
     if (!p) return;
     const q = snapNear(p); // shared CDN cache; re-sorted by the real position
     fetch(`/api/subway/stations?near=${q.lng},${q.lat}`).then(r => r.json())
-      .then(d => setNear(byDistance(p, (d.stations ?? []) as SubwayStation[])), () => setNear([]));
+      .then(d => startTransition(() => setNear(byDistance(p, (d.stations ?? []) as SubwayStation[]))), () => setNear([]));
   }, [geo.pos]);
 
   const key = selKey ?? (me && favs?.length ? `fav:${favs[0].name}` : NEAR);
@@ -179,7 +179,7 @@ export default function Subway() {
   const city = useCity(cityQuery(sel ? { name: sel.name } : null));
   const [cityOpen, setCityOpen] = useState(false);
   const [scene, setScene] = useState<Scene | null>(null);
-  useEffect(() => setScene(sceneAt(new Date(now))), [Math.floor(now / 60_000)]); // eslint-disable-line react-hooks/exhaustive-deps -- once a minute
+  useLayoutEffect(() => setScene(sceneAt(new Date(now))), [Math.floor(now / 60_000)]); // eslint-disable-line react-hooks/exhaustive-deps -- once a minute
   const wx = skyWeather(weather);
   const svg = useMemo(() => (scene ? skySvg(scene, wx) : ''), [scene, wx]);
   // Both directions' train positions (the line sheet's feed, 5 s): the rail draws them, the board's status lines say where they are.
@@ -514,7 +514,7 @@ function useSubwayArrivals(name: string | null) {
       const r = await fetch(`/api/subway/arrivals?name=${encodeURIComponent(name)}`).catch(() => null);
       const d = await r?.json().catch(() => null);
       if (!alive) return null;
-      if (r?.ok) setState({ lines: d.lines, realtime: d.realtime, error: null, at: new Date() });
+      if (r?.ok) startTransition(() => setState({ lines: d.lines, realtime: d.realtime, error: null, at: new Date() }));
       else setState(s => ({ ...s, error: tr(d?.error === 'quota' ? 'err.subwayQuota' : 'subway.loadFail') }));
       return r?.status === 429 || r?.status === 404 ? null : REFRESH_MS; // quota spent or unknown station: stop polling
     });
@@ -642,7 +642,7 @@ function useNotices(name: string | null, tick: number | undefined): StationNotic
     if (!name) return;
     let alive = true;
     fetch(`/api/subway/notices?name=${encodeURIComponent(name)}`).then(r => (r.ok ? r.json() : null)).catch(() => null)
-      .then(j => { if (alive && j) setList(j.notices ?? []); });
+      .then(j => { if (alive && j) startTransition(() => setList(j.notices ?? [])); });
     return () => { alive = false; };
   }, [name, tick]);
   return list;
@@ -677,7 +677,7 @@ function useFastExits(name: string | null): Fast {
     if (!name) return;
     let alive = true;
     fetch(`/api/subway/fast?name=${encodeURIComponent(name)}`).then(r => (r.ok ? r.json() : null)).catch(() => null)
-      .then(j => { if (alive && j) setFast({ exits: j.exits ?? [], transfers: j.transfers ?? [], toilets: j.toilets ?? [], lockers: j.lockers ?? [], escalators: j.escalators ?? NO_ESC }); });
+      .then(j => { if (alive && j) startTransition(() => setFast({ exits: j.exits ?? [], transfers: j.transfers ?? [], toilets: j.toilets ?? [], lockers: j.lockers ?? [], escalators: j.escalators ?? NO_ESC })); });
     return () => { alive = false; };
   }, [name]);
   return fast;

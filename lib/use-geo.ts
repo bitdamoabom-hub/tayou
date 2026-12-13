@@ -6,16 +6,24 @@ import type { GeoState } from './nearby.ts';
 
 const OPTS: PositionOptions = { enableHighAccuracy: true, timeout: 8000, maximumAge: 60_000 };
 
+let last: { pos: LatLng; at: number } | null = null; // this visit's last fix: coming back to a screen starts from it, not from a skeleton
+const recent = () => (last && Date.now() - last.at < OPTS.maximumAge! ? last.pos : null);
+
 export function useGeo(): { state: GeoState; pos: LatLng | null; ask: () => void } {
-  const [state, setState] = useState<GeoState>('unknown');
-  const [pos, setPos] = useState<LatLng | null>(null);
+  const [state, setState] = useState<GeoState>(() => (recent() ? 'granted' : 'unknown'));
+  const [pos, setPos] = useState<LatLng | null>(recent);
 
   const ask = useCallback(() => {
     const dev = devPos();
     if (dev) { setPos(dev); setState('granted'); return; }
     if (!navigator.geolocation) return setState('unsupported');
     navigator.geolocation.getCurrentPosition(
-      p => { setPos({ lat: p.coords.latitude, lng: p.coords.longitude }); setState('granted'); },
+      p => {
+        const q = { lat: p.coords.latitude, lng: p.coords.longitude };
+        last = { pos: q, at: p.timestamp };
+        setPos(o => (o?.lat === q.lat && o.lng === q.lng ? o : q)); // the same fix: nothing to load again
+        setState('granted');
+      },
       () => setState('denied'), // a timeout lands here too: the screens fall back to search
       OPTS,
     );

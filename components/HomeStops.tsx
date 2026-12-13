@@ -24,15 +24,18 @@ const whenText = (sec: number, t: Tr) => (sec < 60 ? t('home.soon') : t('home.ou
 
 type Live = { arrivals: Arrival[]; at: number };
 
+let kept: { near: string; stops: NearStop[] } | null = null; // the last answer: the home slides back in with its stops on it
+
 /** The stops within 400 m (CDN a day): null while loading, none when it can't be loaded (offline too). */
 export function useNearStops(near: string | null): NearStop[] | null {
-  const [stops, setStops] = useState<NearStop[] | null>(null);
+  const [stops, setStops] = useState<NearStop[] | null>(() => (kept?.near === near ? kept.stops : null));
   useEffect(() => {
+    if (near && kept?.near === near) return setStops(kept.stops);
     setStops(null);
     if (!near) return;
     const c = new AbortController();
     fetch(`/api/places/stops?near=${near}`, { signal: c.signal }).then(r => (r.ok ? r.json() : null))
-      .then(d => setStops(d?.stops ?? []), () => c.signal.aborted || setStops([]));
+      .then(d => { if (d?.stops) kept = { near, stops: d.stops }; setStops(d?.stops ?? []); }, () => c.signal.aborted || setStops([]));
     return () => c.abort();
   }, [near]);
   return stops;
