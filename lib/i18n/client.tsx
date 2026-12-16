@@ -38,5 +38,5 @@ export function rich(s: string): ReactNode {
 /** The address without the language: the server renders /en/alerts while the browser shows /alerts (proxy rewrite), and both must
  *  agree or hydration breaks. Use this instead of usePathname(). */
 export function usePath(): string {
-  return usePathname().replace(/^\/(?:ko|en|zh|ja)(?=\/|$)/, '') || '/';
+  return usePathname().replace(/^\/(?:ko|en|zh|tw|ja)(?=\/|$)/, '') || '/';
 }

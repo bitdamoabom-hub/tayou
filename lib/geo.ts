@@ -1,11 +1,32 @@
 // Shared by the map (client) and the /api/stations routes.
 import { tFor, type Tr } from './i18n/index.ts';
+import type { GeoState } from './nearby.ts';
 
 export type LatLng = { lat: number; lng: number };
+export type GeoError = 'denied' | 'unavailable' | 'timeout' | 'insecure' | 'unsupported';
 
-/** Local dev-only GPS override (NEXT_PUBLIC_DEV_LAT / NEXT_PUBLIC_DEV_LNG in .env.local). Always null in production. */
-export function devPos(): LatLng | null {
+/** Map a GeolocationPositionError code + secure-context flag into a clear GeoError & GeoState. */
+export function classifyGeoError(code: number | undefined, isSecureContext = true): { state: GeoState; error: GeoError } {
+  if (!isSecureContext) return { state: 'unsupported', error: 'insecure' };
+  if (code === 1) return { state: 'denied', error: 'denied' };
+  if (code === 3) return { state: 'prompt', error: 'timeout' };
+  return { state: 'prompt', error: 'unavailable' };
+}
+
+/** True if lat/lng are finite in-range coordinates (rejects NaN, Infinity, and (0,0) null-island GPS glitches). */
+export function isValidLatLng(pos: LatLng | null | undefined): pos is LatLng {
+  if (!pos || !Number.isFinite(pos.lat) || !Number.isFinite(pos.lng)) return false;
+  if (Math.abs(pos.lat) > 90 || Math.abs(pos.lng) > 180) return false;
+  if (pos.lat === 0 && pos.lng === 0) return false;
+  return true;
+}
+
+/** Local dev-only GPS override (NEXT_PUBLIC_DEV_LAT / NEXT_PUBLIC_DEV_LNG in .env.local).
+ *  Opt-in via ?devpos=1 so localhost uses real browser GPS by default instead of silently spoofing Seoul. */
+export function devPos(search?: string): LatLng | null {
   if (process.env.NODE_ENV !== 'development') return null;
+  const qs = search ?? (typeof window !== 'undefined' ? window.location.search : '');
+  if (new URLSearchParams(qs).get('devpos') !== '1') return null;
   const lat = Number(process.env.NEXT_PUBLIC_DEV_LAT);
   const lng = Number(process.env.NEXT_PUBLIC_DEV_LNG);
   return Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 && lng !== 0 ? { lat, lng } : null;

@@ -52,8 +52,9 @@ export function loadNaver(key: string, lang: Lang): Promise<any> {
     };
 
     const s = document.createElement('script');
+    const sdkLang = lang === 'tw' ? 'zh' : lang;
     s.setAttribute('data-naver-maps', lang);
-    s.src = `https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${encodeURIComponent(key)}&language=${lang}`;
+    s.src = `https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${encodeURIComponent(key)}&language=${sdkLang}`;
     s.onload = () => {
       if (settled) return;
       if (window.naver?.maps) {

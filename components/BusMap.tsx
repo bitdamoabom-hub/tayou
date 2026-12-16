@@ -101,6 +101,7 @@ export default function BusMap() {
   const lineColor = (name: string) => Object.values(LINES).find(l => l.name === name)?.color ?? 'var(--c-subway)';
   // 길찾기 (2026-11-27, user): a place picked from the search turns the tab into directions (components/TripSheet.tsx) on this same map.
   const [dest, setDest] = useState<Place | null>(null);
+  const [guiding, setGuiding] = useState(false);
   // 시안 B (2026-11-29): a searched place or station opens its detail panel first; 길찾기 / 도착 정보 are its buttons. Bus stops open StationSheet.
   const [detail, setDetail] = useState<Detail | null>(null);
   const detailRef = useRef<Detail | null>(null);
@@ -568,7 +569,7 @@ export default function BusMap() {
     <>
       <div ref={el} className="map" />
       {!find && !mapReady && <div className="map-loading skeleton" role="status">{t('bus.map.loading')}</div>}
-      <div className="searchbar" onFocus={e => { if (e.target === input.current) setFocused(true); }}
+      <div className={`searchbar${guiding ? ' guiding' : ''}`} onFocus={e => { if (e.target === input.current) setFocused(true); }}
         onBlur={e => { if (e.target === input.current) setFocused(false); }}>
         {/* no map to cover: the search and its list go last, and what's above stays while typing so the box doesn't jump */}
         {find && !dest && (
@@ -718,7 +719,7 @@ export default function BusMap() {
       {selected && !dest && <StationSheet station={selected} onClose={closeSheet} close={!!me && isClose(me, selected)} onDirections={() => goTo(stopPlace(selected, t))} />}
       {detail && !selected && !dest && <PlaceSheet detail={detail} me={me} view={engine ? view.current : null} initialExit={initExit} onClose={closeDetail} onPickNear={pickNear}
         onDirections={() => goTo(detail.kind === 'place' ? detail.p : stationPlace(detail.s, t, lang))} />}
-      {dest && (effectiveFrom ? <TripSheet from={effectiveFrom} fromName={fromPlace?.name ?? null} to={dest} view={engine ? view.current : null} onPickPlace={goTo} onRide={rideOn} onRoutine={makeRoutine} routineBusy={routineBusy} />
+      {dest && (effectiveFrom ? <TripSheet from={effectiveFrom} fromName={fromPlace?.name ?? null} to={dest} view={engine ? view.current : null} onPickPlace={goTo} onRide={rideOn} onRoutine={makeRoutine} routineBusy={routineBusy} onGuideChange={setGuiding} />
         : <section className="ts" aria-label={t('route.title')}><div className="ts-body ts-no-from">
           {geoOff ? <p className="muted rp-msg">{t('route.fromOff')}</p>
             : <button className="btn" onClick={() => locate()}><MapPin size={16} aria-hidden /> {t('route.fromAsk')}</button>}

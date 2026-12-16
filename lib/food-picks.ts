@@ -7,7 +7,49 @@ import type { Lang } from './i18n/index.ts';
 import type { Place } from './attractions.ts';
 
 export type PickText = { name: string; cat: string; addr: string; hours: string; intro: string; menu: string[] };
-export type FoodPick = { id: string; lat: number; lng: number; phone: string; rating: number; reviews: number; t: Record<Lang, PickText> };
+export type PickLang = 'ko' | 'en' | 'zh' | 'ja';
+export type FoodAreaCode = 'hannam' | 'itaewon' | 'sinsa';
+export type FoodCuisineCode = 'korean' | 'bbq' | 'western' | 'japanese' | 'seafood' | 'cafe' | 'bar';
+
+export type FoodMenuItem = {
+  name: string;
+  price: number | null;
+  priceText: string;
+  repr: boolean;
+  desc?: string;
+};
+
+export type FoodHourEntry = {
+  /** 0 = Sun, 1 = Mon, ..., 6 = Sat, null = daily */
+  dow: number | null;
+  start: string | null;
+  end: string | null;
+  breaks: [string, string][];
+  lastOrder: string | null;
+  closed: boolean;
+  note?: string;
+};
+
+export type FoodPick = {
+  id: string;
+  lat: number;
+  lng: number;
+  phone: string;
+  rating: number;
+  reviews: number;
+  t: Record<PickLang, PickText>;
+  // Rich Supabase `food_picks` fields
+  areaCode?: FoodAreaCode;
+  cuisineCode?: FoodCuisineCode;
+  stationName?: string;
+  walkMin?: number;
+  images?: string[];
+  menuItems?: FoodMenuItem[];
+  hoursSchedule?: FoodHourEntry[];
+  story?: string;
+  naverPlaceId?: string;
+  priceLevel?: number;
+};
 
 const NEAR_M = 3000; // a food word lists the picks this close to me
 const AREA_M = 1000; // the 동네 tab shows them when one is this close
@@ -46,7 +88,7 @@ export function splitList(s: string): string[] {
   return out.map(x => x.trim()).filter(Boolean);
 }
 
-const SUFFIX: Record<Lang, string> = { ko: 'KO', en: 'EN', zh: 'ZH', ja: 'JA' };
+const SUFFIX: Record<PickLang, string> = { ko: 'KO', en: 'EN', zh: 'ZH', ja: 'JA' };
 
 /** The CSV's rows (header first) as picks, ids p1… in file order. */
 export function toPicks(rows: string[][]): FoodPick[] {
@@ -55,10 +97,10 @@ export function toPicks(rows: string[][]): FoodPick[] {
   const num = (s: string) => Number(s.replace(/,/g, ''));
   return body.filter(r => r.some(Boolean)).map((r, i) => ({
     id: `p${i + 1}`, lat: num(col(r, '위도')), lng: num(col(r, '경도')), phone: col(r, '전화번호'), rating: num(col(r, '별점')), reviews: num(col(r, '리뷰수')),
-    t: Object.fromEntries((Object.keys(SUFFIX) as Lang[]).map(l => {
+    t: Object.fromEntries((Object.keys(SUFFIX) as PickLang[]).map(l => {
       const v = (k: string) => col(r, `${k}_${SUFFIX[l]}`);
       return [l, { name: v('상호명'), cat: v('음식_카테고리'), addr: v('주소'), hours: v('영업시간'), intro: v('매장_소개_및_특징'), menu: splitList(v('전체_메뉴_및_가격')) }];
-    })) as Record<Lang, PickText>,
+    })) as Record<PickLang, PickText>,
   }));
 }
 
@@ -82,8 +124,9 @@ export function picksInArea(picks: FoodPick[], me: LatLng): (FoodPick & { dist: 
   return list.length && list[0].dist <= AREA_M ? list : [];
 }
 
-/** A pick as a place-search row in the app's language. */
+/** A pick as a place-search row in the app's language (tw falls back to zh). */
 export function pickPlace(p: FoodPick, lang: Lang, near: LatLng | null): Place {
-  return { id: `pick:${p.id}`, pick: p.id, name: p.t[lang].name, ko: p.t.ko.name, addr: p.t[lang].addr, cat: p.t[lang].cat, lng: p.lng, lat: p.lat,
+  const k: PickLang = lang === 'tw' ? 'zh' : lang;
+  return { id: `pick:${p.id}`, pick: p.id, name: p.t[k].name, ko: p.t.ko.name, addr: p.t[k].addr, cat: p.t[k].cat, lng: p.lng, lat: p.lat,
     dist: near ? Math.round(distM(near, p)) : null };
 }

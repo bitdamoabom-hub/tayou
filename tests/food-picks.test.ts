@@ -37,8 +37,8 @@ test('the shipped picks: 29 (서울역·남대문·명동 19, 경동시장 10), 
   assert.equal(PICKS.length, 29);
   for (const p of PICKS) {
     assert.ok(p.lat > 37.5 && p.lat < 37.6 && p.lng > 126.9 && p.lng < 127.1, p.id);
-    for (const l of LANGS) for (const k of ['name', 'cat', 'addr', 'hours', 'intro'] as const) assert.ok(p.t[l][k], `${p.id} ${l} ${k}`);
-    for (const l of LANGS) assert.ok(p.t[l].menu.length > 0, `${p.id} ${l} menu`);
+    for (const l of ['ko', 'en', 'zh', 'ja'] as const) for (const k of ['name', 'cat', 'addr', 'hours', 'intro'] as const) assert.ok(p.t[l][k], `${p.id} ${l} ${k}`);
+    for (const l of ['ko', 'en', 'zh', 'ja'] as const) assert.ok(p.t[l].menu.length > 0, `${p.id} ${l} menu`);
   }
 });
 

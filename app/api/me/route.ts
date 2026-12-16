@@ -27,7 +27,14 @@ export async function PATCH(req: Request) {
   const b = await req.json().catch(() => null);
   if (b && typeof b === 'object' && 'lang' in b) {
     if (!isLang(b.lang)) return Response.json({ error: 'bad request' }, { status: 400 });
-    await getSql()`update users set lang = ${b.lang} where id = ${uid}`;
+    try {
+      await getSql()`update users set lang = ${b.lang} where id = ${uid}`;
+    } catch (e: any) {
+      // Until db/051-lang-tw.sql is applied, users_lang_check allows ('ko','en','zh','ja'); store 'zh' safely.
+      if (b.lang === 'tw' && e?.code === '23514') {
+        await getSql()`update users set lang = ${'zh'} where id = ${uid}`;
+      } else throw e;
+    }
     return Response.json({ ok: true });
   }
   if (b && typeof b === 'object' && 'subwayNotice' in b) {

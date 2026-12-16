@@ -1,6 +1,6 @@
 // 언어 바꾸기: 이 기기의 lang 쿠키(화면) + 로그인 상태면 계정(푸시) → 새로고침(페이지가 언어별로 따로 만들어져 있어서).
 // Plan: docs/superpowers/plans/2026-11-26-webapp-ui-i18n.md "언어 바꾸기 화면".
-import { LANG_COOKIE, LANGS, READY, isLang, type Lang } from './i18n/index.ts';
+import { LANG_COOKIE, LANGS, READY, isLang, matchLangTag, type Lang } from './i18n/index.ts';
 
 const YEAR = 365 * 24 * 3600;
 export const HINT_KEY = 'tayou.langHint'; // the "showing English to match your phone" strip was seen
@@ -28,16 +28,24 @@ export function offeredLangs(): readonly Lang[] {
   return READY;
 }
 
+/** Strip leading language prefix and collapse leading slashes/backslashes so chooseLang can never produce a cross-origin redirect. */
+export function safeBarePath(pathname: string): string {
+  const normalized = pathname.replace(/\\/g, '/');
+  const stripped = normalized.replace(/^\/+(?:en|zh|tw|ja)(?=\/|$)/, '');
+  const collapsed = stripped.replace(/^\/+/, '');
+  return collapsed ? `/${collapsed}` : '/';
+}
+
 /** Cookie, then the account (logged in; a failure still switches the screen), then reload this same address. */
 export async function chooseLang(next: Lang | 'auto', autoLang: Lang): Promise<void> {
   document.cookie = langCookie(next);
   const lang = next === 'auto' ? autoLang : next;
   await fetch('/api/me', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lang }) }).catch(() => null);
-  const bare = location.pathname.replace(/^\/(?:en|zh|ja)(?=\/|$)/, '') || '/'; // /en/map would stay English: the address names it
+  const bare = safeBarePath(location.pathname); // /en/map would stay English: the address names it
   if (bare === location.pathname) location.reload(); else location.replace(bare + location.search);
 }
 
 /** What the browser asks for (navigator.languages), for "follow the phone". */
 export function phoneLang(langs: readonly string[]): Lang {
-  return langs.map(l => l.toLowerCase().split('-')[0]).find(isLang) ?? 'ko';
+  return langs.map(matchLangTag).find((l): l is Lang => l !== null) ?? 'en';
 }

@@ -1,0 +1,911 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>타유 기능 한 장 요약 카드뉴스</title>
+<!-- 타유 홍보 1장 압축 카드뉴스 (인스타 4:5, 1080×1350). 외부 CDN 없이 로컬 폰트·인라인 SVG로 완전 자립 렌더링. -->
+<style>
+  @font-face {
+    font-family: 'NotoSansKRLocal';
+    src: local('Pretendard Variable'), local('Pretendard'), local('Noto Sans KR'), url('file:///C:/Windows/Fonts/NotoSansKR-VF.ttf') format('truetype');
+    font-weight: 100 900;
+    font-style: normal;
+  }
+
+  :root {
+    --cyan: #3ddcff;
+    --cyan-dim: rgba(61, 220, 255, 0.14);
+    --cyan-border: rgba(61, 220, 255, 0.42);
+    --ink: #0b0c0f;
+    --bg: #0b0c0f;
+    --card: #141820;
+    --card-top: #1a202b;
+    --card-line: #272f3d;
+    --text: #f3f5f8;
+    --sub: #b4bcc8;
+    --muted: #8892a2;
+    --bus-blue: #2762d9;
+    --bus-green: #2c8a47;
+    --line3: #ef7c1c;
+    --green: #32d583;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1080px;
+    height: 1350px;
+    overflow: hidden;
+    background: var(--cyan);
+    font-family: 'Pretendard Variable', 'Pretendard', 'NotoSansKRLocal', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+    letter-spacing: -0.025em;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
+  }
+
+  .canvas {
+    width: 1080px;
+    height: 1350px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+    background: var(--cyan);
+  }
+
+  /* ================= HERO (ELECTRIC CYAN) ================= */
+  .hero {
+    background: radial-gradient(circle at 86% 68%, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0) 36%),
+                linear-gradient(155deg, #4de3ff 0%, #3ddcff 55%, #24d2fb 100%);
+    color: var(--ink);
+    padding: 28px 44px 40px;
+    position: relative;
+    flex: none;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    height: 36px;
+  }
+
+  .logo {
+    font-weight: 900;
+    font-size: 35px;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    flex: none;
+  }
+  .logo .o { color: #ffffff; }
+
+  .brand-rail {
+    flex: 1;
+    height: 20px;
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .brand-rail .base {
+    position: absolute;
+    left: 0; right: 0;
+    height: 5px;
+    border-radius: 3px;
+    background: rgba(11, 12, 15, 0.22);
+  }
+  .brand-rail .active {
+    position: absolute;
+    right: 0;
+    width: 24%;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--ink);
+  }
+  .brand-rail .dot {
+    position: absolute;
+    right: 24%;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--ink);
+    transform: translateX(8px);
+  }
+
+  .region-pill {
+    background: var(--ink);
+    color: var(--cyan);
+    font-size: 18.5px;
+    font-weight: 800;
+    padding: 7px 17px;
+    border-radius: 999px;
+    letter-spacing: -0.01em;
+    flex: none;
+  }
+
+  .hero-body {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 16px;
+    gap: 16px;
+  }
+
+  .hero-copy {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .eyebrow {
+    font-size: 22.5px;
+    font-weight: 800;
+    color: rgba(11, 12, 15, 0.78);
+    letter-spacing: -0.03em;
+    margin-bottom: 8px;
+  }
+
+  .hero h1 {
+    font-size: 62px;
+    font-weight: 900;
+    line-height: 1.18;
+    letter-spacing: -0.045em;
+    color: var(--ink);
+  }
+
+  .hero h1 .hl {
+    display: inline-block;
+    background: var(--ink);
+    color: var(--cyan);
+    padding: 1px 18px 5px;
+    border-radius: 16px;
+    margin-right: 6px;
+    line-height: 1.12;
+  }
+
+  .mascot-wrap {
+    flex: none;
+    width: 172px;
+    height: 158px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: -4px;
+    margin-bottom: -10px;
+    filter: drop-shadow(0 10px 18px rgba(11, 12, 15, 0.14));
+  }
+
+  /* ================= DARK BENTO SHEET ================= */
+  .sheet {
+    flex: 1;
+    background: var(--bg);
+    border-radius: 34px 34px 0 0;
+    margin-top: -22px;
+    position: relative;
+    z-index: 2;
+    padding: 24px 38px 26px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 13px;
+    color: var(--text);
+    box-shadow: 0 -10px 28px rgba(11, 12, 15, 0.18);
+  }
+
+  .row-grid {
+    display: grid;
+    gap: 14px;
+  }
+  .row-1 { grid-template-columns: 1.14fr 0.86fr; }
+  .row-2 { grid-template-columns: 0.94fr 1.06fr; }
+  .row-3 { grid-template-columns: 1fr 1fr; }
+
+  .card {
+    background: linear-gradient(180deg, var(--card-top) 0%, var(--card) 100%);
+    border: 1.5px solid var(--card-line);
+    border-radius: 24px;
+    padding: 18px 21px 17px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card.featured {
+    border-color: var(--cyan-border);
+    background: radial-gradient(circle at 96% 4%, rgba(61, 220, 255, 0.15) 0%, rgba(61, 220, 255, 0) 48%),
+                linear-gradient(180deg, #1b232f 0%, #141820 100%);
+  }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 16.5px;
+    font-weight: 800;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: var(--cyan-dim);
+    color: var(--cyan);
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+  .badge.solid {
+    background: var(--cyan);
+    color: var(--ink);
+  }
+  .badge svg { width: 15px; height: 15px; flex: none; }
+
+  .meta-tag {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .card h2 {
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.22;
+    letter-spacing: -0.035em;
+    color: #ffffff;
+  }
+  .card h2 .cy { color: var(--cyan); }
+
+  .card .desc {
+    font-size: 18.5px;
+    font-weight: 500;
+    line-height: 1.38;
+    color: var(--sub);
+    margin-top: 5px;
+  }
+
+  /* Mini Notification Toast inside Card 1 & 2 */
+  .noti-box {
+    margin-top: 12px;
+    background: rgba(11, 12, 15, 0.74);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 16px;
+    padding: 11px 13px;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+  }
+  .noti-box.video-bg {
+    background: linear-gradient(120deg, rgba(112, 56, 255, 0.30) 0%, rgba(255, 86, 134, 0.24) 55%, rgba(11, 12, 15, 0.88) 100%);
+    border-color: rgba(255, 255, 255, 0.15);
+  }
+  .mini-app-ic {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    flex: none;
+    overflow: hidden;
+  }
+  .noti-txt { flex: 1; min-width: 0; }
+  .noti-txt .nt {
+    font-size: 17.5px;
+    font-weight: 800;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .noti-txt .ns {
+    font-size: 15px;
+    font-weight: 600;
+    color: #b4bcc8;
+    margin-top: 2px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .seat-pill {
+    display: inline-flex;
+    align-items: center;
+    background: rgba(50, 213, 131, 0.18);
+    color: var(--green);
+    font-size: 14px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 6px;
+  }
+
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: auto;
+    padding-top: 11px;
+  }
+  .mini-chip {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    color: #d7dde6;
+    font-size: 15.5px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 9px;
+    white-space: nowrap;
+  }
+  .mini-chip.cy {
+    background: rgba(61, 220, 255, 0.12);
+    border-color: rgba(61, 220, 255, 0.28);
+    color: var(--cyan);
+  }
+
+  /* Card 3: Transfer Journey */
+  .journey {
+    margin-top: 12px;
+    background: rgba(11, 12, 15, 0.70);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 16px;
+    padding: 13px 14px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .j-flow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .j-node {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 16.5px;
+    font-weight: 800;
+    color: #eef1f5;
+    white-space: nowrap;
+  }
+  .j-node.hl { color: var(--cyan); }
+  .j-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #687283;
+    flex: none;
+  }
+  .j-node.hl .j-dot {
+    width: 11px; height: 11px;
+    background: var(--cyan);
+    box-shadow: 0 0 0 4px rgba(61, 220, 255, 0.22);
+  }
+  .j-line {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .j-line::before {
+    content: '';
+    position: absolute;
+    left: 2px; right: 2px; top: 50%;
+    height: 2px;
+    background: repeating-linear-gradient(90deg, #4b5362 0 5px, transparent 5px 9px);
+  }
+  .rbadge {
+    position: relative;
+    font-size: 14px;
+    font-weight: 900;
+    padding: 2px 8px;
+    border-radius: 6px;
+    color: #fff;
+    background: var(--bus-blue);
+    white-space: nowrap;
+  }
+  .rbadge.l3 { background: var(--line3); }
+
+  .j-tip {
+    background: rgba(61, 220, 255, 0.13);
+    border-radius: 10px;
+    padding: 7px 11px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #e6eef7;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .j-tip b { color: var(--cyan); font-weight: 900; }
+
+  /* Card 4: Scene Chips + Live Track */
+  .scene-row {
+    display: flex;
+    gap: 7px;
+    margin-top: 11px;
+  }
+  .scene-chip {
+    font-size: 15.5px;
+    font-weight: 800;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    color: #a9b2c0;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+  }
+  .scene-chip.on {
+    background: var(--cyan);
+    color: var(--ink);
+    border-color: var(--cyan);
+  }
+
+  .track-card {
+    margin-top: 9px;
+    background: rgba(11, 12, 15, 0.70);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 15px;
+    padding: 11px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .track-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 16.5px;
+    font-weight: 800;
+  }
+  .track-top .eta { color: var(--cyan); font-size: 17px; }
+  .live-rail {
+    position: relative;
+    height: 9px;
+    border-radius: 5px;
+    background: #28303d;
+    display: flex;
+    align-items: center;
+  }
+  .live-rail .prog {
+    width: 50%;
+    height: 100%;
+    border-radius: 5px;
+    background: linear-gradient(90deg, #2762d9 0%, #3ddcff 100%);
+  }
+  .live-rail .bus-pin {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 26px;
+    height: 21px;
+    border-radius: 7px;
+    background: var(--cyan);
+    color: var(--ink);
+    display: grid;
+    place-items: center;
+    box-shadow: 0 0 0 3px #0b0c0f;
+  }
+  .live-rail .bus-pin svg { width: 14px; height: 14px; }
+  .live-rail .me-pin {
+    position: absolute;
+    right: 0;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 3.5px solid var(--cyan);
+  }
+  .rail-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .rail-labels .mid { color: #b8c4d4; }
+  .rail-labels .me { color: #ffffff; }
+
+  /* Card 5 & 6: Feature Bullet List */
+  .feat-list {
+    margin-top: 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .feat-item {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    font-size: 18px;
+    line-height: 1.28;
+    color: #d2d8e2;
+  }
+  .feat-ic {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: rgba(61, 220, 255, 0.13);
+    color: var(--cyan);
+    display: grid;
+    place-items: center;
+    flex: none;
+  }
+  .feat-ic svg { width: 18px; height: 18px; }
+  .feat-item b { color: #ffffff; font-weight: 800; }
+  .door-tag {
+    display: inline-block;
+    background: rgba(61, 220, 255, 0.18);
+    color: var(--cyan);
+    font-size: 14.5px;
+    font-weight: 800;
+    padding: 1px 7px;
+    border-radius: 6px;
+    margin-left: 3px;
+  }
+
+  /* Extra Perks Ribbon */
+  .perks {
+    background: #141820;
+    border: 1.5px solid #242b37;
+    border-radius: 16px;
+    padding: 10px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .perk {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 17.5px;
+    font-weight: 700;
+    color: #dde3ed;
+    white-space: nowrap;
+  }
+  .perk svg { width: 17px; height: 17px; color: var(--cyan); flex: none; }
+
+  /* Bottom Conversion CTA Banner */
+  .cta {
+    background: linear-gradient(135deg, #4ce2ff 0%, #3ddcff 60%, #26d3fb 100%);
+    color: var(--ink);
+    border-radius: 24px;
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+  }
+  .cta-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .cta-icon {
+    width: 62px;
+    height: 62px;
+    border-radius: 17px;
+    box-shadow: 0 8px 18px rgba(11, 12, 15, 0.24);
+    overflow: hidden;
+    flex: none;
+  }
+  .cta-text .t1 {
+    font-size: 24px;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .cta-text .t2 {
+    font-size: 17.5px;
+    font-weight: 700;
+    color: rgba(11, 12, 15, 0.78);
+    margin-top: 3px;
+  }
+  .cta-url {
+    background: var(--ink);
+    color: var(--cyan);
+    padding: 13px 26px;
+    border-radius: 16px;
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 36px;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    box-shadow: 0 10px 22px rgba(11, 12, 15, 0.25);
+  }
+  .cta-url svg { width: 26px; height: 26px; color: #ffffff; }
+</style>
+</head>
+<body>
+<div class="canvas">
+
+  <!-- ================= TOP HERO ================= -->
+  <header class="hero">
+    <div class="topbar">
+      <div class="logo">TA Y<span class="o">O</span>U</div>
+      <div class="brand-rail">
+        <div class="base"></div>
+        <div class="active"></div>
+        <div class="dot"></div>
+      </div>
+      <div class="region-pill">서울 · 경기 · 대전 버스·지하철</div>
+    </div>
+
+    <div class="hero-body">
+      <div class="hero-copy">
+        <div class="eyebrow">아직도 정류장 앞에서 앱 새로고침하세요?</div>
+        <h1>나갈 때부터 내릴 때까지,<br><span class="hl">타유 하나로</span> 끝</h1>
+      </div>
+
+      <!-- Tayou Mascot SVG (from components/handle/Mascot.tsx) -->
+      <div class="mascot-wrap">
+        <svg width="170" height="156" viewBox="0 0 130 120">
+          <g stroke="#1d2a3a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M30 70 C27 44 45 31 65 31 C87 31 101 46 100 66 C99 86 89 99 70 101 C50 103 33 93 30 70 Z" fill="#fff"/>
+            <path d="M33 50 C35 28 52 17 69 19 C86 21 97 33 97 47 C82 42 51 42 33 50 Z" fill="#1d9cc2"/>
+            <path d="M90 45 C100 42 111 45 114 52 C105 53 96 51 89 49 Z" fill="#157f9f"/>
+            <circle cx="64" cy="31" r="6.5" fill="#fff" stroke-width="2.4"/>
+            <circle cx="64" cy="31" r="2.4" fill="#1d9cc2" stroke="none"/>
+            <circle cx="54" cy="66" r="3.4" fill="#1d2a3a" stroke="none"/>
+            <path d="M76 61 L82 65.5 L76 70" fill="none" stroke-width="2.6"/>
+            <path d="M62 73 q3.5 4 7 0" fill="none" stroke-width="2.4"/>
+            <path d="M38 106 C25 98 19 91 19 83 C19 76 24 73 29 73 C33 73 36 75 38 78 C40 75 43 73 47 73 C52 73 57 76 57 83 C57 91 51 98 38 106 Z" fill="#2fb2d6"/>
+            <circle cx="54" cy="88" r="5" fill="#fff" stroke-width="2.4"/>
+            <path d="M86 92 q5 2 6 -3" fill="none" stroke-width="2.4"/>
+            <path d="M104 22 l4 -9 M112 31 l9 -4" fill="none" stroke="#0b0c0f" stroke-width="2.8"/>
+          </g>
+          <ellipse cx="85" cy="74" rx="4.5" ry="2.6" fill="#ffb4b4" opacity=".85"/>
+        </svg>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= MAIN DARK BENTO SHEET ================= -->
+  <main class="sheet">
+
+    <!-- ROW 1: Departure Alert + Alighting Alert -->
+    <div class="row-grid row-1">
+
+      <!-- Card 1: Departure Alert -->
+      <article class="card featured">
+        <div class="card-head">
+          <span class="badge solid">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            01 · 출발 알림
+          </span>
+          <span class="meta-tag">도보·비·눈 날씨 보정</span>
+        </div>
+        <h2>지금 나가면 <span class="cy">딱 맞게</span> 푸시</h2>
+        <p class="desc">걸음 시간과 비·눈 날씨까지 계산해 매일 자동 알림</p>
+
+        <div class="noti-box">
+          <div class="mini-app-ic">
+            <svg viewBox="0 0 512 512" width="38" height="38"><rect width="512" height="512" rx="110" fill="#3ddcff"/><g transform="translate(256 256) scale(0.85) translate(-256 -287)"><path d="M60.04 292L60.04 208.93L81.16 208.93L81.16 292L60.04 292ZM34.43 226.51L34.43 208.34L106.76 208.34L106.76 226.51L34.43 226.51ZM107.19 292L139.63 208.34L160.05 208.34L192.14 292L170.08 292L145.89 221.67L153.56 221.67L128.78 292L107.19 292ZM126.89 277.37L126.89 260.61L173.03 260.61L173.03 277.37L126.89 277.37ZM257.48 262.03L225.5 208.34L249.69 208.34L274.12 251.88L257.13 251.88L281.55 208.34L305.27 208.34L273.06 262.03L257.48 262.03ZM255 292L255 253.41L276.13 253.41L276.13 292L255 292ZM438.04 293.3Q427.42 293.3 419.34 288.88Q411.25 284.45 406.77 276.54Q402.29 268.64 402.29 258.61L402.29 208.34L423.29 208.34L423.29 260.14Q423.29 264.62 425.24 267.87Q427.19 271.11 430.55 272.83Q433.91 274.54 438.04 274.54Q442.29 274.54 445.48 272.83Q448.66 271.11 450.55 267.93Q452.44 264.74 452.44 260.26L452.44 208.34L473.68 208.34L473.68 258.72Q473.68 268.75 469.19 276.6Q464.71 284.45 456.75 288.88Q448.78 293.3 438.04 293.3Z" fill="#0b0c0f"/><path d="M351.48 293.53Q341.8 293.53 333.66 290.23Q325.52 286.93 319.44 281.03Q313.36 275.13 309.94 267.16Q306.52 259.2 306.52 249.99Q306.52 240.79 309.88 232.94Q313.25 225.09 319.26 219.19Q325.28 213.29 333.42 210.05Q341.57 206.8 351.24 206.8Q360.92 206.8 369.06 210.05Q377.2 213.29 383.22 219.19Q389.24 225.09 392.6 233Q395.96 240.91 395.96 250.11Q395.96 259.31 392.6 267.22Q389.24 275.13 383.22 281.09Q377.2 287.04 369.12 290.28Q361.04 293.53 351.48 293.53ZM351.24 274.65Q358.32 274.65 363.51 271.58Q368.71 268.52 371.54 262.98Q374.37 257.43 374.37 249.99Q374.37 244.56 372.77 240.08Q371.18 235.6 368.12 232.36Q365.05 229.11 360.8 227.34Q356.55 225.57 351.24 225.57Q344.16 225.57 338.97 228.57Q333.78 231.58 330.94 237.13Q328.11 242.68 328.11 249.99Q328.11 255.66 329.71 260.2Q331.3 264.74 334.37 267.99Q337.44 271.23 341.69 272.94Q345.93 274.65 351.24 274.65Z" fill="#ffffff"/><line x1="32.31" y1="356" x2="479.69" y2="356" stroke="#0b0c0f" stroke-opacity=".25" stroke-width="10" stroke-linecap="round"/><line x1="351.24" y1="356" x2="479.69" y2="356" stroke="#0b0c0f" stroke-width="10" stroke-linecap="round"/><circle cx="351.24" cy="356" r="13" fill="#0b0c0f"/></g></svg>
+          </div>
+          <div class="noti-txt">
+            <div class="nt">1005번 3정거장 전 · 지금 나가세요</div>
+            <div class="ns">야탑역 · 도보 5분 <span class="seat-pill">12석 여유</span></div>
+          </div>
+        </div>
+
+        <div class="chip-row">
+          <span class="mini-chip cy">빈 좌석 조건</span>
+          <span class="mini-chip">놓쳤어요 재알림</span>
+          <span class="mini-chip">공휴일 자동 제외</span>
+        </div>
+      </article>
+
+      <!-- Card 2: Alighting Alert -->
+      <article class="card">
+        <div class="card-head">
+          <span class="badge">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></svg>
+            02 · '탔어요' 하차
+          </span>
+          <span class="meta-tag">GPS X · 배터리 절약</span>
+        </div>
+        <h2>이어폰 껴도 <span class="cy">안 지나쳐요</span></h2>
+        <p class="desc">탈 때 한 번 누르면 내 차를 끝까지 추적</p>
+
+        <div class="noti-box video-bg">
+          <div class="mini-app-ic">
+            <svg viewBox="0 0 512 512" width="38" height="38"><rect width="512" height="512" rx="110" fill="#3ddcff"/><g transform="translate(256 256) scale(0.85) translate(-256 -287)"><path d="M60.04 292L60.04 208.93L81.16 208.93L81.16 292L60.04 292ZM34.43 226.51L34.43 208.34L106.76 208.34L106.76 226.51L34.43 226.51ZM107.19 292L139.63 208.34L160.05 208.34L192.14 292L170.08 292L145.89 221.67L153.56 221.67L128.78 292L107.19 292ZM126.89 277.37L126.89 260.61L173.03 260.61L173.03 277.37L126.89 277.37ZM257.48 262.03L225.5 208.34L249.69 208.34L274.12 251.88L257.13 251.88L281.55 208.34L305.27 208.34L273.06 262.03L257.48 262.03ZM255 292L255 253.41L276.13 253.41L276.13 292L255 292ZM438.04 293.3Q427.42 293.3 419.34 288.88Q411.25 284.45 406.77 276.54Q402.29 268.64 402.29 258.61L402.29 208.34L423.29 208.34L423.29 260.14Q423.29 264.62 425.24 267.87Q427.19 271.11 430.55 272.83Q433.91 274.54 438.04 274.54Q442.29 274.54 445.48 272.83Q448.66 271.11 450.55 267.93Q452.44 264.74 452.44 260.26L452.44 208.34L473.68 208.34L473.68 258.72Q473.68 268.75 469.19 276.6Q464.71 284.45 456.75 288.88Q448.78 293.3 438.04 293.3Z" fill="#0b0c0f"/><path d="M351.48 293.53Q341.8 293.53 333.66 290.23Q325.52 286.93 319.44 281.03Q313.36 275.13 309.94 267.16Q306.52 259.2 306.52 249.99Q306.52 240.79 309.88 232.94Q313.25 225.09 319.26 219.19Q325.28 213.29 333.42 210.05Q341.57 206.8 351.24 206.8Q360.92 206.8 369.06 210.05Q377.2 213.29 383.22 219.19Q389.24 225.09 392.6 233Q395.96 240.91 395.96 250.11Q395.96 259.31 392.6 267.22Q389.24 275.13 383.22 281.09Q377.2 287.04 369.12 290.28Q361.04 293.53 351.48 293.53ZM351.24 274.65Q358.32 274.65 363.51 271.58Q368.71 268.52 371.54 262.98Q374.37 257.43 374.37 249.99Q374.37 244.56 372.77 240.08Q371.18 235.6 368.12 232.36Q365.05 229.11 360.8 227.34Q356.55 225.57 351.24 225.57Q344.16 225.57 338.97 228.57Q333.78 231.58 330.94 237.13Q328.11 242.68 328.11 249.99Q328.11 255.66 329.71 260.2Q331.3 264.74 334.37 267.99Q337.44 271.23 341.69 272.94Q345.93 274.65 351.24 274.65Z" fill="#ffffff"/><line x1="32.31" y1="356" x2="479.69" y2="356" stroke="#0b0c0f" stroke-opacity=".25" stroke-width="10" stroke-linecap="round"/><line x1="351.24" y1="356" x2="479.69" y2="356" stroke="#0b0c0f" stroke-width="10" stroke-linecap="round"/><circle cx="351.24" cy="356" r="13" fill="#0b0c0f"/></g></svg>
+          </div>
+          <div class="noti-txt">
+            <div class="nt">곧 내려요 · 강남역</div>
+            <div class="ns" style="color:#d6f7ff">2정거장 전 · 내릴 준비하세요</div>
+          </div>
+        </div>
+
+        <div class="chip-row">
+          <span class="mini-chip cy">버스·지하철 모두</span>
+          <span class="mini-chip">방금 떠난 차 OK</span>
+        </div>
+      </article>
+    </div>
+
+    <!-- ROW 2: Transfer Routine + Smart Home & Live Position -->
+    <div class="row-grid row-2">
+
+      <!-- Card 3: Transfer Routine -->
+      <article class="card">
+        <div class="card-head">
+          <span class="badge">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m2 9 3-3 3 3"/><path d="M13 18H7a2 2 0 0 1-2-2V6"/><path d="m22 15-3 3-3-3"/><path d="M11 6h6a2 2 0 0 1 2 2v10"/></svg>
+            03 · 환승 루틴
+          </span>
+          <span class="meta-tag">출근·퇴근 한 세트</span>
+        </div>
+        <h2>내리기 전, <span class="cy">갈아탈 차까지</span></h2>
+        <p class="desc">집→환승→회사를 하나로 묶어 환승 시각 연동</p>
+
+        <div class="journey">
+          <div class="j-flow">
+            <div class="j-node"><span class="j-dot"></span>집</div>
+            <div class="j-line"><span class="rbadge">472</span></div>
+            <div class="j-node hl"><span class="j-dot"></span>신사역</div>
+            <div class="j-line"><span class="rbadge l3">3호선</span></div>
+            <div class="j-node"><span class="j-dot"></span>회사</div>
+          </div>
+          <div class="j-tip">
+            <span>3호선 <b>08:05</b> 타면 돼요 · 놓치면 08:12</span>
+          </div>
+        </div>
+
+        <div class="chip-row">
+          <span class="mini-chip cy">출근·퇴근 자동 세트</span>
+          <span class="mini-chip">오늘만 쉬기</span>
+        </div>
+      </article>
+
+      <!-- Card 4: Context Home & Live Position -->
+      <article class="card">
+        <div class="card-head">
+          <span class="badge">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+            04 · 상황별 홈 · 실시간 위치
+          </span>
+          <span class="meta-tag">자동 전환</span>
+        </div>
+        <h2>열자마자 <span class="cy">지금 탈 차</span>가 맨 위</h2>
+        <p class="desc">숫자 대신 오는 위치 직관 표시 · 상황별 홈 자동 맞춤</p>
+
+        <div class="scene-row">
+          <span class="scene-chip on">출근·퇴근</span>
+          <span class="scene-chip">외출 방면</span>
+          <span class="scene-chip">집으로</span>
+        </div>
+
+        <div class="track-card">
+          <div class="track-top">
+            <span><span class="rbadge" style="margin-right:8px">472</span>역삼역 방면</span>
+            <span class="eta">2분 전 · 1정거장 앞</span>
+          </div>
+          <div class="live-rail">
+            <div class="prog"></div>
+            <div class="bus-pin">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>
+            </div>
+            <div class="me-pin"></div>
+          </div>
+          <div class="rail-labels">
+            <span>선릉역</span>
+            <span class="mid">역삼초교 통과 중</span>
+            <span class="me">내 정류장</span>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <!-- ROW 3: Subway Details + Outing / Route / Community -->
+    <div class="row-grid row-3">
+
+      <!-- Card 5: Subway Details -->
+      <article class="card">
+        <div class="card-head">
+          <span class="badge">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M12 3v8"/><path d="m8 19-2 3"/><path d="m18 22-2-3"/><path d="M8 15h.01"/><path d="M16 15h.01"/></svg>
+            05 · 지하철 꿀기능
+          </span>
+        </div>
+        <h2>빠른 환승부터 <span class="cy">지연·막차</span>까지</h2>
+
+        <div class="feat-list">
+          <div class="feat-item">
+            <span class="feat-ic">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/></svg>
+            </span>
+            <span><b>빠른 하차·환승</b> · 가까운 문 <span class="door-tag">5-1</span></span>
+          </div>
+          <div class="feat-item">
+            <span class="feat-ic">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            </span>
+            <span><b>지연·무정차 푸시</b> · 급행만 보기·알림</span>
+          </div>
+          <div class="feat-item">
+            <span class="feat-ic">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+            </span>
+            <span><b>첫차·막차 알림</b> · 놓치기 전에 미리</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- Card 6: Outing, Routing & Live Reports -->
+      <article class="card">
+        <div class="card-head">
+          <span class="badge">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>
+            06 · 외출 길찾기 · 길 위 제보
+          </span>
+        </div>
+        <h2>초행길도, <span class="cy">돌발 상황</span>도 든든하게</h2>
+
+        <div class="feat-list">
+          <div class="feat-item">
+            <span class="feat-ic">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>
+            </span>
+            <span><b>방면별 최단 출발</b> · 빠른 길·적게 걷기</span>
+          </div>
+          <div class="feat-item">
+            <span class="feat-ic">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+            </span>
+            <span><b>실시간 길 위 제보</b> · 만차·지연·동네 지도</span>
+          </div>
+          <div class="feat-item">
+            <span class="feat-ic">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+            </span>
+            <span><b>4개 언어 지원</b> · 한·영·중·일 정류장명</span>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <!-- EXTRA PERKS RIBBON -->
+    <div class="perks">
+      <span class="perk">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        1탭 한 번만 알림
+      </span>
+      <span class="perk">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        휴가 모드
+      </span>
+      <span class="perk">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        라이트·다크 모드
+      </span>
+      <span class="perk">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        즐겨찾기 계정 동기화
+      </span>
+    </div>
+
+    <!-- CONVERSION CTA FOOTER -->
+    <footer class="cta">
+      <div class="cta-left">
+        <div class="cta-icon">
+          <svg viewBox="0 0 512 512" width="62" height="62"><rect width="512" height="512" fill="#0b0c0f"/><g transform="translate(256 256) scale(0.84) translate(-256 -287)"><path d="M60.04 292L60.04 208.93L81.16 208.93L81.16 292L60.04 292ZM34.43 226.51L34.43 208.34L106.76 208.34L106.76 226.51L34.43 226.51ZM107.19 292L139.63 208.34L160.05 208.34L192.14 292L170.08 292L145.89 221.67L153.56 221.67L128.78 292L107.19 292ZM126.89 277.37L126.89 260.61L173.03 260.61L173.03 277.37L126.89 277.37ZM257.48 262.03L225.5 208.34L249.69 208.34L274.12 251.88L257.13 251.88L281.55 208.34L305.27 208.34L273.06 262.03L257.48 262.03ZM255 292L255 253.41L276.13 253.41L276.13 292L255 292ZM438.04 293.3Q427.42 293.3 419.34 288.88Q411.25 284.45 406.77 276.54Q402.29 268.64 402.29 258.61L402.29 208.34L423.29 208.34L423.29 260.14Q423.29 264.62 425.24 267.87Q427.19 271.11 430.55 272.83Q433.91 274.54 438.04 274.54Q442.29 274.54 445.48 272.83Q448.66 271.11 450.55 267.93Q452.44 264.74 452.44 260.26L452.44 208.34L473.68 208.34L473.68 258.72Q473.68 268.75 469.19 276.6Q464.71 284.45 456.75 288.88Q448.78 293.3 438.04 293.3Z" fill="#ffffff"/><path d="M351.48 293.53Q341.8 293.53 333.66 290.23Q325.52 286.93 319.44 281.03Q313.36 275.13 309.94 267.16Q306.52 259.2 306.52 249.99Q306.52 240.79 309.88 232.94Q313.25 225.09 319.26 219.19Q325.28 213.29 333.42 210.05Q341.57 206.8 351.24 206.8Q360.92 206.8 369.06 210.05Q377.2 213.29 383.22 219.19Q389.24 225.09 392.6 233Q395.96 240.91 395.96 250.11Q395.96 259.31 392.6 267.22Q389.24 275.13 383.22 281.09Q377.2 287.04 369.12 290.28Q361.04 293.53 351.48 293.53ZM351.24 274.65Q358.32 274.65 363.51 271.58Q368.71 268.52 371.54 262.98Q374.37 257.43 374.37 249.99Q374.37 244.56 372.77 240.08Q371.18 235.6 368.12 232.36Q365.05 229.11 360.8 227.34Q356.55 225.57 351.24 225.57Q344.16 225.57 338.97 228.57Q333.78 231.58 330.94 237.13Q328.11 242.68 328.11 249.99Q328.11 255.66 329.71 260.2Q331.3 264.74 334.37 267.99Q337.44 271.23 341.69 272.94Q345.93 274.65 351.24 274.65Z" fill="#3ddcff"/><line x1="32.31" y1="356" x2="479.69" y2="356" stroke="#ffffff" stroke-opacity=".28" stroke-width="10" stroke-linecap="round"/><line x1="351.24" y1="356" x2="479.69" y2="356" stroke="#3ddcff" stroke-width="10" stroke-linecap="round"/><circle cx="351.24" cy="356" r="13" fill="#3ddcff"/></g></svg>
+        </div>
+        <div class="cta-text">
+          <div class="t1">설치 없이 10초 만에 무료 시작</div>
+          <div class="t2">Google·이메일 로그인 · 아이폰은 홈 화면에 추가</div>
+        </div>
+      </div>
+
+      <div class="cta-url">
+        tayou.co.kr
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+      </div>
+    </footer>
+
+  </main>
+
+</div>
+</body>
+</html>

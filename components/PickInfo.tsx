@@ -13,7 +13,10 @@ export function usePicks(on = true): FoodPick[] | null {
   useEffect(() => {
     if (!on) return;
     let alive = true;
-    (cache ??= import('@/lib/food-picks.json').then(m => m.default as FoodPick[], e => { cache = null; throw e; }))
+    (cache ??= Promise.all([
+      import('@/lib/food-picks-db.json').then(m => m.default as FoodPick[]),
+      import('@/lib/food-picks.json').then(m => m.default as FoodPick[]),
+    ]).then(([db, legacy]) => [...db, ...legacy], e => { cache = null; throw e; }))
       .then(p => { if (alive) setPicks(p); }, () => {});
     return () => { alive = false; };
   }, [on]);
@@ -23,9 +26,19 @@ export function usePicks(on = true): FoodPick[] | null {
 export default function PickInfo({ pick }: { pick: FoodPick }) {
   const t = useT();
   const lang = useLang();
-  const x = pick.t[lang];
+  const x = pick.t[lang === 'tw' ? 'zh' : lang];
   return (
     <div className="pk">
+      {pick.images?.[0] && (
+        <img
+          src={pick.images[0]}
+          alt=""
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={e => { e.currentTarget.style.display = 'none'; }}
+          style={{ width: '100%', height: 168, objectFit: 'cover', borderRadius: 14, marginTop: 10, display: 'block' }}
+        />
+      )}
       <div className="pk-score">
         <span className="pk-badge">{t('route.pick')}</span>
         {pick.rating > 0 && <span className="pk-star"><Star size={14} aria-hidden fill="currentColor" /> {pick.rating}</span>}

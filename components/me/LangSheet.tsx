@@ -3,7 +3,7 @@
 // The title stays in two languages so a lost reader finds it. Shown to everyone, unlike onboarding chips (READY only).
 import { useEffect, useState } from 'react';
 import { Globe } from 'lucide-react';
-import { LANGS, LANG_NAMES, type Lang } from '@/lib/i18n/index.ts';
+import { bcp47, LANGS, LANG_NAMES, type Lang } from '@/lib/i18n/index.ts';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
 import { chooseLang, offeredLangs, phoneLang } from '@/lib/lang-choice.ts';
 
@@ -15,9 +15,9 @@ export default function LangRow() {
       <h2 className="me-sec">{t('lang.title')}</h2>
       <div className="me-theme me-lang" role="radiogroup" aria-label={t('lang.title')}>
         {LANGS.map(l => (
-          <button key={l} role="radio" aria-checked={l === lang} aria-pressed={l === lang} lang={l} disabled={busy}
+          <button key={l} role="radio" aria-checked={l === lang} aria-pressed={l === lang} lang={bcp47(l)} disabled={busy}
             onClick={() => { if (l === lang) return; setBusy(true); chooseLang(l, l); }}>
-            {l === 'zh' ? '中文' : LANG_NAMES[l]}
+            {l === 'zh' ? '简体' : l === 'tw' ? '繁體' : LANG_NAMES[l]}
           </button>
         ))}
       </div>
@@ -36,7 +36,7 @@ export function LangChips() {
     <div className="lang-chips" role="radiogroup" aria-label="Language">
       <Globe className="lang-globe" size={20} aria-hidden />
       {langs.map(l => (
-        <button key={l} role="radio" aria-checked={l === lang} lang={l} onClick={() => l !== lang && chooseLang(l, phoneLang(navigator.languages))}>
+        <button key={l} role="radio" aria-checked={l === lang} lang={bcp47(l)} onClick={() => l !== lang && chooseLang(l, phoneLang(navigator.languages))}>
           {l === 'zh' ? '中文' : LANG_NAMES[l]}
         </button>
       ))}

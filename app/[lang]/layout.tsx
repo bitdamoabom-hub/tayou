@@ -21,7 +21,7 @@ import '../globals.css';
 export const generateStaticParams = () => LANGS.map(lang => ({ lang }));
 export const dynamicParams = false;
 
-const OG_LOCALE: Record<Lang, string> = { ko: 'ko_KR', en: 'en_US', zh: 'zh_CN', ja: 'ja_JP' };
+const OG_LOCALE: Record<Lang, string> = { ko: 'ko_KR', en: 'en_US', zh: 'zh_CN', tw: 'zh_TW', ja: 'ja_JP' };
 
 async function pageLang(): Promise<Lang> {
   const l = await rootLang();
@@ -54,7 +54,7 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const l = await pageLang();
   return (
-    <html lang={l === 'zh' ? 'zh-Hans' : l} suppressHydrationWarning>
+    <html lang={l === 'zh' ? 'zh-Hans' : l === 'tw' ? 'zh-Hant' : l} suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
       <body>
         <link rel="stylesheet" precedence="default"

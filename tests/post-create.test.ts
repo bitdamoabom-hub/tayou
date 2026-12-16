@@ -8,11 +8,11 @@ const jpg = (extra = 0) => new Uint8Array([0xff, 0xd8, 0xff, 0xe1, 0x00, 0x06, 0
 const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const data = { title: '인도 위 불법 주차', category: 'parking' };
 
-function form(photos: Uint8Array[]) {
+function form(photos: Uint8Array[], cookie = 'lang=ko') {
   const f = new FormData();
   f.set('data', JSON.stringify(data));
   photos.forEach((p, i) => { f.set(`photo${i}`, new Blob([p as Uint8Array<ArrayBuffer>], { type: 'image/jpeg' }), `p${i}.jpg`); f.set(`w${i}`, '1280'); f.set(`h${i}`, '960'); });
-  return new Request('https://x/api/community/posts', { method: 'POST', body: f });
+  return new Request('https://x/api/community/posts', { method: 'POST', headers: cookie ? { cookie } : {}, body: f });
 }
 
 test('readPostForm: multipart with 2 JPEGs → the post data and the photos, Exif gone', async () => {
@@ -35,7 +35,7 @@ test('readPostForm: a JSON body still works (no photos); a broken one is refused
   assert.ok(!('error' in r) && r.photos.length === 0 && (r.body as typeof data).title === data.title);
   const bad = new FormData();
   bad.set('data', '{nope');
-  assert.deepEqual(await readPostForm(new Request('https://x', { method: 'POST', body: bad })), { error: '잘못된 요청이에요.' });
+  assert.deepEqual(await readPostForm(new Request('https://x', { method: 'POST', headers: { cookie: 'lang=ko' }, body: bad })), { error: '잘못된 요청이에요.' });
 });
 
 test('uploadAll: every photo or none — a failed upload takes the ones already up back down', async () => {

@@ -48,7 +48,7 @@ export function geocodeQueries(rows: AttractionRow[]): { kind: 'address' | 'keyw
   ];
 }
 
-const ORDER: Record<Lang, string[]> = { ko: ['ko', 'en'], en: ['en', 'ko'], ja: ['ja', 'en', 'ko'], zh: ['zh-CN', 'zh-TW', 'en', 'ko'] };
+const ORDER: Record<Lang, string[]> = { ko: ['ko', 'en'], en: ['en', 'ko'], ja: ['ja', 'en', 'ko'], zh: ['zh-CN', 'zh-TW', 'en', 'ko'], tw: ['zh-TW', 'zh-CN', 'en', 'ko'] };
 
 /** The row to show in the app's language: then English, then Korean, then whatever there is. */
 export function pickName<T extends { lang: string }>(rows: T[], lang: Lang): T {

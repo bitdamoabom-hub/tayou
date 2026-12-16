@@ -10,7 +10,7 @@ import { usePath } from '@/lib/i18n/client.tsx';
  *  shortcut: a router.push() with no tap before it reuses the last direction; tag those calls if one ever slides the wrong way. */
 export const setNav = (dir: 'push' | 'pop' | 'tab') => { document.documentElement.dataset.nav = dir; };
 
-const bare = (p: string) => p.replace(/^\/(?:ko|en|zh|ja)(?=\/|$)/, '') || '/';
+const bare = (p: string) => p.replace(/^\/(?:ko|en|zh|tw|ja)(?=\/|$)/, '') || '/';
 
 export default function PageTransition({ children }: { children: ReactNode }) {
   const path = usePath(); // without /en etc., so switching language doesn't slide

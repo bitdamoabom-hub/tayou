@@ -70,7 +70,7 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
   // Today's day and window are filtered here (isDue repeats them, plus holidays): only alerts watching now leave the DB (egress).
   const rows = await sql`
     select a.id, a.user_id, a.region, a.station_id::text,
-           coalesce(case when u.lang in ('en', 'zh', 'ja') then s.names->>u.lang end, a.station_name) as station_name, -- shown only (push text)
+           coalesce(case when u.lang in ('en', 'zh', 'ja') then s.names->>u.lang when u.lang = 'tw' then s.names->>'zh' end, a.station_name) as station_name, -- shown only (push text)
            a.route_id, a.route_name, a.threshold, a.days,
            a.start_time::text, a.end_time::text, a.active, a.last_notified_on::text, a.once_on::text, s.mobile_no,
            a.lead_min, a.min_seats, a.skip_holidays, a.kind, a.skip_plate, a.sta_order, a.routine, a.also_routes,
