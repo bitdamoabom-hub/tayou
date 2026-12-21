@@ -1,7 +1,7 @@
 // Light / dark: 'system' follows the phone (prefers-color-scheme); a picked one is <html data-theme> + localStorage. CSS tokens in globals.css.
 export type Theme = 'system' | 'light' | 'dark';
 export const THEME_KEY = 'theme';
-export const THEME_BG = { light: '#f4f5f7', dark: '#0b0c0f' } as const; // = --bg, for the status bar
+export const THEME_BG = { light: '#eef3f8', dark: '#08090b' } as const; // = --bg, for the status bar
 
 /** Runs in <head> before the first paint, so a picked theme never flashes the other one. It also owns the status-bar color
  *  (meta#theme-pick; the layout sets no themeColor), following the phone's setting live in system mode. */
