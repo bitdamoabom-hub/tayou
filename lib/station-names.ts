@@ -6,9 +6,7 @@ import { stationTitle } from './subway.ts';
 import type { Lang } from './i18n/index.ts';
 
 const NAMES: Record<string, string[]> = names;
-const COL: Record<Exclude<Lang, 'ko'>, 0 | 1 | 2> = { en: 0, zh: 1, tw: 1, ja: 2 };
-
-export const AREX_STATION_NAME = { T1: '인천공항1터미널', T2: '인천공항2터미널' } as const;
+const COL = { en: 0, zh: 1, ja: 2 } as const;
 
 // Search by a foreign name ("Myeongdong", "明洞", "ソウル駅", "incheon airport"): words without punctuation, "station/站/駅" dropped.
 const words = (s: string): string[] => {
@@ -93,7 +91,6 @@ const LINE_NAMES: Record<string, [string, string, string]> = {
 const LINE_NO: Record<Exclude<Lang, 'ko'>, (n: string, city: string) => string> = {
   en: (n, c) => `${c ? 'Incheon ' : ''}Line ${n}`,
   zh: (n, c) => `${c ? '仁川' : ''}${n}号线`,
-  tw: (n, c) => `${c ? '仁川' : ''}${n}號線`,
   ja: (n, c) => `${c ? '仁川' : ''}${n}号線`,
 };
 

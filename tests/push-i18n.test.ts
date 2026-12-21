@@ -70,11 +70,9 @@ test('API errors in the request language (cookie first)', () => {
   assert.deepEqual(parseAlertInput({}, 'en'), { ok: false, error: 'Invalid request.' });
   const req = (cookie: string | null) => new Request('https://x/api', { headers: cookie ? { cookie } : {} });
   assert.equal(langOf(req('a=1; lang=ja')), 'ja');
-  assert.equal(langOf(req('lang=tw')), 'tw');
-  assert.equal(langOf(req(null)), 'en');
+  assert.equal(langOf(req(null)), 'ko');
   assert.equal(errText(req('lang=en'), 'err.favMax', { n: 4 }), 'You can have up to 4 favorites.');
-  assert.equal(errText(req('lang=ko'), 'err.favMax', { n: 4 }), '즐겨찾기는 4개까지예요.');
-  assert.equal(errText(req(null), 'err.favMax', { n: 4 }), 'You can have up to 4 favorites.');
+  assert.equal(errText(req(null), 'err.favMax', { n: 4 }), '즐겨찾기는 4개까지예요.');
 });
 
 test('screen labels: line badges, short station names, routine labels', async () => {

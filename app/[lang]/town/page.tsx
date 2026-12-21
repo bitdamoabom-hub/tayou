@@ -192,8 +192,7 @@ export default function TownPage() {
   // 주인장 픽 맛집 (2026-11-29, user): under the 맛집 chip near 서울역·회현·명동 or 경동시장 (lib/food-picks.ts picksInArea)
   const foodOn = cat === 'food' && near && !pick, allPicks = usePicks(foodOn);
   const picks = useMemo(() => (foodOn && pos && allPicks ? picksInArea(allPicks, pos) : []), [foodOn, pos, allPicks]);
-  const pickLang = lang === 'tw' ? 'zh' : lang;
-  const foods = useMemo<FoodPin[]>(() => picks.map(p => ({ id: p.id, lat: p.lat, lng: p.lng, name: p.t[pickLang].name, rating: p.rating })), [picks, pickLang]);
+  const foods = useMemo<FoodPin[]>(() => picks.map(p => ({ id: p.id, lat: p.lat, lng: p.lng, name: p.t[lang].name, rating: p.rating })), [picks, lang]);
   const foodPin = picks.find(p => `food:${p.id}` === picked) ?? null;
 
   return (
@@ -267,8 +266,8 @@ export default function TownPage() {
           <button className="tw-peek" onClick={() => setFood(foodPin)}>
             <span className="tw-peek-ic food"><Utensils size={20} aria-hidden /></span>
             <div className="grow">
-              <b>{foodPin.t[pickLang].name}</b>
-              <div className="muted">{[foodPin.t[pickLang].cat, foodPin.rating ? `★${foodPin.rating}` : '', formatDist(foodPin.dist)].filter(Boolean).join(' · ')}</div>
+              <b>{foodPin.t[lang].name}</b>
+              <div className="muted">{[foodPin.t[lang].cat, foodPin.rating ? `★${foodPin.rating}` : '', formatDist(foodPin.dist)].filter(Boolean).join(' · ')}</div>
             </div>
             <span className="btn ghost">{t('town.view')} <ChevronRight size={14} aria-hidden /></span>
           </button>
@@ -344,7 +343,7 @@ export default function TownPage() {
                   <div className="section-title"><span><Utensils size={16} aria-hidden /> {t('town.picks')}</span><span className="muted" style={{ fontWeight: 500 }}>{t('town.picksNote')}</span></div>
                   <div className="pk-list">{picks.map(p => (
                     <button key={p.id} className="card pk-row" onClick={() => setFood(p)}>
-                      <div className="grow"><b>{p.t[pickLang].name}</b><div className="muted">{p.t[pickLang].cat}</div></div>
+                      <div className="grow"><b>{p.t[lang].name}</b><div className="muted">{p.t[lang].cat}</div></div>
                       {p.rating > 0 && <span className="pk-star"><Star size={13} aria-hidden fill="currentColor" /> {p.rating}</span>}
                       <span className="muted">{formatDist(p.dist)}</span>
                     </button>
@@ -372,9 +371,9 @@ export default function TownPage() {
       )}
       {stop && <StationSheet station={stop} onClose={() => setStop(null)} />}
       {food && (
-        <Sheet label={food.t[pickLang].name} onClose={() => { setFood(null); setShowFoodCard(false); }}>
-          <h2>{food.t[pickLang].name}</h2>
-          <div className="muted">{[lang === 'ko' ? null : food.t.ko.name, food.t[pickLang].cat, formatDist(food.dist)].filter(Boolean).join(' · ')}</div>
+        <Sheet label={food.t[lang].name} onClose={() => { setFood(null); setShowFoodCard(false); }}>
+          <h2>{food.t[lang].name}</h2>
+          <div className="muted">{[lang === 'ko' ? null : food.t.ko.name, food.t[lang].cat, formatDist(food.dist)].filter(Boolean).join(' · ')}</div>
           <div className="ps-acts">
             <button className="btn" onClick={() => router.push(`/map?pick=${food.id}`)}><Navigation size={18} aria-hidden /> {t('route.directions')}</button>
             <button className="btn ghost ps-show" onClick={() => setShowFoodCard(true)} aria-label={t('route.showCard')} title={t('route.showCard')}><Maximize2 size={18} aria-hidden /></button>
@@ -383,7 +382,7 @@ export default function TownPage() {
         </Sheet>
       )}
       {food && showFoodCard && (
-        <ShowCard ko={food.t.ko.name} sub={[food.t[pickLang].name !== food.t.ko.name ? food.t[pickLang].name : null, food.t.ko.addr].filter(Boolean).join(' · ')}
+        <ShowCard ko={food.t.ko.name} sub={[food.t[lang].name !== food.t.ko.name ? food.t[lang].name : null, food.t.ko.addr].filter(Boolean).join(' · ')}
           prompt={t('route.showGo')} onClose={() => setShowFoodCard(false)} />
       )}
     </div>

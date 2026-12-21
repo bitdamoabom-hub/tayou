@@ -9,8 +9,5 @@ import me from './dict/me.ts';
 import subway from './dict/subway.ts';
 import server from './dict/server.ts';
 import route from './dict/route.ts';
-import promo from './dict/promo.ts';
-import travel from './dict/travel.ts';
-import v3 from './dict/v3.ts';
 
-export const PARTS = [common, shell, home, bus, alerts, town, me, subway, server, route, promo, travel, v3] as const;
+export const PARTS = [common, shell, home, bus, alerts, town, me, subway, server, route] as const;

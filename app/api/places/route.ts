@@ -5,10 +5,7 @@ import { DJ_BOX, inDaejeon, placeShown } from '@/lib/region.ts';
 import { pickLang, t } from '@/lib/i18n/index.ts';
 import { pickPlace, searchPicks, type FoodPick } from '@/lib/food-picks.ts';
 import picksJson from '@/lib/food-picks.json' with { type: 'json' };
-import picksDbJson from '@/lib/food-picks-db.json' with { type: 'json' };
 import { errText } from '@/lib/i18n/server.ts';
-
-const ALL_PICKS = [...(picksDbJson as FoodPick[]), ...(picksJson as FoodPick[])];
 
 const KAKAO_KEYWORD = 'https://dapi.kakao.com/v2/local/search/keyword.json';
 const ATTRACTIONS = 3, PICKS = 5;
@@ -25,7 +22,7 @@ export async function GET(req: Request) {
   const lang = pickLang(p.get('lang'), req.headers.get('accept-language'));
   const near = parseLngLat(p.get('near'));
   const [kakao, attr] = await Promise.all([kakaoPlaces(q, near), attractions(q, near, lang)]);
-  const picks = searchPicks(ALL_PICKS, q, near).slice(0, PICKS).map(x => pickPlace(x, lang, near));
+  const picks = searchPicks(picksJson as FoodPick[], q, near).slice(0, PICKS).map(x => pickPlace(x, lang, near));
   const places = mergePlaces([...picks, ...attr], kakao);
   if (!places) return Response.json({ error: 'upstream', message: errText(req, 'err.placeFail') }, { status: 502 });
   return Response.json({ places: places.filter(placeShown(near)) }, { headers: { 'Cache-Control': 'public, max-age=300, s-maxage=3600' } });

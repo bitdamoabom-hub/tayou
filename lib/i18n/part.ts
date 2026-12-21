@@ -4,6 +4,5 @@ export type Part<K extends Record<string, string>> = {
   ko: K;
   en: Partial<Record<keyof K, string>> & Partial<Record<`${keyof K & string}_one`, string>>;
   zh: Partial<Record<keyof K, string>>;
-  tw?: Partial<Record<keyof K, string>>;
   ja: Partial<Record<keyof K, string>>;
 };

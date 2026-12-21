@@ -1,21 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bcp47, clock, dictFor, fill, isLang, pickLang, t, LANGS, READY } from '../lib/i18n/index.ts';
+import { clock, dictFor, fill, isLang, pickLang, t, LANGS, READY } from '../lib/i18n/index.ts';
 import { ko } from '../lib/i18n/ko.ts';
 import { en } from '../lib/i18n/en.ts';
 import { zh } from '../lib/i18n/zh.ts';
-import { tw } from '../lib/i18n/tw.ts';
 import { ja } from '../lib/i18n/ja.ts';
 
-test('pickLang: cookie wins, then Accept-Language in q order among READY (zh-TW → tw), else English', () => {
-  assert.equal(pickLang(undefined, 'en-US,en;q=0.9'), 'en');
+test('pickLang: cookie wins, then Accept-Language in q order among READY, else Korean', () => {
+  // READY is only ko for now: a phone in English still gets Korean until the language is turned on
+  assert.equal(pickLang(undefined, 'en-US,en;q=0.9'), READY.includes('en') ? 'en' : 'ko');
   assert.equal(pickLang('ja', 'en'), 'ja');
-  assert.equal(pickLang('tw', 'en'), 'tw');
-  assert.equal(pickLang(undefined, 'zh-TW,zh;q=0.9'), 'tw');
-  assert.equal(pickLang(undefined, 'zh-Hant-HK,en;q=0.8'), 'tw');
-  assert.equal(pickLang(undefined, 'zh-CN,zh;q=0.9'), 'zh');
-  assert.equal(pickLang('xx', null), 'en');
-  assert.equal(pickLang(undefined, 'fr'), 'en');
+  assert.equal(pickLang('xx', null), 'ko');
+  assert.equal(pickLang(undefined, 'fr'), 'ko');
   assert.equal(pickLang(undefined, 'en;q=0,ko'), 'ko');
 });
 
@@ -40,7 +36,7 @@ test('t: a key missing in a language falls back to Korean', () => {
 });
 
 test('every translation keeps the Korean {vars} and adds no unknown keys', () => {
-  for (const [name, d] of Object.entries({ en, zh, tw, ja })) {
+  for (const [name, d] of Object.entries({ en, zh, ja })) {
     for (const [k, v] of Object.entries(d)) {
       const base = k.replace(/_one$/, '') as keyof typeof ko;
       assert.ok(base in ko, `${name}: unknown key ${k}`);
@@ -50,11 +46,8 @@ test('every translation keeps the Korean {vars} and adds no unknown keys', () =>
   }
 });
 
-test('clock & bcp47: Korean time and valid BCP-47 tags (tw -> zh-TW)', () => {
+test('clock: Korean time whatever the language', () => {
   const d = new Date('2026-11-24T00:05:00Z');
   assert.equal(clock('ko', d), '09:05');
   assert.equal(clock('en', d), '09:05');
-  assert.equal(clock('tw', d), '09:05');
-  assert.equal(bcp47('tw'), 'zh-TW');
-  assert.equal(bcp47('zh'), 'zh-CN');
 });
