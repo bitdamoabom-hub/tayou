@@ -10,7 +10,7 @@ export const LIMITS: Record<string, { screen: number; worker?: number; paced?: b
   tago_arrival: { screen: 480_000, worker: 495_000 },
   tago_location: { screen: 480_000, worker: 495_000 },
   tago_route: { screen: 480_000 },
-  // 10,000/day and never more (user, 2026-11-17): alert confirmation, seats near the stop, fallback. Seats, crowding, plates and
+  // 10,000/day and never more (user, 2026-11-17): Gyeonggi stop screens first (2026-12-22), alert confirmation, seats. Seats, crowding, plates and
   // low-floor on screens are spent mostly at commute hours (user, 2026-11-24): a morning rush can't leave the evening none.
   gbis_arrival: { screen: 3_000, worker: 9_800, paced: true },
   gbis_location: { screen: 9_500, paced: true },

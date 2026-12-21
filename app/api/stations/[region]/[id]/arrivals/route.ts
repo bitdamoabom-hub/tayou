@@ -25,8 +25,8 @@ const stopOf = memo<string, { mobile_no: string | null } | null>(3600_000, async
   const [st] = await getSql()`select mobile_no from stations where region = ${region} and id = ${id}`;
   return (st as { mobile_no: string | null } | undefined) ?? null;
 });
-// GBIS (10,000/day, screens 3,000): one call per stop per minute per instance, and only when a seat route is near.
-const gbisOf = memo<number, Arrival[] | null>(60_000, async id =>
+// GBIS (10,000/day, screens 3,000): first for Gyeonggi stops, so kept 20 s like the others.
+const gbisOf = memo<number, Arrival[] | null>(20_000, async id =>
   (await screenQuota.spend('gbis_arrival', 'screen')) ? fetchArrivals(id, process.env.DATA_GO_KR_SERVICE_KEY!, HEDGE_MS) : null);
 
 // BUS_CDN off: 'limited' (quota refused) is returned but never kept, so the next poll asks the quota again.
@@ -65,7 +65,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ region: 
   const deps = cdn ? {
     routesAt: routesOf,
     tago: async (city: number) => ((await spend('tago_arrival')) ? fetchTagoArrivals(city, Number(id), key) : null),
-    gbis: async () => { const v = await gbisOf(Number(id)); return seen(gbisOf.at(Number(id)), v); },
+    gbis: async () => ((await spend('gbis_arrival')) ? fetchArrivals(Number(id), key, HEDGE_MS) : null),
     route: (routeId: number) => routeCopy(new URL(req.url).origin, routeId),
     station: async () => (st.mobile_no && (await spend('seoul_arrival')) ? fetchSeoulArrivals(st.mobile_no.trim(), key, HEDGE_MS) : null),
   } : {
