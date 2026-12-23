@@ -92,6 +92,8 @@ export default function BusMap() {
   const [focusedStation, setFocusedStation] = useState<SubwayStation | null>(null);
   const pinnedStationRef = useRef<SubwayStation | null>(null); // deep-linked (?station=) or user-tapped station: locate() won't yank away
   const [showEsc, setShowEsc] = useState(false);
+  const showEscRef = useRef(false); // for the pins: they keep the callback of the render that drew them
+  useEffect(() => { showEscRef.current = showEsc; }, [showEsc]);
   const [escData, setEscData] = useState<StationEscalators | null>(null);
   const [pickedExit, setPickedExit] = useState<string | null>(null);
   const [listStops, setListStops] = useState<(Station & { dist: number })[] | null>(null);
@@ -150,15 +152,16 @@ export default function BusMap() {
     else setListStops(byDistance(o, shown).slice(0, LIST_N));
   }
 
-  function focusStationByName(name: string) {
+  /** A station's pin: its arrivals. While escalators show, it only switches whose exits are on the map. */
+  function pickStation(name: string) {
+    if (!showEscRef.current) return openStation(name);
     const list = subListRef.current;
     const hit = list.find(s => s.name === name) ?? (pinnedStationRef.current?.name === name ? pinnedStationRef.current : null);
     if (!hit) return openStation(name);
     pinnedStationRef.current = hit;
     setFocusedStation(hit);
     setPickedExit(null);
-    view.current?.showStations(list, focusStationByName, hit.name);
-    if (!showEsc) view.current?.center(hit);
+    view.current?.showStations(list, pickStation, hit.name);
   }
 
   async function loadSubway() {
@@ -173,7 +176,7 @@ export default function BusMap() {
     const merged = pinned && !list.some(s => s.name === pinned.name) ? [pinned, ...list] : list;
     subListRef.current = merged;
     const active = pinned ?? list[0] ?? null;
-    view.current?.showStations(merged, focusStationByName, active?.name ?? null);
+    view.current?.showStations(merged, pickStation, active?.name ?? null);
     setSubList(list);
     setNearest(list[0] ?? null);
     if (!pinned) setFocusedStation(list[0] ?? null);
@@ -362,7 +365,7 @@ export default function BusMap() {
       return;
     }
     const list = subListRef.current.some(s => s.name === focusedStation.name) ? subListRef.current : [focusedStation, ...subListRef.current];
-    view.current.showStations(list, focusStationByName, focusedStation.name);
+    view.current.showStations(list, pickStation, focusedStation.name);
     const onPick = (ex: ExitEscalator) => {
       setPickedExit(ex.no);
       if (ex.lat != null && ex.lng != null) view.current?.center({ lat: ex.lat, lng: ex.lng }, true);
@@ -651,16 +654,17 @@ export default function BusMap() {
         const dist = myPos.current ? distM(myPos.current, focusedStation) : null;
         const exits = escData?.exits ?? [];
         const hasInside = (escData?.inside.length ?? 0) > 0;
+        const Name = showEsc ? 'div' : 'button'; // the whole card opens the station, except while escalators show
         const activeExit = showEsc ? exits.find(e => e.no === pickedExit) ?? null : null;
         return (
           <div className={`map-card${showEsc ? ' esc-open' : ''}`}>
             <div className="map-card-top">
-              <div className="map-card-meta">
+              <Name className="map-card-meta" {...(!showEsc && { type: 'button', onClick: () => openStation(focusedStation.name) })}>
                 <span className="muted">
                   {t(isNearest ? (myPos.current ? 'bus.map.nearest' : 'bus.map.nearestCenter') : 'subway.esc.pickedStation')}
                 </span>
                 <b>{stationLabel(focusedStation.name, lang)}{dist !== null ? ` · ${formatDist(dist)}` : ''}</b>
-              </div>
+              </Name>
               {showEsc && (
                 <button type="button" className="map-card-x" onClick={() => { setShowEsc(false); setPickedExit(null); }} aria-label={t('common.close')}>
                   <X size={16} aria-hidden />

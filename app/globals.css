@@ -645,6 +645,10 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .map-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .map-card-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .map-card-meta .muted { font-size: 12px; }
+button.map-card-meta { flex: 1; padding: 0; border: 0; background: none; text-align: left; }
+button.map-card-meta::after { content: ''; position: absolute; inset: 0; border-radius: inherit; } /* the whole card is the button; the ones below sit on top */
+button.map-card-meta:active { scale: none; } /* a scaled button would shrink the ::after to itself mid-click, and the click is lost */
+.map-card-acts > button { position: relative; z-index: 1; }
 .map-card-x { width: 30px; height: 30px; margin: -4px -6px 0 0; border: 0; border-radius: 50%; background: none; color: var(--sub); display: grid; place-items: center; flex: none; }
 .map-card-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .mc-btn { display: inline-flex; align-items: center; gap: 5px; height: 34px; padding: 0 11px; border-radius: 10px; border: 1px solid var(--line);
