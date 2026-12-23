@@ -74,7 +74,7 @@ export default function MePage() {
   }
 
   function replayOnboarding() {
-    try { localStorage.removeItem(ONBOARDED_KEY); } catch { /* nothing stored */ }
+    try { localStorage.setItem(ONBOARDED_KEY, 'replay'); } catch { /* private mode */ }
     location.href = '/';
   }
 

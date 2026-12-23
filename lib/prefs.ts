@@ -20,6 +20,11 @@ export const saveHome = (p: HomePlace | null) => write(HOME_KEY, p);
 export const readUse = (): Use | null => { const u = read(USE_KEY); return u && typeof u.work === 'boolean' && typeof u.out === 'boolean' ? u : null; };
 export const saveUse = (u: Use) => write(USE_KEY, u);
 
+/** 안내 shown on opening, from what ONBOARDED_KEY holds: none on a first visit (the home explains itself, 12-22), all of it when asked for in
+ *  내 정보, and the push step in an iPhone home-screen app (push works only there). */
+export const firstRun = (saved: string | null, iosApp: boolean): 'none' | 'push' | 'all' =>
+  (saved === 'replay' ? 'all' : saved === null && iosApp ? 'push' : 'none');
+
 export type Scene = 'commute' | 'out' | 'home';
 export const NEAR_HOME_M = 1500;
 /** A 외출 / 집으로 pick holds for today while the same routine (or none) is in effect: 퇴근 starting later asks again. */

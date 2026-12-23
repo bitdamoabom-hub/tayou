@@ -53,6 +53,15 @@ export type SubwayStation = { name: string; lines: string[]; realtime: boolean; 
 type Row = Record<string, string>;
 const STATUS: Record<string, string> = { '0': '진입 중', '1': '도착', '3': '전역 출발', '4': '전역 진입', '5': '전역 도착' };
 
+/** A line's colour, darkened only as far as white text on it stays readable (4.5:1; 2호선's green just misses, 분당선's yellow by far). */
+export function lineInk(hex: string): string {
+  const rgb = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const lum = (k: number) => rgb.reduce((n, v, i) => { const c = (v * k) / 255; return n + [0.2126, 0.7152, 0.0722][i] * (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4); }, 0);
+  let k = 1;
+  while (1.05 / (lum(k) + 0.05) < 4.5) k -= 0.02;
+  return `#${rgb.map(v => Math.floor(v * k).toString(16).padStart(2, '0')).join('')}`;
+}
+
 /** The station in "[N]번째 전역 (역)", else arvlMsg3. */
 const atName = (r: Row) => /\((.+)\)/.exec(r.arvlMsg2 ?? '')?.[1] ?? r.arvlMsg3 ?? ''; // greedy: "(총신대입구(이수))"
 
@@ -124,6 +133,13 @@ export function secondsLeft(t: SubwayTrain, now: number): { sec: number | null; 
   if (t.stops !== null) return { sec: t.stops * SUBWAY_PER_STOP_SEC, estimated: true, stale };
   return { sec: null, estimated: false, stale };
 }
+
+export type SoonTrain = { sec: number; l: SubwayLine; dir: SubwayDirection; t: SubwayTrain };
+/** Every train at a station, soonest first, without the ones whose feed has gone quiet. */
+export const soonTrains = (lines: SubwayLine[], now: number): SoonTrain[] => lines.flatMap(l => l.directions.flatMap(dir => dir.trains.flatMap(t => {
+  const s = secondsLeft(t, now);
+  return s.sec !== null && !s.stale ? [{ sec: s.sec, l, dir, t }] : [];
+}))).sort((a, b) => a.sec - b.sec);
 
 /** The row's words are as of its receipt; its countdown keeps going. A "전역 …" row (the Korail stretch never sends 출발) would
  *  still say 전역 도착 next to 곧, so under a minute it says 곧 도착. */

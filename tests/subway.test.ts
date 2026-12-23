@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSubwayResponse, secondsLeft, statusNow, subwayArrivalUrl, fetchSubwayArrivals, mergeLines, stationTitle, LINES, SUBWAY_PER_STOP_SEC, STALE_SEC, type SubwayTrain } from '../lib/subway.ts';
+import { parseSubwayResponse, secondsLeft, statusNow, subwayArrivalUrl, fetchSubwayArrivals, mergeLines, stationTitle, lineInk, LINES, SUBWAY_PER_STOP_SEC, STALE_SEC, type SubwayTrain } from '../lib/subway.ts';
 
 // One row of realtimeStationArrival as the API sends it (only the fields we read).
 const row = (over: Record<string, string> = {}) => ({
@@ -222,4 +222,10 @@ test('statusText: every status shape the arrival API and legStatus write, in eac
   assert.equal(kindText('ITX', tFor('en')), 'ITX');
   assert.equal(updnText('내선', tFor('ja')), '内回り');
   assert.equal(updnText('상행', tFor('ko')), '상행');
+});
+
+test('lineInk: 흰 글자가 읽힐 만큼만 어둡게, 이미 어두운 색은 그대로', () => {
+  assert.equal(lineInk('#0052A4'), '#0052a4');
+  const lum = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((n, c, i) => n + c * [0.2126, 0.7152, 0.0722][i], 0);
+  for (const l of Object.values(LINES)) assert.ok(1.05 / (lum(lineInk(l.color)) + 0.05) >= 4.49, l.name);
 });

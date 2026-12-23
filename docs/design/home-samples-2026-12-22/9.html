@@ -1,0 +1,23 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>타유 홈 시안 9: 정류장 이름과 버스 얼굴</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+* { box-sizing: border-box; margin: 0; }
+body { font-family: 'Pretendard Variable', Pretendard, sans-serif; background: #d9dcdf; color: #1c2024; word-break: keep-all; line-height: 1.55; padding: 32px 20px 56px; }
+.wrap { max-width: 1270px; margin: 0 auto; } h1 { font-size: 30px; letter-spacing: -.035em; line-height: 1.25; } .wrap > p { margin-top: 8px; max-width: 46em; }
+.grid { display: flex; gap: 40px; overflow-x: auto; margin-top: 24px; padding-bottom: 16px; } .one { flex: 0 0 390px; } .one h2 { font-size: 20px; letter-spacing: -.025em; } .one p { font-size: 15px; min-height: 3.1em; margin: 2px 0 12px; }
+iframe { display: block; width: 390px; height: 844px; border: 0; border-radius: 28px; background: #1b2540; } a { display: inline-block; padding: 10px 0; color: #0b4aa2; font-weight: 600; }
+@media (max-width: 480px) { body { padding: 24px 0; } .wrap > h1, .wrap > p { padding: 0 20px; } .grid { flex-direction: column; } .one { flex: none; width: 100%; } .one h2, .one p, .one a { padding-left: 20px; padding-right: 20px; } iframe { width: 100%; } }
+.sw { display: inline-flex; background: #c5c9cd; border-radius: 12px; padding: 4px; margin-top: 18px; } .sw button { font: inherit; font-weight: 600; border: 0; background: none; color: inherit; min-height: 42px; padding: 0 16px; border-radius: 9px; cursor: pointer; } .sw [aria-pressed='true'] { background: #fff; }
+@media (max-width: 480px) { .sw { margin-left: 20px; } }
+</style></head><body><main class="wrap">
+<h1>정류장 이름과 버스 얼굴</h1>
+<p>파란 헤더가 기본이고, 폰이 어두운 화면이면 오른쪽 색으로 바뀌어요. 가까운 곳은 지도에 이름이 모두 나와요.</p>
+<div class="sw" role="group" aria-label="장소"><button type="button" data-p="gc" aria-pressed="true">과천 찬우물</button><button type="button" data-p="gn" aria-pressed="false">강남역</button></div>
+<div class="grid">
+<section class="one"><h2>밝은 화면 (기본)</h2><p>정류장은 버스 얼굴, 역은 전철 얼굴이에요. 고른 곳은 더 크고 진해요.</p><iframe src="9-nearby.html?c=c" title="밝은 화면 (기본)"></iframe><a href="9-nearby.html?c=c">크게 보기</a></section>
+<section class="one"><h2>어두운 화면</h2><p>배치는 같고 색만 바뀌어요. 지도는 밝은 그대로예요.</p><iframe src="9-nearby.html?c=b" title="어두운 화면"></iframe><a href="9-nearby.html?c=b">크게 보기</a></section>
+</div>
+<script>
+const b = [...document.querySelectorAll('.sw button')];
+b.forEach(x => x.onclick = () => { b.forEach(y => y.setAttribute('aria-pressed', y === x)); document.querySelectorAll('.one').forEach(o => { const u = o.querySelector('iframe').getAttribute('src').split('&')[0] + '&p=' + x.dataset.p; o.querySelector('iframe').src = u; o.querySelector('a').href = u; }); });
+</script></main></body></html>

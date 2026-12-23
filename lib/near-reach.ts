@@ -15,14 +15,14 @@ let byName: Map<string, string[]> | null = null;
 /** Station name → its lines, built once per server instance. */
 export const stationLines = () => (byName ??= linesByName(g));
 
-/** From the stops within 400 m: each route's hubs in its next 40 stops. A bus reaches a hub when it stops within hubM of the station. */
-export async function nearReach(sql: Sql, me: LatLng, hubM: number): Promise<Reach[]> {
+/** From the stops within nearM: each route's hubs in its next 40 stops. A bus reaches a hub when it stops within hubM of the station. */
+export async function nearReach(sql: Sql, me: LatLng, hubM: number, nearM = NEAR_M): Promise<Reach[]> {
   const pt = sql`st_makepoint(${me.lng}, ${me.lat})::geography`;
   const rows = await sql`
     with o as (
       select id, min(name) as name, min(st_x(geom::geometry)) as lng, min(st_y(geom::geometry)) as lat,
         min(st_distance(geom, ${pt})) as d, array_agg(region) as regions
-      from stations where st_dwithin(geom, ${pt}, ${NEAR_M}) and not hidden and name not like '%(미정차)%' and name not like '%(가상)%' group by id),
+      from stations where st_dwithin(geom, ${pt}, ${nearM}) and not hidden and name not like '%(미정차)%' and name not like '%(가상)%' group by id),
     dn as (
       select a.route_id, o.id as stop_id, b.seq - a.seq as hops, b.station_id
       from o join bus_route_stops a on a.station_id = o.id

@@ -6,26 +6,24 @@ import { isNativeApp } from '@/lib/native.ts';
 import { LangChips } from './me/LangSheet.tsx';
 import HomePlaceSearch from './HomePlaceSearch.tsx';
 import { HERO_MODE_KEY, type HeroMode } from '@/lib/home-hero.ts';
-import { saveHome, saveUse, type Use } from '@/lib/prefs.ts';
+import { firstRun, saveHome, saveUse, type Use } from '@/lib/prefs.ts';
 import { Briefcase, Bus, Check, Navigation, TrainFront, Zap } from 'lucide-react';
 import { rich, useT } from '@/lib/i18n/client.tsx';
 
-/** First run only. Re-shown from 내 정보 > 사용법 다시 보기 (which clears the key). */
+/** '1' = has been here; 'replay' = 내 정보 > 사용법 다시 보기 asked for the steps. */
 export const ONBOARDED_KEY = 'tayou.onboarded';
 
 type Step = 'intro' | 'use' | 'mode' | 'location' | 'push' | 'ios' | 'home';
 
-function stepsForDevice(): Step[] {
-  const ios = isIos();
-  const standalone = matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true;
-  // The home-screen app has its own storage, so it lands here again: only the step that needs it (push works only there).
-  if (ios && standalone) return ['push'];
+const SETTLE_MS = 1000;
+const iosApp = () => isIos() && (matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true);
+
+function allSteps(): Step[] {
+  if (iosApp()) return ['push'];
   // iPhone Safari can't do push at all: show how to add it to the home screen instead.
   // 언제·뭘 타는지 (docs/tayou-ux-redesign-plan.md §2) set up the home; 내 집 last, for 집으로 가기.
-  return ios ? ['intro', 'use', 'mode', 'location', 'ios', 'home'] : ['intro', 'use', 'mode', 'location', 'push', 'home'];
+  return isIos() ? ['intro', 'use', 'mode', 'location', 'ios', 'home'] : ['intro', 'use', 'mode', 'location', 'push', 'home'];
 }
-
-const seen = () => { try { return localStorage.getItem(ONBOARDED_KEY) === '1'; } catch { return true; } };
 
 export default function Onboarding() {
   const t = useT();
@@ -34,7 +32,16 @@ export default function Onboarding() {
   const [i, setI] = useState(0);
   const [welcome, setWelcome] = useState(false);
 
-  useEffect(() => { if (!seen()) setSteps(stepsForDevice()); }, []);
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(ONBOARDED_KEY), run = firstRun(saved, iosApp());
+      if (run !== 'none') return setSteps(run === 'push' ? ['push'] : allSteps());
+      if (saved) return;
+      // After this visit's IosGeoTip and HandleSheet have looked: they start from the next one.
+      const id = setTimeout(() => { try { localStorage.setItem(ONBOARDED_KEY, '1'); } catch { /* private mode */ } }, SETTLE_MS);
+      return () => clearTimeout(id);
+    } catch { /* no storage: nothing to show */ }
+  }, []);
 
   if (welcome) return (
     <div className="welcome-back" role="dialog" aria-label={t('onb.doneLabel')}>
