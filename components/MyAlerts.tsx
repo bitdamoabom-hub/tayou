@@ -1,5 +1,5 @@
 'use client';
-// "내 알림": the first 3 alerts (bus, then subway) as rows of one card, or a login card. Shown on the home picker and the bus screen.
+// "내 알림": the first 3 alerts (bus, then subway) as rows of one card, or a login card. Shown on the bus screen.
 // Design: docs/design/home-lower.html (A)
 import Link from 'next/link';
 import { scheduleText, statusOf, whenText, subwayScheduleText, subwayStatusOf, subwayTitle, subwayWhenText, type AlertItem, type Me, type SubwayAlertItem } from '@/lib/alerts-client.ts';
@@ -11,8 +11,7 @@ import { Bus, Moon, Sunrise, TrainFront } from 'lucide-react';
 
 const SUB_ICON = { last: <Moon size={20} strokeWidth={1.75} />, first: <Sunrise size={20} strokeWidth={1.75} />, arrival: <TrainFront size={20} strokeWidth={1.75} /> };
 
-/** home: an empty list offers both screens to make one (the bus screen says where its button is). */
-export default function MyAlerts({ me, alerts, subway = [], home = false }: { me: Me | undefined; alerts: AlertItem[]; subway?: SubwayAlertItem[]; home?: boolean }) {
+export default function MyAlerts({ me, alerts, subway = [] }: { me: Me | undefined; alerts: AlertItem[]; subway?: SubwayAlertItem[] }) {
   const t = useT();
   useStopNames();
   const lang = useLang();
@@ -29,12 +28,7 @@ export default function MyAlerts({ me, alerts, subway = [], home = false }: { me
       {me && total === 0 && (
         <div className="card al-empty">
           <b>{t('alerts.my.empty')}</b>
-          {home ? (
-            <>
-              <p>{t('alerts.my.emptyDesc')}</p>
-              <div className="al-ctas"><Link className="btn" href="/buses"><Bus size={16} aria-hidden /> {t('alerts.sec.bus')}</Link><Link className="btn ghost" href="/subway"><Moon size={16} aria-hidden /> {t('alerts.my.lastAlert')}</Link></div>
-            </>
-          ) : <p>{rich(t('alerts.my.emptyBus'))}</p>}
+          <p>{rich(t('alerts.my.emptyBus'))}</p>
         </div>
       )}
       {me && total > 0 && (

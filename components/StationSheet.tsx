@@ -14,6 +14,7 @@ import { sameStop, toggleFavorite, useFavorites } from '@/lib/favorites.ts';
 import { notify, requestLogin } from '@/lib/fav-store.ts';
 import { buzz } from '@/lib/haptics.ts';
 import { stopHref } from '@/lib/my-bus.ts';
+import { saveSeen } from '@/lib/seen.ts';
 import { arrivalPollMs, pollVisible } from '@/lib/poll.ts';
 import { staleLabel } from '@/lib/stale.ts';
 import { dataTime, secLeft } from '@/lib/eta.ts';
@@ -56,6 +57,7 @@ export default function StationSheet({ station, onClose, onDirections, close }: 
   const place = usePlace(placeKey); // 길 위 제보·이야기 counts
   const news = (place.groups?.length ?? 0) + (place.posts?.length ?? 0);
 
+  useEffect(() => saveSeen({ key: `stop:${station.region}:${station.id}`, kind: 'stop', name: station.name, href: stopHref(station) }), [station.region, station.id]); // eslint-disable-line react-hooks/exhaustive-deps -- once per stop
   useEffect(() => {
     let alive = true;
     const stop = pollVisible(async () => { // every 30 s while open and visible, 60 s when every bus is 5+ min away

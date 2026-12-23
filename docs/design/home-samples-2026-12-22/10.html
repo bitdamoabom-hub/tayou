@@ -1,0 +1,24 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>타유 홈 시안 10: 홈 아래쪽</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+* { box-sizing: border-box; margin: 0; }
+body { font-family: 'Pretendard Variable', Pretendard, sans-serif; background: #d9dcdf; color: #1c2024; word-break: keep-all; line-height: 1.55; padding: 32px 20px 56px; }
+.wrap { max-width: 1270px; margin: 0 auto; } h1 { font-size: 30px; letter-spacing: -.035em; line-height: 1.25; } .wrap > p { margin-top: 8px; max-width: 46em; }
+.grid { display: flex; gap: 40px; overflow-x: auto; margin-top: 24px; padding-bottom: 16px; } .one { flex: 0 0 390px; } .one h2 { font-size: 20px; letter-spacing: -.025em; } .one p { font-size: 15px; min-height: 3.1em; margin: 2px 0 12px; }
+iframe { display: block; width: 390px; height: 844px; border: 0; border-radius: 28px; background: #1b2540; } a { display: inline-block; padding: 10px 0; color: #0b4aa2; font-weight: 600; }
+@media (max-width: 480px) { body { padding: 24px 0; } .wrap > h1, .wrap > p { padding: 0 20px; } .grid { flex-direction: column; } .one { flex: none; width: 100%; } .one h2, .one p, .one a { padding-left: 20px; padding-right: 20px; } iframe { width: 100%; } }
+.sw { display: inline-flex; background: #c5c9cd; border-radius: 12px; padding: 4px; margin-top: 18px; } .sw button { font: inherit; font-weight: 600; border: 0; background: none; color: inherit; min-height: 42px; padding: 0 16px; border-radius: 9px; cursor: pointer; } .sw [aria-pressed='true'] { background: #fff; }
+@media (max-width: 480px) { .sw { margin-left: 20px; } }
+</style></head><body><main class="wrap">
+<h1>홈 아래쪽</h1>
+<p>위쪽 지도와 목록은 그대로예요. 목록 아래만 바꿨고, 화면은 아래쪽까지 내려 둔 상태로 열려요. 버튼은 눌러 볼 수 있어요.</p>
+<div class="sw" role="group" aria-label="화면 색"><button type="button" data-c="c" aria-pressed="true">밝은 화면</button><button type="button" data-c="b" aria-pressed="false">어두운 화면</button></div>
+<div class="grid">
+<section class="one"><h2>다시 온 날, 낮</h2><p>과천 찬우물이에요. 어느 쪽으로 갈지 모르니 양쪽 버스를 하나씩 권해요.</p><iframe src="10-nearby.html?p=gc&end=1&c=c" title="다시 온 날, 낮"></iframe><a href="10-nearby.html?p=gc&c=c">처음부터 크게 보기</a></section>
+<section class="one"><h2>처음 온 날, 역 앞</h2><p>강남역이에요. 본 곳이 아직 없어서 “아까 본 곳”은 안 나와요.</p><iframe src="10-nearby.html?p=gn&v=first&end=1&c=c" title="처음 온 날, 역 앞"></iframe><a href="10-nearby.html?p=gn&v=first&c=c">처음부터 크게 보기</a></section>
+<section class="one"><h2>밤 10시 40분</h2><p>밤 9시부터 알림 카드가 막차로 바뀌어요. 큰 숫자는 지금 있는 곳에서 나갈 시각이에요.</p><iframe src="10-nearby.html?p=gn&v=night&end=1&c=c" title="밤 10시 40분"></iframe><a href="10-nearby.html?p=gn&v=night&c=c">처음부터 크게 보기</a></section>
+</div>
+<script>
+const b = [...document.querySelectorAll('.sw button')];
+b.forEach(x => x.onclick = () => { b.forEach(y => y.setAttribute('aria-pressed', y === x)); document.querySelectorAll('.one iframe, .one a').forEach(e => { const k = e.tagName === 'A' ? 'href' : 'src'; e.setAttribute(k, e.getAttribute(k).replace(/c=[bc]$/, 'c=' + x.dataset.c)); }); });
+</script></main></body></html>

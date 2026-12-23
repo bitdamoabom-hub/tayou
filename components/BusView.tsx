@@ -4,6 +4,7 @@ import { approaching, findMySeq, isSeoulRoute, stopWindow, withSeats, type BusPo
 import { KAKAO_KEY, keptMap, loadKakao } from '@/lib/kakao.ts';
 import { keptNaverMap, loadNaver, NAVER_KEY, naverOverlay, naverPinBox } from '@/lib/naver.ts';
 import { buzz } from '@/lib/haptics.ts';
+import { saveSeen } from '@/lib/seen.ts';
 import { pollVisible } from '@/lib/poll.ts';
 import { LATE_STOPS } from '@/lib/bus-ride.ts';
 import { chipsFor } from '@/lib/community.ts';
@@ -78,6 +79,9 @@ export default function BusView({ target, onAlert }: Props) {
   const place = usePlace(placeKey);
   // Logged in per /api/me first: it also drops a session whose account is gone, which the ride API would take and then fail on (11-27)
   useEffect(() => { loadMe().then(u => (u ? loadBusRide().then(setRide) : setRide(undefined)), () => loadBusRide().then(setRide)); }, []);
+
+  useEffect(() => { if (target.routeName) saveSeen({ key: `route:${target.routeId}`, kind: 'route', name: target.routeName, href: `/bus?${new URLSearchParams({ route: target.routeId, name: target.routeName, s: target.stationId,
+    ...(target.staOrder ? { o: String(target.staOrder) } : {}), ...(target.region ? { rg: target.region } : {}) })}` }); }, [target.routeId, target.stationId]); // eslint-disable-line react-hooks/exhaustive-deps -- once per route
 
   useEffect(() => { setStopsError(null); once<RouteStop[]>(`${base}/stops`).then(setStops, e => setStopsError(e.message)); }, [base, tick]);
 

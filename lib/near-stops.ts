@@ -10,8 +10,8 @@ export type NearStop = LatLng & { id: string; name: string; region: Region; mobi
   routes: NearRoute[] };
 /** to: the big places it goes to from this stop, in order (absent in an answer cached before 12-22). */
 export type NearRoute = { id: string; no: string; tone?: Tone; to?: string[] };
-/** The station near me; to: "<line id>|<updn>" → the big places that way. */
-export type NearStation = LatLng & { name: string; exits: (LatLng & { no: string })[]; to: Record<string, string[]> };
+/** The station near me; to: "<line id>|<updn>" → the big places that way; heads: its next station (absent in an answer cached before 12-24). */
+export type NearStation = LatLng & { name: string; exits: (LatLng & { no: string })[]; to: Record<string, string[]>; heads?: Record<string, string> };
 export type Tone = 'blue' | 'green' | 'red';
 /** d: metres from me. */
 export type StopCard = NearStop & { d: number; fav: boolean };

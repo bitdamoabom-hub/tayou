@@ -23,6 +23,7 @@ import type { StationEscalators as EscalatorData } from '@/lib/escalators.ts';
 import type { LastTrain } from '@/lib/subway-last.ts';
 import { kstNow } from '@/lib/alert-logic.ts';
 import { recordOpen } from '@/lib/routine.ts';
+import { saveSeen } from '@/lib/seen.ts';
 import { pollVisible } from '@/lib/poll.ts';
 import { buzz } from '@/lib/haptics.ts';
 import { loadMe, loadSubwayAlerts, type Me, type SubwayAlertItem } from '@/lib/alerts-client.ts';
@@ -155,6 +156,9 @@ export default function Subway() {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 5000); return () => clearInterval(t); }, []);
   useEffect(() => { setLineId(null); setAlias(null); setLineSheet(null); if (sel) recordOpen(`subway:${sel.name}`, kstNow(new Date())); }, [sel?.name]); // eslint-disable-line react-hooks/exhaustive-deps -- once per station
+
+  // only a station I picked, not the one the screen opened by itself
+  useEffect(() => { if (sel && selKey && selKey !== NEAR) saveSeen({ key: `station:${sel.name}`, kind: 'station', name: sel.name, href: `/subway?station=${encodeURIComponent(sel.name)}` }); }, [sel?.name, selKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const open = (k: string) => { setSelKey(k); buzz(); };
   const openReport = (target: string | null) => (me === null ? requestLogin(tr('subway.login.report')) : setReport(target));

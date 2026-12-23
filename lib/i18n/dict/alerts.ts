@@ -85,8 +85,8 @@ const ko = {
   // components/MyAlerts.tsx
   'alerts.my.title': '내 알림', 'alerts.my.all': '전체 보기',
   'alerts.my.login': '로그인하면 버스가 가까워질 때 알림을 받고, 자주 가는 곳을 즐겨찾기할 수 있어요.',
-  'alerts.my.empty': '아직 알림이 없어요', 'alerts.my.emptyDesc': '버스가 오기 전이나 막차 전에 알려 드려요.',
-  'alerts.my.lastAlert': '막차 알림', 'alerts.my.emptyBus': '버스 카드의 <b>＋ 알림</b>으로 만들어 보세요.',
+  'alerts.my.empty': '아직 알림이 없어요',
+  'alerts.my.emptyBus': '버스 카드의 <b>＋ 알림</b>으로 만들어 보세요.',
 
   // components/DeleteSheet.tsx
   'alerts.del.postWithComments': '게시글과 댓글 {n}개가 삭제됩니다.', 'alerts.del.post': '게시글이 삭제됩니다.', 'alerts.del.comment': '댓글이 삭제됩니다.',
@@ -275,8 +275,8 @@ export default {
 
     'alerts.my.title': 'My alerts', 'alerts.my.all': 'See all',
     'alerts.my.login': 'Sign in to get alerts when your bus is near and save your favorite places.',
-    'alerts.my.empty': 'No alerts yet', 'alerts.my.emptyDesc': "We'll alert you before your bus comes or before the last one.",
-    'alerts.my.lastAlert': 'Last train alert', 'alerts.my.emptyBus': 'Create one with <b>＋ Alert</b> on a bus card.',
+    'alerts.my.empty': 'No alerts yet',
+    'alerts.my.emptyBus': 'Create one with <b>＋ Alert</b> on a bus card.',
 
     'alerts.del.postWithComments': 'The post and {n} comments will be deleted.', 'alerts.del.postWithComments_one': 'The post and {n} comment will be deleted.',
     'alerts.del.post': 'The post will be deleted.', 'alerts.del.comment': 'The comment will be deleted.',
@@ -457,8 +457,8 @@ export default {
 
     'alerts.my.title': '我的提醒', 'alerts.my.all': '查看全部',
     'alerts.my.login': '登录后可在公交临近时收到提醒，并收藏常去的地方。',
-    'alerts.my.empty': '还没有提醒', 'alerts.my.emptyDesc': '在公交到来前或末班车前提醒你。',
-    'alerts.my.lastAlert': '末班车提醒', 'alerts.my.emptyBus': '用公交卡片上的<b>＋ 提醒</b>来创建。',
+    'alerts.my.empty': '还没有提醒',
+    'alerts.my.emptyBus': '用公交卡片上的<b>＋ 提醒</b>来创建。',
 
     'alerts.del.postWithComments': '帖子和{n}条评论将被删除。', 'alerts.del.post': '帖子将被删除。', 'alerts.del.comment': '评论将被删除。',
     'alerts.del.postTitle': '删除帖子', 'alerts.del.commentTitle': '删除评论',
@@ -637,8 +637,8 @@ export default {
 
     'alerts.my.title': 'マイ通知', 'alerts.my.all': 'すべて見る',
     'alerts.my.login': 'ログインすると、バスが近づいたときに通知を受け取り、よく行く場所をお気に入りにできます。',
-    'alerts.my.empty': 'まだ通知がありません', 'alerts.my.emptyDesc': 'バスが来る前や終電・最終バスの前にお知らせします。',
-    'alerts.my.lastAlert': '終電通知', 'alerts.my.emptyBus': 'バスカードの<b>＋ 通知</b>から作成しましょう。',
+    'alerts.my.empty': 'まだ通知がありません',
+    'alerts.my.emptyBus': 'バスカードの<b>＋ 通知</b>から作成しましょう。',
 
     'alerts.del.postWithComments': '投稿とコメント{n}件が削除されます。', 'alerts.del.post': '投稿が削除されます。', 'alerts.del.comment': 'コメントが削除されます。',
     'alerts.del.postTitle': '投稿を削除', 'alerts.del.commentTitle': 'コメントを削除',

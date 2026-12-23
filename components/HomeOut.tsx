@@ -16,7 +16,8 @@ import type { GeoState } from '@/lib/nearby.ts';
 import { saveRecent } from '@/lib/recent-places.ts';
 import type { Place } from '@/lib/attractions.ts';
 import HomeSearchSheet from './HomeSearchSheet.tsx';
-import HomeNear, { Approach, useNear, type AskSubAlert, type BusAlert } from './HomeNear.tsx';
+import type { RailAlert } from './HomeAsk.tsx';
+import HomeNear, { Approach, useNear, type BusAlert } from './HomeNear.tsx';
 import HomeTrip, { HomeWalk } from './HomeTrip.tsx';
 import { leaveSheet } from './Sheet.tsx';
 import { stopPlace } from './search-rows.tsx';
@@ -31,8 +32,8 @@ type Geo = { state: GeoState; ask: () => void };
 
 /** pos null: no location yet — asking for it (geo.state 'unknown' = still finding out). modes: 집으로, 출근, beside the search. top: the ride and
  *  notice cards, under the header. */
-export default function HomeOut({ pos, geo, modes, top, busAlert, onSubAlert, onEmpty }: {
-  pos: LatLng | null; geo: Geo; modes: ReactNode; top: ReactNode; busAlert: BusAlert; onSubAlert: AskSubAlert; onEmpty: () => void;
+export default function HomeOut({ pos, geo, modes, top, busAlert, railAlert, slot, onEmpty }: {
+  pos: LatLng | null; geo: Geo; modes: ReactNode; top: ReactNode; busAlert: BusAlert; railAlert: RailAlert; slot: HTMLElement | null; onEmpty: () => void;
 }) {
   const t = useT();
   const near = useNear(pos ? nearKey(pos) : null);
@@ -68,7 +69,7 @@ export default function HomeOut({ pos, geo, modes, top, busAlert, onSubAlert, on
           </div>
           <div className="hn-top">{top}</div>
           {!pos && geo.state !== 'unknown' ? <Ask geo={geo} />
-            : pos && near && !nothing ? <HomeNear me={pos} near={near} paused={!!stop || find} onOpen={setStop} busAlert={busAlert} onSubAlert={onSubAlert} />
+            : pos && near && !nothing ? <HomeNear me={pos} near={near} paused={!!stop || find} onOpen={setStop} busAlert={busAlert} railAlert={railAlert} slot={slot} />
             : <Wait />}
         </section>
       )}

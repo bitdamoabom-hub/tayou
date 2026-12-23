@@ -102,7 +102,7 @@ export function soonBuses(live: Arrival[], pinned: number | undefined, alertRout
 type LinkStop = { region: Region; id: string; name: string; mobile_no: string | null; lng: number; lat: number; toward?: string | null };
 
 /** The stop screen on any stop, with the tapped bus on top: it knows only favorites and the 5 nearest, so the link carries the stop. */
-export const stopHref = (s: LinkStop, a: Arrival) => `/buses?${new URLSearchParams({ stop: `${s.region}:${s.id}`, bus: busKey(a), name: s.name, at: `${s.lng},${s.lat}`,
+export const stopHref = (s: LinkStop, a?: Arrival) => `/buses?${new URLSearchParams({ stop: `${s.region}:${s.id}`, ...(a ? { bus: busKey(a) } : {}), name: s.name, at: `${s.lng},${s.lat}`,
   ...(s.mobile_no ? { no: s.mobile_no.trim() } : {}), ...(s.toward ? { to: s.toward } : {}) })}`;
 
 /** The stop a stopHref link carries; null = a link with only ?stop= (a favorite), or a broken one. */

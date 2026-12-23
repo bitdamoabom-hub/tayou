@@ -600,18 +600,8 @@ details.card summary { cursor: pointer; font-weight: 700; }
 
 /* home picker (components/HomePicker.tsx) */
 /* home 바로 가기 tiles and 내 알림 (components/HomePicker.tsx, MyAlerts.tsx): the sky card's look. Design: docs/design/home-lower.html (A) */
-.pick-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.pick-tile, .al-list, .al-empty { background: var(--card); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--card-shadow); }
-.pick-tile { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
-.pick-main { display: flex; flex-direction: column; align-items: flex-start; padding: 14px 14px 10px; }
-.pick-main b { display: flex; justify-content: space-between; width: 100%; font-size: 16px; margin-top: 10px; }
-.pick-main b span { color: var(--faint); font-weight: 500; }
-.pick-main .muted { font-size: 12px; margin-top: 2px; }
+.al-list, .al-empty { background: var(--card); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--card-shadow); }
 .pick-ico { width: 40px; height: 40px; border-radius: 13px; background: var(--accent-soft); display: grid; place-items: center; font-size: 20px; flex: none; }
-.pick-line { display: block; margin-top: auto; padding: 0 14px 14px; font-size: 12.5px; line-height: 1.4; font-weight: 600; }
-.pick-line span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pick-line b { display: block; color: var(--accent); font-weight: 800; }
-.pick-ask { display: block; width: 100%; margin-top: auto; padding: 0 14px 14px; border: 0; background: none; text-align: left; color: var(--accent); font-weight: 700; font-size: 12.5px; line-height: 1.4; }
 .pick-skel { height: 34px; margin: auto 14px 14px; border-radius: 8px; }
 .al-list { overflow: hidden; padding: 0; }
 .al-row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
@@ -622,8 +612,6 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .al-empty b { display: block; font-size: 15px; }
 .al-empty p { margin: 4px 0 0; font-size: 13px; color: var(--sub); line-height: 1.5; }
 .al-empty p b { display: inline; font-size: inherit; color: var(--text); }
-.al-ctas { display: flex; gap: 8px; margin-top: 12px; }
-.al-ctas .btn { flex: 1; padding: 11px 0; text-align: center; font-size: 13.5px; }
 
 /* /subway */
 .sub-train { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
@@ -2154,26 +2142,26 @@ a.tw-peek { color: inherit; text-decoration: none; }
 
 /* 외출 홈 (components/HomeNear.tsx, HomeMap.tsx, HomeOut.tsx; design: docs/design/home-samples-2026-12-22/9.html, picked by the user 12-23): blue header by day,
    navy with a soft sky blue in the dark theme. One strong colour, --pick: the place open and its face on the map. The map stays light in both. */
-.hn { --page: #eef3f8; --on: #0f172a; --soft: #55637a; --rule: rgb(15 23 42 / .11); --tile: #fff; --head: #1d4ed8; --head-on: #fff; --hn-o: #a9d4ff; --find: #fff; --find-on: #55637a; --mode: #1640b4;
+:is(.hn, .hl) { --page: #eef3f8; --on: #0f172a; --soft: #55637a; --rule: rgb(15 23 42 / .11); --tile: #fff; --head: #1d4ed8; --head-on: #fff; --hn-o: #a9d4ff; --find: #fff; --find-on: #55637a; --mode: #1640b4;
   --pick: #1d4ed8; --pick-on: #fff; --strip: #e3ebfd; --strip-on: #14348f; --face-off: #7f9fe6; --plate: #fff; --me: #2f6bff; --dash: #b4bfce; --hn-blue: #2b62cf; --hn-green: #14804a; --hn-red: #c93643;
-  --tint: 9%; --drawer-act: #fff;
-  margin: calc(-16px - env(safe-area-inset-top)) -16px 0; display: flex; flex-direction: column; color: var(--on); background: var(--page);
-  min-height: calc(100dvh - var(--tab-h) - env(safe-area-inset-bottom) - var(--ad-h, 0px)); }
+  --tint: 9%; --drawer-act: #fff; }
+.hn { margin: calc(-16px - env(safe-area-inset-top)) -16px 0; display: flex; flex-direction: column; color: var(--on); background: var(--page); }
+.hn:has(.hn-ask, [aria-busy]) { min-height: calc(100dvh - var(--tab-h) - env(safe-area-inset-bottom) - var(--ad-h, 0px)); } /* a list ends where it ends: what follows it is close */
 /* dark, twice: a media query can't share a selector list with an attribute match */
-:root[data-theme='dark'] .hn { --page: #121722; --on: #f1f4f9; --soft: #a7b2c5; --rule: rgb(255 255 255 / .1); --tile: #212938; --head: #121722; --head-on: #f1f4f9; --hn-o: #5cc8e8; --find: #212938; --find-on: #a7b2c5; --mode: #212938;
+:root[data-theme='dark'] :is(.hn, .hl) { --page: #121722; --on: #f1f4f9; --soft: #a7b2c5; --rule: rgb(255 255 255 / .1); --tile: #212938; --head: #121722; --head-on: #f1f4f9; --hn-o: #5cc8e8; --find: #212938; --find-on: #a7b2c5; --mode: #212938;
   --pick: #5cc8e8; --pick-on: #0f172a; --strip: transparent; --strip-on: #f1f4f9; --face-off: #7f93b3; --plate: #1b2231; --me: #2f9fc4; --dash: #536079; --hn-blue: #82aaf5; --hn-green: #62c795; --hn-red: #f08a92;
   --tint: 22%; --drawer-ink: #f1f4f9; --drawer-act: #121722; }
 :root[data-theme='dark']:has(.hn) { --bg: #121722; --card: #1b2231; --card-2: #212938; --tabbar-bg: rgb(18 23 34 / .92); } /* what is under the list, and the tab bar */
 :root[data-theme='dark']:has(.hn) .tabbar a[aria-current='page'] { color: #5cc8e8; }
 @media not all and (prefers-color-scheme: light) {
-  :root:not([data-theme='light']) .hn { --page: #121722; --on: #f1f4f9; --soft: #a7b2c5; --rule: rgb(255 255 255 / .1); --tile: #212938; --head: #121722; --head-on: #f1f4f9; --hn-o: #5cc8e8; --find: #212938; --find-on: #a7b2c5; --mode: #212938;
+  :root:not([data-theme='light']) :is(.hn, .hl) { --page: #121722; --on: #f1f4f9; --soft: #a7b2c5; --rule: rgb(255 255 255 / .1); --tile: #212938; --head: #121722; --head-on: #f1f4f9; --hn-o: #5cc8e8; --find: #212938; --find-on: #a7b2c5; --mode: #212938;
     --pick: #5cc8e8; --pick-on: #0f172a; --strip: transparent; --strip-on: #f1f4f9; --face-off: #7f93b3; --plate: #1b2231; --me: #2f9fc4; --dash: #536079; --hn-blue: #82aaf5; --hn-green: #62c795; --hn-red: #f08a92;
     --tint: 22%; --drawer-ink: #f1f4f9; --drawer-act: #121722; }
   :root:not([data-theme='light']):has(.hn) { --bg: #121722; --card: #1b2231; --card-2: #212938; --tabbar-bg: rgb(18 23 34 / .92); }
   :root:not([data-theme='light']):has(.hn) .tabbar a[aria-current='page'] { color: #5cc8e8; }
 }
-.hn button { font: inherit; color: inherit; }
-.hn :focus-visible { outline: 2px solid var(--pick); outline-offset: 2px; }
+:is(.hn, .hl-card) button { font: inherit; color: inherit; }
+:is(.hn, .hl) :focus-visible { outline: 2px solid var(--pick); outline-offset: 2px; }
 .hn-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(12px + env(safe-area-inset-top)) 16px 0; background: var(--head); color: var(--head-on); }
 .hn-head h1 { margin: 0; line-height: 0; }
 .hn-head h1 svg { height: 23px; width: auto; }
@@ -2302,3 +2290,25 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .hn-ask .hn-line, .hn-ask .hn-go.first { margin-top: auto; }
 .hn-ask .hn-line { flex: none; }
 .hn-alt { width: 100%; min-height: 50px; margin-top: 10px; border: 1.5px solid var(--rule); border-radius: 14px; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; }
+/* under the list: the alert card (HomeAsk.tsx), then 아까 본 곳 and the two doors (HomeLower.tsx); design: home-samples-2026-12-22/10.html */
+.hl-card { margin-bottom: 18px; padding: 16px 14px 6px; border-radius: 18px; background: var(--card); color: var(--on); }
+.hl-card:has(> div:empty) { padding: 0 14px; }
+.hl-card:has(> div:only-child:empty) { display: none; }
+.hl-card h2 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -.025em; line-height: 1.35; }
+.hl-card h2 + p { margin: 0 0 4px; font-size: 14px; line-height: 1.5; color: var(--soft); text-wrap: pretty; }
+.hl-row { display: flex; align-items: center; gap: 10px; min-height: 68px; padding: 8px 0; }
+.hl-row + .hl-row { border-top: 1px solid var(--rule); }
+.hl-who { flex: 1; min-width: 0; }
+.hl-who > b { font-size: 16px; font-weight: 700; letter-spacing: -.02em; line-height: 1.35; }
+.hl-who small { display: block; margin-top: 1px; font-size: 14px; line-height: 1.4; color: var(--soft); }
+.hl-out { font-size: 22px; font-weight: 800; letter-spacing: -.03em; line-height: 1.2; text-align: right; font-variant-numeric: tabular-nums; }
+.hl-out small { display: block; font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--soft); }
+.hl-card .hl-ring { flex: none; width: 88px; min-height: 44px; padding: 0; border: 0; border-radius: 12px; background: color-mix(in srgb, var(--pick) 13%, var(--card)); color: var(--pick); font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 5px; }
+.hl-card .hl-ring.on { background: var(--pick); color: var(--pick-on); }
+.hl-card .hl-more { width: 100%; min-height: 48px; margin: 0; padding: 0; border: 0; border-top: 1px solid var(--rule); background: none; color: var(--soft); font-size: 14px; text-align: left; display: flex; align-items: center; justify-content: space-between; }
+.hl-card > div:empty + .hl-more { border: 0; }
+.hl-more[aria-expanded='true'] svg { transform: rotate(180deg); }
+.hl .face { display: block; width: 22px; height: 22px; }
+.hl-doors { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 18px; }
+.hl-doors a { min-height: 54px; padding: 0 12px 0 14px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--rule); font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 9px; color: var(--on); }
+.hl-doors a > svg { margin-left: auto; color: var(--soft); }

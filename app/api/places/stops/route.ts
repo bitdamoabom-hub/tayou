@@ -6,7 +6,7 @@ import { bigPlaces, busTone, HOME_M, PAIR_M, routeHubs, type NearStation, type N
 import { regionOf } from '@/lib/region.ts';
 import type { ExitsMap } from '@/lib/subway-exits.ts';
 import exitsJson from '@/lib/subway-exits.json' with { type: 'json' };
-import { directionsAt, stationIds } from '@/lib/subway-graph.ts';
+import { directionsAt, headingOf, stationIds } from '@/lib/subway-graph.ts';
 import { g } from '@/lib/subway-line-source.ts';
 import { stationsAhead } from '@/lib/subway-ride.ts';
 import { matchKey } from '@/lib/subway-stations.ts';
@@ -58,6 +58,7 @@ function stationNear(st: LatLng & { name: string }): NearStation {
     const line = g.stations[id].line, ahead = stationsAhead(g, line, st.name, updn, AHEAD) ?? [];
     return [`${line}|${updn}`, bigPlaces(ahead.map((name, hops) => ({ name, hops, lines: lines.get(name)?.length ?? 1 })))];
   })));
-  return { name: st.name, lng: st.lng, lat: st.lat, to,
+  const heads = Object.fromEntries(stationIds(g, st.name).flatMap(id => directionsAt(g, id).map(updn => [`${g.stations[id].line}|${updn}`, headingOf(g, id, updn)])));
+  return { name: st.name, lng: st.lng, lat: st.lat, to, heads,
     exits: (exits[st.name] ?? exits[matchKey(st.name)] ?? []).map(([no, x, y]) => ({ no, lng: x / 1e5, lat: y / 1e5 })).filter(e => distM(e, st) < EXIT_M) };
 }

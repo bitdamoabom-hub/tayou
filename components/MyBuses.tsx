@@ -8,6 +8,7 @@ import { useNow } from '@/lib/use-now.ts';
 import Link from 'next/link';
 import { kstNow, type Arrival } from '@/lib/alert-logic.ts';
 import { recordOpen } from '@/lib/routine.ts';
+import { saveSeen } from '@/lib/seen.ts';
 import { useFavorites, useLocalFavoriteCount, sameStop, renameFavorite, favLabel, togglePin, setWalkMin, toggleFavorite, type Favorite } from '@/lib/favorites.ts';
 import { notify } from '@/lib/fav-store.ts';
 import { useGeo } from '@/lib/use-geo.ts';
@@ -26,7 +27,7 @@ import type { Key, Tr } from '@/lib/i18n/index.ts';
 
 const REFRESH_MS = 30_000; // same as the station sheet; only the selected stop is polled (daily API quota)
 import { busesJustLeft, type LeftBus } from '@/lib/just-left.ts';
-import { linkedStop, pickMyBus, pickStartStop, roadBuses, watches, soonBuses, splitNoInfo, SOON_COUNT } from '@/lib/my-bus.ts';
+import { linkedStop, pickMyBus, pickStartStop, roadBuses, stopHref, watches, soonBuses, splitNoInfo, SOON_COUNT } from '@/lib/my-bus.ts';
 import { chipsFor } from '@/lib/community.ts';
 import { requestLogin } from '@/lib/fav-store.ts';
 import PlaceTicker, { usePlace } from './PlaceTicker.tsx';
@@ -126,6 +127,8 @@ export default function MyBuses() {
   const arrivals = useArrivals(sel);
   const now = useNow(10_000), left = (sec: number) => (arrivals.at ? secLeft(sec, arrivals.at.getTime(), now) : sec);
   useEffect(() => { if (sel) recordOpen(`bus:${sel.region}:${sel.id}`, kstNow(new Date())); }, [sel?.region, sel?.id]); // eslint-disable-line react-hooks/exhaustive-deps -- once per stop
+  // only a stop I picked, not the one the screen opened by itself
+  useEffect(() => { if (sel && selKey && selKey !== NEAR) saveSeen({ key: `stop:${sel.region}:${sel.id}`, kind: 'stop', name: sel.name, href: stopHref(sel) }); }, [sel?.region, sel?.id, selKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const pick = sel && arrivals.list ? pickMyBus(arrivals.list, sel, watching, tapped) : null;
   // The hero's bus stays in the list too: its card keeps the alert status, ★ and 🌙 막차 the hero doesn't repeat.
   const { live, noInfo } = splitNoInfo(arrivals.list ?? []);

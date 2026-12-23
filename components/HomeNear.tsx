@@ -3,12 +3,15 @@
 // One place is open, the others say their next bus or train in one line. The first PLACES ask for arrivals; the rest once opened.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
+import { createPortal } from 'react-dom';
 import { Bell, Bus, Check, ChevronDown, ChevronRight, MapPin, Star, TrainFront } from 'lucide-react';
-import { DEFAULT_STOPS, type Arrival } from '@/lib/alert-logic.ts';
+import { DEFAULT_STOPS, kstNow, type Arrival } from '@/lib/alert-logic.ts';
 import { canQuickOnceBus } from '@/lib/alert-presets.ts';
 import { dataTime, secLeft } from '@/lib/eta.ts';
 import { useFavorites } from '@/lib/favorites.ts';
 import { distM, formatDist, type LatLng } from '@/lib/geo.ts';
+import { askable, lastLines } from '@/lib/home-ask.ts';
+import { isNight } from '@/lib/home-now.ts';
 import { stopHref } from '@/lib/my-bus.ts';
 import { headed, lineBadge, nearPlaces, routeParts, STATION, walkMin, type NearPlace, type NearStation, type NearStop, type StopCard, type Tone } from '@/lib/near-stops.ts';
 import { arrivalPollMs, pollVisible } from '@/lib/poll.ts';
@@ -16,21 +19,25 @@ import { KEEP_STALE_MS } from '@/lib/stale.ts';
 import { lineName, stationLabel } from '@/lib/station-names.ts';
 import { stopFace } from '@/lib/stop-face.ts';
 import { stopLabel } from '@/lib/stop-names-client.ts';
+import { useSubwayFavorites } from '@/lib/subway-favorites.ts';
 import { lineInk, secondsLeft, type SubwayDirection, type SubwayLine, type SubwayTrain } from '@/lib/subway.ts';
 import { REFRESH_MS, useLive } from '@/lib/use-live.ts';
 import { useNow } from '@/lib/use-now.ts';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
 import type { Lang, Tr } from '@/lib/i18n/index.ts';
+import { AskBus, AskLast, AskTrain, useLasts, type RailAlert } from './HomeAsk.tsx';
 import HomeMap, { type HomeMark } from './HomeMap.tsx';
 import { hubLabel } from './HomeOut.tsx';
 import type { Station } from './StationSheet.tsx';
 import Tick from './Tick.tsx';
 
 const PLACES = 5, PAIR_ROWS = 2, ROWS = 3, DRAWN = 9;
+const PLATFORM_MIN = 2; // from the station's door to the platform (lib/nearby.ts)
+const TRAIN_ASK_SEC = 180; // a train nearer than this: no time left for an alert
 const TONE: Record<Tone, string> = { blue: 'var(--hn-blue)', green: 'var(--hn-green)', red: 'var(--hn-red)' };
 
-export type BusAlert = { on: (s: Station, a: Arrival) => boolean; busy: boolean; ask: (s: Station, a: Arrival) => void };
-export type AskSubAlert = (o: { name: string; line: SubwayLine; dir: SubwayDirection }) => void;
+/** off: turns the one-off for this bus off; null when there is none (a regular alert is changed in the 알림 tab). */
+export type BusAlert = { on: (s: Station, a: Arrival) => boolean; busy: boolean; ask: (s: Station, a: Arrival) => void; off: (s: Station, a: Arrival) => (() => void) | null };
 export type Near = { stops: NearStop[]; station: NearStation | null };
 
 let kept: { near: string; v: Near } | null = null; // the last answer: the home slides back in with its stops on it
@@ -94,11 +101,11 @@ const way = (p: NearPlace, i: number, lang: Lang, t: Tr): string => {
 const signNo = (s: NearStop) => (no => (s.region === 'seoul' && /^\d{5}$/.test(no) ? `${no.slice(0, 2)}-${no.slice(2)}` : no))(s.mobile_no?.trim() ?? '');
 const uniq = (names: string[] | undefined, lang: Lang) => [...new Set((names ?? []).map(n => hubLabel(n, lang)))].join(', ');
 const inTime = (sec: number, t: Tr) => (sec < 60 ? t('home.soon') : `${Math.round(sec / 60)}${t('home.minUnit')}`);
-const Face = ({ rail }: { rail: boolean }) => <span className="hn-face" aria-hidden dangerouslySetInnerHTML={{ __html: stopFace(rail) }} />;
+export const Face = ({ rail }: { rail: boolean }) => <span className="hn-face" aria-hidden dangerouslySetInnerHTML={{ __html: stopFace(rail) }} />;
 
-/** paused: a sheet is open over the home (the stop's own asks for its arrivals). */
-export default function HomeNear({ me, near, paused, onOpen, busAlert, onSubAlert }: {
-  me: LatLng; near: Near; paused: boolean; onOpen: (s: Station) => void; busAlert: BusAlert; onSubAlert: AskSubAlert;
+/** paused: a sheet is open over the home (the stop's own asks for its arrivals). slot: the alert card under the list, for the place open here. */
+export default function HomeNear({ me, near, paused, onOpen, busAlert, railAlert, slot }: {
+  me: LatLng; near: Near; paused: boolean; onOpen: (s: Station) => void; busAlert: BusAlert; railAlert: RailAlert; slot: HTMLElement | null;
 }) {
   const t = useT();
   const lang = useLang();
@@ -114,13 +121,18 @@ export default function HomeNear({ me, near, paused, onOpen, busAlert, onSubAler
   const open = useRef<HTMLElement>(null);
   useEffect(() => { if (picked) intoView(open.current); }, [picked]);
   const st = near.station;
+  // From 21:00 the card is for the last train, when the station near me has its times; else it stays with the place open.
+  const clock = kstNow(new Date(useNow(30_000))).time, rail = list.find(p => p.key === STATION), subFavs = useSubwayFavorites();
+  const lasts = useLasts(isNight(clock) && rail ? st : null), own = subFavs?.find(f => f.name === st?.name)?.walkMin, walk = rail ? walkMin(rail.d) : 0;
+  const tonight = isNight(clock) && rail && lasts ? lastLines(lasts, own ?? walk + PLATFORM_MIN, clock) : [], last = tonight.some(l => l.rows.length);
   return (
     <>
       <HomeMap me={me} marks={marks} sel={cur.key} onPick={setPicked} />
       <div className="hn-panel">
         {shown.map((p, i) => (
           <PlaceRow key={p.key} p={p} label={label(p)} open={p === cur} live={i < PLACES || p === cur} off={paused || !favs} // favorites decide which come first: wait for them, or others are asked too
-            box={p === cur ? open : undefined} onPick={() => setPicked(p.key)} onOpen={onOpen} busAlert={busAlert} onSubAlert={onSubAlert} />
+            box={p === cur ? open : undefined} onPick={() => setPicked(p.key)} onOpen={onOpen} busAlert={busAlert} railAlert={railAlert}
+            slot={p === cur && !last && !(isNight(clock) && rail && !lasts) ? slot : null} />
         ))}
         {more > 0 && (
           <button type="button" className="hn-more" aria-expanded={wide} onClick={() => setWide(w => !w)}>
@@ -133,6 +145,7 @@ export default function HomeNear({ me, near, paused, onOpen, busAlert, onSubAler
           </Link>
         )}
       </div>
+      {last && slot && createPortal(<AskLast st={st!} walk={own ?? walk} lines={tonight} alert={railAlert} />, slot)}
     </>
   );
 }
@@ -141,11 +154,11 @@ const intoView = (el: HTMLElement | null) =>
   el?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 
 /** One bus or train way in the open place. more: what its drawer says. */
-type Row = { key: string; no: string; color: string; goes: string; sec: number | null; more: () => ReactNode };
+type Row = { key: string; no: string; color: string; goes: string; sec: number | null; more: () => ReactNode; s?: StopCard; a?: Arrival | null };
 
-function PlaceRow({ p, label, open, live, off, box, onPick, onOpen, busAlert, onSubAlert }: {
+function PlaceRow({ p, label, open, live, off, box, onPick, onOpen, busAlert, railAlert, slot }: {
   p: NearPlace; label: string; open: boolean; live: boolean; off: boolean; box?: React.Ref<HTMLElement>;
-  onPick: () => void; onOpen: (s: Station) => void; busAlert: BusAlert; onSubAlert: AskSubAlert;
+  onPick: () => void; onOpen: (s: Station) => void; busAlert: BusAlert; railAlert: RailAlert; slot: HTMLElement | null;
 }) {
   const t = useT();
   const lang = useLang();
@@ -161,7 +174,7 @@ function PlaceRow({ p, label, open, live, off, box, onPick, onOpen, busAlert, on
     const row = (id: string, no: string, a: Arrival | null): Row => {
       const r = route.get(id), names = uniq(r?.to, lang), dest = a?.routeDestName ?? s.toward, sec = a && a.predictTimeSec1 !== null ? secLeft(a.predictTimeSec1, g!.at, now) : null;
       return {
-        key: `${si}:${s.id}:${id}-${a?.staOrder ?? ''}`, no, color: TONE[r?.tone ?? 'blue'], goes: names || (dest ? t('home.toward', { dest: stopLabel(dest) }) : ''), sec,
+        key: `${si}:${s.id}:${id}-${a?.staOrder ?? ''}`, no, color: TONE[r?.tone ?? 'blue'], goes: names || (dest ? t('home.toward', { dest: stopLabel(dest) }) : ''), sec, s, a,
         more: () => {
           const on = !!a && busAlert.on(s, a);
           return (
@@ -194,7 +207,7 @@ function PlaceRow({ p, label, open, live, off, box, onPick, onOpen, busAlert, on
           <p>{names ? t('home.near.goes', { names }) : t('home.near.goesDest', { dest })}{a?.x.dest && `. ${t('home.near.bound', { dest: bound(a.x) })}`}</p>
           {z?.x.dest && <p className="sub">{t(z.sec < 60 ? 'home.near.nextSoon' : 'home.near.nextTrain', { t: inTime(z.sec, t), dest: bound(z.x) })}</p>}
           {!!away && <Approach away={away} rail />}
-          {!l.noAlerts && <button type="button" className="hn-go" onClick={() => onSubAlert({ name: p.st!.name, line: l, dir })}><Bell size={20} aria-hidden /> {t('home.near.alertSub')}</button>}
+          {!l.noAlerts && <button type="button" className="hn-go" onClick={() => railAlert.ask({ name: p.st!.name, line: l, dir })}><Bell size={20} aria-hidden /> {t('home.near.alertSub')}</button>}
         </>
       ),
     };
@@ -240,6 +253,15 @@ function PlaceRow({ p, label, open, live, off, box, onPick, onOpen, busAlert, on
     </div>
   ) : <div className="hn-one">{cut[0]?.slice(from, to).map(r => <BusRow key={r.key} r={r} open={r.key === openKey} wide onTap={() => tap(r.key)} />)}</div>;
   const Icon = <Face rail={!!p.st} />;
+  const asked = slot && buses.flatMap((w, i) => {
+    const r = askable(w, x => !!x.a && busAlert.on(x.s!, x.a)), off = r && busAlert.off(r.s!, r.a!);
+    return r ? [{ key: r.key, no: r.no, badge: <No row={r} />, way: heads[i].length ? t('home.near.towards', { names: heads[i].join(', ') }) : r.goes, time: <Time sec={r.sec} />,
+      on: busAlert.on(r.s!, r.a!), toggle: !!off, onTap: off ?? (() => busAlert.ask(r.s!, r.a!)) }] : [];
+  });
+  const askedRail = slot && p.st ? (lines ?? []).map(line => ({ id: line.id, rows: line.directions.flatMap(dir => {
+    const all = trains(dir), x = all.find(z => z.sec >= TRAIN_ASK_SEC) ?? all.at(-1);
+    return x ? [{ line, dir, time: <Time sec={x.sec} />, ring: x.sec >= TRAIN_ASK_SEC }] : [];
+  }) })).filter(l => l.rows.length) : [];
   const title = <>{p.fav && <Star size={17} fill="currentColor" aria-label={t('home.near.fav')} />}<span>{label}</span></>;
 
   return (
@@ -272,6 +294,8 @@ function PlaceRow({ p, label, open, live, off, box, onPick, onOpen, busAlert, on
           </button>
         )}
       </div>
+      {!!asked?.length && createPortal(<AskBus name={label} rows={asked} busy={busAlert.busy} />, slot!)}
+      {askedRail.length > 0 && createPortal(<AskTrain name={p.st!.name} lines={askedRail} alert={railAlert} />, slot!)}
     </section>
   );
 }

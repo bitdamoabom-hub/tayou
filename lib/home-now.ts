@@ -4,6 +4,9 @@ import { WALK_SLACK_SEC } from './eta.ts';
 /** Show the last train from this many minutes before it leaves. */
 export const LAST_WINDOW_MIN = 150;
 
+/** From 21:00 the home talks about the last train. */
+export const isNight = (clock: string) => clock >= '21:00' || clock < '02:00'; // shortcut: fixed window; trains past 02:00 never show, fine for Seoul
+
 export type NowKind = 'notice' | 'last' | 'bus' | null;
 
 /** A 지연·무정차 notice on my line → the last train when it's close → my bus → nothing. */
