@@ -1,6 +1,6 @@
 // What the 지도 tab draws, so the same screen runs on Kakao (normal) or OpenStreetMap (when Kakao fails, lib/osm-view.ts).
 import { keptMap } from './kakao.ts';
-import { MARKER_H, MARKER_TIP, MARKER_W, markerStep, stopMarkerSvg } from './stop-marker.ts';
+import { MARKER, markerAnchor, markerStep, stopMarkerSvg } from './stop-marker.ts';
 import { LINES, type SubwayStation } from './subway.ts';
 import type { ExitEscalator } from './escalators.ts';
 import type { LatLng } from './geo.ts';
@@ -128,8 +128,9 @@ export function kakaoView(kakao: any, parent: HTMLElement, onReady: () => void, 
 
   const image = (heading: number | null | undefined) => {
     const step = markerStep(heading), k = String(step);
+    const at = markerAnchor(step);
     if (!images.has(k)) images.set(k, new kakao.maps.MarkerImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(stopMarkerSvg(step))}`,
-      new kakao.maps.Size(MARKER_W, MARKER_H), { offset: new kakao.maps.Point(MARKER_TIP.x, MARKER_TIP.y) }));
+      new kakao.maps.Size(MARKER, MARKER), { offset: new kakao.maps.Point(at.x, at.y) }));
     return images.get(k);
   };
   const clearPins = () => { pins.forEach(p => p.setMap(null)); pins = []; };

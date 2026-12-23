@@ -1,19 +1,24 @@
-// Map pin for a bus stop: the app icon's bus face, plus a small arrow showing which way buses leave (stations.heading).
-export const MARKER_W = 44, MARKER_H = 48;
-export const MARKER_TIP = { x: 19, y: 46 }; // the tail's point sits on the stop
+// Map pin for a bus stop: the home's bus face (lib/stop-face.ts) in the brand blue, with a beak pointing the way buses leave (stations.heading).
+import { stopFace } from './stop-face.ts';
 
-/** 15° steps: 24 arrow images cover every stop. */
+export const MARKER = 46; // square: the beak turns round the face
+export const PIN_BLUE = '#2f63d9'; // the map is light in both themes
+const SIDE = 9; // px to the right of the way buses go, so the two sides of a road don't cover each other
+
+/** 15° steps: 24 images cover every stop. */
 export const markerStep = (heading: number | null | undefined): number | null =>
   heading == null ? null : (Math.round(heading / 15) * 15) % 360;
 
+/** The point of the image that sits on the stop: buses drive on the right, so the face stands off to that side. */
+export function markerAnchor(step: number | null): { x: number; y: number } {
+  const c = MARKER / 2, a = ((step ?? 0) * Math.PI) / 180, d = step === null ? 0 : SIDE;
+  return { x: Math.round(c - d * Math.cos(a)), y: Math.round(c - d * Math.sin(a)) };
+}
+
 export function stopMarkerSvg(step: number | null): string {
-  const arrow = step === null ? '' :
-    `<g transform="rotate(${step} 34 34)"><circle cx="34" cy="34" r="9" fill="#0b0c0f" stroke="#fff" stroke-width="2"/>` +
-    '<path d="M34 28.5l4.5 6h-3v4.5h-3V34.5h-3z" fill="#fff"/></g>';
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${MARKER_W}" height="${MARKER_H}" viewBox="0 0 ${MARKER_W} ${MARKER_H}">` +
-    '<path d="M13 35l6 11 6-11z" fill="#0b0c0f"/>' +
-    '<rect x="2" y="2" width="34" height="34" rx="10" fill="#3ddcff" stroke="#0b0c0f" stroke-width="2.5"/>' +
-    '<g transform="translate(-2.8 -3.6) scale(0.085)" fill="#0b0c0f"><rect x="160" y="128" width="192" height="236" rx="54" fill="none" stroke="#0b0c0f" stroke-width="40"/>' +
-    '<rect x="186" y="214" width="140" height="38" rx="19"/><rect x="176" y="364" width="42" height="40" rx="12"/><rect x="294" y="364" width="42" height="40" rx="12"/></g>' +
-    arrow + '</svg>';
+  const beak = step === null ? '' :
+    `<path transform="rotate(${step} 23 23)" d="M23 2.2l5.6 7.3q-5.6-2.6-11.2 0z" fill="${PIN_BLUE}" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${MARKER}" height="${MARKER}" viewBox="0 0 ${MARKER} ${MARKER}">`
+    + '<ellipse cx="23" cy="37.6" rx="9" ry="2" fill="#17232b" opacity=".2"/>' + beak
+    + stopFace(false, true).replace('<svg class="face"', '<svg x="10" y="9.5" width="26" height="26" overflow="visible"').replaceAll('var(--face)', PIN_BLUE) + '</svg>';
 }

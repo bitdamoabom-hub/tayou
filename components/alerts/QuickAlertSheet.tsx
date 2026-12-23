@@ -133,7 +133,7 @@ export default function QuickAlertSheet({ initialMode = 'all', onClose, onSaved 
       <SubwayAlertSheet
         name={subForm.name} line={subForm.line} dir={subForm.dir} kind="arrival" walkMin={null}
         onClose={() => setSubForm(null)}
-        onSaved={() => { buzz(); onSaved(); }}
+        onSaved={say => { buzz(); onSaved(say); }}
       />
     );
   }

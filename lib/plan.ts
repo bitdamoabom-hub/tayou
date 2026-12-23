@@ -36,7 +36,7 @@ export const busAlertClass = (row: { kind: string; once_on: string | null }): Al
   row.kind === 'last' ? 'last' : row.once_on ? 'once' : 'regular';
 
 /** 첫차 counts as a regular alert (ruling 2026-11-18: so 막차 and 첫차 can both be on). */
-export const subwayAlertClass = (kind: 'arrival' | 'last' | 'first'): AlertClass => (kind === 'last' ? 'last' : 'regular');
+export const subwayAlertClass = (kind: 'arrival' | 'last' | 'first', once = false): AlertClass => (kind === 'last' ? 'last' : once ? 'once' : 'regular');
 
 /** Launch switch (docs/PROJECT_SUMMARY.md 8-3): off until the Android app ships. Unset = off. A function so the Worker can import this file. */
 export const plansOn = () => process.env.NEXT_PUBLIC_PLANS_ON === '1';

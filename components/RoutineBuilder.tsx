@@ -265,17 +265,18 @@ function useReverse(go: Draft, on: boolean): Rev | null {
 }
 
 /** edit: the legs of the set being changed; saving replaces the set (PUT), keeping its number.
- *  prefill: a pre-populated 'go' leg from 길찾기; saving creates a new set (POST) and step 0 jumps straight to 퇴근. */
-export default function RoutineBuilder({ edit, prefill, onClose, onSaved }: { edit?: SetLeg[]; prefill?: SetLeg; onClose: () => void; onSaved: () => void }) {
+ *  prefill: a pre-populated leg; saving creates a new set (POST). A 'go' one (길찾기) jumps from step 0 straight to 퇴근, a 'back' one waits there. */
+export default function RoutineBuilder({ edit, prefill: pre, onClose, onSaved }: { edit?: SetLeg[]; prefill?: SetLeg; onClose: () => void; onSaved: () => void }) {
   const t = useT();
   useStopNames();
   const lang = useLang();
+  const prefill = pre?.leg === 'go' ? pre : undefined;
   const [leg, setLeg] = useState<'go' | 'back'>('go');
   const [step, setStep] = useState<0 | 1 | 2 | 3>(0);
   const [sub, setSub] = useState<XferStep>('ask'); // ④'s page (lib/routine-transfer.ts)
   const [drafts, setDrafts] = useState(() => {
     const of = (k: 'go' | 'back') => {
-      if (k === 'go' && prefill) return draftOf(prefill, t);
+      if (pre?.leg === k) return draftOf(pre, t);
       const l = edit?.find(x => x.leg === k);
       return l ? draftOf(l, t) : START[k];
     };

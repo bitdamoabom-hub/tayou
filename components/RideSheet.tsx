@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { Bell } from 'lucide-react';
 import { kindText, type SubwayDirection, type SubwayLine, type SubwayTrain } from '@/lib/subway.ts';
 import { isExpressKind } from '@/lib/subway-express.ts';
+import { recordBoard } from '@/lib/leave-time.ts';
+import { kstNow } from '@/lib/alert-logic.ts';
 import { markTransfer, myRoutines } from '@/lib/routine.ts';
 import Sheet from './Sheet.tsx';
 import PushButton from './PushButton.tsx';
@@ -61,6 +63,7 @@ export default function RideSheet({ name, line, dir, train, from, pre, onClose, 
     if (r?.ok) { try { sessionStorage.removeItem(TRIP_KEY); } catch { /* private mode */ } }
     setBusy(false);
     const d = await r?.json().catch(() => null);
+    if (r?.ok && !from) recordBoard({ name, lineId: line.id, updn: dir.updn, heading: dir.heading }, kstNow(new Date())); // home offers an alert for a usual train
     if (r?.ok) track('ride_start', { mode: 'subway', transfer: !!d?.transferOff });
     if (r?.ok && d?.transferOff) markTransfer(d.transferOff); // home shows the next ride (lib/routine.ts)
     if (r?.ok) { const ride = { lineId: line.id, updn: dir.updn, trainNo: train.no, destName: dest, before }; return (await needPass()) ? setPassFor(ride) : onSaved(ride); }

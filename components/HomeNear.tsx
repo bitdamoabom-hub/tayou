@@ -207,7 +207,7 @@ function PlaceRow({ p, label, open, live, off, box, onPick, onOpen, busAlert, ra
           <p>{names ? t('home.near.goes', { names }) : t('home.near.goesDest', { dest })}{a?.x.dest && `. ${t('home.near.bound', { dest: bound(a.x) })}`}</p>
           {z?.x.dest && <p className="sub">{t(z.sec < 60 ? 'home.near.nextSoon' : 'home.near.nextTrain', { t: inTime(z.sec, t), dest: bound(z.x) })}</p>}
           {!!away && <Approach away={away} rail />}
-          {!l.noAlerts && <button type="button" className="hn-go" onClick={() => railAlert.ask({ name: p.st!.name, line: l, dir })}><Bell size={20} aria-hidden /> {t('home.near.alertSub')}</button>}
+          {!l.noAlerts && <button type="button" className="hn-go" onClick={() => railAlert.ask({ name: p.st!.name, line: l, dir, walk: walkMin(p.d) + PLATFORM_MIN })}><Bell size={20} aria-hidden /> {t('home.near.alertSub')}</button>}
         </>
       ),
     };
@@ -295,7 +295,7 @@ function PlaceRow({ p, label, open, live, off, box, onPick, onOpen, busAlert, ra
         )}
       </div>
       {!!asked?.length && createPortal(<AskBus name={label} rows={asked} busy={busAlert.busy} />, slot!)}
-      {askedRail.length > 0 && createPortal(<AskTrain name={p.st!.name} lines={askedRail} alert={railAlert} />, slot!)}
+      {askedRail.length > 0 && createPortal(<AskTrain name={p.st!.name} walk={walkMin(p.d) + PLATFORM_MIN} lines={askedRail} alert={railAlert} />, slot!)}
     </section>
   );
 }

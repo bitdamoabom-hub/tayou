@@ -110,7 +110,8 @@ export default function Sheet({ label, onClose, full = false, children }: Props)
       const was = mode;
       mode = 'idle';
       if (was !== 'drag') return;
-      const fullH = maxH(s);
+      let fullH = maxH(s);
+      if (full) { const h = s.style.height; s.style.height = ''; fullH = s.offsetHeight; s.style.height = h; } // a form may be only as tall as its content (globals.css .lv-*)
       const stops: [Stop, number][] = full ? [['full', fullH]]
         : [['peek', Math.min(fullH, Math.round(innerHeight * PEEK))], ['half', Math.min(fullH, Math.round(innerHeight * HALF))], ['full', fullH]];
       const target = snapHeight(s.offsetHeight, v, stops.map(([, h]) => h));

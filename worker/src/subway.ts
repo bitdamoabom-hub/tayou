@@ -67,17 +67,18 @@ export async function runSubway(env: SubwayEnv) {
 export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>, runStart = Date.now()): Promise<number> {
   const day = serviceDay(new Date(runStart)), nowTime = kstNow(new Date(runStart)).time;
   const b: Budget = { used: 1 };
-  // Only users with a push subscription; 휴가 모드 silences all subway alerts (none are one-offs).
+  // Only users with a push subscription; 휴가 모드 silences all but one-off alerts.
   // Day and arrival windows are filtered here (isSubwayDue repeats them, plus holidays) so only alerts watching now leave the DB.
   const rows = await sql`
     select a.id, a.user_id, a.name, a.line_id, a.updn, a.heading, a.kind, a.threshold, a.lead_min, a.days,
            to_char(a.start_time, 'HH24:MI') as start_time, to_char(a.end_time, 'HH24:MI') as end_time,
-           a.active, a.last_notified_on::text, a.skip_holidays, a.express_only, a.routine, u.lang,
+           a.active, a.last_notified_on::text, a.skip_holidays, a.express_only, a.once_on::text, a.routine, u.lang,
            (select r.set_no from routines r where r.subway_alert_id = a.id limit 1) as set_no
     from subway_alerts a join users u on u.id = a.user_id
     where a.active
       and exists (select 1 from push_subscriptions p where p.user_id = u.id)
-      and (u.paused_until is null or u.paused_until < ${day.date}::date)
+      and (u.paused_until is null or u.paused_until < ${day.date}::date or a.once_on is not null)
+      and (a.once_on is null or a.once_on = ${day.date}::date)
       and (a.last_notified_on is null or a.last_notified_on < ${day.date}::date)
       and (a.days & ${day.dayBit}::int) <> 0
       and (a.kind <> 'arrival' or (a.start_time <= ${nowTime}::time and ${nowTime}::time < a.end_time))`;
@@ -85,7 +86,7 @@ export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>
     userId: Number(r.user_id), routine: r.routine === true, setNo: r.set_no == null ? null : Number(r.set_no),
     row: { id: Number(r.id), name: r.name, lineId: r.line_id, updn: r.updn, heading: r.heading, kind: r.kind, threshold: r.threshold,
       leadMin: r.lead_min, days: r.days, startTime: r.start_time, endTime: r.end_time, active: r.active, lastNotifiedOn: r.last_notified_on,
-      skipHolidays: r.skip_holidays, expressOnly: r.express_only, lang: isLang(r.lang) ? r.lang : 'ko' },
+      skipHolidays: r.skip_holidays, expressOnly: r.express_only, onceOn: r.once_on, lang: isLang(r.lang) ? r.lang : 'ko' },
   })).filter(d => isSubwayDue(d.row, day, nowTime));
   const lastDue = due.filter(d => d.row.kind === 'last' || d.row.kind === 'first');
   const arrDue = due.filter(d => d.row.kind === 'arrival' && !TT_LINES[d.row.lineId]);
@@ -128,10 +129,11 @@ export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>
       const url = arrivalUrl(env.APP_URL, d.row, train);
       if (b.used + cost + FINAL_WRITES <= SUBREQUESTS) {
         b.used += cost;
-        ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs, toPayload(message, url, `subway-${d.row.id}`), env.FCM_SERVICE_ACCOUNT, ring);
+        ok = await pushAll(sql, env.VAPID_PRIVATE_KEY, env.APP_URL, subs,
+          { ...toPayload(message, url, `subway-${d.row.id}`), ...(d.row.kind === 'arrival' && !d.routine && !d.row.onceOn && { shift: d.row.id }) }, env.FCM_SERVICE_ACCOUNT, ring);
       }
       if (ok && ring) rung.push({ userId: d.userId, p: ring, items: lines });
-      if (ok) logs.push(logOf({ userId: d.userId, mode: 'subway', kind: d.row.kind, routine: d.routine, label: lineName(d.row.lineId), lang: d.row.lang,
+      if (ok) logs.push(logOf({ userId: d.userId, mode: 'subway', kind: d.row.onceOn ? 'once' : d.row.kind, routine: d.routine, label: lineName(d.row.lineId), lang: d.row.lang,
         message, url, place: stationTitle(d.row.name) }));
       console.log('subway send', d.row.id, ok ? 'ok' : 'FAILED', message.split('\n')[0]);
       if (ok) continue;

@@ -31,9 +31,9 @@ const ko = {
   'alerts.count.bus': '버스 {n}', 'alerts.count.subway': '지하철 {n}', 'alerts.count.routine': '출퇴근 {n}',
   'alerts.leg.bus': '버스 {name}', 'alerts.leg.subway': '지하철 {line}',
   'alerts.card.until': '{time}까지', 'alerts.card.today': '오늘', 'alerts.card.tomorrow': '내일',
-  'alerts.card.label': '다음 출퇴근 알림', 'alerts.card.now': '지금 {leg} 루틴', 'alerts.card.next': '출퇴근 루틴 · 다음 알림',
   'alerts.today.start': '알림 시작', 'alerts.today.routine': '{leg} 루틴', 'alerts.today.change': '→ {off} 환승 {what}',
-  'alerts.today.empty': '오늘은 예정된 알림이 없어요',
+  'alerts.today.empty': '오늘은 예정된 알림이 없어요', 'alerts.today.done': '오늘 남은 알림이 없어요', 'alerts.today.now': '지금', 'alerts.leg.next': '다음',
+  'alerts.top.watching': '지켜보고 있어요. 때가 되면 알려 드려요', 'alerts.top.rest': '{m}월 {d}일까지 알림을 쉬어요',
 
   // app/[lang]/alerts/page.tsx
   'alerts.heroOut': '기다리지 말고,\n<em>알림</em> 받고 나가요', 'alerts.hero': '기다리지 말고, 알림 받고 나가요',
@@ -169,7 +169,7 @@ const ko = {
   'alerts.sum.regular': '{day} {start}~{end} · {name} {when}이면 하루 1번 알려드려요',
   'alerts.quick.onceTitle': '지금 1번만 ({n}정거장 전)',
   'alerts.quick.onceSub': '지금부터 30분 동안 지켜보다 바로 알려드려요',
-  'alerts.quickAdd.cta': '새 알림 바로 만들기',
+  'alerts.quickAdd.cta': '새 알림 만들기',
   'alerts.quickAdd.title': '새 알림 만들기',
   'alerts.quickAdd.sub': '정류장이나 역을 고르면 바로 알림을 켤 수 있어요',
   'alerts.quickAdd.all': '전체',
@@ -226,7 +226,6 @@ export default {
     'alerts.count.bus': 'Bus {n}', 'alerts.count.subway': 'Subway {n}', 'alerts.count.routine': 'Commute {n}',
     'alerts.leg.bus': '{name}', 'alerts.leg.subway': 'Subway {line}',
     'alerts.card.until': 'until {time}', 'alerts.card.today': 'Today', 'alerts.card.tomorrow': 'Tomorrow',
-    'alerts.card.label': 'Next commute alert', 'alerts.card.now': 'Routine now: {leg}', 'alerts.card.next': 'Commute routine · next alert',
     'alerts.today.start': 'Alerts start', 'alerts.today.routine': 'Routine: {leg}', 'alerts.today.change': '→ change at {off} to {what}',
     'alerts.today.empty': 'No alerts planned for today',
 
@@ -408,7 +407,6 @@ export default {
     'alerts.count.bus': '公交 {n}', 'alerts.count.subway': '地铁 {n}', 'alerts.count.routine': '通勤 {n}',
     'alerts.leg.bus': '公交{name}', 'alerts.leg.subway': '地铁{line}',
     'alerts.card.until': '{time}前', 'alerts.card.today': '今天', 'alerts.card.tomorrow': '明天',
-    'alerts.card.label': '下一个通勤提醒', 'alerts.card.now': '正在进行：{leg}', 'alerts.card.next': '日常路线 · 下一个提醒',
     'alerts.today.start': '提醒开始', 'alerts.today.routine': '日常路线 · {leg}', 'alerts.today.change': '→ 在{off}换乘{what}',
     'alerts.today.empty': '今天没有计划的提醒',
 
@@ -588,7 +586,6 @@ export default {
     'alerts.count.bus': 'バス {n}', 'alerts.count.subway': '地下鉄 {n}', 'alerts.count.routine': '通勤 {n}',
     'alerts.leg.bus': 'バス{name}', 'alerts.leg.subway': '地下鉄{line}',
     'alerts.card.until': '{time}まで', 'alerts.card.today': '今日', 'alerts.card.tomorrow': '明日',
-    'alerts.card.label': '次の通勤通知', 'alerts.card.now': '{leg}ルーティン中', 'alerts.card.next': '通勤ルーティン · 次の通知',
     'alerts.today.start': '通知開始', 'alerts.today.routine': '{leg}ルーティン', 'alerts.today.change': '→ {off}で{what}に乗り換え',
     'alerts.today.empty': '今日の予定された通知はありません',
 

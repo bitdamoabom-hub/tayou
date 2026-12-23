@@ -10,7 +10,7 @@ import { useSubwayFavorites, subwayFavLabel } from '@/lib/subway-favorites.ts';
 import { pickMyBus, pickStartStop } from '@/lib/my-bus.ts';
 import { isNight, nowKind } from '@/lib/home-now.ts';
 import { clockText, minutesUntil } from '@/lib/subway-tt.ts';
-import { loadAlerts, loadMe, loadSubwayAlerts, statusOf, type AlertItem, type Me, type SubwayAlertItem } from '@/lib/alerts-client.ts';
+import { loadAlerts, loadMe, loadSubwayAlerts, ampm, statusOf, subwayStatusOf, type AlertItem, type Me, type SubwayAlertItem } from '@/lib/alerts-client.ts';
 import { arrivalPollMs } from '@/lib/poll.ts';
 import { useLive } from '@/lib/use-live.ts';
 import { dataTime } from '@/lib/eta.ts';
@@ -18,7 +18,7 @@ import { useGeo } from '@/lib/use-geo.ts';
 import { previewSource } from '@/lib/nearby.ts';
 import { byDistance, distM, snapNear } from '@/lib/geo.ts';
 import { pickScene, readHome, readUse, saveHome, sceneMark, SCENE_KEY, type HomePlace, type Scene, type Use } from '@/lib/prefs.ts';
-import { soonTrains, type SubwayDirection, type SubwayLine, type SubwayStation } from '@/lib/subway.ts';
+import { LINES, soonTrains, type SubwayDirection, type SubwayLine, type SubwayStation } from '@/lib/subway.ts';
 import { stationLabel, stationName } from '@/lib/station-names.ts';
 import { notify, requestLogin } from '@/lib/fav-store.ts';
 import { buzz } from '@/lib/haptics.ts';
@@ -28,6 +28,7 @@ import { HOME_M } from '@/lib/near-stops.ts';
 import { HERO_MODE_KEY, heroPick, parseMode, type HeroMode } from '@/lib/home-hero.ts';
 import { limitPlan, plansOn } from '@/lib/plan.ts';
 import { isHoliday } from '@/lib/holidays.ts';
+import { BOARD_KEY, suggestLeave, wayKey } from '@/lib/leave-time.ts';
 import { activeRoutine, nextRoutine, routineLabel, suggestRoutine, transferStage, ROUTINE_LOG_KEY, ROUTINE_NO_KEY, XFER_KEY, type Routine } from '@/lib/routine.ts';
 import { useWeather } from '@/lib/use-weather.ts';
 import type { Station } from './StationSheet.tsx';
@@ -72,6 +73,8 @@ export default function HomePicker() {
   const [subAlerts, setSubAlerts] = useState<SubwayAlertItem[]>([]);
   const [routines, setRoutines] = useState<Routine[] | null>(null);
   const [suggest, setSuggest] = useState<ReturnType<typeof suggestRoutine>>(null);
+  const [subReady, setSubReady] = useState(false);
+  const [often, setOften] = useState<ReturnType<typeof suggestLeave>>(null); // a train I usually board (this device's 탔어요 log)
   const geo = useGeo();
   const busFavs = useFavorites();
   const subFavs = useSubwayFavorites();
@@ -80,7 +83,7 @@ export default function HomePicker() {
   const [mode, setMode] = useState<HeroMode>('auto');
   const [quickBusy, setQuickBusy] = useState(false);
   const [quickDone, setQuickDone] = useState<string | null>(null);
-  const [subAlertForm, setSubAlertForm] = useState<{ name: string; line: SubwayLine; dir: SubwayDirection; walkMin: number | null } | null>(null);
+  const [subAlertForm, setSubAlertForm] = useState<{ name: string; line: Pick<SubwayLine, 'id' | 'name' | 'timetable'>; dir: Pick<SubwayDirection, 'updn' | 'heading'> & Partial<SubwayDirection>; walkMin: number | null; leaveAt?: string } | null>(null);
   const [slot, setSlot] = useState<HTMLElement | null>(null); // where HomeNear puts the alert card
   const push = usePush();
   useEffect(() => { try { setMode(parseMode(localStorage.getItem(HERO_MODE_KEY))); } catch {} }, []);
@@ -94,7 +97,7 @@ export default function HomePicker() {
       if (!u) return;
       fetch('/api/routines').then(r => (r.ok ? r.json() : { routines: [] })).then(d => setRoutines(d.routines), () => setRoutines([]));
       const [b, s] = await Promise.all([loadAlerts(), loadSubwayAlerts()]);
-      setAlerts(b); setSubAlerts(s);
+      setAlerts(b); setSubAlerts(s); setSubReady(true);
     }).catch(() => setLoadErr(true));
   };
   useEffect(loadMine, []);
@@ -164,6 +167,14 @@ export default function HomePicker() {
         [...(Array.isArray(no) ? no : []), ...routines.map(r => `${r.kind}:${r.target}`)]));
     } catch { setSuggest(null); }
   }, [me, busFavs, subFavs, routines]);
+  useEffect(() => {
+    if (!me || !subFavs || !subReady) return setOften(null);
+    try {
+      const log = JSON.parse(localStorage.getItem(BOARD_KEY) ?? '[]'), no = JSON.parse(localStorage.getItem(ROUTINE_NO_KEY) ?? '[]');
+      setOften(suggestLeave(Array.isArray(log) ? log : [], kstNow(new Date()).date, Array.isArray(no) ? no : [], name => subFavs.find(f => f.name === name)?.walkMin ?? 5));
+    } catch { setOften(null); }
+  }, [me, subFavs, subReady]);
+  const usual = often && !subAlerts.some(a => a.kind === 'arrival' && !a.once_on && a.name === often.name && a.line_id === often.lineId && a.updn === often.updn) ? often : null;
   const sayNo = (key: string) => {
     try { localStorage.setItem(ROUTINE_NO_KEY, JSON.stringify([...JSON.parse(localStorage.getItem(ROUTINE_NO_KEY) ?? '[]'), key])); } catch { /* private mode */ }
     setSuggest(null);
@@ -287,7 +298,7 @@ export default function HomePicker() {
 
   const quickSubwayAlert: RailAlert['ask'] = o => {
     if (!me) return requestLogin(t('alerts.login.why'));
-    setSubAlertForm({ ...o, walkMin: subFavs?.find(f => f.name === o.name)?.walkMin ?? null });
+    setSubAlertForm({ ...o, walkMin: subFavs?.find(f => f.name === o.name)?.walkMin ?? o.walk ?? null });
   };
 
   const busOff = (stop: Pick<Station, 'region' | 'id'>, a: Arrival) => {
@@ -324,9 +335,21 @@ export default function HomePicker() {
     if (!mine?.active) track('alert_create', { mode: 'subway', kind: 'last', from: 'home' });
     notify(mine?.active ? t('home.ask.offDone', { name: t('home.ask.lastName', { way: name }) }) : old ? t('home.ask.lastSwap', { name }) : t('home.ask.lastOn', { n: LAST_MIN }));
   }
+  const liveSubs = subAlerts.filter(a => a.active && subwayStatusOf(a) !== 'ended');
   const railAlert: RailAlert = { busy: quickBusy, ask: quickSubwayAlert, last: toggleLast,
-    on: (kind, w) => !!me && subAlerts.some(a => a.active && a.kind === kind && a.name === w.name && a.line_id === w.lineId && a.updn === w.updn) };
-  const onCount = me ? alerts.filter(a => a.active && statusOf(a, me.pausedUntil) !== 'ended').length + subAlerts.filter(a => a.active).length : 0;
+    on: (kind, w) => !!me && liveSubs.some(a => a.kind === kind && a.name === w.name && a.line_id === w.lineId && a.updn === w.updn),
+    onceOff: w => {
+      const mine = liveSubs.find(a => a.once_on && a.name === w.name && a.line_id === w.lineId && a.updn === w.updn);
+      return mine ? async () => {
+        setQuickBusy(true);
+        const r = await fetch(`/api/subway/alerts/${mine.id}`, { method: 'DELETE' }).catch(() => null);
+        setQuickBusy(false);
+        if (!r?.ok) return notify(t('alerts.err.delete'));
+        buzz(); setSubAlerts(l => l.filter(x => x.id !== mine.id));
+        notify(t('home.ask.offDone', { name: `${stationLabel(mine.name, lang)} ${t('home.toward', { dest: stationName(mine.heading, lang) })}` }));
+      } : null;
+    } };
+  const onCount = me ? alerts.filter(a => a.active && statusOf(a, me.pausedUntil) !== 'ended').length + liveSubs.length : 0;
   const favKeys = new Set(me ? [...(busFavs ?? []).map(f => `stop:${f.region}:${f.id}`), ...(subFavs ?? []).map(f => `station:${f.name}`)] : []);
 
   const heroCanQuickBus = !!heroBus && canQuickOnceBus(heroBus.locationNo1, heroBus.predictTimeSec1);
@@ -360,7 +383,7 @@ export default function HomePicker() {
       later={later ? t('home.commute.next', { time: later.startTime, label: routineLabel(later.label, t) }) : null}
       action={heroAction} />
   ) : undefined);
-  const nudge = me && routines?.length === 0 && !suggest && !nudgeNo;
+  const nudge = me && routines?.length === 0 && !suggest && !usual && !nudgeNo;
   const rideCard = loggedIn && <HomeRideCard loggedIn={loggedIn} />;
 
   return (
@@ -405,7 +428,17 @@ export default function HomePicker() {
       {me && <FavRow bus={busFavs ?? []} subway={subFavs ?? []} onEdit={() => setEditFavs(true)} />}
       {me && busFavs && subFavs && <MyRoadNews places={myPlaces(busFavs, subFavs, alerts, subAlerts)} />}
       {!outOn && nowCard}
-      {suggest && suggestName && (
+      {usual && (
+        <div className="card rt-suggest" role="status">
+          <p><b>{t('subway.lv.often', { station: stationLabel(usual.name, lang), dest: stationName(usual.heading, lang), time: ampm(usual.time, t) })}</b><br />
+            <span className="muted">{t('subway.lv.oftenWhy')}</span></p>
+          <div className="rt-actions">
+            <button className="btn ghost" onClick={() => { sayNo(wayKey(usual)); setOften(null); }} style={{ flex: 1 }}>{t('home.pick.no')}</button>
+            <button className="btn" onClick={() => setSubAlertForm({ name: usual.name, line: { id: usual.lineId, name: LINES[usual.lineId]?.name ?? '' }, dir: usual, walkMin: usual.walk, leaveAt: usual.time })} style={{ flex: 2 }}>{t('subway.lv.oftenGo')}</button>
+          </div>
+        </div>
+      )}
+      {!usual && suggest && suggestName && (
         <div className="card rt-suggest" role="status">
           <p><b>{suggestName}</b> · {t('home.pick.suggest', { h: Number(suggest.startTime.slice(0, 2)) + 1 })}<br />
             <span className="muted">{t('home.pick.suggestWhy')}</span></p>
@@ -434,9 +467,9 @@ export default function HomePicker() {
       )}
       {editFavs && <FavEditSheet onClose={() => setEditFavs(false)} />}
       {subAlertForm && (
-        <SubwayAlertSheet name={subAlertForm.name} line={subAlertForm.line} dir={subAlertForm.dir} kind="arrival" walkMin={subAlertForm.walkMin}
+        <SubwayAlertSheet name={subAlertForm.name} line={subAlertForm.line} dir={subAlertForm.dir} kind="arrival" walkMin={subAlertForm.walkMin} once={!subAlertForm.leaveAt} leaveAt={subAlertForm.leaveAt}
           onClose={() => setSubAlertForm(null)}
-          onSaved={() => { setSubAlertForm(null); buzz(); loadSubwayAlerts().then(setSubAlerts).catch(() => {}); }} />
+          onSaved={say => { setSubAlertForm(null); buzz(); if (say) notify(say); loadSubwayAlerts().then(setSubAlerts).catch(() => {}); }} />
       )}
 
       <HomeLower favs={favKeys} />

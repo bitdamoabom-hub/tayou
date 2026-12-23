@@ -84,7 +84,7 @@ export function todayTimeline(x: {
   const add = (time: string, name: string) => starts.set(time, [...(starts.get(time) ?? []), name]);
   for (const a of x.bus) if (!a.routine && runsToday(a, k, holiday)) add(hhmm(a.start_time!), tr('alerts.busNo', { n: a.route_name }));
   for (const a of x.subway) if (!a.routine && runsToday(a, k, holiday)) add(hhmm(a.start_time!), `${LINES[a.line_id]?.name ?? ''} ${a.name}`.trim());
-  const items: TimelineItem[] = [...starts].map(([time, ns]) => ({ time, state: time <= t ? 'past' : 'later', cat: 'bus', title: tr('alerts.today.start'), sub: names(ns, tr) }));
+  const items: TimelineItem[] = [...starts].map(([time, ns]) => ({ time, state: time <= t ? 'past' : 'later', cat: 'bus', title: names(ns, tr), sub: tr('alerts.today.start') }));
   for (const l of x.legs) {
     if ((l.days & k.dayBit) === 0 || (holiday && l.skipHolidays) || l.pausedOn === k.date) continue;
     const x = l.transfer, n = x?.next; // "버스 6716번 → 당산 환승 2호선"
@@ -97,4 +97,12 @@ export function todayTimeline(x: {
   }
   const rank = { past: 0, got: 1, later: 2 } as const;
   return items.sort((a, b) => a.time.localeCompare(b.time) || rank[a.state] - rank[b.state]);
+}
+
+/** The 알림 header: what is being watched now, else what comes next today, else the next 출퇴근 leg. null = nothing coming. */
+export function headline(x: { watching: string[]; today: TimelineItem[]; card: RoutineCardData | null }, t: Tr): { when: string; title: string; sub: string } | null {
+  if (x.watching.length) return { when: t('alerts.today.now'), title: names(x.watching, t), sub: t('alerts.top.watching') };
+  const next = x.today.find(i => i.state === 'later');
+  if (next) return { when: next.time, title: next.title, sub: next.sub };
+  return x.card && { when: x.card.when, title: t('alerts.today.routine', { leg: legName(x.card.leg, t) }), sub: `${legWhat(x.card.leg, t)}, ${legWhere(x.card.leg, t)}` };
 }

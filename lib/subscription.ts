@@ -1,6 +1,7 @@
 import type { Sql } from 'postgres';
 import { alertLimitError, LIMITS, plansOn, RIDES_PER_DAY, type AlertClass, type Plan } from './plan.ts';
 import { kstNow } from './alert-logic.ts';
+import { serviceDay } from './subway-tt.ts';
 import { t, type Lang } from './i18n/index.ts';
 
 /** paid while any Play subscription row is unexpired; until = the latest expiry. */
@@ -12,13 +13,15 @@ export async function planOf(sql: Sql, userId: number): Promise<{ plan: Plan; un
 // Routine (출퇴근) alerts have their own count (ROUTINE_SETS) and never count here. A one-off whose window has passed no longer counts.
 // except: the alert being re-enabled (left out of its own count).
 async function alertCounts(sql: Sql, userId: number, except: { bus?: number | null; subway?: number | null } = {}) {
-  const now = kstNow(new Date()), bus = except.bus ?? null, sub = except.subway ?? null;
+  const at = new Date(), now = kstNow(at), night = serviceDay(at).date, bus = except.bus ?? null, sub = except.subway ?? null;
   const [c] = await sql`select
     ((select count(*) from alerts where user_id = ${userId} and active and not routine and id is distinct from ${bus} and kind = 'arrival' and once_on is null)
       + (select count(*) from subway_alerts where user_id = ${userId} and active and not routine and id is distinct from ${sub}
-         and kind = any(${['arrival', 'first']}::text[])))::int as regular,
-    (select count(*) from alerts where user_id = ${userId} and active and id is distinct from ${bus} and kind = 'arrival'
-      and (once_on > ${now.date}::date or (once_on = ${now.date}::date and end_time > ${now.time}::time)))::int as once,
+         and once_on is null and kind = any(${['arrival', 'first']}::text[])))::int as regular,
+    ((select count(*) from alerts where user_id = ${userId} and active and id is distinct from ${bus} and kind = 'arrival'
+      and (once_on > ${now.date}::date or (once_on = ${now.date}::date and end_time > ${now.time}::time)))
+      + (select count(*) from subway_alerts where user_id = ${userId} and active and id is distinct from ${sub} and once_on = ${night}::date
+         and end_time > ${now.time}::time and (end_time < '04:00') = (${now.time}::time < '04:00')))::int as once, -- a service day spans midnight
     (select count(*) from alerts where user_id = ${userId} and active and id is distinct from ${bus} and kind = 'last')::int as "busLast",
     (select count(*) from subway_alerts where user_id = ${userId} and active and id is distinct from ${sub} and kind = 'last')::int as "subwayLast"`;
   return c as { regular: number; once: number; busLast: number; subwayLast: number }; // 첫차 counts as regular
@@ -32,7 +35,7 @@ export async function busLimitError(sql: Sql, userId: number, cls: AlertClass, e
 
 export async function subwayLimitError(sql: Sql, userId: number, cls: AlertClass, exceptId: number | null = null, lang: Lang = 'ko'): Promise<string | null> {
   const [{ plan }, c] = await Promise.all([planOf(sql, userId), alertCounts(sql, userId, { subway: exceptId })]);
-  return alertLimitError(plan, cls, cls === 'regular' ? c.regular : c.subwayLast, lang); // subway has no one-offs
+  return alertLimitError(plan, cls, cls === 'regular' ? c.regular : cls === 'once' ? c.once : c.subwayLast, lang);
 }
 
 /** How many more of each the user can turn on now (the 알림 받기 sheet shows "N개 남음"). */

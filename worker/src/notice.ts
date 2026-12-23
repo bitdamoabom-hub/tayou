@@ -58,7 +58,7 @@ export async function noticeRound(env: NoticeEnv, sql: ReturnType<typeof getSql>
   const kstMidnight = new Date(Math.floor((runStart + KST) / 86_400_000) * 86_400_000 - KST).toISOString();
   const rows = await sql`
     select u.id as user_id, u.lang,
-      coalesce((select array_agg(distinct a.line_id) from subway_alerts a where a.user_id = u.id and a.active), '{}') as alert_lines,
+      coalesce((select array_agg(distinct a.line_id) from subway_alerts a where a.user_id = u.id and a.active and a.once_on is null), '{}') as alert_lines,
       coalesce((select array_agg(distinct l) from subway_favorites f join subway_stations s on s.name = f.name, unnest(s.lines) l
                 where f.user_id = u.id), '{}') as fav_lines,
       (select count(*)::int from subway_notice_sends x where x.user_id = u.id and x.sent_at >= ${kstMidnight}::timestamptz) as today_count,
@@ -66,7 +66,7 @@ export async function noticeRound(env: NoticeEnv, sql: ReturnType<typeof getSql>
     from users u
     where u.subway_notice and (u.paused_until is null or u.paused_until < ${serviceDay(new Date(runStart)).date}::date)
       and exists (select 1 from push_subscriptions p where p.user_id = u.id)
-      and (exists (select 1 from subway_alerts a where a.user_id = u.id and a.active) or exists (select 1 from subway_favorites f where f.user_id = u.id))`;
+      and (exists (select 1 from subway_alerts a where a.user_id = u.id and a.active and a.once_on is null) or exists (select 1 from subway_favorites f where f.user_id = u.id))`;
   const users: NoticeUser[] = rows.map(r => ({
     userId: Number(r.user_id), todayCount: r.today_count, sent: r.sent,
     lines: [...r.fav_lines, ...r.alert_lines.map((id: string) => LINES[id]?.name ?? '')],

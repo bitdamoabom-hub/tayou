@@ -36,6 +36,7 @@ test('busAlertClass', () => {
 test('subwayAlertClass', () => {
   assert.equal(subwayAlertClass('arrival'), 'regular');
   assert.equal(subwayAlertClass('last'), 'last');
+  assert.equal(subwayAlertClass('arrival', true), 'once');
 });
 
 test('paid-only extras (놓쳤어요 button): everyone while the switch is off, the real plan after', () => {

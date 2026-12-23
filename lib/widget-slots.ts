@@ -47,7 +47,7 @@ export function widgetSlots(favs: { bus: Favorite[]; subway: SubwayFav[] }, aler
     add(hm(a.start_time), hm(a.end_time), bus(a.region, a.station_id, a.route_id, f?.walkMin ?? a.lead_min, f?.alias || a.station_name));
   }
   for (const a of subAlerts) {
-    if (!a.active || a.routine || a.kind !== 'arrival' || !(a.days & k.dayBit) || (a.skip_holidays && holiday)) continue;
+    if (!a.active || a.routine || a.kind !== 'arrival' || (a.once_on ? a.once_on !== k.date : !(a.days & k.dayBit) || (a.skip_holidays && holiday))) continue;
     const f = subFav(a.name);
     add(hm(a.start_time), hm(a.end_time), subway(a.name, a.line_id, a.updn, f?.walkMin ?? a.lead_min, f?.alias || a.name));
   }

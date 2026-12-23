@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { markerStep, stopMarkerSvg } from '../lib/stop-marker.ts';
+import { MARKER, markerAnchor, markerStep, stopMarkerSvg } from '../lib/stop-marker.ts';
 
 test('markerStep: headings snap to 15° steps so the map reuses a few images', () => {
   assert.equal(markerStep(null), null);
@@ -14,4 +14,12 @@ test('stopMarkerSvg: the arrow badge only when the heading is known, rotated by 
   assert.doesNotMatch(stopMarkerSvg(null), /rotate/);
   assert.match(stopMarkerSvg(90), /rotate\(90 /);
   assert.match(stopMarkerSvg(90), /^<svg /);
+});
+
+test('markerAnchor: the face stands to the right of the way buses go, so facing stops part', () => {
+  const c = MARKER / 2;
+  assert.deepEqual(markerAnchor(null), { x: c, y: c });
+  assert.ok(markerAnchor(0).x < c);   // northbound: the face is east of the stop
+  assert.ok(markerAnchor(180).x > c); // southbound: west of it
+  assert.ok(markerAnchor(90).y < c);  // eastbound: south of it
 });

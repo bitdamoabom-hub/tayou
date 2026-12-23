@@ -63,10 +63,10 @@ export default function HomeOut({ pos, geo, modes, top, busAlert, railAlert, slo
       ) : (
         <section className="hn" aria-label={t('home.mode.out')}>
           <Head pos={pos} />
-          <div className="hn-find-row">
+          <div className="hn-find-row"><div className="hn-bar-in">
             <button type="button" className="hn-find" onClick={() => setFind(true)}><Search size={20} aria-hidden /><span>{t('home.near.ask')}</span></button>
             {modes}
-          </div>
+          </div></div>
           <div className="hn-top">{top}</div>
           {!pos && geo.state !== 'unknown' ? <Ask geo={geo} />
             : pos && near && !nothing ? <HomeNear me={pos} near={near} paused={!!stop || find} onOpen={setStop} busAlert={busAlert} railAlert={railAlert} slot={slot} />

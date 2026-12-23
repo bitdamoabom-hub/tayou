@@ -4,6 +4,7 @@
 // Korea extract without military sites (osm.kr) on R2.
 import { CIRCLE, DEST_HTML, ME_HTML, PAD, PICK_HTML, PLACE_ZOOM, START, WALK_COLOR, busColor, dotHtml, exitPin, placePin, stationPin, tripPad, tripPoints, type MapView, type MapStop } from './map-view.ts';
 import type { ExitEscalator } from './escalators.ts';
+import { PIN_BLUE } from './stop-marker.ts';
 import { tripLines } from './route-line.ts';
 import { stopTitle, stopToward } from './stop-names-client.ts';
 import type { Lang, Tr } from './i18n/index.ts';
@@ -50,11 +51,11 @@ export async function osmView(parent: HTMLElement, t: Tr, lang: Lang): Promise<M
   map.addLayer({ id: 'area-line', type: 'line', source: 'area', paint: { 'line-color': CIRCLE.color, 'line-opacity': CIRCLE.line, 'line-width': 1.5 } });
   map.addSource('stops', { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, cluster: true, clusterMaxZoom: 14, clusterRadius: 40 });
   map.addLayer({ id: 'stop-groups', type: 'circle', source: 'stops', filter: ['has', 'point_count'],
-    paint: { 'circle-color': '#3ddcff', 'circle-opacity': 0.85, 'circle-radius': ['step', ['get', 'point_count'], 14, 20, 18, 100, 24] } });
+    paint: { 'circle-color': PIN_BLUE, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2, 'circle-radius': ['step', ['get', 'point_count'], 14, 20, 18, 100, 24] } });
   map.addLayer({ id: 'stop-group-n', type: 'symbol', source: 'stops', filter: ['has', 'point_count'],
-    layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': font, 'text-size': 12 }, paint: { 'text-color': '#0b0c0f' } });
+    layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': font, 'text-size': 12 }, paint: { 'text-color': '#fff' } });
   map.addLayer({ id: 'stop', type: 'circle', source: 'stops', filter: ['!', ['has', 'point_count']],
-    paint: { 'circle-color': '#3ddcff', 'circle-radius': 7, 'circle-stroke-color': '#0b0c0f', 'circle-stroke-width': 2 } });
+    paint: { 'circle-color': PIN_BLUE, 'circle-radius': 7, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
   map.addLayer({ id: 'stop-name', type: 'symbol', source: 'stops', filter: ['!', ['has', 'point_count']], minzoom: 16,
     layout: { 'text-field': ['get', 'label'], 'text-font': font, 'text-size': 11, 'text-offset': [0, 1.2], 'text-anchor': 'top' },
     paint: { 'text-color': '#e6e8eb', 'text-halo-color': '#0b0c0f', 'text-halo-width': 1.2 } });

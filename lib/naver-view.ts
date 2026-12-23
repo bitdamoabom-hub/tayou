@@ -1,6 +1,6 @@
 // The 지도 tab on Naver Cloud Platform Web Dynamic Map (ko / en / ja / zh): implements the same MapView as Kakao and OSM.
 import { keptNaverMap, naverOverlay } from './naver.ts';
-import { MARKER_H, MARKER_TIP, MARKER_W, markerStep, stopMarkerSvg } from './stop-marker.ts';
+import { MARKER, PIN_BLUE, markerAnchor, markerStep, stopMarkerSvg } from './stop-marker.ts';
 import {
   CIRCLE,
   DEST_HTML,
@@ -61,6 +61,11 @@ export function naverView(naver: any, parent: HTMLElement, onReady: () => void, 
     places.forEach(o => o.setVisible(show));
   };
 
+  const stopIcon = (heading: number | null | undefined) => {
+    const at = markerAnchor(markerStep(heading));
+    return { url: stopImgUrl(heading), size: new naver.maps.Size(MARKER, MARKER), anchor: new naver.maps.Point(at.x, at.y) };
+  };
+
   /** Redraw bus stops as individual directional markers when zoomed in, or clean grid clusters when zoomed out. */
   const drawStops = () => {
     stopMarkers = off(stopMarkers);
@@ -82,7 +87,7 @@ export function naverView(naver: any, parent: HTMLElement, onReady: () => void, 
             map,
             position: ll(st),
             title: st.toward ? `${stopTitle(st)} · ${t('bus.dir', { dir: stopToward(st)! })}` : stopTitle(st),
-            icon: { url: stopImgUrl(st.heading), size: new naver.maps.Size(MARKER_W, MARKER_H), anchor: new naver.maps.Point(MARKER_TIP.x, MARKER_TIP.y) },
+            icon: stopIcon(st.heading),
             zIndex: 2,
           });
           naver.maps.Event.addListener(mk, 'click', () => onStopPick(st));
@@ -94,7 +99,7 @@ export function naverView(naver: any, parent: HTMLElement, onReady: () => void, 
           const b = document.createElement('button');
           b.type = 'button';
           b.textContent = String(group.length);
-          b.style.cssText = `width:${sz}px;height:${sz}px;border-radius:50%;border:2px solid #0b0c0f;background:#3ddcff;color:#0b0c0f;font:700 12px/1 sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer;display:grid;place-items:center;`;
+          b.style.cssText = `width:${sz}px;height:${sz}px;border-radius:50%;border:3px solid #fff;background:${PIN_BLUE};color:#fff;font:700 12px/1 sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer;display:grid;place-items:center;`;
           b.onclick = e => { e.stopPropagation(); map.setCenter(new naver.maps.LatLng(lat, lng)); map.setZoom(Math.min(ZOOM, z + 2)); };
           stopMarkers.push(naverOverlay(naver, map, { lat, lng }, b, 3, 0.5));
         }
@@ -107,7 +112,7 @@ export function naverView(naver: any, parent: HTMLElement, onReady: () => void, 
         map,
         position: ll(st),
         title: st.toward ? `${stopTitle(st)} · ${t('bus.dir', { dir: stopToward(st)! })}` : stopTitle(st),
-        icon: { url: stopImgUrl(st.heading), size: new naver.maps.Size(MARKER_W, MARKER_H), anchor: new naver.maps.Point(MARKER_TIP.x, MARKER_TIP.y) },
+        icon: stopIcon(st.heading),
         zIndex: 2,
       });
       naver.maps.Event.addListener(mk, 'click', () => onStopPick(st));

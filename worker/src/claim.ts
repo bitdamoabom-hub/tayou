@@ -10,7 +10,7 @@ export type Claim = { id: number; day: string; prev: string | null };
 export async function claimAlerts(sql: Sql, table: 'alerts' | 'subway_alerts', xs: Claim[]): Promise<Set<number>> {
   if (!xs.length) return new Set();
   const rows = await sql`
-    update ${sql(table)} a set last_notified_on = v.day ${table === 'alerts' ? sql`, active = a.once_on is null` : sql``}
+    update ${sql(table)} a set last_notified_on = v.day, active = a.once_on is null
     from unnest(${xs.map(x => x.id)}::bigint[], ${xs.map(x => x.day)}::date[]) v(id, day)
     where a.id = v.id and a.active and (a.last_notified_on is null or a.last_notified_on < v.day)
     returning a.id`;
@@ -21,7 +21,7 @@ export async function claimAlerts(sql: Sql, table: 'alerts' | 'subway_alerts', x
 export async function releaseAlerts(sql: Sql, table: 'alerts' | 'subway_alerts', xs: Claim[]): Promise<void> {
   if (!xs.length) return;
   await sql`
-    update ${sql(table)} a set last_notified_on = v.prev ${table === 'alerts' ? sql`, active = a.active or a.once_on is not null` : sql``}
+    update ${sql(table)} a set last_notified_on = v.prev, active = a.active or a.once_on is not null
     from unnest(${xs.map(x => x.id)}::bigint[], ${xs.map(x => x.day)}::date[], ${xs.map(x => x.prev)}::date[]) v(id, day, prev)
     where a.id = v.id and a.last_notified_on = v.day`.catch(e => console.error('release failed', table, (e as Error).message));
 }

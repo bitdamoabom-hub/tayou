@@ -13,6 +13,7 @@ export type SubwayAlertRow = {
   threshold: number | null; leadMin: number | null; days: number; startTime: string | null; endTime: string | null;
   active: boolean; lastNotifiedOn: string | null; skipHolidays: boolean;
   expressOnly: boolean; // arrival: only 급행/특급 trains count
+  onceOn?: string | null; // one-off: only on this service day (the Worker turns it off once sent)
   lang?: Lang; // the owner's push language (users.lang; the Worker fills it)
 };
 
@@ -28,8 +29,9 @@ const words = (a: SubwayAlertRow) => {
 /** day = the service day (serviceDay). Last trains run on holidays too, so only arrival alerts rest then. */
 export function isSubwayDue(a: SubwayAlertRow, day: { date: string; dayBit: number }, nowTime: string): boolean {
   if (!a.active || (a.days & day.dayBit) === 0 || a.lastNotifiedOn === day.date) return false;
+  if (a.onceOn && a.onceOn !== day.date) return false;
   if (a.kind === 'last' || a.kind === 'first') return true;
-  if (a.skipHolidays && isHoliday(day.date)) return false;
+  if (a.skipHolidays && !a.onceOn && isHoliday(day.date)) return false;
   return !!a.startTime && !!a.endTime && hms(a.startTime) <= nowTime && nowTime < hms(a.endTime);
 }
 
@@ -66,6 +68,9 @@ const LOOKAHEAD_SEC = 120;
 /** Walk-time alerts plan as if the train came this much earlier than estimated (2026-11-18 sample: shifting 30 s took "1 min+
  *  early" from 3% to 0%). The message still shows the estimate, the same number the screen shows. */
 export const EARLY_MARGIN_SEC = 30;
+/** A walk-time alert's train: still catchable leaving now (a minute's grace), and the seconds until it is time to ring for it (0 = now). */
+export const canCatch = (sec: number, leadMin: number) => sec - EARLY_MARGIN_SEC >= leadMin * 60 - 60;
+export const ringsIn = (sec: number, leadMin: number) => Math.max(0, sec - EARLY_MARGIN_SEC - leadMin * 60 - LOOKAHEAD_SEC);
 
 /**
  * Arrival alert at one station: the first catchable train of the alert's line and direction. leadMin (walk time) wins over the
@@ -82,11 +87,9 @@ export function decideSubwayArrival(a: SubwayAlertRow, lines: SubwayLine[] | nul
   const wait = (diff: number | null) => ({ notify: false as const, diff, nextMin: nextIntervalMin(diff) });
 
   if (a.leadMin) {
-    const lead = a.leadMin * 60;
-    const early = (y: (typeof trains)[number]) => y.s.sec! - EARLY_MARGIN_SEC;
-    const x = trains.find(y => early(y) >= lead - 60);
+    const x = trains.find(y => canCatch(y.s.sec!, a.leadMin!));
     if (!x) return wait(null);
-    if (early(x) > lead + LOOKAHEAD_SEC) return wait(Math.ceil((early(x) - lead) / 60));
+    if (ringsIn(x.s.sec!, a.leadMin) > 0) return wait(Math.ceil((x.s.sec! - EARLY_MARGIN_SEC) / 60 - a.leadMin));
     return { notify: true, plate: x.t.no || null, nextMin: 0, // plate = train number: the push opens the 하차 picker for it
       message: `${t('push.sub.leave', { line: w.line, ex: a.expressOnly ? t('push.sub.exAfter') : '', n: mins(x.s.sec!), tt })}\n${w.place}` };
   }

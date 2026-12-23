@@ -205,7 +205,7 @@ const ko = {
   'home.near.fav': '즐겨찾기',
   // components/HomeAsk.tsx, HomeLower.tsx
   'home.ask.bus': '버스가 오기 전에 알려드릴까요?', 'home.ask.busSub': '{name}, {n}정거장 전에 한 번만 울려요',
-  'home.ask.rail': '열차가 오기 전에 알려드릴까요?', 'home.ask.railSub': '{name}, 언제 울릴지 골라서 켜요',
+  'home.ask.rail': '열차가 오기 전에 알려드릴까요?', 'home.ask.railSub': '{name}, 지금 한 번이나 매일 중에 골라요',
   'home.ask.last': '막차를 타려면 이때 나가세요', 'home.ask.lastSub': '{name}까지 걸어서 {n}분. 알림은 매일 막차 {m}분 전에 울려요',
   'home.ask.lastName': '{way} 막차', 'home.ask.lastAt': '막차 {t}', 'home.ask.lastTo': '{dest}까지만 가요',
   'home.ask.leave': '까지 출발', 'home.ask.now': '지금', 'home.ask.go': '나가세요',

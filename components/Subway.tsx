@@ -26,7 +26,7 @@ import { recordOpen } from '@/lib/routine.ts';
 import { saveSeen } from '@/lib/seen.ts';
 import { pollVisible } from '@/lib/poll.ts';
 import { buzz } from '@/lib/haptics.ts';
-import { loadMe, loadSubwayAlerts, type Me, type SubwayAlertItem } from '@/lib/alerts-client.ts';
+import { loadMe, loadSubwayAlerts, subwayStatusOf, type Me, type SubwayAlertItem } from '@/lib/alerts-client.ts';
 import { saveMode } from '@/lib/mode.ts';
 import { VERDICT } from './MyBusHero.tsx';
 import WalkSheet from './WalkSheet.tsx';
@@ -90,7 +90,7 @@ export default function Subway() {
   const [walk, setWalk] = useState(false);
   const [lineId, setLineId] = useState<string | null>(null);
   const [subAlerts, setSubAlerts] = useState<SubwayAlertItem[]>([]);
-  const [form, setForm] = useState<{ dir: SubwayDirection } & ({ kind: 'last'; last: LastTrain; week: 1 | 2 | 3 } | { kind: 'first'; first: { time: string; dest: string }; week: 1 | 2 | 3 } | { kind: 'arrival' }) | null>(null);
+  const [form, setForm] = useState<{ dir: SubwayDirection } & ({ kind: 'last'; last: LastTrain; week: 1 | 2 | 3 } | { kind: 'first'; first: { time: string; dest: string }; week: 1 | 2 | 3 } | { kind: 'arrival'; once?: boolean }) | null>(null);
   const [kinds, setKinds] = useState<SubwayDirection | null>(null); // 알림 받기 sheet for this 방면
   const [flash, setFlash] = useState<string | null>(null);
   const [ride, setRide] = useState<Ride | null | undefined>(undefined); // the train I'm on (하차 알림; undefined = not known yet)
@@ -210,7 +210,7 @@ export default function Subway() {
     if (hasAlert(d, 'first')) return notify(tr('subway.hasFirst'));
     setForm({ dir: d, kind: 'first', first: l.last.first, week: l.week });
   };
-  const onArrival = (d: SubwayDirection) => (me ? setForm({ dir: d, kind: 'arrival' }) : requestLogin(tr('subway.login.arrival')));
+  const onArrival = (d: SubwayDirection, once = false) => (me ? setForm({ dir: d, kind: 'arrival', once }) : requestLogin(tr('subway.login.arrival')));
 
   const onRide = (d: SubwayDirection, t: SubwayTrain) => (me ? setRideForm({ dir: d, train: t }) : requestLogin(tr('subway.login.ride')));
   // An arrival push names its train: open the 하차 picker for it once it's on screen (switching to its line).
@@ -243,8 +243,8 @@ export default function Subway() {
   }, [rideParam, me, arr.lines, line?.id, dir?.updn, lv0.view, lv1.view]); // eslint-disable-line react-hooks/exhaustive-deps -- arr.lines changes with the station
   const cancelRide = async () => { await fetch('/api/subway/rides', { method: 'DELETE' }).catch(() => null); setRide(null); buzz(); };
 
-  const hasAlert = (d: SubwayDirection, kind: 'last' | 'first' | 'arrival') =>
-    !!sel && !!line && subAlerts.some(a => a.kind === kind && a.name === sel.name && a.line_id === line.id && a.updn === d.updn);
+  const hasAlert = (d: SubwayDirection, kind: 'last' | 'first' | 'arrival' | 'once') =>
+    !!sel && !!line && subAlerts.some(a => (kind === 'once' ? !!a.once_on && subwayStatusOf(a) === 'watching' : a.kind === kind && !a.once_on) && a.name === sel.name && a.line_id === line.id && a.updn === d.updn);
   /** Rows still worth showing: no refresh for 10 min = stale; the 도착 row outlives the train, so drop it once the position feed has it past here. */
   const live = (d: SubwayDirection) => {
     const gone = (passed[`${line!.id}|${d.updn}`] ?? '').split(',');
@@ -460,19 +460,21 @@ export default function Subway() {
         return (
           <AlertKindSheet label={tr('alerts.kind.title')} title={tr('alerts.kind.title')} sub={`${stationName(sel.name, lang)} · ${tr('alerts.toward', { name: stationName(kinds.heading, lang) })}`}
             options={[
+              { key: 'once', icon: Bell, title: tr('alerts.kind.once'), sub: tr('alerts.kind.onceSub'), left: left?.once, on: hasAlert(kinds, 'once') },
               { key: 'arrival', icon: CalendarDays, title: tr('alerts.kind.daily'), sub: tr('alerts.kind.dailySubway'), left: left?.regular, on: hasAlert(kinds, 'arrival') },
               ...(l ? [{ key: 'last', icon: Moon, title: tr('alerts.kind.lastTrain'), sub: tr('alerts.kind.at', { time: clockText(l.time) }), left: left?.subwayLast, on: hasAlert(kinds, 'last') }] : []),
               ...(l?.first ? [{ key: 'first', icon: Sunrise, title: tr('alerts.kind.first'), sub: tr('alerts.kind.at', { time: clockText(l.first.time) }), left: left?.regular, on: hasAlert(kinds, 'first') }] : []),
             ]}
-            onPick={k => { const d = kinds; setKinds(null); if (k === 'last') onLast(d); else if (k === 'first') onFirst(d); else onArrival(d); }}
+            onPick={k => { const d = kinds; setKinds(null); if (k === 'last') onLast(d); else if (k === 'first') onFirst(d); else onArrival(d, k === 'once'); }}
             onClose={() => setKinds(null)} />
         );
       })()}
       {form && sel && line && (
         <SubwayAlertSheet {...(form.kind === 'last' ? form : { ...form, walkMin })} name={sel.name} line={line} onClose={() => setForm(null)}
-          onSaved={() => {
-            setFlash(tr(({ last: 'subway.made.last', first: 'subway.made.first', arrival: 'subway.made.arrival' } as const)[form.kind])); setForm(null);
-            setTimeout(() => setFlash(null), 3000); loadSubwayAlerts().then(setSubAlerts); loadMe().then(setMe, () => {});
+          onSaved={say => {
+            setForm(null);
+            if (say) { setFlash(say); setTimeout(() => setFlash(null), 3000); }
+            loadSubwayAlerts().then(setSubAlerts); loadMe().then(setMe, () => {});
           }} />
       )}
       {stopsFor && sel && line && (

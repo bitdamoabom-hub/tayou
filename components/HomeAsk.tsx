@@ -15,10 +15,10 @@ import { useLang, useT } from '@/lib/i18n/client.tsx';
 import { hubLabel } from './HomeOut.tsx';
 
 export type RailWayId = { name: string; lineId: string; updn: string; heading: string };
-/** Subway alerts from the home: ask opens the settings sheet, last turns tonight's alert on or off. */
+/** Subway alerts from the home: ask opens the settings sheet (walk = minutes to the platform), onceOff turns a 지금 한 번 off (null: none on), last turns tonight's alert on or off. */
 export type RailAlert = {
-  on: (kind: 'arrival' | 'last', w: Pick<RailWayId, 'name' | 'lineId' | 'updn'>) => boolean; busy: boolean;
-  ask: (o: { name: string; line: SubwayLine; dir: SubwayDirection }) => void; last: (w: RailWayId) => void;
+  on: (kind: 'arrival' | 'last', w: Pick<RailWayId, 'name' | 'lineId' | 'updn'>) => boolean; onceOff: (w: Pick<RailWayId, 'name' | 'lineId' | 'updn'>) => (() => void) | null; busy: boolean;
+  ask: (o: { name: string; line: SubwayLine; dir: SubwayDirection; walk?: number }) => void; last: (w: RailWayId) => void;
 };
 
 /** toggle: tapping again turns it off; else an alert that is on is changed in the 알림 tab. */
@@ -64,7 +64,7 @@ function Lines<T extends { id: string }>({ lines, row }: { lines: T[]; row: (l: 
 const names = (lines: { id: string }[], lang: ReturnType<typeof useLang>) => lines.map(l => lineName(LINES[l.id]?.name ?? l.id, lang)).join(', ');
 
 export type TrainAsk = { line: SubwayLine; dir: SubwayDirection; time: ReactNode; ring: boolean };
-export function AskTrain({ name, lines, alert }: { name: string; lines: { id: string; rows: TrainAsk[] }[]; alert: RailAlert }) {
+export function AskTrain({ name, walk, lines, alert }: { name: string; walk: number; lines: { id: string; rows: TrainAsk[] }[]; alert: RailAlert }) {
   const t = useT();
   const lang = useLang();
   return (
@@ -72,9 +72,9 @@ export function AskTrain({ name, lines, alert }: { name: string; lines: { id: st
       <h2>{t('home.ask.rail')}</h2>
       <p>{t('home.ask.railSub', { name: stationLabel(name, lang) })}</p>
       <Lines lines={lines} row={l => l.rows.map(({ line, dir, time, ring }) => {
-        const way = t('home.toward', { dest: hubLabel(dir.heading, lang) }), on = alert.on('arrival', { name, lineId: line.id, updn: dir.updn });
+        const way = t('home.toward', { dest: hubLabel(dir.heading, lang) }), id = { name, lineId: line.id, updn: dir.updn }, on = alert.on('arrival', id), off = alert.onceOff(id);
         return <Row key={`${line.id}|${dir.updn}`} who={<b>{way}</b>} sub={lineName(line.name, lang)} time={time}>
-          {!line.noAlerts && (on || ring) && <Ring on={on} name={way} onTap={() => alert.ask({ name, line, dir })} />}</Row>;
+          {!line.noAlerts && (on || ring) && <Ring on={on} toggle={!!off} busy={alert.busy} name={way} onTap={() => (off ? off() : alert.ask({ name, line, dir, walk }))} />}</Row>;
       })} />
     </>
   );

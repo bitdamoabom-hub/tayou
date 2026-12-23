@@ -8,21 +8,21 @@ import { kstNow } from '@/lib/alert-logic.ts';
 import { ROUTINE_SETS } from '@/lib/plan.ts';
 import { buzz } from '@/lib/haptics.ts';
 import UpgradeLink from './UpgradeLink.tsx';
-import { legName, legWhat } from '@/lib/alerts-summary.ts';
+import { legName, legWhat, legWhere } from '@/lib/alerts-summary.ts';
 import { transferWhat } from '@/lib/routine-transfer.ts';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
 import { stopLabel } from '@/lib/stop-names-client.ts';
 
-type Props = { legs: SetLeg[]; max: number; onMake: () => void; onEdit: (no: number) => void; onChange: () => void; onError: (m: string) => void };
+type Props = { legs: SetLeg[]; max: number; onMake: () => void; onEdit: (no: number) => void; onChange: () => void; onError: (m: string) => void; soon?: { id: string; now: boolean } };
 
-export default function RoutineSets({ legs, max, onMake, onEdit, onChange, onError }: Props) {
+export default function RoutineSets({ legs, max, soon, onMake, onEdit, onChange, onError }: Props) {
   const t = useT();
   const lang = useLang();
   const today = kstNow(new Date()).date;
   if (!max) return (
     <div className="al-make">
-      <span className="al-ic routine"><Lock size={20} aria-hidden /></span>
-      <span className="al-tx"><b>{t('alerts.routine.title')}</b><small>{t('alerts.routine.locked', { n: ROUTINE_SETS.paid })}</small></span>
+      <Lock size={22} aria-hidden />
+      <span className="al-tx"><small>{t('alerts.routine.locked', { n: ROUTINE_SETS.paid })}</small></span>
       <UpgradeLink />
     </div>
   );
@@ -39,8 +39,8 @@ export default function RoutineSets({ legs, max, onMake, onEdit, onChange, onErr
 
   if (!sets.length) return (
     <div className="al-make">
-      <span className="al-ic routine"><AlarmClock size={20} aria-hidden /></span>
-      <span className="al-tx"><b>{t('alerts.routine.title')}</b><small>{t('alerts.routine.emptyDesc')}</small></span>
+      <AlarmClock size={22} aria-hidden />
+      <span className="al-tx"><small>{t('alerts.routine.emptyDesc')}</small></span>
       <button className="btn al-make-btn" onClick={onMake}>{t('alerts.routine.make')}</button>
     </div>
   );
@@ -50,11 +50,17 @@ export default function RoutineSets({ legs, max, onMake, onEdit, onChange, onErr
         const no = g[0].setNo, paused = g.every(l => l.pausedOn === today);
         return (
           <section key={no} className="al-card al-set">
-            <div className="al-set-h"><b>{sets.length > 1 ? t('alerts.routine.setN', { n: i + 1 }) : t('alerts.routine.set')}</b><span className={`pill${paused ? '' : ' on'}`}>{paused ? t('alerts.routine.restToday') : t('alerts.on')}</span></div>
+            {(sets.length > 1 || paused) && <div className="al-set-h">{sets.length > 1 && <b>{t('alerts.routine.setN', { n: i + 1 })}</b>}{paused && <span className="pill">{t('alerts.routine.restToday')}</span>}</div>}
             {g.map(l => (
               <div key={l.id} className="al-set-leg">
-                <b>{legName(l, t)}</b><span>{dayText(l.days, t)} {l.startTime}–{l.endTime} · {legWhat(l, t)} · {t('alerts.when.walk', { n: l.walkMin ?? '' })}
-                  {l.transfer && <> · <span className="al-xfer">{t('alerts.routine.xfer', { off: stopLabel(l.transfer.off.name), what: transferWhat(l.transfer.next, t, lang) })}</span></>}</span>
+                <span className="al-leg">{legName(l, t)}</span>
+                <span className="al-leg-tx">
+                  <b>{l.startTime}–{l.endTime}</b> {dayText(l.days, t)}
+                  {soon?.id === l.id && !paused && <span className="pill on">{t(soon.now ? 'alerts.today.now' : 'alerts.leg.next')}</span>}
+                  <small>{legWhat(l, t)}, {legWhere(l, t)}</small>
+                  {l.walkMin ? <small>{t('alerts.when.walk', { n: l.walkMin })}</small> : null}
+                  {l.transfer && <small className="al-xfer">{t('alerts.routine.xfer', { off: stopLabel(l.transfer.off.name), what: transferWhat(l.transfer.next, t, lang) })}</small>}
+                </span>
               </div>
             ))}
             <div className="al-set-foot">

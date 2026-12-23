@@ -7,7 +7,8 @@ import type { LivePayload } from './live.ts';
 export type PushSub = { endpoint: string; p256dh: string | null; auth: string | null; kind?: 'web' | 'fcm' };
 /** tag: notifications with the same tag replace each other on the phone. One per alert (bus-12, subway-3, notice-<id>) so
  *  different alerts never wipe each other; 'ride' is shared so a newer 하차 message replaces the older one. */
-export type PushPayload = { title: string; body: string; url: string; tag: string; again?: { id: number; plate: string | null } };
+export type PushPayload = { title: string; body: string; url: string; tag: string; again?: { id: number; plate: string | null };
+  shift?: number }; // a regular subway alert's id: offer 5분 일찍 / 5분 늦게 (web push; public/sw.js)
 type Bytes = Uint8Array<ArrayBuffer>;
 type Sql = (s: TemplateStringsArray, ...v: any[]) => Promise<unknown>;
 

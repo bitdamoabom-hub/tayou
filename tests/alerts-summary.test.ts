@@ -56,9 +56,9 @@ test('todayTimeline: alert windows grouped by start, legs, today\'s received ale
   ];
   const tl = todayTimeline({ bus, subway, legs: [back], got, now, holiday: false }, ko);
   assert.deepEqual(tl.map(i => [i.time, i.state, i.title, i.sub]), [
-    ['07:30', 'past', '알림 시작', '6716번 · 9호선 염창'],
+    ['07:30', 'past', '6716번 · 9호선 염창', '알림 시작'],
     ['07:56', 'got', '버스 6716번 도착 안내', '곧 3정거장 전'],
-    ['09:30', 'later', '알림 시작', '146번'],
+    ['09:30', 'later', '146번', '알림 시작'],
     ['18:00', 'later', '퇴근 루틴', '버스 146번 · 나갈 때 알려 드려요'],
   ]);
   // a leg that changes on the way says where and to what
@@ -73,4 +73,15 @@ test('legWhat: 추가 노선 있으면 "버스 143번 외 2"', () => {
   assert.equal(legWhat({ ...go, routeName: '143', alsoRoutes: also }, ko), '버스 143번 외 2');
   assert.equal(busNames('143', [], ko), '143번');
   assert.equal(busNames('143', null, ko), '143번');
+});
+
+test('headline: watched now, else next today, else the next leg', async () => {
+  const { headline } = await import('../lib/alerts-summary.ts');
+  const later = { time: '18:00', state: 'later' as const, cat: 'bus' as const, title: '146번', sub: '알림 시작' };
+  const past = { ...later, time: '07:30', state: 'past' as const };
+  const card = routineCard([go, back], kst('2026-11-20T22:00:00'), ko);
+  assert.equal(headline({ watching: ['777번'], today: [later], card }, ko)?.title, '777번');
+  assert.equal(headline({ watching: [], today: [past, later], card }, ko)?.when, '18:00');
+  assert.equal(headline({ watching: [], today: [past], card }, ko)?.when, card!.when);
+  assert.equal(headline({ watching: [], today: [past], card: null }, ko), null);
 });
