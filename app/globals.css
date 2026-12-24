@@ -251,6 +251,7 @@ html.scrolled .status-glass { opacity: 1; }
 .seg.pick { flex-wrap: nowrap; gap: 4px; padding: 4px; border-radius: 14px; background: var(--card-2); }
 .seg.pick button { min-width: 0; padding: 10px 4px; border: 0; border-radius: 10px; color: var(--sub); font-size: 14px; line-height: 1.25; transition: background .15s, color .15s; }
 .seg.pick button[aria-pressed='true'] { background: var(--card); color: var(--accent); box-shadow: 0 1px 3px rgba(0, 0, 0, .14); }
+.seg.pick button:disabled { opacity: .4; }
 .stepper { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
 .stepper button { width: 52px; height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--card-2); font-size: 22px; font-weight: 700; }
 .stepper button:disabled { opacity: .35; }

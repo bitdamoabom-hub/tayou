@@ -43,7 +43,7 @@ export function busRideMessage(r: BusRideRow, b: BusPos | undefined, lang: Lang 
 }
 
 /** 을/를 by the last syllable's final consonant (non-Hangul: 를). */
-const josa = (w: string) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 ? '을' : '를'; };
+export const josa = (w: string) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 ? '을' : '를'; };
 
 const seq = (v: unknown) => Number.isInteger(v) && (v as number) > 0 && (v as number) < 1000;
 

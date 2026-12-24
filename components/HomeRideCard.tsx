@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Bus, ChevronRight, TrainFront } from 'lucide-react';
 import { BEFORE_KEY, SUB_BEFORE_KEY } from './RideSheet.tsx';
+import type { Before } from '@/lib/subway-ride.ts';
 import { LINES } from '@/lib/subway.ts';
 import { lineName, stationLabel } from '@/lib/station-names.ts';
 import { stopLabel } from '@/lib/stop-names-client.ts';
@@ -28,7 +29,7 @@ type SubwayRideInfo = {
   updn: string;
   trainNo: string;
   destName: string;
-  before: 0 | 1 | 2;
+  before: Before;
 };
 
 export type ActiveRide = BusRideInfo | SubwayRideInfo;

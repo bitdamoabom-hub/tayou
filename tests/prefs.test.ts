@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { firstRun, parseHome, pickScene, sceneMark } from '../lib/prefs.ts';
+import { firstRun, parseHome, pickScene, readRideBefore, RIDE_BEFORE_KEY, saveRideBefore, sceneMark } from '../lib/prefs.ts';
 
 const base = { picked: null, today: '2026-12-03', routineId: null, homeDist: null, clock: '14:00', weekend: false };
 
@@ -30,4 +30,14 @@ test('firstRun: 처음 온 사람은 안내 없이 바로 홈, 다시 보기를 
   assert.equal(firstRun(null, true), 'push');
   assert.equal(firstRun('1', true), 'none');
   assert.equal(firstRun('replay', false), 'all');
+});
+
+test('지하철 탔어요: 당역 until another is picked, then the last pick', () => {
+  const store = new Map<string, string>();
+  (globalThis as any).localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) };
+  assert.equal(readRideBefore(), 0);
+  saveRideBefore(3);
+  assert.equal(readRideBefore(), 3);
+  for (const bad of ['9', '"1"', '{']) { store.set(RIDE_BEFORE_KEY, bad); assert.equal(readRideBefore(), 0); }
+  delete (globalThis as any).localStorage;
 });

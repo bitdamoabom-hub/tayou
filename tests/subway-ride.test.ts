@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { stopsAhead, stationsAhead, linesByName, planRide, rideDecision, rideMessage, parseRideInput, type RideRow } from '../lib/subway-ride.ts';
+import { stopsAhead, stationsAhead, linesByName, planRide, rideDecision, rideMessage, parseRideInput, ARRIVE_LEAD_SEC, type RideRow } from '../lib/subway-ride.ts';
 import type { Graph } from '../lib/subway-graph.ts';
 import type { LiveTrain } from '../lib/subway-live.ts';
 
@@ -32,12 +32,20 @@ test('stationsAhead: any train, every station that way; a circle stops at the re
 });
 
 test('planRide: trigger is N stops before, one earlier when that last run is under 90 s', () => {
-  assert.deepEqual(planRide(g, times, { ...base, dest: 'E', before: 1 }), { board: 'A', dest: 'E', trigger: 'D', destName: 'E' });
+  assert.deepEqual(planRide(g, times, { ...base, dest: 'E', before: 1 }), { board: 'A', dest: 'E', trigger: 'D', destName: 'E', before: 1 });
   assert.equal((planRide(g, times, { ...base, dest: 'D', before: 1 }) as any).trigger, 'B'); // C→D is 60 s
   assert.equal((planRide(g, times, { ...base, dest: 'E', before: 2 }) as any).trigger, 'C');
   assert.equal((planRide(g, times, { ...base, dest: 'E', before: 0 }) as any).trigger, 'E');
   assert.equal((planRide(g, times, { ...base, express: true, dest: 'E', before: 1 }) as any).trigger, 'C');
-  assert.equal((planRide(g, times, { ...base, dest: 'B', before: 2 }) as any).trigger, 'A'); // never before boarding
+  assert.equal((planRide(g, times, { ...base, dest: 'E', before: 3 }) as any).trigger, 'B');
+});
+
+test('planRide: more stops than the ride has comes down to the most it can do, never a push while boarding', () => {
+  const plan = (dest: string, before: 0 | 1 | 2 | 3) => { const p = planRide(g, times, { ...base, dest, before }) as any; return [p.trigger, p.before]; };
+  assert.deepEqual(plan('B', 3), ['B', 0]); // the very next stop: on arrival
+  assert.deepEqual(plan('B', 1), ['B', 0]);
+  assert.deepEqual(plan('C', 3), ['B', 1]);
+  assert.deepEqual(plan('E', 3), ['B', 3]);
 });
 
 test('planRide: destinations the train never reaches', () => {
@@ -51,13 +59,40 @@ const row: RideRow = { trainNo: '4123', updn: '하행', trigger: 'C', dest: 'E',
 
 test('rideDecision: notify at or past the trigger stop, lost after 5 min unseen, expire after the cap', () => {
   const now = 60_000;
-  assert.equal(rideDecision(row, tr({ st: 'B' }), g, now), 'wait');
-  assert.equal(rideDecision(row, tr({ st: 'C', sttus: '3' }), g, now), 'wait'); // still between B and C
-  assert.equal(rideDecision(row, tr({ st: 'C', sttus: '0' }), g, now), 'notify');
-  assert.equal(rideDecision(row, tr({ st: 'D', sttus: '2' }), g, now), 'notify');
-  assert.equal(rideDecision(row, undefined, g, 2 * 60_000), 'wait');
-  assert.equal(rideDecision(row, undefined, g, 6 * 60_000), 'lost');
-  assert.equal(rideDecision(row, tr({ st: 'B' }), g, 4 * 3600_000), 'expire');
+  assert.equal(rideDecision(row, tr({ st: 'B' }), g, now, times), 'wait');
+  assert.equal(rideDecision(row, tr({ st: 'C', sttus: '3' }), g, now, times), 'wait'); // still between B and C
+  assert.equal(rideDecision(row, tr({ st: 'C', sttus: '0' }), g, now, times), 'notify');
+  assert.equal(rideDecision(row, tr({ st: 'D', sttus: '2' }), g, now, times), 'notify');
+  assert.equal(rideDecision(row, undefined, g, 2 * 60_000, times), 'wait');
+  assert.equal(rideDecision(row, undefined, g, 6 * 60_000, times), 'lost');
+  assert.equal(rideDecision(row, tr({ st: 'B' }), g, 4 * 3600_000, times), 'expire');
+});
+
+test('rideDecision 당역: goes by the expected arrival, since the feed shows 진입 late; other choices still wait for the stop', () => {
+  const here: RideRow = { ...row, trigger: 'E' }, left = 1_000_000; // D → E is 120 s
+  const at = (o: Partial<LiveTrain>, sec: number, r = here) => rideDecision(r, tr({ t: left, ...o }), g, left + sec * 1000, times);
+  assert.equal(at({ st: 'D', sttus: '2' }, 120 - ARRIVE_LEAD_SEC - 1), 'wait');
+  assert.equal(at({ st: 'D', sttus: '2' }, 120 - ARRIVE_LEAD_SEC), 'notify');
+  assert.equal(at({ st: 'E', sttus: '3' }, 120 - ARRIVE_LEAD_SEC - 1), 'wait');
+  assert.equal(at({ st: 'E', sttus: '3' }, 120 - ARRIVE_LEAD_SEC), 'notify');
+  assert.equal(at({ st: 'D', sttus: '1' }, 150 - ARRIVE_LEAD_SEC - 1), 'wait'); // + 30 s with the doors open at D (lines that never send 출발)
+  assert.equal(at({ st: 'D', sttus: '1' }, 150 - ARRIVE_LEAD_SEC), 'notify');
+  assert.equal(at({ st: 'E', sttus: '0' }, 0), 'notify');
+  assert.equal(at({ st: 'E', sttus: '2' }, 0), 'notify');
+  assert.equal(at({ st: 'C', sttus: '2' }, 119, { ...row, trigger: 'D' }), 'wait'); // 1정거장 전 = at D, not before
+});
+
+test('rideMessage 당역: says this station once the train left the one before, soon when it may still stand there', () => {
+  const here: RideRow = { ...row, trigger: 'E' };
+  assert.equal(rideMessage(here, tr({ st: 'D', sttus: '2' }), g), '🚇 이번 역 E에서 내리세요');
+  assert.equal(rideMessage(here, tr({ st: 'E', sttus: '3' }), g), '🚇 이번 역 E에서 내리세요');
+  assert.equal(rideMessage(here, tr({ st: 'D', sttus: '1' }), g), '🚇 곧 E에 도착해요 · 내릴 준비를 하세요');
+  assert.equal(rideMessage(here, tr({ st: 'E', sttus: '0' }), g), '🚇 지금 E에 도착해요 · 내리세요');
+});
+
+test('rideMessage: a train that left my stop, or is past it, never says "now"', () => {
+  assert.equal(rideMessage(row, tr({ st: 'E', sttus: '2' }), g), '🚇 E를 지났을 수 있어요 · 위치를 확인해 주세요');
+  assert.equal(rideMessage({ ...row, trigger: 'C', dest: 'C', destName: '강남' }, tr({ st: 'D', sttus: '0' }), g), '🚇 강남을 지났을 수 있어요 · 위치를 확인해 주세요');
 });
 
 test('rideMessage: how many stops are left when it fires', () => {
@@ -71,8 +106,10 @@ test('parseRideInput: validates the POST body', () => {
   const ok = { lineId: '1004', updn: '하행', trainNo: '4123', board: '사당', dest: '금정', term: '오이도', express: false, before: 1 };
   assert.deepEqual(parseRideInput(ok), { ok: true, value: { ...ok, special: null } }); // older clients don't send it: either kind
   assert.deepEqual(parseRideInput({ ...ok, special: true }), { ok: true, value: { ...ok, special: true } });
+  assert.deepEqual(parseRideInput({ ...ok, before: 3 }), { ok: true, value: { ...ok, before: 3, special: null } });
+  assert.deepEqual(parseRideInput({ ...ok, before: undefined }), { ok: true, value: { ...ok, before: 0, special: null } }); // not sent: 당역
   for (const bad of [null, { ...ok, lineId: '9999' }, { ...ok, updn: '위' }, { ...ok, trainNo: '41 23' }, { ...ok, trainNo: '' },
-    { ...ok, dest: '' }, { ...ok, board: 'x'.repeat(31) }, { ...ok, before: 3 }, { ...ok, express: 'yes' }, { ...ok, special: 1 }]) {
+    { ...ok, dest: '' }, { ...ok, board: 'x'.repeat(31) }, { ...ok, before: 4 }, { ...ok, express: 'yes' }, { ...ok, special: 1 }]) {
     assert.equal(parseRideInput(bad).ok, false, JSON.stringify(bad));
   }
 });

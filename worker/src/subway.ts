@@ -171,6 +171,7 @@ async function rideRound(env: SubwayEnv, key: string, sql: ReturnType<typeof get
   if (lines.length && (await countCall(sql, 'seoul_subway_position_alert', lines.length)) > RIDE_POSITION_LIMIT) { console.log('ride position quota spent'); return; }
   const feeds = new Map<string, LiveTrain[] | null>(await Promise.all(lines.map(async l => [l, parsePositions(
     await fetch(positionUrl(key, POSITION_LINES[l]), { signal: AbortSignal.timeout(5000) }).then(r => r.json()).catch(() => null), rideGraph)] as const)));
+  now = Date.now(); // 당역 counts seconds: the alerts before this and the fetch took some
 
   const sends: { userId: number; createdAt: string; message: string; label: string; place: string; transfer: Transfer | null; before: number; lang: Lang; payload: (at: number, ring?: LiveRing) => LivePayload }[] = [],
     expired: { userId: number; createdAt: string }[] = [], seen: number[] = [], next: LiveNext[] = [];
@@ -180,7 +181,7 @@ async function rideRound(env: SubwayEnv, key: string, sql: ReturnType<typeof get
     const row: RideRow = { trainNo: r.train_no, updn: r.updn, trigger: r.trigger, dest: r.dest, destName: r.dest_name,
       seenAt: new Date(r.seen_at).getTime(), expiresAt: new Date(r.expires_at).getTime() };
     const tr = feed?.find(t => t.no === row.trainNo && t.updn === row.updn);
-    const dec = rideDecision(row, tr, rideGraph, now);
+    const dec = rideDecision(row, tr, rideGraph, now, segmentsJson as Times);
     const uid = Number(r.user_id), createdAt = String(r.created_at), lang: Lang = isLang(r.lang) ? r.lang : 'ko';
     const payload = (at: number, ring?: LiveRing) => rideLiveOf(r, tr, at, ring);
     if (dec === 'notify' || dec === 'lost') sends.push({ userId: uid, createdAt, message: rideMessage(row, tr, rideGraph, expressServices, lang), label: lineName(r.line_id), place: r.dest_name,

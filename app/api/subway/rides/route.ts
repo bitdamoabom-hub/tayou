@@ -20,7 +20,7 @@ export async function GET() {
   return Response.json({ ride: ride ?? null });
 }
 
-// POST { lineId, updn, trainNo, board, dest, term, express, special?, before }: start (or replace) my ride.
+// POST { lineId, updn, trainNo, board, dest, term, express, special?, before? }: start (or replace) my ride.
 export async function POST(req: Request) {
   const uid = await getUserId();
   if (!uid) return login();
@@ -37,7 +37,7 @@ export async function POST(req: Request) {
   await sql`delete from bus_rides where user_id = ${uid}`; // one vehicle at a time
   await sql`
     insert into subway_rides (user_id, line_id, updn, train_no, board, dest, trigger, dest_name, before)
-    values (${uid}, ${r.lineId}, ${r.updn}, ${r.trainNo}, ${plan.board}, ${plan.dest}, ${plan.trigger}, ${plan.destName}, ${r.before})
+    values (${uid}, ${r.lineId}, ${r.updn}, ${r.trainNo}, ${plan.board}, ${plan.dest}, ${plan.trigger}, ${plan.destName}, ${plan.before})
     on conflict (user_id) do update set line_id = excluded.line_id, updn = excluded.updn, train_no = excluded.train_no, board = excluded.board,
       dest = excluded.dest, trigger = excluded.trigger, dest_name = excluded.dest_name, before = excluded.before,
       created_at = now(), seen_at = now(), expires_at = now() + interval '3 hours'`;
@@ -50,7 +50,7 @@ export async function POST(req: Request) {
     : await sql`update subway_rides set transfer = (select r.transfer from routines r join subway_alerts s on s.id = r.subway_alert_id
     where r.user_id = ${uid} and r.transfer is not null and s.line_id = ${r.lineId} and s.updn = ${r.updn} and r.transfer->'off'->>'name' = ${plan.destName} limit 1)
     where user_id = ${uid} returning transfer->'off'->>'name' as off`;
-  return Response.json({ ok: true, destName: plan.destName, transferOff: x?.off ?? null }, { status: 201 });
+  return Response.json({ ok: true, destName: plan.destName, before: plan.before, transferOff: x?.off ?? null }, { status: 201 });
 }
 
 // DELETE: stop my ride.
