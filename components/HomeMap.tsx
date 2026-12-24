@@ -19,7 +19,8 @@ const FACE = { on: { r: 23, up: 20 }, off: { r: 16, up: 13 }, pair: { r: 19, up:
 const CONTROLS = { w: 52, h: 96 }; // the zoom buttons, top right; the way back, top left, is as wide (globals.css .hn-zoom, .hn-back)
 const node = (tag: string, cls: string, html = '') => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; return e; };
 
-export default function HomeMap({ me, marks, sel, onPick }: { me: LatLng; marks: HomeMark[]; sel: string; onPick: (key: string) => void }) {
+/** from: me is this place, not where I am. */
+export default function HomeMap({ me, from, marks, sel, onPick }: { me: LatLng; from?: string; marks: HomeMark[]; sel: string; onPick: (key: string) => void }) {
   const t = useT();
   const lang = useLang();
   const el = useRef<HTMLDivElement>(null);
@@ -107,9 +108,9 @@ export default function HomeMap({ me, marks, sel, onPick }: { me: LatLng; marks:
           pins.push({ at: s.at, el: pin, z: m === on ? 5 : 3 });
         });
       }
-      const dot = node('div', 'hn-me');
+      const dot = node('div', `hn-me${from ? ' spot' : ''}`);
       dot.setAttribute('role', 'img');
-      dot.setAttribute('aria-label', t('home.near.here'));
+      dot.setAttribute('aria-label', from ?? t('home.near.here'));
       pins.push({ at: me, el: dot, z: 6 });
       const [a, b = a] = on.sides.map(s => s.at);
       view.draw({ me, to: { lat: (a.lat + b.lat) / 2, lng: (a.lng + b.lng) / 2 }, pins }); // between the two sides: which one depends on where you go
@@ -129,7 +130,7 @@ export default function HomeMap({ me, marks, sel, onPick }: { me: LatLng; marks:
         <button type="button" aria-label={t('bus.rmap.in')} onClick={() => view?.zoomBy(1)}><Plus size={20} aria-hidden /></button>
         <button type="button" aria-label={t('bus.rmap.out')} onClick={() => view?.zoomBy(-1)}><Minus size={20} aria-hidden /></button>
       </div>
-      {moved && <button type="button" className="hn-back" aria-label={t('bus.map.locate')} onClick={() => fit.current()}><LocateFixed size={20} aria-hidden /></button>}
+      {moved && <button type="button" className="hn-back" aria-label={from ?? t('bus.map.locate')} onClick={() => fit.current()}><LocateFixed size={20} aria-hidden /></button>}
       <div ref={probe} className="hn-probe" aria-hidden />
     </div>
   );

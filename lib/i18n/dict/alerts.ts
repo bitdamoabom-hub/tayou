@@ -98,14 +98,13 @@ const ko = {
   // components/AgainButton.tsx
   'alerts.again.err': '다시 시도해 주세요.', 'alerts.again.done': '30분 안에 오는 다음 버스를 지켜볼게요.', 'alerts.again.btn': '놓쳤어요, 다음 차도 알려줘',
 
-  // components/alerts/VacationCard.tsx, PushRow.tsx, LoginCard.tsx
+  // components/alerts/VacationCard.tsx, PushRow.tsx, LoginCard.tsx (alerts.out.*)
   'alerts.vac.until': '<b>{m}월 {d}일</b>까지 알림을 쉬어요', 'alerts.vac.title': '휴가 모드 · 정한 날까지 반복 알림 쉬기',
   'alerts.vac.lastDay': '쉬는 마지막 날', 'alerts.vac.untilWord': '까지', 'alerts.vac.go': '쉬기',
   'alerts.push.on': '휴대폰 알림 켜짐 · 이 기기', 'alerts.push.off': '휴대폰 알림이 꺼져 있어요 · <b>켜기</b>',
   'alerts.push.denied': '알림이 차단돼 있어요 · 내 정보에서 방법 보기', 'alerts.push.ios': '아이폰은 홈 화면에 추가해야 알림이 와요',
   'alerts.push.unsupported': '이 브라우저는 알림을 지원하지 않아요',
-  'alerts.login.title': '버스 · 지하철이 다가오면\n알림을 받아보세요!', 'alerts.login.desc': '지금 바로 Google로 로그인하고,\n실시간 알림을 받아보세요.',
-  'alerts.login.safe': 'Google 계정으로 안전하게 로그인해요',
+  'alerts.out.sample': '알림 예시', 'alerts.out.more': '이런 때도 알려 드려요', 'alerts.out.leave': '나갈 때', 'alerts.out.off': '내릴 때',
 
   // components/RoutineSets.tsx
   'alerts.routine.go': '출근', 'alerts.routine.back': '퇴근', 'alerts.routine.title': '출퇴근 루틴',
@@ -290,8 +289,7 @@ export default {
     'alerts.push.on': 'Phone notifications on · this device', 'alerts.push.off': 'Phone notifications are off · <b>Turn on</b>',
     'alerts.push.denied': 'Notifications are blocked · see how in Me', 'alerts.push.ios': 'On iPhone, add to Home Screen to get notifications',
     'alerts.push.unsupported': "This browser doesn't support notifications",
-    'alerts.login.title': 'Get alerts when your\nbus or subway is near!', 'alerts.login.desc': 'Sign in with Google now\nand get real-time alerts.',
-    'alerts.login.safe': 'Sign in securely with your Google account',
+    'alerts.out.sample': 'Sample alert', 'alerts.out.more': 'Other alerts you can get', 'alerts.out.leave': 'Leave', 'alerts.out.off': 'Get off',
 
     'alerts.routine.go': 'To work', 'alerts.routine.back': 'Home from work', 'alerts.routine.title': 'Commute routine',
     'alerts.routine.locked': 'For subscribers · {n} commute sets, we tell you when to leave',
@@ -470,8 +468,7 @@ export default {
     'alerts.push.on': '手机通知已开启 · 本设备', 'alerts.push.off': '手机通知已关闭 · <b>开启</b>',
     'alerts.push.denied': '通知已被阻止 · 在"我的"中查看方法', 'alerts.push.ios': 'iPhone需添加到主屏幕才能收到通知',
     'alerts.push.unsupported': '此浏览器不支持通知',
-    'alerts.login.title': '公交 · 地铁临近时\n就收到提醒！', 'alerts.login.desc': '立即使用 Google 登录，\n接收实时提醒。',
-    'alerts.login.safe': '使用 Google 账号安全登录',
+    'alerts.out.sample': '提醒示例', 'alerts.out.more': '这些时候也会提醒您', 'alerts.out.leave': '出门时', 'alerts.out.off': '下车时',
 
     'alerts.routine.go': '上班', 'alerts.routine.back': '下班', 'alerts.routine.title': '日常路线',
     'alerts.routine.locked': '订阅后可用 · {n}组上下班路线，到点提醒出门',
@@ -649,8 +646,7 @@ export default {
     'alerts.push.on': 'スマホ通知オン · この端末', 'alerts.push.off': 'スマホ通知がオフです · <b>オンにする</b>',
     'alerts.push.denied': '通知がブロックされています · マイで方法を見る', 'alerts.push.ios': 'iPhoneはホーム画面に追加すると通知が届きます',
     'alerts.push.unsupported': 'このブラウザは通知に対応していません',
-    'alerts.login.title': 'バス・地下鉄が近づいたら\n通知を受け取りましょう！', 'alerts.login.desc': '今すぐGoogleでログインして、\nリアルタイム通知を受け取りましょう。',
-    'alerts.login.safe': 'Googleアカウントで安全にログイン',
+    'alerts.out.sample': '通知の例', 'alerts.out.more': 'こんな時にもお知らせします', 'alerts.out.leave': '出る時', 'alerts.out.off': '降りる時',
 
     'alerts.routine.go': '出勤', 'alerts.routine.back': '帰宅', 'alerts.routine.title': '通勤ルーティン',
     'alerts.routine.locked': 'サブスク限定 · 出勤・帰宅{n}セット、出発時にお知らせします',

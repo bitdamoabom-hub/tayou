@@ -1,6 +1,6 @@
 'use client';
 // 외출 홈 (docs/design/home-samples-2026-12-22/9.html): the TAYOU header with 어디로 가세요?, then the stops and the station around me (HomeNear) — before
-// my location is known, one button to find it; with a place picked, the ways there (HomeTrip).
+// my location is known, one button to find it; with a place picked, the ways there (HomeTrip) or the stops and stations around it (Around).
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { Map, MapPin, Search, TrainFront, X } from 'lucide-react';
@@ -41,25 +41,32 @@ export default function HomeOut({ pos, geo, modes, top, busAlert, railAlert, slo
   const [stop, setStop] = useState<Station | null>(null); // the stop's sheet, over the home
   const [find, setFind] = useState(false); // the search sheet
   const [dest, setDest] = useState<Place | null>(null); // where I'm going: its ways in place of the stops
-  const [look, setLook] = useState(false); // dest is a stop close by, only to see where it is: the map, no ways
+  const [view, setView] = useState<'way' | 'around' | 'walk'>('way'); // of dest; walk: a stop close by, only to see where it is: the map, no ways
   const nothing = useMemo(() => !!near && !!pos && !nearPlaces(pos, near.stops, near.station, new Set()).length, [near, pos]);
   useEffect(() => { if (nothing && !dest && !find) onEmpty(); }, [nothing, dest, find]); // eslint-disable-line react-hooks/exhaustive-deps -- onEmpty is a setter
   const go = (p: Place) => {
     saveRecent(p);
-    if (!pos) return leaveSheet(() => { location.href = mapTo(p); }); // from where? the map asks
-    setDest(p); setLook(false); setFind(false); setStop(null);
+    setDest(p); setView(pos ? 'way' : 'around'); setFind(false); setStop(null);
   };
+  const directions = (p: Place) => (pos ? go(p) : leaveSheet(() => { location.href = mapTo(p); })); // from where? the map asks
   const close = !!pos && !!stop && isClose(pos, stop);
   return (
     <>
-      {pos && dest ? (
+      {dest ? (
         <section className="ho" aria-label={t('home.mode.out')}>
           {top}
           <div className="ho-top">
             <button type="button" className="ho-search" onClick={() => setFind(true)}><MapPin size={20} aria-hidden /><b className="ellipsis">{dest.name}</b></button>
             <button type="button" className="ho-x" onClick={() => setDest(null)} aria-label={t('home.trip.clear')}><X size={20} aria-hidden /></button>
           </div>
-          {look ? <div className="htr"><HomeWalk from={pos} to={dest} sec={walkSec(distM(pos, dest))} /></div> : <HomeTrip key={dest.id} from={pos} to={dest} />}
+          {view !== 'walk' && (
+            <div className="seg pick" role="group" aria-label={dest.name}>
+              <button type="button" aria-pressed={view === 'way'} onClick={() => (pos ? setView('way') : directions(dest))}>{t('home.look.way')}</button>
+              <button type="button" aria-pressed={view === 'around'} onClick={() => setView('around')}>{t('home.look.around')}</button>
+            </div>
+          )}
+          {view === 'around' ? <Around key={dest.id} at={dest} paused={!!stop || find} onOpen={setStop} busAlert={busAlert} railAlert={railAlert} />
+            : pos && (view === 'walk' ? <div className="htr"><HomeWalk from={pos} to={dest} sec={walkSec(distM(pos, dest))} /></div> : <HomeTrip key={dest.id} from={pos} to={dest} />)}
         </section>
       ) : (
         <section className="hn" aria-label={t('home.mode.out')}>
@@ -76,10 +83,23 @@ export default function HomeOut({ pos, geo, modes, top, busAlert, railAlert, slo
       )}
       {find && <HomeSearchSheet me={pos} onDest={go} onStop={s => { setFind(false); setStop(s); }} onClose={() => setFind(false)} />}
       {stop && <StationSheet station={stop} onClose={() => setStop(null)} close={close} onDirections={() => {
-        if (!close) return go(stopPlace(stop, t));
-        setDest(stopPlace(stop, t)); setLook(true); setStop(null);
+        if (!close) return directions(stopPlace(stop, t));
+        setDest(stopPlace(stop, t)); setView('walk'); setStop(null);
       }} />}
     </>
+  );
+}
+
+/** The home's list for a place picked instead of for me. Its own useNear: with the home's, coming back would judge the stops there as mine. */
+function Around({ at, ...rest }: { at: Place; paused: boolean; onOpen: (s: Station) => void; busAlert: BusAlert; railAlert: RailAlert }) {
+  const t = useT();
+  const near = useNear(nearKey(at));
+  const none = useMemo(() => !!near && !nearPlaces(at, near.stops, near.station, new Set()).length, [near, at]);
+  return (
+    <div className="hn">
+      {!near ? <Wait /> : none ? <p className="ho-none">{t(near.failed ? 'bus.map.loadFail' : 'home.look.none')}</p>
+        : <HomeNear me={at} from={at.name} near={near} slot={null} {...rest} />}
+    </div>
   );
 }
 

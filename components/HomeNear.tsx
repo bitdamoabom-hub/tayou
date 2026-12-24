@@ -38,7 +38,7 @@ const TONE: Record<Tone, string> = { blue: 'var(--hn-blue)', green: 'var(--hn-gr
 
 /** off: turns the one-off for this bus off; null when there is none (a regular alert is changed in the 알림 tab). */
 export type BusAlert = { on: (s: Station, a: Arrival) => boolean; busy: boolean; ask: (s: Station, a: Arrival) => void; off: (s: Station, a: Arrival) => (() => void) | null };
-export type Near = { stops: NearStop[]; station: NearStation | null };
+export type Near = { stops: NearStop[]; station: NearStation | null; failed?: boolean };
 
 let kept: { near: string; v: Near } | null = null; // the last answer: the home slides back in with its stops on it
 
@@ -51,10 +51,10 @@ export function useNear(near: string | null): Near | null {
     if (!near) return;
     const c = new AbortController();
     fetch(`/api/places/stops?near=${near}`, { signal: c.signal }).then(r => (r.ok ? r.json() : null)).then(d => {
-      const got: Near = { stops: d?.stops ?? [], station: d?.station ?? null };
+      const got: Near = { stops: d?.stops ?? [], station: d?.station ?? null, failed: !d?.stops };
       if (d?.stops) kept = { near, v: got };
       setV(got);
-    }, () => c.signal.aborted || setV({ stops: [], station: null }));
+    }, () => c.signal.aborted || setV({ stops: [], station: null, failed: true }));
     return () => c.abort();
   }, [near]);
   return v;
@@ -103,9 +103,10 @@ const uniq = (names: string[] | undefined, lang: Lang) => [...new Set((names ?? 
 const inTime = (sec: number, t: Tr) => (sec < 60 ? t('home.soon') : `${Math.round(sec / 60)}${t('home.minUnit')}`);
 export const Face = ({ rail }: { rail: boolean }) => <span className="hn-face" aria-hidden dangerouslySetInnerHTML={{ __html: stopFace(rail) }} />;
 
-/** paused: a sheet is open over the home (the stop's own asks for its arrivals). slot: the alert card under the list, for the place open here. */
-export default function HomeNear({ me, near, paused, onOpen, busAlert, railAlert, slot }: {
-  me: LatLng; near: Near; paused: boolean; onOpen: (s: Station) => void; busAlert: BusAlert; railAlert: RailAlert; slot: HTMLElement | null;
+/** paused: a sheet is open over the home (the stop's own asks for its arrivals). slot: the alert card under the list, for the place open here.
+ *  from: the name of a place picked, when me is that place and not where I am. */
+export default function HomeNear({ me, from, near, paused, onOpen, busAlert, railAlert, slot }: {
+  me: LatLng; from?: string; near: Near; paused: boolean; onOpen: (s: Station) => void; busAlert: BusAlert; railAlert: RailAlert; slot: HTMLElement | null;
 }) {
   const t = useT();
   const lang = useLang();
@@ -123,14 +124,14 @@ export default function HomeNear({ me, near, paused, onOpen, busAlert, railAlert
   const st = near.station;
   // From 21:00 the card is for the last train, when the station near me has its times; else it stays with the place open.
   const clock = kstNow(new Date(useNow(30_000))).time, rail = list.find(p => p.key === STATION), subFavs = useSubwayFavorites();
-  const lasts = useLasts(isNight(clock) && rail ? st : null), own = subFavs?.find(f => f.name === st?.name)?.walkMin, walk = rail ? walkMin(rail.d) : 0;
+  const lasts = useLasts(isNight(clock) && rail && !from ? st : null), own = subFavs?.find(f => f.name === st?.name)?.walkMin, walk = rail ? walkMin(rail.d) : 0;
   const tonight = isNight(clock) && rail && lasts ? lastLines(lasts, own ?? walk + PLATFORM_MIN, clock) : [], last = tonight.some(l => l.rows.length);
   return (
     <>
-      <HomeMap me={me} marks={marks} sel={cur.key} onPick={setPicked} />
+      <HomeMap me={me} from={from} marks={marks} sel={cur.key} onPick={setPicked} />
       <div className="hn-panel">
         {shown.map((p, i) => (
-          <PlaceRow key={p.key} p={p} label={label(p)} open={p === cur} live={i < PLACES || p === cur} off={paused || !favs} // favorites decide which come first: wait for them, or others are asked too
+          <PlaceRow key={p.key} p={p} from={from} label={label(p)} open={p === cur} live={i < PLACES || p === cur} off={paused || !favs} // favorites decide which come first: wait for them, or others are asked too
             box={p === cur ? open : undefined} onPick={() => setPicked(p.key)} onOpen={onOpen} busAlert={busAlert} railAlert={railAlert}
             slot={p === cur && !last && !(isNight(clock) && rail && !lasts) ? slot : null} />
         ))}
@@ -156,8 +157,8 @@ const intoView = (el: HTMLElement | null) =>
 /** One bus or train way in the open place. more: what its drawer says. */
 type Row = { key: string; no: string; color: string; goes: string; sec: number | null; more: () => ReactNode; s?: StopCard; a?: Arrival | null };
 
-function PlaceRow({ p, label, open, live, off, box, onPick, onOpen, busAlert, railAlert, slot }: {
-  p: NearPlace; label: string; open: boolean; live: boolean; off: boolean; box?: React.Ref<HTMLElement>;
+function PlaceRow({ p, from, label, open, live, off, box, onPick, onOpen, busAlert, railAlert, slot }: {
+  p: NearPlace; from?: string; label: string; open: boolean; live: boolean; off: boolean; box?: React.Ref<HTMLElement>;
   onPick: () => void; onOpen: (s: Station) => void; busAlert: BusAlert; railAlert: RailAlert; slot: HTMLElement | null;
 }) {
   const t = useT();
@@ -207,7 +208,7 @@ function PlaceRow({ p, label, open, live, off, box, onPick, onOpen, busAlert, ra
           <p>{names ? t('home.near.goes', { names }) : t('home.near.goesDest', { dest })}{a?.x.dest && `. ${t('home.near.bound', { dest: bound(a.x) })}`}</p>
           {z?.x.dest && <p className="sub">{t(z.sec < 60 ? 'home.near.nextSoon' : 'home.near.nextTrain', { t: inTime(z.sec, t), dest: bound(z.x) })}</p>}
           {!!away && <Approach away={away} rail />}
-          {!l.noAlerts && <button type="button" className="hn-go" onClick={() => railAlert.ask({ name: p.st!.name, line: l, dir, walk: walkMin(p.d) + PLATFORM_MIN })}><Bell size={20} aria-hidden /> {t('home.near.alertSub')}</button>}
+          {!l.noAlerts && <button type="button" className="hn-go" onClick={() => railAlert.ask({ name: p.st!.name, line: l, dir, walk: from ? undefined : walkMin(p.d) + PLATFORM_MIN })}><Bell size={20} aria-hidden /> {t('home.near.alertSub')}</button>}
         </>
       ),
     };
@@ -218,7 +219,7 @@ function PlaceRow({ p, label, open, live, off, box, onPick, onOpen, busAlert, ra
   const rows = [...buses.flat(), ...rail.flatMap(x => x.rows)];
   const ids = p.sides.flat().map(s => s.id), waiting = p.st ? lines === undefined : ids.some(id => got[id] === undefined);
   const failed = p.st ? lines === null : !waiting && ids.every(id => got[id] === null);
-  const walk = t('home.near.walk', { n: walkMin(p.d) }), both = p.sides.length > 1;
+  const min = t('home.near.walk', { n: walkMin(p.d) }), walk = !from ? min : from === label ? '' : t('home.look.walk', { name: from, walk: min }), both = p.sides.length > 1;
 
   if (!open) {
     const f = rows.reduce<Row | null>((a, b) => (b.sec !== null && (!a || b.sec < a.sec!) ? b : a), null);
