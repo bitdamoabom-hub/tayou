@@ -3,6 +3,7 @@
 // Design: docs/design/me-tab.html (A–D). 문의·건의 goes to the 타유 운영 board (app/town/board).
 import { useEffect, useState, type ReactNode } from 'react';
 import { Accessibility, BookOpen, CircleHelp, FileText, ListChecks, LogOut, MapPin, MessageSquare, Smartphone, TrainFront, Trash2 } from 'lucide-react';
+import Wordmark from '@/components/Wordmark.tsx';
 import { ONBOARDED_KEY } from '@/components/Onboarding.tsx';
 import { loadMe, type Me } from '@/lib/alerts-client.ts';
 import { kstNow } from '@/lib/alert-logic.ts';
@@ -81,7 +82,7 @@ export default function MePage() {
   return (
     <div className="page me">
       <SkyHeader className="me-hero">
-        <div className="me-brand"><MapPin size={18} aria-hidden /> Tayou</div>
+        <Wordmark />
         <h1>{t('tab.me')}</h1>
       </SkyHeader>
       <div className="me-over">

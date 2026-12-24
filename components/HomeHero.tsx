@@ -13,6 +13,7 @@ import { skySvg } from '@/lib/sky-svg.ts';
 import { staleLabel } from '@/lib/stale.ts';
 import { useNow } from '@/lib/use-now.ts';
 import { useDeparture, VERDICT } from './MyBusHero.tsx';
+import Wordmark from './Wordmark.tsx';
 import { useT } from '@/lib/i18n/client.tsx';
 import type { Key } from '@/lib/i18n/index.ts';
 
@@ -71,7 +72,7 @@ export default function HomeHero({ item, mode, onMode, showSwitch, empty, sub, l
         {/* our own drawing (lib/sky-svg.ts): numbers only, no outside text */}
         {scene && <div className="hh-sky" dangerouslySetInnerHTML={{ __html: svg }} />}
         <div className="hh-top">
-          <span className="hh-logo" aria-label="TAYOU">TA Y<em>O</em>U</span>
+          <Wordmark />
           {weather && (
             <div className="hh-wx">
               <b>{Math.round(weather.t1h) || 0}°</b>
