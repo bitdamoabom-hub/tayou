@@ -43,7 +43,7 @@ export async function generateMetadata(): Promise<Metadata> {
     twitter: { card: 'summary_large_image', title: shareTitle, description: desc, images },
     manifest: '/manifest.webmanifest',
     appleWebApp: { capable: true, title: 'tayou', statusBarStyle: 'black' },
-    icons: { icon: '/icon.svg', apple: '/apple-touch-icon.png' }, // iOS ignores SVG touch icons
+    icons: { icon: '/favicon.svg', apple: '/apple-touch-icon.png' }, // iOS ignores SVG touch icons; favicon.svg is the new logo (12-24), icon.svg stays the app icon
   };
 }
 
