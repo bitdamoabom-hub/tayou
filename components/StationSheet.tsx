@@ -14,13 +14,14 @@ import { sameStop, toggleFavorite, useFavorites } from '@/lib/favorites.ts';
 import { notify, requestLogin } from '@/lib/fav-store.ts';
 import { buzz } from '@/lib/haptics.ts';
 import { stopHref } from '@/lib/my-bus.ts';
+import { routeParts, type Tone } from '@/lib/near-stops.ts';
 import { saveSeen } from '@/lib/seen.ts';
 import { arrivalPollMs, pollVisible } from '@/lib/poll.ts';
 import { staleLabel } from '@/lib/stale.ts';
 import { dataTime, secLeft } from '@/lib/eta.ts';
 import { useNow } from '@/lib/use-now.ts';
 import { track } from '@/lib/track.ts';
-import { Bell, CalendarDays, ChevronLeft, MapPin, Megaphone, Moon, Navigation, Zap } from 'lucide-react';
+import { Bell, CalendarDays, ChevronLeft, MapPin, Megaphone, Moon, Navigation, Star, Zap } from 'lucide-react';
 import { useT } from '@/lib/i18n/client.tsx';
 import type { Key, Tr } from '@/lib/i18n/index.ts';
 import { stopKo, stopLabel, stopTitle, stopToward } from '@/lib/stop-names-client.ts';
@@ -33,8 +34,11 @@ export type Station = { region: Region; id: string; name: string; mobile_no: str
 
 const mins = (t: Tr, sec: number) => (sec < 60 ? t('bus.soon') : t('bus.min', { n: Math.round(sec / 60) }));
 const order = (a: Arrival) => a.predictTimeSec1 ?? Infinity;
+const KINDS: Tone[] = ['red', 'blue', 'green'];
+const kindOf = (a: Arrival): Tone => a.tone ?? 'blue';
 
-/** onDirections: the 지도 tab (2026-11-29 시안 B: the stop sheet is that stop's detail panel there) and 외출 홈. close: a short walk away,
+/** Like the sign at the stop: its name on top, the buses under it by kind. Design: docs/design/station-sheet-samples-2026-12-24 (4. 정류장 표지판).
+ *  onDirections: the 지도 tab (2026-11-29 시안 B: the stop sheet is that stop's detail panel there) and 외출 홈. close: a short walk away,
  *  so the button says 위치 보기, not 길찾기 (12-04, user). */
 export default function StationSheet({ station, onClose, onDirections, close }: { station: Station; onClose: () => void; onDirections?: () => void; close?: boolean }) {
   const t = useT();
@@ -51,6 +55,7 @@ export default function StationSheet({ station, onClose, onDirections, close }: 
   const [reporting, setReporting] = useState(false);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
   const [onceBusy, setOnceBusy] = useState(false);
+  const [kind, setKind] = useState<Tone | null>(null); // null = every kind
   const push = usePush();
   const fav = !!useFavorites()?.some(f => sameStop(f, station));
   const placeKey = `bus_stop:${station.region}:${station.id}`;
@@ -72,6 +77,10 @@ export default function StationSheet({ station, onClose, onDirections, close }: 
     return () => { alive = false; stop(); };
   }, [station.region, station.id]);
 
+  const sorted = [...(arrivals ?? [])].sort((a, b) => order(a) - order(b));
+  const live = sorted.filter(a => a.predictTimeSec1 !== null || a.locationNo1 !== null), off = sorted.filter(a => !live.includes(a));
+  const groups = KINDS.map(k => ({ k, name: t(`bus.sheet.kind.${station.region}.${k}`), list: live.filter(a => kindOf(a) === k) })).filter(g => g.list.length);
+  const only = groups.some(g => g.k === kind) ? kind : null; // the picked kind's last bus may be gone
   const targets = (arrivals ?? []).map(a => ({ id: String(a.routeId), name: a.routeName }));
 
   function tapAlert(a: Arrival) {
@@ -120,53 +129,68 @@ export default function StationSheet({ station, onClose, onDirections, close }: 
         </div>
       ) : (
         <>
-          <div className="sheet-head">
-            <div className="grow">
-              <h2>{stopTitle(station)}</h2>
-              <div className="muted">
-                {stopKo(station) ? `${stopKo(station)} · ` : ''}{station.toward ? `${t('bus.dir', { dir: stopToward(station)! })} · ` : ''}{t(`bus.region.${station.region}`)}{station.mobile_no ? ` · ${t('bus.sheet.stopNo', { no: station.mobile_no.trim() })}` : ''}
+          <div className="ss-top">
+            <div className="ss-hd" data-sheet-grab>
+              <div className="ss-name">
+                <h2>{stopTitle(station)}</h2>
+                <button type="button" className="sw-ib" aria-pressed={fav} aria-label={t('bus.my.fav')} onClick={() => { toggleFavorite(station); buzz(); }}><Star size={22} strokeWidth={1.75} aria-hidden /></button>
+              </div>
+              <div className="ss-sub">
+                <p>
+                  {stopKo(station) && <span>{stopKo(station)}</span>}
+                  {station.toward && <span>{t('bus.dir', { dir: stopToward(station)! })}</span>}
+                  <span>{t(`bus.region.${station.region}`)}{station.mobile_no ? ` · ${t('bus.sheet.stopNo', { no: station.mobile_no.trim() })}` : ''}</span>
+                </p>
+                {onDirections && <button type="button" onClick={onDirections}>{close ? <MapPin size={16} aria-hidden /> : <Navigation size={16} aria-hidden />} {t(close ? 'bus.sheet.where' : 'route.directions')}</button>}
+                <button type="button" onClick={() => setReporting(true)}><Megaphone size={16} aria-hidden /> {t('bus.report')}</button>
               </div>
             </div>
-            {onDirections && <button className="star" onClick={onDirections}>{close ? <MapPin size={14} aria-hidden /> : <Navigation size={14} aria-hidden />} {t(close ? 'bus.sheet.where' : 'route.directions')}</button>}
-            <button className="star" aria-pressed={fav} onClick={() => { toggleFavorite(station); buzz(); }}>{t(fav ? 'bus.sheet.saved' : 'bus.sheet.fav')}</button>
-          </div>
-          <div className="st-story-bar">
-            {news > 0 ? (
-              <button type="button" className="cm-hint grow" onClick={() => setStory(true)}>
-                <Megaphone size={15} aria-hidden /><span>{[place.groups?.length ? t('bus.sheet.reports', { n: place.groups.length }) : null, place.posts?.length ? t('bus.sheet.stories', { n: place.posts.length }) : null].filter(Boolean).join(' · ')}</span>
-                <span className="me2">{t('bus.sheet.see')}</span>
-              </button>
-            ) : (
-              <button type="button" className="cm-hint grow" onClick={() => setReporting(true)}>
-                <Megaphone size={15} aria-hidden /><span>{t('bus.report')}</span>
-              </button>
+            {groups.length > 1 && (
+              <div className="ss-kinds" role="group" aria-label={t('bus.sheet.kinds')}>
+                <button type="button" aria-pressed={!only} onClick={() => setKind(null)}>{t('bus.sheet.all', { n: live.length })}</button>
+                {groups.map(g => <button key={g.k} type="button" className={g.k} aria-pressed={g.k === only} onClick={() => setKind(g.k)}>{g.name} {g.list.length}</button>)}
+              </div>
             )}
           </div>
           {savedMsg && <div className="banner" style={{ marginTop: 12 }}>{savedMsg} · <a href="/alerts"><b>{t('bus.sheet.madeLink')}</b></a></div>}
-          {error && !arrivals && <p className="error">{t(error as Key)}</p>}
-          {error && arrivals && staleLabel(at, Date.now(), t) && <p className="muted">{staleLabel(at, Date.now(), t)}</p>}
-          {!arrivals && !error && <div aria-label={t('bus.loading')}>{[0, 1, 2].map(i => <div key={i} className="skeleton row-skel" />)}</div>}
-          {arrivals?.length === 0 && <p className="muted">{t('bus.noBuses')}</p>}
-          {arrivals && [...arrivals].sort((a, b) => order(a) - order(b)).map(a => (
-            <div className="row" key={`${a.routeId}-${a.staOrder}`}>
-              <button className="row-main" onPointerDown={() => router.prefetch(stopHref(station, a))} onClick={() => goFromSheet(router, stopHref(station, a))} aria-label={t('bus.whereLabel', { route: a.routeName })}>
-              <div className="route">{a.routeName}</div>
-              <div className="grow" style={{ minWidth: 0 }}>
-                <div className="eta">
-                  {a.predictTimeSec1 === null ? <span className="muted">{t('bus.sheet.noArrival')}</span> : <Tick>{mins(t, left(a.predictTimeSec1))}</Tick>}
-                  {a.locationNo1 !== null && <span className="muted"> · {t('bus.sheet.nth', { n: a.locationNo1 })}</span>}
-                </div>
-                <div className="muted ellipsis">
-                  {t('bus.dir', { dir: stopLabel(a.routeDestName) })}
-                  {a.predictTimeSec2 !== null ? ` · ${t('bus.next', { time: mins(t, left(a.predictTimeSec2)) })}` : ''}
-                  {a.remainSeatCnt1 !== null && a.remainSeatCnt1 >= 0 && a.predictTimeSec1 !== null ? ` · ${t('bus.sheet.seats', { n: a.remainSeatCnt1 })}` : ''}
-                </div>
-              </div>
-              <span className="chev" aria-hidden>›</span>
-              </button>
-              <button className="btn ghost tap" onClick={() => tapAlert(a)} aria-label={t('bus.sheet.alertLabel', { route: a.routeName })}><Bell size={14} aria-hidden /> {t('bus.sheet.alert')}</button>
-            </div>
+          {news > 0 && (
+            <button type="button" className="cm-hint ss-news" onClick={() => setStory(true)}>
+              <Megaphone size={16} aria-hidden /><span>{[place.groups?.length ? t('bus.sheet.reports', { n: place.groups.length }) : null, place.posts?.length ? t('bus.sheet.stories', { n: place.posts.length }) : null].filter(Boolean).join(' · ')}</span>
+              <span className="me2">{t('bus.sheet.see')}</span>
+            </button>
+          )}
+          {error && !arrivals && <div className="ss-msg" role="alert"><b>{t(error as Key)}</b>{error === 'bus.err.arrivals' && <span>{t('bus.sheet.retry')}</span>}</div>}
+          {error && arrivals && staleLabel(at, Date.now(), t) && <p className="ss-old">{staleLabel(at, Date.now(), t)}</p>}
+          {!arrivals && !error && <div aria-label={t('bus.loading')}>{[0, 1, 2, 3].map(i => <div key={i} className="skeleton row-skel" />)}</div>}
+          {arrivals?.length === 0 && <p className="ss-msg">{t('bus.noBuses')}</p>}
+          {groups.filter(g => !only || g.k === only).map(g => (
+            <section key={g.k} className={`ss-kind ${g.k}`}>
+              <h3>{g.name}</h3>
+              {g.list.map(a => {
+                const [full, town] = routeParts(a.routeName), [no, note] = full.split(/(?=\()/), soon = a.predictTimeSec1 !== null && left(a.predictTimeSec1) < 60;
+                return (
+                  <div className="ss-row" key={`${a.routeId}-${a.staOrder}`}>
+                    <button type="button" className="ss-go" onPointerDown={() => router.prefetch(stopHref(station, a))} onClick={() => goFromSheet(router, stopHref(station, a))} aria-label={t('bus.whereLabel', { route: a.routeName })}>
+                      <b className={no.length > 5 ? 'long' : undefined}>{no}{(note || town) && <small>{[note, town].filter(Boolean).join(' ')}</small>}</b>
+                      <span className="ss-to">
+                        <em className="ellipsis">{stopLabel(a.routeDestName)}</em>
+                        <small>{[a.locationNo1 ? t('bus.stopsAway', { n: a.locationNo1 }) : null, a.predictTimeSec2 !== null ? t('bus.next', { time: mins(t, left(a.predictTimeSec2)) }) : null].filter(Boolean).join(', ')}</small>
+                      </span>
+                      {a.remainSeatCnt1 !== null && a.remainSeatCnt1 >= 0 && a.predictTimeSec1 !== null ? <span className="ss-seat">{a.remainSeatCnt1}<small>{t('bus.sheet.seat')}</small></span> : <span />}
+                      <strong className={soon ? 'w' : undefined}>{a.predictTimeSec1 === null ? <span className="muted">{t('bus.noInfo')}</span> : <Tick>{mins(t, left(a.predictTimeSec1))}</Tick>}</strong>
+                    </button>
+                    <button type="button" className="sw-ib" onClick={() => tapAlert(a)} aria-label={t('bus.sheet.alertLabel', { route: a.routeName })}><Bell size={20} strokeWidth={1.75} aria-hidden /></button>
+                  </div>
+                );
+              })}
+            </section>
           ))}
+          {!only && off.length > 0 && (
+            <div className="ss-off">
+              <p>{t('bus.sheet.offNow')}</p>
+              {off.map(a => <button key={`${a.routeId}-${a.staOrder}`} type="button" className={kindOf(a)} onPointerDown={() => router.prefetch(stopHref(station, a))} onClick={() => goFromSheet(router, stopHref(station, a))} aria-label={t('bus.whereLabel', { route: a.routeName })}>{a.routeName}</button>)}
+            </div>
+          )}
         </>
       )}
     </Sheet>

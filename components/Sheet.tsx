@@ -18,6 +18,8 @@ const TOP_GAP = 24; // keep in sync with --sheet-full
 const CLOSE_MS = 220;
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+const GRAB = '.sheet-handle, [data-sheet-grab]'; // a header kept on screen while the list under it scrolls drags the sheet like the handle
+
 type Stop = 'peek' | 'half' | 'full';
 
 // Sheets on screen, bottom first. Each has its own history entry, so closing the top one leaves the one under it open.
@@ -144,11 +146,11 @@ export default function Sheet({ label, onClose, full = false, children }: Props)
 
     const ts = (e: TouchEvent) => {
       if ((e.target as Element).closest('[data-sheet-nodrag]')) { mode = 'scroll'; return; } // a map inside: its own gestures
-      begin(e.touches[0].clientY, !!(e.target as Element).closest('.sheet-handle'));
+      begin(e.touches[0].clientY, !!(e.target as Element).closest(GRAB));
     };
     const tm = (e: TouchEvent) => move(e.touches[0].clientY, e);
     const pd = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse' || !(e.target as Element).closest('.sheet-handle') || (e.target as Element).closest('button')) return;
+      if (e.pointerType !== 'mouse' || !(e.target as Element).closest(GRAB) || (e.target as Element).closest('button')) return;
       begin(e.clientY, true);
       const pm = (ev: PointerEvent) => move(ev.clientY, ev);
       const pu = () => { end(); removeEventListener('pointermove', pm); removeEventListener('pointerup', pu); };

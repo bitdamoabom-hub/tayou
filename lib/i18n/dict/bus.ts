@@ -143,17 +143,16 @@ const ko = {
   // components/StationSheet.tsx
   'bus.sheet.label': '{name} 정류장',
   'bus.sheet.stopNo': '정류장 번호 {no}',
-  'bus.sheet.saved': '★ 저장됨', 'bus.sheet.fav': '☆ 즐겨찾기',
   'bus.sheet.where': '위치 보기',
   'bus.sheet.reports': '제보 {n}', 'bus.sheet.stories': '이야기 {n}',
   'bus.sheet.see': '보기 ›', 'bus.sheet.favToSee': '즐겨찾기하면 볼 수 있어요',
   'bus.sheet.madePre': '알림을 만들었어요. ', 'bus.sheet.madeLink': '알림', 'bus.sheet.madePost': ' 탭에서 확인할 수 있어요.',
   'bus.sheet.loginPre': '알림을 만들려면 ', 'bus.sheet.loginLink': '로그인', 'bus.sheet.loginPost': '해 주세요.',
-  'bus.sheet.noArrival': '도착 정보 없음',
-  'bus.sheet.nth': '{n}번째 전',
-  'bus.sheet.seats': '좌석 {n}',
   'bus.sheet.alertLabel': '{route}번 알림 만들기',
-  'bus.sheet.alert': '알림',
+  'bus.sheet.kinds': '버스 종류', 'bus.sheet.all': '전체 {n}', 'bus.sheet.seat': '빈자리', 'bus.sheet.offNow': '지금 도착 정보 없음', 'bus.sheet.retry': '30초마다 다시 불러와요.',
+  'bus.sheet.kind.seoul.red': '광역', 'bus.sheet.kind.seoul.blue': '간선', 'bus.sheet.kind.seoul.green': '지선·마을',
+  'bus.sheet.kind.gg.red': '광역·좌석', 'bus.sheet.kind.gg.blue': '간선·기타', 'bus.sheet.kind.gg.green': '일반·마을', // blue: also the types with no colour of their own
+  'bus.sheet.kind.dj.red': '급행', 'bus.sheet.kind.dj.blue': '간선', 'bus.sheet.kind.dj.green': '지선·마을',
 
   // components/BusMap.tsx, lib/map-view.ts
   'bus.map.loadFail': '정류장을 불러오지 못했어요',
@@ -357,17 +356,12 @@ export default {
 
     'bus.sheet.label': '{name} stop',
     'bus.sheet.stopNo': 'Stop no. {no}',
-    'bus.sheet.saved': '★ Saved', 'bus.sheet.fav': '☆ Favorite',
     'bus.sheet.reports': '{n} reports', 'bus.sheet.reports_one': '{n} report',
     'bus.sheet.stories': '{n} stories', 'bus.sheet.stories_one': '{n} story',
     'bus.sheet.see': 'View ›', 'bus.sheet.favToSee': 'Add to Favorites to see them',
     'bus.sheet.madePre': 'Alert created. See it in the ', 'bus.sheet.madeLink': 'Alerts', 'bus.sheet.madePost': ' tab.',
     'bus.sheet.loginPre': 'To create alerts, please ', 'bus.sheet.loginLink': 'sign in', 'bus.sheet.loginPost': '.',
-    'bus.sheet.noArrival': 'No arrival info',
-    'bus.sheet.nth': '{n} stops away', 'bus.sheet.nth_one': '{n} stop away',
-    'bus.sheet.seats': '{n} seats', 'bus.sheet.seats_one': '{n} seat',
     'bus.sheet.alertLabel': 'Create alert for Bus {route}',
-    'bus.sheet.alert': 'Alert',
 
     'bus.map.loadFail': "Couldn't load stops",
     'bus.map.subFail': "Couldn't load subway stations",
@@ -559,16 +553,11 @@ export default {
 
     'bus.sheet.label': '{name}车站',
     'bus.sheet.stopNo': '车站编号 {no}',
-    'bus.sheet.saved': '★ 已收藏', 'bus.sheet.fav': '☆ 收藏',
     'bus.sheet.reports': '报料 {n}', 'bus.sheet.stories': '动态 {n}',
     'bus.sheet.see': '查看 ›', 'bus.sheet.favToSee': '收藏后即可查看',
     'bus.sheet.madePre': '提醒已创建。可在「', 'bus.sheet.madeLink': '提醒', 'bus.sheet.madePost': '」标签中查看。',
     'bus.sheet.loginPre': '创建提醒请先', 'bus.sheet.loginLink': '登录', 'bus.sheet.loginPost': '。',
-    'bus.sheet.noArrival': '暂无到站信息',
-    'bus.sheet.nth': '还有{n}站',
-    'bus.sheet.seats': '座位 {n}',
     'bus.sheet.alertLabel': '创建{route}路提醒',
-    'bus.sheet.alert': '提醒',
 
     'bus.map.loadFail': '无法加载车站',
     'bus.map.subFail': '无法加载地铁站',
@@ -760,16 +749,11 @@ export default {
 
     'bus.sheet.label': '{name}バス停',
     'bus.sheet.stopNo': 'バス停番号 {no}',
-    'bus.sheet.saved': '★ 登録済み', 'bus.sheet.fav': '☆ お気に入り',
     'bus.sheet.reports': '情報提供 {n}', 'bus.sheet.stories': '投稿 {n}',
     'bus.sheet.see': '見る ›', 'bus.sheet.favToSee': 'お気に入りに追加すると見られます',
     'bus.sheet.madePre': '通知を作成しました。', 'bus.sheet.madeLink': '通知', 'bus.sheet.madePost': 'タブで確認できます。',
     'bus.sheet.loginPre': '通知を作成するには', 'bus.sheet.loginLink': 'ログイン', 'bus.sheet.loginPost': 'してください。',
-    'bus.sheet.noArrival': '到着情報なし',
-    'bus.sheet.nth': 'あと{n}停留所',
-    'bus.sheet.seats': '座席 {n}',
     'bus.sheet.alertLabel': '{route}番の通知を作成',
-    'bus.sheet.alert': '通知',
 
     'bus.map.loadFail': 'バス停を読み込めませんでした',
     'bus.map.subFail': '地下鉄駅を読み込めませんでした',

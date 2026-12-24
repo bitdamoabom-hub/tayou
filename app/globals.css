@@ -205,9 +205,6 @@ html.scrolled .status-glass { opacity: 1; }
   background: var(--card); border-top: 1px solid var(--line); z-index: 2; } /* above the stop line's dots (.br-dot) scrolling under it */
 .sheet h2 { font-size: 20px; font-weight: 700; margin: 0 0 2px; }
 .sheet-head { display: flex; align-items: flex-start; gap: 10px; }
-.star { border: 1px solid var(--line); background: none; border-radius: 12px; height: 44px; padding: 0 12px; color: var(--sub); font-weight: 700;
-  font-size: 13px; flex: none; }
-.star[aria-pressed='true'] { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
 .muted { color: var(--sub); font-size: 13px; }
 .sent { color: var(--accent); font-size: 13px; font-weight: 600; margin-top: 2px; }
 
@@ -447,8 +444,6 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .bv-mk.chosen { background: #1d4ed8; color: #ffffff; border-color: #ffffff; }
 .bv-mk-stop { width: 10px; height: 10px; border-radius: 50%; background: #0f172a; border: 2px solid #cbd5e1; }
 .bv-mk-mine { font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 999px; background: #1d4ed8; color: #ffffff; border: 2px solid #ffffff; }
-.row-main { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 12px; border: 0; background: none; color: inherit; text-align: left; padding: 0; }
-.row-main .chev { color: var(--faint); font-size: 20px; }
 @media (prefers-reduced-motion: reduce) { .bv-bus, .bv-flow { transition: none; } .bv-flow::after { animation: none; display: none; } }
 .bv-head .refresh { margin: 0; flex: none; padding: 8px 0 8px 8px; }
 
@@ -993,6 +988,53 @@ button.map-card-meta:active { scale: none; } /* a scaled button would shrink the
 @media (max-width: 350px) { .bs-top h2 { font-size: 31px; } .bs-top strong { font-size: 40px; } .bs-row { grid-template-columns: 62px minmax(0, 1fr) auto; gap: 9px; padding-inline: 8px; } .bs-row + .bs-row:not([aria-pressed='true'])::before { left: 79px; } .bs-facts { padding: 2px 4px 2px 14px; } .bs-facts button { padding: 0 6px; } }
 @container (max-width: 316px) { .bs-road > .bs-nm { font-size: 10.5px; letter-spacing: -.045em; } .bs-road > .bs-nm.me { font-size: 12px; } }
 @media (prefers-reduced-motion: reduce) { .bs-road > * { transition: none !important; } .bs-panel.flash-once { animation: none; } }
+
+/* the map's stop sheet (components/StationSheet.tsx): the stop's sign on top, its buses by kind. The sheet's top strip (grip, ✕) is part of the sign. */
+.sheet:has(.ss-top) .sheet-handle { height: 18px; background: #17305c; }
+.sheet:has(.ss-top) .grip { background: rgb(255 255 255 / .45); }
+.sheet:has(.ss-top) .sheet-close { top: 14px; z-index: 3; color: #fff; }
+.ss-top { position: sticky; top: 0; z-index: 2; margin: 0 -18px; background: var(--card); }
+.ss-hd { padding: 0 6px 4px 18px; background: #17305c; color: #fff; touch-action: none; }
+.ss-hd button { color: #fff; }
+.ss-hd :focus-visible { outline-color: #fff; outline-offset: -3px; }
+.ss-name { display: flex; align-items: center; padding-right: 44px; } /* ✕ */
+.ss-name h2 { flex: 1; min-width: 0; margin: 0; font-size: 22px; font-weight: 800; line-height: 1.2; letter-spacing: -.035em; overflow-wrap: anywhere; }
+.ss-name [aria-pressed='true'] svg { fill: currentColor; }
+.ss-sub { display: flex; align-items: center; gap: 2px; }
+.ss-sub p { flex: 1; min-width: 0; margin: 0; font-size: 13.5px; line-height: 1.35; color: rgb(255 255 255 / .88); }
+.ss-sub p span { display: block; }
+.ss-sub button { flex: none; display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 9px; border: 0; background: none; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.ss-kinds { display: flex; gap: 6px; padding: 6px 14px; border-bottom: 1px solid var(--rule); }
+.ss-kinds button { flex: 1 1 auto; min-height: 44px; padding: 0 8px; border: 0; border-radius: 12px; background: var(--card-2); color: var(--text); font-size: 14.5px; font-weight: 600; white-space: nowrap; }
+.ss-kinds [aria-pressed='true'] { background: var(--k, var(--cta-bg)); color: #fff; }
+.ss-kinds :not(.red, .blue, .green)[aria-pressed='true'] { color: var(--cta-ink); }
+:is(.ss-kinds, .ss-off) .red, .ss-kind.red { --k: var(--hn-red); }
+:is(.ss-kinds, .ss-off) .blue, .ss-kind.blue { --k: var(--hn-blue); }
+:is(.ss-kinds, .ss-off) .green, .ss-kind.green { --k: var(--hn-green); }
+.ss-news { width: 100%; min-height: 44px; margin-bottom: 10px; border: 0; text-align: left; }
+.ss-msg { margin: 0; padding: 26px 8px; font-size: 15px; line-height: 1.5; text-align: center; }
+.ss-msg b { display: block; font-size: 16px; color: var(--danger); }
+.ss-msg span { color: var(--sub); }
+.ss-old { margin: 0; padding: 8px 0; font-size: 13.5px; font-weight: 600; color: var(--warn); }
+.ss-kind h3 { margin: 0 -18px; padding: 5px 18px; background: color-mix(in srgb, var(--k) 14%, var(--card)); color: var(--k); font-size: 14px; font-weight: 700; line-height: 1.4; }
+.ss-row { display: flex; align-items: center; margin-right: -12px; border-bottom: 1px solid var(--rule); }
+.ss-row:last-child { border-bottom: 0; }
+.ss-go { flex: 1; min-width: 0; display: grid; grid-template-columns: 78px minmax(0, 1fr) auto auto; align-items: center; gap: 8px; min-height: 54px; padding: 4px 0; border: 0; background: none; color: var(--text); text-align: left; }
+.ss-go > b { font-size: 22px; font-weight: 800; line-height: 1.1; letter-spacing: -.04em; color: var(--k); overflow-wrap: anywhere; }
+.ss-go > b.long { font-size: 18px; }
+.ss-go > b small { display: block; font-size: 12px; font-weight: 600; letter-spacing: -.02em; }
+.ss-to em { display: block; font-size: 14.5px; font-style: normal; font-weight: 500; line-height: 1.4; letter-spacing: -.02em; }
+.ss-to small { display: block; font-size: 13px; line-height: 1.4; color: var(--sub); }
+.ss-seat { min-width: 40px; padding: 3px 5px; border-radius: 9px; background: color-mix(in srgb, var(--k) 13%, var(--card)); font-size: 16px; font-weight: 700; line-height: 1.15; text-align: center; }
+.ss-seat small { display: block; font-size: 11.5px; font-weight: 500; }
+.ss-go strong { min-width: 43px; font-size: 19px; font-weight: 700; letter-spacing: -.035em; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ss-go strong.w { font-size: 15.5px; }
+.ss-off { display: flex; flex-wrap: wrap; gap: 0 4px; margin-top: 10px; }
+.ss-kind + .ss-off { padding-top: 10px; border-top: 1px solid var(--rule); }
+.ss-off p { flex-basis: 100%; margin: 0; font-size: 13.5px; color: var(--sub); }
+.ss-off button { min-width: 44px; min-height: 44px; padding: 0 9px; border: 0; background: none; color: var(--k); font-size: 15px; font-weight: 700; }
+:root[data-theme='dark'] .ss-kinds :is(.red, .blue, .green)[aria-pressed='true'] { color: #0d131c; }
+@media not all and (prefers-color-scheme: light) { :root:not([data-theme='light']) .ss-kinds :is(.red, .blue, .green)[aria-pressed='true'] { color: #0d131c; } }
 
 /* 사용법 (components/Guide.tsx): one trip as a route line down the page, a small bus running along it with the scroll. The pictures are the
    bus and station screens' own parts (.sw-*, .bs-*). */
@@ -2071,8 +2113,6 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .st-story { display: flex; flex-direction: column; gap: 8px; }
 .st-story-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .st-story-head .btn { display: inline-flex; align-items: center; gap: 5px; height: 38px; padding: 0 12px; font-size: 13px; }
-.st-story-bar { display: flex; margin-top: 12px; }
-.st-story-bar .cm-hint { width: 100%; border: 0; text-align: left; font: inherit; cursor: pointer; }
 /* 알림 설정 간편화: 프리셋·요약·통합 추가 시트·길찾기 루틴·홈 원탭 알림·탑승 배너 */
 .af-presets { display: flex; flex-wrap: wrap; gap: 6px; }
 .af-presets .pill[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
@@ -2299,19 +2339,19 @@ a.tw-peek { color: inherit; text-decoration: none; }
 
 /* 외출 홈 (components/HomeNear.tsx, HomeMap.tsx, HomeOut.tsx; design: docs/design/home-samples-2026-12-22/9.html, picked by the user 12-23): blue header by day,
    navy with a soft sky blue in the dark theme. One strong colour, --pick: the place open and its face on the map. The map stays light in both. */
-:is(.hn, .hl, .al, .sw) { --page: #eef3f8; --on: #0f172a; --soft: #55637a; --rule: rgb(15 23 42 / .11); --tile: #fff; --head: #10214f; --head-on: #fff; --hn-o: #a9d4ff; --find: #fff; --find-on: #55637a; --mode: rgb(255 255 255 / .13);
+:is(.hn, .hl, .al, .sw, .ss-top, .ss-kind, .ss-off) { --page: #eef3f8; --on: #0f172a; --soft: #55637a; --rule: rgb(15 23 42 / .11); --tile: #fff; --head: #10214f; --head-on: #fff; --hn-o: #a9d4ff; --find: #fff; --find-on: #55637a; --mode: rgb(255 255 255 / .13);
   --pick: #1d4ed8; --pick-on: #fff; --strip: #e3ebfd; --strip-on: #14348f; --face-off: #7f9fe6; --plate: #fff; --me: #2f6bff; --dash: #b4bfce; --hn-blue: #2b62cf; --hn-green: #14804a; --hn-red: #c93643;
   --tint: 9%; --drawer-act: #fff; }
 .hn { margin: calc(-16px - env(safe-area-inset-top)) -16px 0; display: flex; flex-direction: column; color: var(--on); background: var(--page); }
 .hn:has(.hn-ask, [aria-busy]) { min-height: calc(100dvh - var(--tab-h) - env(safe-area-inset-bottom) - var(--ad-h, 0px)); } /* a list ends where it ends: what follows it is close */
 /* dark, twice: a media query can't share a selector list with an attribute match */
-:root[data-theme='dark'] :is(.hn, .hl, .al, .sw) { --page: #121722; --on: #f1f4f9; --soft: #a7b2c5; --rule: rgb(255 255 255 / .1); --tile: #212938; --head: #121722; --head-on: #f1f4f9; --hn-o: #5cc8e8; --find: #212938; --find-on: #a7b2c5; --mode: #212938;
+:root[data-theme='dark'] :is(.hn, .hl, .al, .sw, .ss-top, .ss-kind, .ss-off) { --page: #121722; --on: #f1f4f9; --soft: #a7b2c5; --rule: rgb(255 255 255 / .1); --tile: #212938; --head: #121722; --head-on: #f1f4f9; --hn-o: #5cc8e8; --find: #212938; --find-on: #a7b2c5; --mode: #212938;
   --pick: #5cc8e8; --pick-on: #0f172a; --strip: transparent; --strip-on: #f1f4f9; --face-off: #7f93b3; --plate: #1b2231; --me: #2f9fc4; --dash: #536079; --hn-blue: #82aaf5; --hn-green: #62c795; --hn-red: #f08a92;
   --tint: 22%; --drawer-ink: #f1f4f9; --drawer-act: #121722; }
 :root[data-theme='dark']:has(.hn, .ho, .al, .sw) { --bg: #121722; --card: #1b2231; --card-2: #212938; --tabbar-bg: rgb(18 23 34 / .92); } /* what is under the list, and the tab bar */
 :root[data-theme='dark']:has(.hn, .ho, .al, .sw) .tabbar a[aria-current='page'] { color: #5cc8e8; }
 @media not all and (prefers-color-scheme: light) {
-  :root:not([data-theme='light']) :is(.hn, .hl, .al, .sw) { --page: #121722; --on: #f1f4f9; --soft: #a7b2c5; --rule: rgb(255 255 255 / .1); --tile: #212938; --head: #121722; --head-on: #f1f4f9; --hn-o: #5cc8e8; --find: #212938; --find-on: #a7b2c5; --mode: #212938;
+  :root:not([data-theme='light']) :is(.hn, .hl, .al, .sw, .ss-top, .ss-kind, .ss-off) { --page: #121722; --on: #f1f4f9; --soft: #a7b2c5; --rule: rgb(255 255 255 / .1); --tile: #212938; --head: #121722; --head-on: #f1f4f9; --hn-o: #5cc8e8; --find: #212938; --find-on: #a7b2c5; --mode: #212938;
     --pick: #5cc8e8; --pick-on: #0f172a; --strip: transparent; --strip-on: #f1f4f9; --face-off: #7f93b3; --plate: #1b2231; --me: #2f9fc4; --dash: #536079; --hn-blue: #82aaf5; --hn-green: #62c795; --hn-red: #f08a92;
     --tint: 22%; --drawer-ink: #f1f4f9; --drawer-act: #121722; }
   :root:not([data-theme='light']):has(.hn, .ho, .al, .sw) { --bg: #121722; --card: #1b2231; --card-2: #212938; --tabbar-bg: rgb(18 23 34 / .92); }
