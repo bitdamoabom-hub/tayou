@@ -25,6 +25,8 @@ export interface MapView {
   /** Frame these points, leaving room for the search bar and the bottom card. */
   fit(points: LatLng[]): void;
   getCenter(): LatLng;
+  /** Calls fn each time the map has come to rest after a move or a zoom. One at a time. */
+  onRest(fn: () => void): void;
   /** 길찾기: a way (walking dashed, rides in colour, get-on/off dots, the destination pin), framed above the sheet; stops and the
    *  radius circle are taken off while it shows (the screen redraws them after). null = take the way off. */
   showTrip(trip: MapTrip | null): void;
@@ -111,7 +113,7 @@ export function kakaoView(kakao: any, parent: HTMLElement, onReady: () => void, 
   if (!clusters.has(map)) clusters.set(map, new kakao.maps.MarkerClusterer({ map, averageCenter: true, minLevel: 7 }));
   const cluster = clusters.get(map);
   const ll = (p: LatLng) => new kakao.maps.LatLng(p.lat, p.lng);
-  let pins: any[] = [], me: any = null, circle: any = null, pick: any = null, trip: any[] = [], places: any[] = [], exits: any[] = [];
+  let pins: any[] = [], me: any = null, circle: any = null, pick: any = null, trip: any[] = [], places: any[] = [], exits: any[] = [], rest: (() => void) | null = null;
   const off = (xs: any[]) => { xs.forEach(o => o.setMap(null)); return [] as any[]; };
   const pt = ([lng, lat]: [number, number]) => new kakao.maps.LatLng(lat, lng);
   const placesShown = () => places.forEach(o => o.setVisible(map.getLevel() <= PLACE_LEVEL));
@@ -174,6 +176,7 @@ export function kakaoView(kakao: any, parent: HTMLElement, onReady: () => void, 
       map.setBounds(b, PAD.top, PAD.right, PAD.bottom, PAD.left);
     },
     getCenter() { const c = map.getCenter(); return { lat: c.getLat(), lng: c.getLng() }; },
+    onRest(fn) { rest = fn; kakao.maps.event.addListener(map, 'idle', fn); },
     showTrip(tr) {
       trip = off(trip);
       if (!tr) return;
@@ -201,6 +204,6 @@ export function kakaoView(kakao: any, parent: HTMLElement, onReady: () => void, 
           yAnchor: 1.35, zIndex: e.no === picked ? 6 : 4, clickable: true }));
     },
     frame: frameTo,
-    detach() { cluster.clear(); clearPins(); me?.setMap(null); circle?.setMap(null); pick?.setMap(null); trip = off(trip); places = off(places); exits = off(exits); kakao.maps.event.removeListener(map, 'zoom_changed', placesShown); },
+    detach() { if (rest) kakao.maps.event.removeListener(map, 'idle', rest); cluster.clear(); clearPins(); me?.setMap(null); circle?.setMap(null); pick?.setMap(null); trip = off(trip); places = off(places); exits = off(exits); kakao.maps.event.removeListener(map, 'zoom_changed', placesShown); },
   };
 }

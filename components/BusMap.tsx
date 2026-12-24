@@ -44,7 +44,7 @@ import { lineName, stationLabel, stationName } from '@/lib/station-names.ts';
 import { stopKo, stopTitle, stopToward } from '@/lib/stop-names-client.ts';
 import { useStopNames } from '@/lib/use-stop-names.ts';
 
-import { ArrowUpDown, Bus, Clock, LocateFixed, Map as MapIcon, MapPin, MoveUpRight, Navigation, Plane, Star, TrainFront, X } from 'lucide-react';
+import { ArrowUpDown, Bus, Clock, LocateFixed, Map as MapIcon, MapPin, MoveUpRight, Navigation, Plane, Search, Star, TrainFront, X } from 'lucide-react';
 import type { Direction } from '@/lib/directions.ts';
 import { hubLabel } from './HomeOut.tsx';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
@@ -71,8 +71,8 @@ export default function BusMap() {
   const run = useRef(0); // bumped when the screen goes: a map that finishes loading after that is dropped
   const input = useRef<HTMLInputElement>(null);
   const inflight = useRef<AbortController | null>(null);
-  // Stops are loaded only around the user's location: a bigger radius fetches just the new ring, a smaller one
-  // filters what's held. Moving the map never queries.
+  // Stops are loaded only around the user's location, or the middle of the map when they ask there (여기 주변 보기): a bigger radius fetches
+  // just the new ring, a smaller one filters what's held. Moving the map alone never queries.
   const myPos = useRef<LatLng | null>(null);
   const radiusRef = useRef(1000);
   const held = useRef<Station[]>([]);
@@ -108,9 +108,12 @@ export default function BusMap() {
   const detailRef = useRef<Detail | null>(null);
   const [initExit, setInitExit] = useState<string | null>(null);
   const [me, setMe] = useState<LatLng | null>(null); // myPos as state: live position
+  const lookAt = useRef<LatLng | null>(null); // 여기 주변 보기: where the user looks around instead of here
+  const [spotAt, setSpotAt] = useState<LatLng | null>(null); // lookAt, for the screen
+  const [far, setFar] = useState(false); // the map has gone to where other stops are
   // 방면 chips (시안 "지도"): the ways from here (lib/directions.ts, the home's CDN copy); one opens the stop to board at for that way.
   const [dirs, setDirs] = useState<Direction[]>([]);
-  const dirKey = me ? (q => `${q.lng},${q.lat}`)(snapNear(me)) : null;
+  const dirAt = spotAt ?? me, dirKey = dirAt ? (q => `${q.lng},${q.lat}`)(snapNear(dirAt)) : null;
   useEffect(() => {
     if (!dirKey) return;
     const c = new AbortController();
@@ -135,10 +138,21 @@ export default function BusMap() {
   const key = process.env.NEXT_PUBLIC_KAKAO_JS_KEY;
 
   const favPos = useRef<LatLng | null>(null); // my first favorite stop, when there's no location
-  const origin = () => myPos.current ?? favPos.current ?? START;
+  const origin = () => lookAt.current ?? myPos.current ?? favPos.current ?? START;
 
+  const reach = () => (modeRef.current === 'subway' ? SUB_RADIUS_M : radiusRef.current);
   function drawCircle() {
-    view.current?.setCircle(origin(), modeRef.current === 'subway' ? SUB_RADIUS_M : radiusRef.current);
+    view.current?.setCircle(origin(), reach());
+  }
+
+  /** Half the circle away from its middle: 여기 주변 보기 has other stops to show. */
+  const rested = () => { if (view.current) setFar(distM(view.current.getCenter(), origin()) > reach() / 2); };
+  const moveTo = (p: LatLng | null) => { setSpotAt(lookAt.current = p); setFar(false); };
+  function lookHere() {
+    moveTo(view.current!.getCenter());
+    pinnedStationRef.current = null;
+    drawCircle();
+    refresh();
   }
 
   const names = useStopNames();
@@ -194,6 +208,7 @@ export default function BusMap() {
     view.current?.showExits([], () => {});
     if (m === 'bus') { setNearest(null); pinnedStationRef.current = null; setFocusedStation(null); }
     drawCircle();
+    rested();
     refresh();
   }
 
@@ -213,19 +228,21 @@ export default function BusMap() {
       loaded.current = { at: o, r };
       setToast(x => (x === LOAD_FAIL ? null : x)); // keep other notices (e.g. no location permission)
       draw();
+      if (lookAt.current && !held.current.length) setToast('home.look.noneHere');
     } catch (e) {
       if ((e as Error).name !== 'AbortError') setToast(LOAD_FAIL);
     }
   }
 
   function locate(manual = false) {
-    if (manual) { pinnedStationRef.current = null; setShowEsc(false); setPickedExit(null); view.current?.showExits([], () => {}); }
+    if (manual) { moveTo(null); pinnedStationRef.current = null; setShowEsc(false); setPickedExit(null); view.current?.showExits([], () => {}); }
+    const busy = () => destRef.current || detailRef.current || pinnedStationRef.current || lookAt.current; // showing something else: only my dot moves
     const dev = devPos();
     if (dev) {
       const p = myPos.current = dev;
       setMe(p); setGeoOff(false);
       view.current?.setMe(p);
-      if (!destRef.current && !detailRef.current && !pinnedStationRef.current) { drawCircle(); view.current?.center(p); refresh(); }
+      if (!busy()) { drawCircle(); view.current?.center(p); refresh(); }
       return;
     }
     const fallback = async () => {
@@ -233,9 +250,9 @@ export default function BusMap() {
       favPos.current = await Promise.race([firstFavorite().catch(() => null), new Promise<null>(r => setTimeout(r, 2000, null))]); // slow or offline: 서울역
       if (myPos.current) return; // ◎ found me meanwhile
       setToast(favPos.current ? 'bus.map.noLocFav' : 'bus.map.noLoc');
-      if (destRef.current || detailRef.current || pinnedStationRef.current) return;
+      if (busy()) return;
       drawCircle();
-      if (favPos.current) view.current?.center(favPos.current);
+      view.current?.center(origin());
       refresh();
     };
     if (!navigator.geolocation) return fallback();
@@ -244,7 +261,7 @@ export default function BusMap() {
         const p = myPos.current = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         setMe(p); setGeoOff(false);
         view.current?.setMe(p);
-        if (!destRef.current && !detailRef.current && !pinnedStationRef.current) { drawCircle(); view.current?.center(p); refresh(); } // 길찾기/역 상세 showing: only my dot moves
+        if (!busy()) { drawCircle(); view.current?.center(p); refresh(); }
       },
       fallback,
       { enableHighAccuracy: true, timeout: 8000 },
@@ -283,6 +300,7 @@ export default function BusMap() {
     if (!live()) return;
     if (used !== 'kakao' && used !== 'naver') setMapReady(true);
     view.current = v;
+    v?.onRest(rested);
     setEngine(used);
     locate(); // the first load waits for the location (or its failure), so there's no wasted query around 서울역
   }
@@ -629,6 +647,9 @@ export default function BusMap() {
             )}
           </div>
         )}
+        {far && !dest && !find && !searchedOrSearching && !sug && !selected && !detail && !showEsc && (
+          <button type="button" className="look-here" onClick={lookHere}><Search size={16} aria-hidden />{t('home.look.here')}</button>
+        )}
         {!dest && engine === 'list' && !find && !searchedOrSearching && (
           <div className="results map-list">
             <p className="muted" style={{ padding: '12px 14px', margin: 0 }}>{t(mode === 'subway' ? 'bus.map.listSubway' : 'bus.map.listBus')}</p>
@@ -651,7 +672,7 @@ export default function BusMap() {
       {!find && !dest && !showEsc && <button className="fab" onClick={() => locate(true)} aria-label={t('bus.map.locate')}>◎</button>}
       {mode === 'subway' && focusedStation && engine !== 'list' && !find && !dest && !detail && (() => {
         const isNearest = nearest?.name === focusedStation.name;
-        const dist = myPos.current ? distM(myPos.current, focusedStation) : null;
+        const at = spotAt ?? myPos.current, dist = at ? distM(at, focusedStation) : null;
         const exits = escData?.exits ?? [];
         const hasInside = (escData?.inside.length ?? 0) > 0;
         const Name = showEsc ? 'div' : 'button'; // the whole card opens the station, except while escalators show
@@ -661,7 +682,7 @@ export default function BusMap() {
             <div className="map-card-top">
               <Name className="map-card-meta" {...(!showEsc && { type: 'button', onClick: () => openStation(focusedStation.name) })}>
                 <span className="muted">
-                  {t(isNearest ? (myPos.current ? 'bus.map.nearest' : 'bus.map.nearestCenter') : 'subway.esc.pickedStation')}
+                  {t(isNearest ? (myPos.current && !spotAt ? 'bus.map.nearest' : 'bus.map.nearestCenter') : 'subway.esc.pickedStation')}
                 </span>
                 <b>{stationLabel(focusedStation.name, lang)}{dist !== null ? ` · ${formatDist(dist)}` : ''}</b>
               </Name>
@@ -741,6 +762,7 @@ export default function BusMap() {
     setRadius(r);
     try { localStorage.setItem(RADIUS_KEY, String(r)); } catch { /* private mode: just not remembered */ }
     drawCircle();
+    rested();
     refresh();
   }
 }

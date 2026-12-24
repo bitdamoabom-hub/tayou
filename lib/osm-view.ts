@@ -115,6 +115,7 @@ export async function osmView(parent: HTMLElement, t: Tr, lang: Lang): Promise<M
       map.fitBounds(b, { padding: PAD, maxZoom: ZOOM, duration: 0 });
     },
     getCenter() { const c = map.getCenter(); return { lat: c.lat, lng: c.lng }; },
+    onRest(fn) { map.on('moveend', fn); }, // the map goes with this view
     showTrip(tr) {
       tripPins = drop(tripPins);
       set('trip', []);

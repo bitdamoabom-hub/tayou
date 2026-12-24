@@ -55,6 +55,7 @@ export function naverView(naver: any, parent: HTMLElement, onReady: () => void, 
   let trip: any[] = [];
   let places: any[] = [];
   let exits: any[] = [];
+  let rest: any = null;
 
   const placesShown = () => {
     const show = map.getZoom() >= Math.floor(PLACE_ZOOM);
@@ -201,6 +202,7 @@ export function naverView(naver: any, parent: HTMLElement, onReady: () => void, 
       const c = map.getCenter();
       return { lat: c.lat(), lng: c.lng() };
     },
+    onRest(fn) { rest = naver.maps.Event.addListener(map, 'idle', fn); },
     showTrip(tr) {
       trip = off(trip);
       if (!tr) return;
@@ -252,6 +254,7 @@ export function naverView(naver: any, parent: HTMLElement, onReady: () => void, 
       places = off(places);
       exits = off(exits);
       naver.maps.Event.removeListener(zoomListener);
+      if (rest) naver.maps.Event.removeListener(rest);
     },
   };
 }

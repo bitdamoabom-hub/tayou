@@ -3,12 +3,13 @@
 // It moves and zooms like any map; the names are placed anew each time it comes to rest.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { LocateFixed, Minus, Plus } from 'lucide-react';
-import type { LatLng } from '@/lib/geo.ts';
+import { LocateFixed, Minus, Plus, Search } from 'lucide-react';
+import { distM, type LatLng } from '@/lib/geo.ts';
 import { openHomeMap, type HomeMapView, type HomePin } from '@/lib/home-map.ts';
 import { placeNames, spread, type Box, type NameItem } from '@/lib/map-names.ts';
 import { stopFace } from '@/lib/stop-face.ts';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
+import type { Key } from '@/lib/i18n/index.ts';
 
 /** sides: the stop, and the one across the road if there is one, each with where its buses go ("과천 쪽", '' = not known); must: one of the places
  *  listed first, always drawn with its name. */
@@ -17,10 +18,13 @@ export type HomeMark = { key: string; sides: { at: LatLng; way: string }[]; labe
 const TAP = 44; // .hn-pin
 const FACE = { on: { r: 23, up: 20 }, off: { r: 16, up: 13 }, pair: { r: 19, up: 16 }, small: { r: 13, up: 11 } }; // half its size, and how far up it stands on its place (globals.css .hn-pin)
 const CONTROLS = { w: 52, h: 96 }; // the zoom buttons, top right; the way back, top left, is as wide (globals.css .hn-zoom, .hn-back)
+const LOOK_M = 250; // the middle of the map this far from me: the stops there are others
+/** The stops around a point of the map in place of these; answers what to say when it can't. */
+export type OnLook = (at: LatLng, signal: AbortSignal) => Promise<Key | null>;
 const node = (tag: string, cls: string, html = '') => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; return e; };
 
 /** from: me is this place, not where I am. */
-export default function HomeMap({ me, from, marks, sel, onPick }: { me: LatLng; from?: string; marks: HomeMark[]; sel: string; onPick: (key: string) => void }) {
+export default function HomeMap({ me, from, marks, sel, onPick, onLook }: { me: LatLng; from?: string; marks: HomeMark[]; sel: string; onPick: (key: string) => void; onLook: OnLook }) {
   const t = useT();
   const lang = useLang();
   const el = useRef<HTMLDivElement>(null);
@@ -33,6 +37,16 @@ export default function HomeMap({ me, from, marks, sel, onPick }: { me: LatLng; 
   const draw = useRef<() => void>(() => {}), fit = useRef<() => void>(() => {});
   const home = useRef({ me, x: 0, y: 0, zoom: 0 }); // where fit() left the map
   const [moved, setMoved] = useState(false); // by the user, away from what the home shows by itself
+  const [far, setFar] = useState(false); // moved to where other stops are: 여기 주변 보기
+  const [look, setLook] = useState<'busy' | Key | null>(null); // asked for them; a key: why there are none, until the map moves on
+  const asking = useRef<AbortController | null>(null);
+  useEffect(() => () => asking.current?.abort(), []);
+  const lookHere = async () => {
+    const c = asking.current = new AbortController();
+    setLook('busy');
+    const no = await onLook(view!.center(), c.signal);
+    if (!c.signal.aborted) setLook(no);
+  };
   useEffect(() => {
     let v: HomeMapView | null = null, alive = true;
     openHomeMap(el.current!, lang, () => alive).then(x => { if (x) { x.onRest(() => draw.current()); setView(v = x); } }, () => { if (alive) setFailed(true); });
@@ -50,8 +64,10 @@ export default function HomeMap({ me, from, marks, sel, onPick }: { me: LatLng; 
       draw.current();
     };
     draw.current = () => {
-      const w = el.current!.clientWidth, h = el.current!.clientHeight, now = view.px(me), out = view.zoom() < home.current.zoom, back = away();
+      const w = el.current!.clientWidth, h = el.current!.clientHeight, now = view.px(me), out = view.zoom() < home.current.zoom, back = away(), other = back && distM(view.center(), me) > LOOK_M;
       setMoved(back);
+      setFar(other);
+      setLook(l => (l === 'busy' ? l : null));
       const box = (p: { x: number; y: number; r: number }): Box => [p.x - p.r, p.y - p.r, p.x + p.r, p.y + p.r];
       const seen = (p: { x: number; y: number; r: number }) => p.x + p.r > 0 && p.x - p.r < w && p.y + p.r > 0 && p.y - p.r < h;
       const label = (text: string, cls: string) => {
@@ -81,7 +97,7 @@ export default function HomeMap({ me, from, marks, sel, onPick }: { me: LatLng; 
       }
       const spots = placeNames(labels.map(l => l.item), w, h, [
         box({ ...now, r: 13 }), [0, h - 22, 70, h], [w - 56, h - 22, w, h], // my dot; the map's own logo (Kakao left, Naver right)
-        [w - CONTROLS.w, 0, w, CONTROLS.h], ...(back ? [[0, 0, CONTROLS.w, CONTROLS.w] as Box] : []),
+        [w - CONTROLS.w, 0, w, CONTROLS.h], ...(back ? [[0, 0, other ? w : CONTROLS.w, CONTROLS.w] as Box] : []), // with 여기 주변 보기 the whole top
       ]);
       probe.current!.replaceChildren();
 
@@ -131,6 +147,8 @@ export default function HomeMap({ me, from, marks, sel, onPick }: { me: LatLng; 
         <button type="button" aria-label={t('bus.rmap.out')} onClick={() => view?.zoomBy(-1)}><Minus size={20} aria-hidden /></button>
       </div>
       {moved && <button type="button" className="hn-back" aria-label={from ?? t('bus.map.locate')} onClick={() => fit.current()}><LocateFixed size={20} aria-hidden /></button>}
+      {far && (look && look !== 'busy' ? <p className="look-here" role="status">{t(look)}</p>
+        : <button type="button" className="look-here" disabled={look === 'busy'} onClick={lookHere}><Search size={16} aria-hidden />{t('home.look.here')}</button>)}
       <div ref={probe} className="hn-probe" aria-hidden />
     </div>
   );

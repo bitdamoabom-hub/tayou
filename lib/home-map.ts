@@ -12,6 +12,8 @@ export type HomeMapView = {
   /** Where a point is on the map now, from its top left. */
   px(p: LatLng): { x: number; y: number };
   draw(d: { me: LatLng; to: LatLng; pins: HomePin[] }): void;
+  /** The place in the middle of the map. */
+  center(): LatLng;
   /** How close it is: a bigger number is closer. */
   zoom(): number;
   zoomBy(steps: 1 | -1): void;
@@ -57,6 +59,7 @@ function naverHome(naver: any, parent: HTMLElement): HomeMapView {
       drawn.push(new naver.maps.Polyline({ map, path: [ll(me), ll(to)], strokeColor: LINE, strokeWeight: 5, strokeStyle: 'shortdot', strokeLineCap: 'round' }));
       for (const p of pins) drawn.push(naverOverlay(naver, map, p.at, p.el, p.z));
     },
+    center: () => (c => ({ lat: c.lat(), lng: c.lng() }))(map.getCenter()),
     zoom: () => map.getZoom(),
     zoomBy: n => map.setZoom(map.getZoom() + n, true),
     onRest(fn) { rest = naver.maps.Event.addListener(map, 'idle', fn); },
@@ -81,6 +84,7 @@ function kakaoHome(kakao: any, parent: HTMLElement): HomeMapView {
       drawn.push(new kakao.maps.Polyline({ map, path: [ll(me), ll(to)], strokeColor: LINE, strokeWeight: 5, strokeOpacity: 1, strokeStyle: 'shortdot' }));
       for (const p of pins) drawn.push(new kakao.maps.CustomOverlay({ map, position: ll(p.at), content: p.el, zIndex: p.z, yAnchor: 0.5, clickable: true }));
     },
+    center: () => (c => ({ lat: c.getLat(), lng: c.getLng() }))(map.getCenter()),
     zoom: () => -map.getLevel(), // Kakao counts up as it goes out
     zoomBy: n => map.setLevel(map.getLevel() - n, { animate: true }),
     onRest(fn) { rest = fn; kakao.maps.event.addListener(map, 'idle', fn); },

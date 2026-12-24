@@ -10,7 +10,7 @@ import { nearPlaces } from '@/lib/near-stops.ts';
 import { useWeather } from '@/lib/use-weather.ts';
 import { weatherWord } from '@/lib/weather.ts';
 import { stationName } from '@/lib/station-names.ts';
-import { useT } from '@/lib/i18n/client.tsx';
+import { useLang, useT } from '@/lib/i18n/client.tsx';
 import type { Lang } from '@/lib/i18n/index.ts';
 import type { GeoState } from '@/lib/nearby.ts';
 import { saveRecent } from '@/lib/recent-places.ts';
@@ -18,7 +18,8 @@ import type { Place } from '@/lib/attractions.ts';
 import HomeSearchSheet from './HomeSearchSheet.tsx';
 import Wordmark from './Wordmark.tsx';
 import type { RailAlert } from './HomeAsk.tsx';
-import HomeNear, { Approach, useNear, type BusAlert } from './HomeNear.tsx';
+import type { OnLook } from './HomeMap.tsx';
+import HomeNear, { Approach, loadNear, placeLabel, useNear, type BusAlert } from './HomeNear.tsx';
 import HomeTrip, { HomeWalk } from './HomeTrip.tsx';
 import { leaveSheet } from './Sheet.tsx';
 import { stopPlace } from './search-rows.tsx';
@@ -29,6 +30,8 @@ export const hubLabel = (n: string, lang: Lang) => (lang === 'ko' ? n : stationN
 export const mapTo = (p: LatLng & { name: string }) => `/map?to=${p.lng.toFixed(6)},${p.lat.toFixed(6)}&name=${encodeURIComponent(p.name)}`;
 const nearKey = (p: LatLng) => (q => `${q.lng},${q.lat}`)(snapNear(p)); // one CDN copy for the people around
 
+const PIN = 'pin:'; // the id of a point picked on the map
+
 type Geo = { state: GeoState; ask: () => void };
 
 /** pos null: no location yet — asking for it (geo.state 'unknown' = still finding out). modes: 집으로, 출근, beside the search. top: the ride and
@@ -37,6 +40,7 @@ export default function HomeOut({ pos, geo, modes, top, busAlert, railAlert, slo
   pos: LatLng | null; geo: Geo; modes: ReactNode; top: ReactNode; busAlert: BusAlert; railAlert: RailAlert; slot: HTMLElement | null; onEmpty: () => void;
 }) {
   const t = useT();
+  const lang = useLang();
   const near = useNear(pos ? nearKey(pos) : null);
   const [stop, setStop] = useState<Station | null>(null); // the stop's sheet, over the home
   const [find, setFind] = useState(false); // the search sheet
@@ -49,6 +53,15 @@ export default function HomeOut({ pos, geo, modes, top, busAlert, railAlert, slo
     setDest(p); setView(pos ? 'way' : 'around'); setFind(false); setStop(null);
   };
   const directions = (p: Place) => (pos ? go(p) : leaveSheet(() => { location.href = mapTo(p); })); // from where? the map asks
+  // 여기 주변 보기: a point of the map as the place picked, named after the first place there. Loaded first: with nothing there the map stays.
+  const look: OnLook = async (p, signal) => {
+    const got = await loadNear(nearKey(p), signal), first = nearPlaces(p, got.stops, got.station, new Set())[0];
+    if (signal.aborted) return null;
+    if (!first) return got.failed ? 'bus.map.loadFail' : 'home.look.noneHere';
+    setDest({ id: `${PIN}${p.lng},${p.lat}`, name: t('home.look.near', { name: placeLabel(first, lang) }), addr: '', cat: '', lng: p.lng, lat: p.lat, dist: null });
+    setView('around'); setStop(null);
+    return null;
+  };
   const close = !!pos && !!stop && isClose(pos, stop);
   return (
     <>
@@ -65,7 +78,7 @@ export default function HomeOut({ pos, geo, modes, top, busAlert, railAlert, slo
               <button type="button" aria-pressed={view === 'around'} onClick={() => setView('around')}>{t('home.look.around')}</button>
             </div>
           )}
-          {view === 'around' ? <Around key={dest.id} at={dest} paused={!!stop || find} onOpen={setStop} busAlert={busAlert} railAlert={railAlert} />
+          {view === 'around' ? <Around key={dest.id} at={dest} paused={!!stop || find} onOpen={setStop} onLook={look} busAlert={busAlert} railAlert={railAlert} />
             : pos && (view === 'walk' ? <div className="htr"><HomeWalk from={pos} to={dest} sec={walkSec(distM(pos, dest))} /></div> : <HomeTrip key={dest.id} from={pos} to={dest} />)}
         </section>
       ) : (
@@ -77,7 +90,7 @@ export default function HomeOut({ pos, geo, modes, top, busAlert, railAlert, slo
           </div></div>
           <div className="hn-top">{top}</div>
           {!pos && geo.state !== 'unknown' ? <Ask geo={geo} />
-            : pos && near && !nothing ? <HomeNear me={pos} near={near} paused={!!stop || find} onOpen={setStop} busAlert={busAlert} railAlert={railAlert} slot={slot} />
+            : pos && near && !nothing ? <HomeNear me={pos} near={near} paused={!!stop || find} onOpen={setStop} onLook={look} busAlert={busAlert} railAlert={railAlert} slot={slot} />
             : <Wait />}
         </section>
       )}
@@ -91,14 +104,14 @@ export default function HomeOut({ pos, geo, modes, top, busAlert, railAlert, slo
 }
 
 /** The home's list for a place picked instead of for me. Its own useNear: with the home's, coming back would judge the stops there as mine. */
-function Around({ at, ...rest }: { at: Place; paused: boolean; onOpen: (s: Station) => void; busAlert: BusAlert; railAlert: RailAlert }) {
+function Around({ at, ...rest }: { at: Place; paused: boolean; onOpen: (s: Station) => void; onLook: OnLook; busAlert: BusAlert; railAlert: RailAlert }) {
   const t = useT();
   const near = useNear(nearKey(at));
   const none = useMemo(() => !!near && !nearPlaces(at, near.stops, near.station, new Set()).length, [near, at]);
   return (
     <div className="hn">
       {!near ? <Wait /> : none ? <p className="ho-none">{t(near.failed ? 'bus.map.loadFail' : 'home.look.none')}</p>
-        : <HomeNear me={at} from={at.name} near={near} slot={null} {...rest} />}
+        : <HomeNear me={at} from={at.id.startsWith(PIN) ? t('home.look.spot') : at.name} near={near} slot={null} {...rest} />}
     </div>
   );
 }

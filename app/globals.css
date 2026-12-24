@@ -2246,13 +2246,20 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .hn-top:empty { display: none; }
 
 .hn-map { position: relative; flex: none; height: 236px; overflow: hidden; isolation: isolate; background: #e6eaea; color: #17252b; }
-.hn-map > .m { position: absolute; inset: 0 0 18px; } /* above the panel's round edge: the map's own logo stays in sight */
+.hn-map > .m { position: absolute; inset: 0 0 18px; isolation: isolate; } /* above the panel's round edge: the map's own logo stays in sight */
 .hn-zoom { position: absolute; right: 8px; top: 8px; border-radius: 12px; overflow: hidden; } /* HomeMap.tsx CONTROLS keeps names off it */
 .hn :is(.hn-zoom button, .hn-back) { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; background: #fff; color: #17252b; }
 .hn .hn-zoom button + button { border-top: 1px solid rgb(15 23 42 / .12); }
 .hn .hn-zoom button:focus-visible { outline-offset: -3px; }
 .hn :is(.hn-zoom, .hn-back) { box-shadow: 0 1px 5px rgb(23 37 43 / .3); }
 .hn .hn-back { position: absolute; left: 8px; top: 8px; border-radius: 12px; }
+/* 여기 주변 보기, on both maps (HomeMap.tsx, BusMap.tsx): white, the maps are light in the dark theme too */
+.look-here { display: flex; align-items: center; justify-content: center; gap: 6px; width: max-content; min-height: 44px; margin: 10px auto 0; padding: 0 16px; border: 0; border-radius: 999px; background: #fff; color: #1d4ed8; font-size: 15px; font-weight: 700; letter-spacing: -.02em; box-shadow: 0 2px 8px rgb(23 37 43 / .3); }
+.look-here:disabled { opacity: .7; }
+p.look-here { color: #17252b; }
+.hn button.look-here { color: #1d4ed8; font-weight: 700; }
+.hn-map .look-here { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); margin: 0; }
+.searchbar:has(.look-here) ~ .toast { top: calc(264px + env(safe-area-inset-top)); }
 .hn-probe { position: absolute; inset: 0; visibility: hidden; pointer-events: none; }
 .hn-nomap { display: flex; align-items: center; min-height: 64px; padding: 8px 20px 24px; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
 .hn .face { display: block; overflow: visible; }
