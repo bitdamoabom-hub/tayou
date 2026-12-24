@@ -5,7 +5,7 @@
 import { startTransition, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Bell, Bus, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, Footprints, Map as MapIcon, MapPin, Megaphone, Moon, OctagonX, PenLine, Pencil, Search, Star, Sunrise, TrainFront, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { Bell, Bus, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, Footprints, Map as MapIcon, MapPin, Megaphone, Moon, OctagonX, PenLine, Pencil, Search, Star, Sunrise, TrainFront, TriangleAlert } from 'lucide-react';
 import { useSubwayFavorites, toggleSubwayFavorite, renameSubwayFavorite, setSubwayWalkMin } from '@/lib/subway-favorites.ts';
 import { notify, requestLogin } from '@/lib/fav-store.ts';
 import { useGeo } from '@/lib/use-geo.ts';
@@ -29,7 +29,8 @@ import { pollVisible } from '@/lib/poll.ts';
 import { buzz } from '@/lib/haptics.ts';
 import { loadMe, loadSubwayAlerts, subwayStatusOf, type Me, type SubwayAlertItem } from '@/lib/alerts-client.ts';
 import { saveMode } from '@/lib/mode.ts';
-import { VERDICT } from './MyBusHero.tsx';
+import { VERDICT } from './useDeparture.ts';
+import { BigTime, Fold, Item } from './SignParts.tsx';
 import Sheet, { goFromSheet } from './Sheet.tsx';
 import SubwaySign, { type SignLane, type SignTrain } from './SubwaySign.tsx';
 import WalkSheet from './WalkSheet.tsx';
@@ -624,34 +625,11 @@ function OffLine({ station, id }: { station: string; id: string }) {
 type Side = { d: SubwayDirection; lane: SignLane };
 const laneOf = (sides: Side[], right: boolean) => sides.find(x => toRight(x.d.updn) === right)?.lane;
 
-/** "3분" with a big number and a small unit, or a word (도착, 곧 도착). */
-function BigTime({ text }: { text: string }) {
-  const m = /^(\D*)(\d+)(\D*)$/.exec(text);
-  return m ? <strong>{m[1] && <i className="pre">{m[1].trim()}</i>}{m[2]}<i>{m[3]}</i></strong> : <strong className="w">{text}</strong>;
-}
-
 /** A line's tab on the panel: "4호선" with a big 4, others by name. */
 function LineTab({ name, color, on, off, onPick }: { name: string; color: string; on: boolean; off?: boolean; onPick: () => void }) {
   const lang = useLang();
   const full = lineName(name, lang), n = /^(\d)(호선)$/.exec(full);
   return <button type="button" className={off ? 'off' : undefined} aria-pressed={on} style={{ '--c': color } as CSSProperties} onClick={onPick}><span>{n ? <><em>{n[1]}</em>{n[2]}</> : full}</span></button>;
-}
-
-/** A row that opens in place: label, a short answer, the details. */
-function Fold({ label, value, children, open, onToggle }: { label: string; value?: string; children: ReactNode; open?: boolean; onToggle?: (open: boolean) => void }) {
-  const [own, setOwn] = useState(false);
-  const show = open ?? own;
-  return (
-    <>
-      <button type="button" className="sw-row" aria-expanded={show} onClick={() => { (onToggle ?? setOwn)(!show); buzz(); }}><span>{label}</span><b>{value}</b><ChevronDown {...IC} /></button>
-      {show && <div className="sw-in">{children}</div>}
-    </>
-  );
-}
-
-/** A row of the header's sheets. */
-function Item({ icon: Icon, title, sub, on, onClick }: { icon: LucideIcon; title: string; sub?: string | null; on?: boolean; onClick: () => void }) {
-  return <button type="button" className="sw-it" aria-current={on || undefined} onClick={onClick}><Icon size={20} strokeWidth={1.75} aria-hidden /><span><b>{title}</b>{sub && <small>{sub}</small>}</span></button>;
 }
 
 type FastRow = Omit<FastExit, 'stn'>;

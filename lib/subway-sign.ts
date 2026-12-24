@@ -12,9 +12,9 @@ const lum = (c: Rgb) => c.map(v => v / 255).map(v => (v <= 0.03928 ? v / 12.92 :
 export const contrast = (a: Rgb, b: Rgb): number => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
 /** Panel colours: as much of the line's colour as white station names stay readable on; a dark line's rail is lightened (1호선, 경강). */
-export function lineTone(hex: string) {
+export function lineTone(hex: string, strong = 0.68) {
   const line = rgb(hex);
-  let k = 0.68;
+  let k = strong;
   while (contrast(WHITE, mix(line, NIGHT, k)) < 6.2) k -= 0.02;
   const mid = mix(line, NIGHT, k * 0.75);
   let rail = line, t = 1;
@@ -22,8 +22,8 @@ export function lineTone(hex: string) {
   return { line, top: mix(line, NIGHT, k), mid, low: mix(line, NIGHT, k * 0.42), rail, on: contrast(WHITE, line) >= 3 ? WHITE : INK };
 }
 const css = (c: Rgb) => `rgb(${c.join(' ')})`;
-export function toneVars(hex: string): Record<`--${string}`, string> {
-  const t = lineTone(hex);
+export function toneVars(hex: string, strong?: number): Record<`--${string}`, string> {
+  const t = lineTone(hex, strong);
   return { '--lc': hex, '--top': css(t.top), '--low': css(t.low), '--rail': css(t.rail), '--on': css(t.on) };
 }
 

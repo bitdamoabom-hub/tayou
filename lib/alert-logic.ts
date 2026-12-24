@@ -1,4 +1,5 @@
 // Pure functions shared by the Next.js app and the Cloudflare Worker. No I/O here.
+import type { Tone } from './near-stops.ts';
 import { isHoliday } from './holidays.ts';
 import { tFor, type Lang, type Tr } from './i18n/index.ts';
 
@@ -11,6 +12,7 @@ export type Arrival = {
   stationId?: string; // Seoul getStationByUid & getArrInfoByRouteAll: which stop this row is for
   veh1?: string; veh2?: string; // Seoul vehicle ids: in every feed, while getStationByUid has no plates ("놓쳤어요")
   nowName1?: string | null; nowName2?: string | null; // the stop each bus is at now (GBIS/Seoul stationNm1/2; TAGO has none)
+  tone?: Tone; // the route's body colour (the stop's arrivals API only)
   ended?: string | null; // Seoul 운행종료 for today: the route's first bus HHMM (firstTm), null = not given
 };
 

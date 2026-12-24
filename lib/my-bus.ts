@@ -1,8 +1,7 @@
-// Home's "내 버스": which bus at a stop the user most likely needs now, which stop to open on, and the mini strip's rows.
+// Home's "내 버스": which bus at a stop the user most likely needs now, and which stop to open on.
 // Pure. Spec: docs/superpowers/specs/2026-11-15-home-my-bus-design.md §1–2, §8.
 import type { Arrival } from './alert-logic.ts';
 import type { AlertItem } from './alerts-client.ts';
-import type { RouteStop } from './bus-position.ts';
 import { parseLngLat } from './geo.ts';
 import { stopKeyOf, type Region } from './region.ts';
 
@@ -48,46 +47,16 @@ export function pickStartStop(favorites: { region: string; id: string }[], watch
   return f ? `${f.region}:${f.id}` : null;
 }
 
-export type StripRow = { kind: 'stop'; stop: RouteStop; mine: boolean } | { kind: 'gap'; count: number };
-
-/** Bus stop → my stop, at most 6 rows: all of them when ≤ 5 apart, else the bus's stop, "… N", and my last 3. */
-export function stripRows(stops: RouteStop[], busSeq: number, mySeq: number): StripRow[] {
-  const row = (seq: number): StripRow[] => {
-    const s = stops.find(x => x.seq === seq);
-    return s ? [{ kind: 'stop', stop: s, mine: seq === mySeq }] : [];
-  };
-  if (mySeq - busSeq <= 5) return Array.from({ length: mySeq - busSeq + 1 }, (_, i) => row(busSeq + i)).flat();
-  return [...row(busSeq), { kind: 'gap', count: mySeq - busSeq - 3 }, ...row(mySeq - 2), ...row(mySeq - 1), ...row(mySeq)];
-}
-
-/** The row kinds stripRows draws for a bus `loc` stops away: a placeholder of the same height while the strip loads. */
-export function stripShape(loc: number): StripRow['kind'][] {
-  return loc <= 5 ? Array.from({ length: loc + 1 }, () => 'stop') : ['stop', 'gap', 'stop', 'stop', 'stop'];
-}
-
 export function splitNoInfo(arrivals: Arrival[]): { live: Arrival[]; noInfo: Arrival[] } {
   return { live: arrivals.filter(hasInfo), noInfo: arrivals.filter(a => !hasInfo(a)) };
 }
 
-/** The bus the hero follows: the arrival's plate; else (plate formats differ) the one as many stops away as the arrival says; else the nearest. */
+/** The bus the panel follows: the arrival's plate; else (plate formats differ) the one as many stops away as the arrival says; else the nearest. */
 export function heroBus<T extends { plate: string | null; left: number }>(coming: T[], plate: string | null, loc: number | null): T | null {
   const byPlate = plate ? coming.find(b => b.plate === plate) : undefined;
   if (byPlate) return byPlate;
   if (loc === null) return coming[0] ?? null;
   return coming.reduce<T | null>((best, b) => (!best || Math.abs(b.left - loc) < Math.abs(best.left - loc) ? b : best), null);
-}
-
-/** The bus screen's road across the sky: one chip per stop count up to `max` stops away, nearest first. Buses as many stops away
- *  share a chip ("+more"), fronted by the picked route, else the first in list order (sooner). */
-export function roadBuses(list: Arrival[], max: number, picked: number | null): { a: Arrival; n: number; more: number }[] {
-  const groups = new Map<number, Arrival[]>();
-  for (const a of list) {
-    const n = a.locationNo1;
-    if (n === null || a.predictTimeSec1 === null || n < 0 || n > max) continue;
-    groups.set(n, [...(groups.get(n) ?? []), a]);
-  }
-  return [...groups].sort(([x], [y]) => x - y)
-    .map(([n, g]) => ({ a: g.find(a => a.routeId === picked) ?? g[0], n, more: g.length - 1 }));
 }
 
 export const SOON_COUNT = 5;

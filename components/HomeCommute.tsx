@@ -7,7 +7,7 @@ import type { Arrival } from '@/lib/alert-logic.ts';
 import { walkWithWeather, type Weather } from '@/lib/weather.ts';
 import { useNow } from '@/lib/use-now.ts';
 import { useT } from '@/lib/i18n/client.tsx';
-import { minText, useDeparture, VERDICT } from './MyBusHero.tsx';
+import { minText, useDeparture, VERDICT } from './useDeparture.ts';
 import type { HeroItem } from './HomeHero.tsx';
 import Tick from './Tick.tsx';
 

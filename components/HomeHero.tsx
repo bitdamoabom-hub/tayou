@@ -12,7 +12,7 @@ import { greeting, sceneAt, skyWeather, type Scene } from '@/lib/sky-scene.ts';
 import { skySvg } from '@/lib/sky-svg.ts';
 import { staleLabel } from '@/lib/stale.ts';
 import { useNow } from '@/lib/use-now.ts';
-import { useDeparture, VERDICT } from './MyBusHero.tsx';
+import { useDeparture, VERDICT } from './useDeparture.ts';
 import Wordmark from './Wordmark.tsx';
 import { useT } from '@/lib/i18n/client.tsx';
 import type { Key } from '@/lib/i18n/index.ts';

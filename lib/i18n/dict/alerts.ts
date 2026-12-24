@@ -82,11 +82,6 @@ const ko = {
   'alerts.once.desc': '지금부터 30분 동안 한 번만 알려드려요', 'alerts.once.none': '지금 이 정류장에 오는 버스 정보가 없어요.',
   'alerts.once.go': '알려줘',
 
-  // components/MyAlerts.tsx
-  'alerts.my.title': '내 알림', 'alerts.my.all': '전체 보기',
-  'alerts.my.login': '로그인하면 버스가 가까워질 때 알림을 받고, 자주 가는 곳을 즐겨찾기할 수 있어요.',
-  'alerts.my.empty': '아직 알림이 없어요',
-  'alerts.my.emptyBus': '버스 카드의 <b>＋ 알림</b>으로 만들어 보세요.',
 
   // components/DeleteSheet.tsx
   'alerts.del.postWithComments': '게시글과 댓글 {n}개가 삭제됩니다.', 'alerts.del.post': '게시글이 삭제됩니다.', 'alerts.del.comment': '댓글이 삭제됩니다.',
@@ -159,7 +154,7 @@ const ko = {
   'alerts.routine.sumTo': '<b>{name}</b>까지', 'alerts.routine.sumNoDest': '내릴 곳은 안 정했어요',
   'alerts.routine.saveGoOnly': '출근만 저장', 'alerts.routine.prev': '이전', 'alerts.routine.done': '설정 완료', 'alerts.routine.next': '다음',
   'alerts.routine.searchOrFav': '위 검색창에서 정류장이나 역을 바로 찾아 고르세요.',
-  'alerts.login.why': '알림을 받으려면 로그인해 주세요.',
+  'alerts.login.why': '알림을 받을 수 있어요',
   'alerts.preset.when': '알림 방식',
   'alerts.preset.once': '오늘 1번만 (30분)', 'alerts.preset.commute': '출근 07:30~09:00', 'alerts.preset.leave': '퇴근 18:00~19:30', 'alerts.preset.custom': '직접 설정',
   'alerts.sum.noHol': '공휴일 제외',
@@ -271,10 +266,6 @@ export default {
     'alerts.once.desc': "We'll alert you once within the next 30 minutes", 'alerts.once.none': 'No buses coming to this stop right now.',
     'alerts.once.go': 'Alert me',
 
-    'alerts.my.title': 'My alerts', 'alerts.my.all': 'See all',
-    'alerts.my.login': 'Sign in to get alerts when your bus is near and save your favorite places.',
-    'alerts.my.empty': 'No alerts yet',
-    'alerts.my.emptyBus': 'Create one with <b>＋ Alert</b> on a bus card.',
 
     'alerts.del.postWithComments': 'The post and {n} comments will be deleted.', 'alerts.del.postWithComments_one': 'The post and {n} comment will be deleted.',
     'alerts.del.post': 'The post will be deleted.', 'alerts.del.comment': 'The comment will be deleted.',
@@ -343,7 +334,7 @@ export default {
     'alerts.routine.sumTo': 'to <b>{name}</b>', 'alerts.routine.sumNoDest': 'no stop set',
     'alerts.routine.saveGoOnly': 'Save to-work only', 'alerts.routine.prev': 'Back', 'alerts.routine.done': 'Done', 'alerts.routine.next': 'Next',
     'alerts.routine.searchOrFav': 'Search for any bus stop or subway station above.',
-    'alerts.login.why': 'Sign in to set up arrival alerts.',
+    'alerts.login.why': 'set up arrival alerts',
     'alerts.preset.when': 'Alert style',
     'alerts.preset.once': 'Once now (30 min)', 'alerts.preset.commute': 'Morning 07:30–09:00', 'alerts.preset.leave': 'Evening 18:00–19:30', 'alerts.preset.custom': 'Custom',
     'alerts.sum.noHol': 'excl. holidays',
@@ -451,10 +442,6 @@ export default {
     'alerts.once.desc': '从现在起30分钟内提醒一次', 'alerts.once.none': '目前没有开往本站的公交信息。',
     'alerts.once.go': '提醒我',
 
-    'alerts.my.title': '我的提醒', 'alerts.my.all': '查看全部',
-    'alerts.my.login': '登录后可在公交临近时收到提醒，并收藏常去的地方。',
-    'alerts.my.empty': '还没有提醒',
-    'alerts.my.emptyBus': '用公交卡片上的<b>＋ 提醒</b>来创建。',
 
     'alerts.del.postWithComments': '帖子和{n}条评论将被删除。', 'alerts.del.post': '帖子将被删除。', 'alerts.del.comment': '评论将被删除。',
     'alerts.del.postTitle': '删除帖子', 'alerts.del.commentTitle': '删除评论',
@@ -521,7 +508,7 @@ export default {
     'alerts.routine.sumTo': '到<b>{name}</b>', 'alerts.routine.sumNoDest': '未设下车地点',
     'alerts.routine.saveGoOnly': '仅保存上班', 'alerts.routine.prev': '上一步', 'alerts.routine.done': '完成', 'alerts.routine.next': '下一步',
     'alerts.routine.searchOrFav': '请在上方搜索框查找公交站或地铁站。',
-    'alerts.login.why': '请先登录以设置到站提醒。',
+    'alerts.login.why': '设置到站提醒',
     'alerts.preset.when': '提醒方式',
     'alerts.preset.once': '仅今日1次 (30分钟)', 'alerts.preset.commute': '上班 07:30~09:00', 'alerts.preset.leave': '下班 18:00~19:30', 'alerts.preset.custom': '自定义',
     'alerts.sum.noHol': '节假日除外',
@@ -629,10 +616,6 @@ export default {
     'alerts.once.desc': '今から30分以内に1回だけお知らせします', 'alerts.once.none': '今このバス停に来るバスの情報がありません。',
     'alerts.once.go': '通知する',
 
-    'alerts.my.title': 'マイ通知', 'alerts.my.all': 'すべて見る',
-    'alerts.my.login': 'ログインすると、バスが近づいたときに通知を受け取り、よく行く場所をお気に入りにできます。',
-    'alerts.my.empty': 'まだ通知がありません',
-    'alerts.my.emptyBus': 'バスカードの<b>＋ 通知</b>から作成しましょう。',
 
     'alerts.del.postWithComments': '投稿とコメント{n}件が削除されます。', 'alerts.del.post': '投稿が削除されます。', 'alerts.del.comment': 'コメントが削除されます。',
     'alerts.del.postTitle': '投稿を削除', 'alerts.del.commentTitle': 'コメントを削除',
@@ -699,7 +682,7 @@ export default {
     'alerts.routine.sumTo': '<b>{name}</b>まで', 'alerts.routine.sumNoDest': '降りる場所は未設定',
     'alerts.routine.saveGoOnly': '出勤だけ保存', 'alerts.routine.prev': '戻る', 'alerts.routine.done': '設定完了', 'alerts.routine.next': '次へ',
     'alerts.routine.searchOrFav': '上の検索欄からバス停や駅を探して選んでください。',
-    'alerts.login.why': '通知を受け取るにはログインしてください。',
+    'alerts.login.why': '通知を受け取れます',
     'alerts.preset.when': '通知スタイル',
     'alerts.preset.once': '今日1回だけ (30分)', 'alerts.preset.commute': '出勤 07:30~09:00', 'alerts.preset.leave': '帰宅 18:00~19:30', 'alerts.preset.custom': 'カスタム',
     'alerts.sum.noHol': '祝日除く',

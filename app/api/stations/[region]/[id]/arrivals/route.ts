@@ -9,6 +9,7 @@ import { djStop, ggStop, seoulStop, type RouteAt } from '@/lib/stop-arrivals.ts'
 import { fetchHedged } from '@/lib/http.ts';
 import type { Arrival } from '@/lib/alert-logic.ts';
 import { memo } from '@/lib/memo.ts';
+import { busTone } from '@/lib/near-stops.ts';
 import { busCdn, busHeaders } from '@/lib/bus-cache.ts';
 import { seoulRouteCopy } from '@/lib/bus-live.ts';
 
@@ -84,5 +85,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ region: 
     return Response.json({ error: 'quota', message: '오늘 조회 한도에 거의 다 왔어요. 알림은 계속 동작해요.' }, { status: 429, headers: busHeaders('quota', cdn) });
   }
   if (!data) return Response.json({ error: 'upstream', message: '도착정보를 불러오지 못했어요.' }, { status: 502, headers: busHeaders('failed', cdn) });
-  return Response.json({ arrivals: data, age: Math.round((Date.now() - oldest) / 1000) }, { headers: busHeaders('stop', cdn) });
+  const tones = new Map((await routesOf(Number(id)).catch(() => [])).map(r => [r.routeId, busTone(r.routeTp)])); // kept 1 h; no colour is no reason to lose the times
+  return Response.json({ arrivals: data.map(a => ({ ...a, tone: tones.get(a.routeId) })), age: Math.round((Date.now() - oldest) / 1000) }, { headers: busHeaders('stop', cdn) });
 }

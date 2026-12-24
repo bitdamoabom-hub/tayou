@@ -278,14 +278,6 @@ html.scrolled .status-glass { opacity: 1; }
 .pill .lucide { vertical-align: -2px; margin-right: 2px; }
 
 /* home */
-.bus-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 10px; box-shadow: var(--card-shadow-sm); }
-.bus-card .top, .bus-card .bottom { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.bus-card .bottom { margin-top: 8px; align-items: flex-end; }
-.bus-card .no { font-weight: 700; font-size: 18px; }
-.bus-card .dir { color: var(--sub); font-size: 12px; margin-left: 6px; font-weight: 500; }
-.bus-card .big { font-weight: 700; font-size: 30px; letter-spacing: -0.05em; color: var(--accent); line-height: 1.1; font-variant-numeric: tabular-nums; }
-.bus-card .big.later { color: var(--text); }
-.bus-card .sub { color: var(--sub); font-size: 12px; margin-top: 4px; }
 .empty { text-align: center; padding: 28px 16px; }
 .empty .ico { font-size: 34px; margin-bottom: 8px; }
 .empty p { color: var(--sub); margin: 0 0 14px; line-height: 1.5; }
@@ -376,7 +368,6 @@ button.pill, a.pill { border: 0; cursor: pointer; }
   border-radius: 16px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 16px; box-shadow: 0 6px 24px color-mix(in srgb, var(--accent) 25%, transparent); }
 .flash { background: var(--accent-soft); color: var(--accent); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; font-size: 14px; font-weight: 600; }
 .once-cta:disabled { opacity: .45; }
-.ak-bell { background: var(--accent-soft); color: var(--accent); }
 .ak-list { display: grid; gap: 8px; margin-top: 14px; }
 .ak-opt { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px; border: 2px solid transparent; border-radius: 16px;
   background: var(--card-2); color: inherit; text-align: left; cursor: pointer; }
@@ -501,47 +492,10 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .bv-mk-mine { font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 999px; background: #1d4ed8; color: #ffffff; border: 2px solid #ffffff; }
 .row-main { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 12px; border: 0; background: none; color: inherit; text-align: left; padding: 0; }
 .row-main .chev { color: var(--faint); font-size: 20px; }
-.bus-card[role='button'] { cursor: pointer; }
-.bus-card .where { color: var(--sub); font-size: 12px; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .bv-bus, .bv-flow { transition: none; } .bv-flow::after { animation: none; display: none; } }
 .bv-head .refresh { margin: 0; flex: none; padding: 8px 0 8px 8px; }
 
-/* Home "내 버스" hero (components/MyBusHero.tsx) */
-.hero { background: var(--card); border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--line)); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 12px; box-shadow: var(--card-shadow); }
-.hero[role="button"] { cursor: pointer; }
-.hero-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.hero-top .no { font-weight: 700; font-size: 22px; letter-spacing: -0.03em; }
-.hero-top .dir { color: var(--sub); font-size: 12px; margin-left: 6px; font-weight: 500; }
-.hero-eta { font-weight: 700; font-size: 30px; letter-spacing: -0.05em; color: var(--accent); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.hero-sub { display: flex; gap: 8px; align-items: center; color: var(--sub); font-size: 12px; margin: 2px 0 10px; }
-.hero-strip { list-style: none; margin: 0 0 10px; padding: 0 0 0 4px; position: relative; }
-.hero-strip::before { content: ''; position: absolute; left: 9px; top: 14px; bottom: 14px; width: 2px; background: var(--line); }
-.hero-strip li { display: flex; align-items: center; gap: 10px; min-height: 30px; font-size: 13px; color: var(--sub); position: relative; }
-.hero-strip li.gap { padding-left: 22px; color: var(--faint); font-size: 12px; min-height: 24px; }
-.hero-strip .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hero-strip .dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--faint); background: var(--card); flex: none; box-sizing: border-box; z-index: 1; }
-.hero-strip li.mine { color: var(--text); }
-.hero-strip li.mine .dot { border-color: var(--accent); background: var(--accent); }
-.hero-strip .left { color: var(--accent); font-weight: 700; font-size: 13px; white-space: nowrap; }
-.hero-line { margin: 14px 0; }
-.hero-line .track { display: flex; align-items: center; }
-.hero-line .past { flex: 0 1 0; height: 2px; background: var(--line); }
-.hero-line b { flex: none; display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px 0 11px; border-radius: 18px;
-  background: var(--accent); color: var(--accent-ink); font-size: 16px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; }
-.hero-line .ahead { flex: 0 1 0; display: flex; align-items: center; height: 2px; background: var(--accent); }
-.hero-line .ahead i { flex: 1; display: flex; justify-content: flex-end; }
-.hero-line .ahead i:not(:last-child)::after { content: ''; flex: none; width: 7px; height: 7px; margin-right: -3.5px; border: 2px solid var(--accent); border-radius: 50%; background: var(--card); }
-.hero-line .end { flex: none; width: 16px; height: 16px; border-radius: 50%; background: var(--accent); }
-.hero-line small { display: block; margin-top: 2px; text-align: right; font-size: 12px; color: var(--sub); }
-.hero-strip .strip-skel { flex: 1; max-width: 55%; height: 12px; border-radius: 6px; }
-.hero-strip .gap .strip-skel { flex: none; width: 70px; }
-.hero-verdict { display: block; width: 100%; text-align: left; border: 0; border-radius: 12px; padding: 10px 12px; font-size: 14px;
-  background: var(--card-2); color: var(--text); line-height: 1.45; }
-.hero-verdict b { font-weight: 700; }
-.hero-verdict.go, .hero-verdict.relaxed { background: var(--accent-soft); }
-.hero-verdict.go b { color: var(--accent); }
-.hero-verdict.hurry, .hero-verdict.if-late { background: color-mix(in srgb, var(--warn) 14%, transparent); }
-.hero-verdict.hurry b, .hero-verdict.if-late b { color: var(--warn); }
+/* notices and hints */
 .notice { margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; font-size: 14px;
   background: color-mix(in srgb, var(--warn) 12%, transparent); border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent); }
 .notice summary { cursor: pointer; list-style: none; font-weight: 700; }
@@ -549,20 +503,6 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .notice summary .muted { font-weight: 400; }
 .notice p { margin: 8px 0 0; color: var(--text-2); line-height: 1.5; }
 .notice.here { background: color-mix(in srgb, var(--danger) 14%, transparent); border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
-.hero-verdict.missed { background: color-mix(in srgb, var(--danger) 14%, transparent); }
-.hero-verdict.missed b { color: var(--danger); }
-.hero-verdict.unset { color: var(--sub); }
-.hero-verdict .next { color: var(--sub); font-size: 12px; }
-.hero-advice { margin-top: 8px; padding: 8px 12px; border-radius: 12px; background: var(--card-2); font-size: 13px; font-weight: 600; line-height: 1.45; }
-.hero-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
-.hero-actions { display: flex; gap: 8px; margin-top: 12px; }
-.hero-actions .btn { flex: 1; padding: 10px; font-size: 14px; }
-.hero.flash-once { animation: hero-flash 0.65s ease-out 2; }
-@keyframes hero-flash { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 40% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 35%, transparent); } }
-.pin[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent); }
-.noinfo-toggle { display: block; width: 100%; background: transparent; border: 1px dashed var(--line); border-radius: var(--radius);
-  color: var(--sub); padding: 12px; font-size: 13px; font-weight: 700; margin-bottom: 10px; }
-@media (prefers-reduced-motion: reduce) { .hero.flash-once { animation: none; } }
 .when-hint { color: var(--sub); font-size: 13px; line-height: 1.55; margin: 8px 2px 0; }
 .when-hint .rec { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px; color: var(--text); }
 .when-hint .rec b { color: var(--accent); }
@@ -622,7 +562,6 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .sub-train b { font-size: 15px; margin-right: 6px; }
 .sub-train .pill { margin-right: 4px; }
 .sub-train .sub { display: block; }
-.bus-card .hero-verdict { margin-top: 12px; }
 .line-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
 
 /* 지도: bus/subway toggle, subway pins, closest-station card */
@@ -992,6 +931,8 @@ button.map-card-meta:active { scale: none; } /* a scaled button would shrink the
 .sw-row[aria-expanded='true'] svg { transform: rotate(180deg); }
 .sw-row:disabled { cursor: default; opacity: 1; }
 .sw-in { padding-bottom: 14px; animation: fade-in .2s ease-out; }
+.sw-in > .section-title { margin: 14px 2px 4px; }
+.sw-in > .section-title:first-child { margin-top: 0; }
 .sw-in > .fast-in { margin-top: 0; padding-top: 0; border-top: 0; }
 .sw-in > .card { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
 .sw-in > .toilets > .toilets-h, .sw-in > .toilets > .esc-head > .toilets-h { display: none; } /* the row above says it */
@@ -1023,60 +964,82 @@ button.map-card-meta:active { scale: none; } /* a scaled button would shrink the
 .sw-it[aria-current] :is(b, svg) { color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .sw-train, .sw-me, .sw-col button, .sw-row svg { transition: none; } .sw-in { animation: none; } }
 
+/* bus stop screen (components/MyBuses.tsx, BusSign.tsx): the station screen's panel, rows and bar (.sw-*) with one road and a list of buses.
+   Design: docs/design/bus-samples-2026-12-24 (1. 내 버스 노선) */
+/* a name on two lines keeps clear of the line under it */
+.sw-hd:has(+ .bs-where) h1 button { padding-block: 3px; }
+.bs-where { margin: -2px 8px 8px 40px; font-size: 14px; line-height: 1.4; color: var(--sub); }
+.bs-skel { height: 268px; margin: 4px -4px 0; border-radius: 24px; }
+.bs-hold { scroll-margin-top: 12px; }
+.bs-panel.flash-once { animation: bs-flash .65s ease-out 2; }
+@keyframes bs-flash { 40% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--rail) 45%, transparent); } }
+.bs-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 14px 20px 0; }
+.bs-top > div { min-width: 0; }
+.bs-top h2 { margin: 0; font-size: 36px; font-weight: 800; line-height: 1.05; letter-spacing: -.035em; overflow-wrap: anywhere; }
+.bs-top h2 small { margin-left: 4px; font-size: 15px; font-weight: 600; letter-spacing: -.02em; }
+.bs-top p { min-height: 20px; margin: 3px 0 0; font-size: 14px; line-height: 1.4; color: rgb(255 255 255 / .88); }
+.bs-top strong { flex: none; font-size: 46px; font-weight: 700; line-height: 1; letter-spacing: -.05em; white-space: nowrap; }
+.bs-top strong i { margin-left: 4px; font-style: normal; font-size: 19px; letter-spacing: 0; }
+.bs-top strong .pre { margin: 0 4px 0 0; font-size: 16px; font-weight: 500; }
+.bs-top strong.w { font-size: 29px; line-height: 38px; letter-spacing: -.04em; }
+.bs-road { position: relative; height: 100px; container-type: inline-size; overflow: hidden; }
+.bs-road > * { position: absolute; top: 40px; translate: -50% -50%; }
+.bs-road > :is(.sw-dot, .bs-nm, .bs-mine) { transition: left .4s; }
+.bs-road > .bs-rail { left: 0; right: 0; height: 4px; background: var(--rail); translate: 0 -50%; }
+.bs-mine { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 3px solid var(--rail); box-shadow: 0 0 0 2px #fff; }
+.bs-mine.on { box-shadow: 0 0 0 2px #fff, 0 0 20px 8px rgb(255 226 160 / .7); }
+.bs-road > .bs-nm { top: 58px; translate: -50% 0; font-size: 11.5px; font-weight: 500; line-height: 1.2; letter-spacing: -.03em; text-align: center; white-space: nowrap; color: rgb(255 255 255 / .92); }
+.bs-road > .bs-nm.me { font-size: 13px; font-weight: 700; color: #fff; }
+.bs-road > .bs-bus { top: 28px; width: 32px; height: 13px; z-index: 1; transition: left 1s linear; } /* 1 s = the screen's clock */
+.bs-bus.sel { z-index: 2; }
+.bs-bus .wh { fill: #0a1424; stroke: #cfd8e4; stroke-width: 1; }
+.bs-bus .sw-tag { bottom: calc(100% + 5px); }
+.bs-walk { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 54px; padding: 7px 20px; border: 0; border-top: 1px solid rgb(255 255 255 / .16); background: none; color: #fff; font-size: 14px; line-height: 1.35; text-align: left; }
+.bs-walk svg { flex: none; }
+.bs-walk b { display: block; font-size: 16px; font-weight: 700; letter-spacing: -.02em; }
+.bs-walk small { font-size: 13px; color: rgb(255 255 255 / .85); }
+.bs-walk:is(.hurry, .if-late) b { color: #ffd98a; }
+.bs-walk.missed b { color: #ffc4c4; }
+.bs-facts { display: flex; align-items: center; padding: 2px 10px 2px 20px; border-top: 1px solid rgb(255 255 255 / .16); }
+.bs-facts p { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin: 0; padding: 6px 0; font-size: 13.5px; line-height: 1.35; }
+.bs-facts p > :first-child { font-weight: 600; }
+.bs-facts .low { font-weight: 700; }
+.bs-facts .wide { flex-basis: 100%; font-weight: 600; }
+.bs-panel .bs-facts .rp-chip { margin: 0; background: #fff; color: var(--low); }
+.bs-facts button { flex: none; display: flex; align-items: center; gap: 3px; min-height: 44px; padding: 0 8px; border: 0; background: none; color: #fff; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.sw .late-ride { margin: 0 0 10px; }
+.bs-list { margin: 8px -4px 10px; }
+.bs-list h2 { display: flex; justify-content: space-between; align-items: baseline; margin: 0 12px 4px; font-size: 16px; font-weight: 700; letter-spacing: -.025em; }
+.bs-list h2 small { font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--sub); }
+.bs-row { position: relative; display: grid; grid-template-columns: 70px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 7px 12px; border: 0; border-radius: 16px; background: none; color: var(--text); text-align: left; }
+.bs-row + .bs-row:not([aria-pressed='true'])::before { content: ''; position: absolute; left: 94px; right: 12px; top: 0; height: 1px; background: var(--rule); }
+.bs-row[aria-pressed='true'] { background: var(--card); box-shadow: inset 0 0 0 1.5px var(--cta-bg); }
+.bs-row[aria-pressed='true'] + .bs-row::before { display: none; }
+.bs-no { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 32px; padding: 2px 4px; border-radius: 9px; background: var(--hn-blue); color: #fff; font-size: 17px; font-weight: 700; line-height: 1.05; letter-spacing: -.03em; text-align: center; overflow-wrap: anywhere; }
+.bs-no.green { background: var(--hn-green); }
+.bs-no.red { background: var(--hn-red); }
+.bs-no:has(small) { font-size: 15px; }
+.bs-no.long { font-size: 13px; white-space: nowrap; }
+.bs-no small { font-size: 10.5px; font-weight: 600; line-height: 1.1; }
+.bs-to b { display: block; overflow: hidden; font-size: 15px; font-weight: 600; line-height: 1.35; letter-spacing: -.02em; text-overflow: ellipsis; white-space: nowrap; }
+.bs-to small { display: flex; flex-wrap: wrap; align-items: center; gap: 1px 8px; font-size: 13px; line-height: 1.4; color: var(--sub); }
+.bs-to .rp-chip { margin: 0; }
+.bs-al { display: inline-flex; align-items: center; gap: 3px; font-weight: 600; color: var(--accent); }
+.bs-tm { text-align: right; white-space: nowrap; }
+.bs-tm b { display: block; font-size: 20px; font-weight: 700; line-height: 1.2; letter-spacing: -.035em; }
+.bs-tm b.w { font-size: 16.5px; }
+.bs-tm.none b { font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--sub); }
+.bs-tm small { font-size: 13px; color: var(--sub); }
+.bs-more { display: block; width: calc(100% - 24px); min-height: 46px; margin: 6px 12px 0; border: 0; border-radius: 14px; background: none; box-shadow: inset 0 0 0 1px var(--dash); color: var(--text); font-size: 14.5px; font-weight: 600; }
+:root[data-theme='dark'] .bs-no { color: #0d131c; }
+@media not all and (prefers-color-scheme: light) { :root:not([data-theme='light']) .bs-no { color: #0d131c; } }
+@media (max-width: 350px) { .bs-top h2 { font-size: 31px; } .bs-top strong { font-size: 40px; } .bs-row { grid-template-columns: 62px minmax(0, 1fr) auto; gap: 9px; padding-inline: 8px; } .bs-row + .bs-row:not([aria-pressed='true'])::before { left: 79px; } .bs-facts { padding: 2px 4px 2px 14px; } .bs-facts button { padding: 0 6px; } }
+@container (max-width: 316px) { .bs-road > .bs-nm { font-size: 10.5px; letter-spacing: -.045em; } .bs-road > .bs-nm.me { font-size: 12px; } }
+@media (prefers-reduced-motion: reduce) { .bs-road > * { transition: none !important; } .bs-panel.flash-once { animation: none; } }
+
 /* the sky header the bus screen uses (components/MyBuses.tsx, SkyHeader.tsx) */
 .hh.sub-sky { min-height: 0; padding-bottom: 66px; }
-.sub-nav, .sub-stn, .sub-meta, .sub-sky .alias-edit { position: relative; }
-.sub-nav { display: flex; justify-content: space-between; font-size: 14px; font-weight: 600; text-shadow: 0 1px 6px rgb(0 0 0 / .3); }
-.sub-nav a { color: #fff; padding: 14px 10px; margin: -14px -10px; } /* 44px tall to tap */
-.sub-nav a:last-child { color: var(--sky-accent); }
-.sub-stn { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; text-shadow: 0 1px 8px rgb(0 0 0 / .3); }
-.sub-stn h1 { margin: 0; min-width: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; }
-.sub-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.sub-meta > * { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 12px; border: 0; border-radius: 999px;
-  background: rgb(10 16 32 / .38); color: #fff; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
-.sub-meta small { margin-left: 4px; font-size: 11px; opacity: .65; }
-.sub-meta .on .lucide { color: #ffd166; fill: currentColor; }
-.sub-pick { position: relative; display: flex; gap: 6px; overflow-x: auto; margin: 12px -20px 0; padding: 0 20px 2px; scrollbar-width: none; }
-.sub-pick::-webkit-scrollbar { display: none; }
-.sub-pick > * { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 12px; border-radius: 999px;
-  border: 1px solid rgb(255 255 255 / .22); background: rgb(10 16 32 / .32); color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; }
-.sub-pick small { font-size: 11px; font-weight: 700; opacity: .75; }
-.sub-pick [aria-pressed='true'] { background: #fff; border-color: #fff; color: #0b1030; }
-@media (prefers-reduced-motion: reduce) { .sub-rail .tr { transition: none; } }
-/* minmax(0, 1fr): the column stays the screen width even when a card's content is wider (동네 map card at 320px pushed it 3px out, 11-21) */
-.sub-over { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: -44px 0 10px; }
-.sub-over > * { margin: 0; }
-.sub-over > :not(.skeleton) { animation: fade-in .24s ease-out; } /* cards take the skeleton's place softly */
-.sub-tabs { display: flex; border-bottom: 1px solid var(--line); }
-.sub-tabs button { flex: 1; min-width: 0; border: 0; background: none; color: var(--sub); padding: 12px 6px 10px; line-height: 1.25; }
-.sub-tabs b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 15px; } /* 2 lines: the destination is what matters */
-.sub-tabs span { font-size: 11px; font-weight: 600; opacity: .75; }
-.sub-tabs button[aria-selected='true'] { color: var(--accent); box-shadow: inset 0 -2px 0 var(--accent); }
 
-/* bus screen (components/MyBuses.tsx): the subway sky header (.sub-*) with a road of the buses coming. Design: docs/design/bus-mockups.html (A) */
-.sub-stn small { font-size: 12.5px; font-weight: 600; opacity: .75; }
-.bus-road { position: relative; height: 40px; margin: 52px 2px 0; text-shadow: 0 1px 4px rgb(0 0 0 / .6); }
-.bus-road .bar { position: absolute; left: -22px; right: -22px; top: 0; height: 4px; border-radius: 2px; background: rgb(255 255 255 / .55); }
-.bus-road .bar::after { content: ''; position: absolute; inset: 1.5px 0; background: repeating-linear-gradient(90deg, rgb(11 16 48 / .8) 0 8px, transparent 8px 16px); }
-.bus-road .st { position: absolute; top: -4px; width: 12px; height: 12px; border-radius: 50%; background: #0b1030; border: 2px solid #cfeaf5; transform: translateX(-50%); }
-.bus-road .st.me { top: -7px; width: 18px; height: 18px; border: 4px solid #f4f5f7; z-index: 1; }
-.bus-road .nm { position: absolute; top: 15px; max-width: 30%; transform: translateX(-50%); color: #ffffff; font-size: 12px; font-weight: 800;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bus-road .bus { position: absolute; top: -13px; transform: translateX(-50%); z-index: 2; transition: left .6s ease, opacity .3s; }
-.bus-road .bus i { display: block; height: 17px; padding: 0 6px; border-radius: 6px; background: #f4f5f7; color: #08090b; font-style: normal;
-  font-size: 11px; font-weight: 800; line-height: 17px; white-space: nowrap; text-shadow: none; box-shadow: 0 2px 10px rgba(0, 0, 0, .35); }
-.bus-road .bus b { position: absolute; bottom: calc(100% + 3px); left: 50%; transform: translateX(-50%); color: #fff; font-size: 11.5px; white-space: nowrap; }
-.bus-road .bus.off { opacity: .55; z-index: 1; }
-.bus-road .bus.off i { background: #cfd7ff; box-shadow: none; }
-.bus-road .bus i { position: relative; }
-.bus-road .bus i::after { content: ''; position: absolute; left: calc(100% - 1px); top: 50%; transform: translateY(-50%); border-left: 6px solid #f4f5f7; border-block: 5px solid transparent; }
-.bus-road .bus.off i::after { border-left-color: #cfd7ff; }
-.bus-road .flow { position: absolute; top: 0; left: 0; width: 56px; height: 4px; margin-left: -56px; border-radius: 2px;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .9)); box-shadow: 0 0 8px rgba(255, 255, 255, .45); animation: road-flow 2.6s linear infinite; }
-@keyframes road-flow { 0% { left: 4%; opacity: 0; } 15%, 80% { opacity: 1; } 100% { left: 82%; opacity: 0; } }
-.bus-road .dir { position: absolute; top: 2px; width: 9px; height: 9px; border: solid #cfeaf5; border-width: 3px 3px 0 0; transform: translate(-70%, -50%) rotate(45deg); }
-@media (prefers-reduced-motion: reduce) { .bus-road .bus { transition: none; } .bus-road .flow { animation: none; display: none; } }
-.sub-over .hero { border-radius: 22px; box-shadow: 0 16px 40px rgb(var(--shadow-rgb) / calc(.45 * var(--shadow-k))); }
 
 /* 알림 tab 출퇴근 루틴 (launch switch on): components/RoutineHero.tsx, RoutineSets.tsx, RoutineBuilder.tsx. Design: docs/design/alerts-routine.html (A + D) */
 .rh-body { position: relative; text-shadow: 0 1px 8px rgb(0 0 0 / .3); }
@@ -1257,8 +1220,6 @@ button.map-card-meta:active { scale: none; } /* a scaled button would shrink the
 .cm-composer .btn { padding: 0 16px; border-radius: 999px; }
 .tabbar a { position: relative; }
 .tabbar .cm-dot { position: absolute; top: 5px; left: calc(50% + 9px); width: 7px; height: 7px; border-radius: 50%; background: var(--danger); }
-.bus-tabs { padding: 0; overflow: hidden; } .bus-tabs .sub-tabs { border-bottom: 0; }
-.bus-rest { display: block; width: 100%; border: 0; background: none; text-align: center; color: var(--accent); font: inherit; font-size: 13px; font-weight: 700; padding: 10px; }
 
 /* 방금 떠난 버스·열차: 탔어요 after it pulled out (docs/superpowers/plans/2026-11-19-late-ride.md) */
 .late-ride { display: flex; align-items: center; gap: 12px; width: 100%; margin: 4px 0 8px; padding: 12px 14px; border-radius: 16px;
@@ -1317,10 +1278,8 @@ button.map-card-meta:active { scale: none; } /* a scaled button would shrink the
 .radius-chips button, .sub-pin { position: relative; }
 .radius-chips button::after { content: ''; position: absolute; inset: -5px -3px; }
 .sub-pin::after { content: ''; position: absolute; inset: -9px -4px; }
-.sub-pick { padding-block: 6px; margin-top: 6px; margin-bottom: -6px; } /* room inside the scroller so the ::after isn't clipped (was margin-top 12px) */
 .cm-cats { padding-block: 6px; margin-block: -6px; }
-.sub-pick > *, .cm-cats button { position: relative; }
-.sub-pick > *::after { content: ''; position: absolute; inset: -6px -3px; }
+.cm-cats button { position: relative; }
 .cm-cats button::after { content: ''; position: absolute; inset: -4px -4px; }
 
 /* 동네 탭: map card, tiles, post cards (app/town/page.tsx, components/TownMap.tsx, PostList.tsx). Spec: docs/superpowers/specs/2026-11-20-town-map-design.md */
@@ -1528,7 +1487,6 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .ws-pv-spot { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--sub); }
 .ws-pv-kind b { color: var(--text); }
 .ws-back { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
-
 
 /* the sky header (components/SkyHeader.tsx): 내 정보 */
 .sky-head-tx { position: relative; text-shadow: 0 1px 8px rgb(0 0 0 / .3); }
@@ -1802,10 +1760,6 @@ a.tw-peek { color: inherit; text-decoration: none; }
 
 /* 서울 실시간 도시데이터 (components/CityInfo.tsx, TownMap, HomePicker): 혼잡·도로 chips on the sky header, the red ticker line for
    incidents, the 혼잡 sheet (12-hour bars, riders, incidents), the 동네 map's 사고·통제 marker and card. Spec: docs/superpowers/specs/2026-11-25-seoul-citydata-design.md */
-.sub-meta .city-chip.ok { background: rgb(30 150 84 / .7); }
-.sub-meta .city-chip.mid { background: rgb(29 78 216 / .78); }
-.sub-meta .city-chip.warn { background: rgb(190 128 0 / .78); }
-.sub-meta .city-chip.bad { background: rgb(206 44 44 / .78); }
 .tick.acc { background: rgb(190 34 34 / .78); }
 .tick.acc .live { background: #fff; box-shadow: 0 0 0 3px rgb(255 255 255 / .3); }
 .city-t.ok { color: var(--ok); } .city-t.mid { color: var(--accent); } .city-t.warn { color: var(--warn); } .city-t.bad { color: var(--danger); }

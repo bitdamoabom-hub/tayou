@@ -6,7 +6,7 @@ import { classDefs, crossSectionClasses } from '../lib/css-sections.ts';
 // Overrides that were already in globals.css on purpose (a later section makes the same class bigger to tap or restyles it).
 // Anything else defined under two sections is two screens sharing a name: rename the newer one (e.g. al-row → al-item, 11-21).
 const KNOWN = new Set([
-  'section-title', 'radius-chips', 'sub-pin', 'sub-stn', 'sub-meta', 'sub-pick', 'cm-cats', 'tw-thumb', 'ws-shot', 'ws-add', 'ws-preview',
+  'section-title', 'radius-chips', 'sub-pin', 'cm-cats', 'tw-thumb', 'ws-shot', 'ws-add', 'ws-preview',
 ]);
 
 test('a class is defined under one screen section of globals.css', () => {

@@ -1,8 +1,8 @@
 'use client';
-// 서울 실시간 도시데이터 on a stop's / station's header: the 혼잡 chip and the 도로 chip (next to the weather chip), and the sheet
-// they open (12-hour forecast, last 10 minutes' riders, incidents nearby). Spec: docs/superpowers/specs/2026-11-25-seoul-citydata-design.md §3-1, 3-2.
-import { Car, TriangleAlert, Users } from 'lucide-react';
-import { accName, clearText, congestName, congestTone, fcstSummary, flowHint, kstHm, peopleText, ridersHidden, roadSlow, startText, type CityAnswer } from '@/lib/city.ts';
+// 서울 실시간 도시데이터 on the stop and station screens: the incidents for the ticker, and the sheet the 주변 row opens
+// (12-hour forecast, last 10 minutes' riders, incidents nearby). Spec: docs/superpowers/specs/2026-11-25-seoul-citydata-design.md §3-1, 3-2.
+import { TriangleAlert } from 'lucide-react';
+import { accName, clearText, congestName, congestTone, fcstSummary, flowHint, kstHm, peopleText, ridersHidden, startText, type CityAnswer } from '@/lib/city.ts';
 import { formatDist } from '@/lib/geo.ts';
 import { rich, useLang, useT } from '@/lib/i18n/client.tsx';
 import { areaName } from '@/lib/station-names.ts';
@@ -10,27 +10,6 @@ import { tFor, type Tr } from '@/lib/i18n/index.ts';
 import Sheet from './Sheet.tsx';
 
 const IC = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const;
-
-/** Chips for `.sub-meta`; nothing when the place is unknown or stale. Road only on bus screens and only when slow. */
-export function CityChips({ city, bus, onOpen }: { city: CityAnswer | null; bus: boolean; onOpen: () => void }) {
-  const t = useT(), lang = useLang();
-  const p = city?.place;
-  if (!p) return null;
-  return (
-    <>
-      {p.congest && (
-        <button className={`city-chip ${congestTone(p.congest)}`} onClick={onOpen} aria-label={t('home.city.chipLabel', { name: areaName(p.name, lang), lvl: congestName(p.congest, t) })}>
-          <Users {...IC} /> {congestName(p.congest, t)}<small>{t('home.city.src')}</small>
-        </button>
-      )}
-      {bus && p.road && roadSlow(p.road.idx) && (
-        <span className={`city-chip ${p.road.idx === '정체' ? 'bad' : 'warn'}`}>
-          <Car {...IC} /> {t(p.road.idx === '정체' ? 'home.city.roadJam' : 'home.city.roadSlow')}{p.road.spd ? ` ${p.road.spd}km/h` : ''}
-        </span>
-      )}
-    </>
-  );
-}
 
 /** Incidents nearby, rolled first in PlaceTicker: "교통사고 · 500m" + "21:00 해제 예정". */
 export const incidentTicks = (city: CityAnswer | null, now: number, t: Tr = tFor('ko')) =>

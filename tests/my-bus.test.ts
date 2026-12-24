@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { busKey, linkedStop, stopHref, watches, pickMyBus, pickStartStop, stripRows, stripShape, splitNoInfo, heroBus, roadBuses } from '../lib/my-bus.ts';
+import { busKey, linkedStop, stopHref, watches, pickMyBus, pickStartStop, splitNoInfo, heroBus } from '../lib/my-bus.ts';
 import type { Arrival } from '../lib/alert-logic.ts';
 import type { AlertItem } from '../lib/alerts-client.ts';
 import type { RouteStop } from '../lib/bus-position.ts';
@@ -47,15 +47,6 @@ test('pickStartStop: the favorite with a watching alert', () => {
   assert.equal(pickStartStop(favs, []), null);
 });
 
-test('stripRows: every stop when close, a gap row when far', () => {
-  const stops: RouteStop[] = Array.from({ length: 12 }, (_, i) => ({ seq: i + 1, id: String(i + 1), name: `s${i + 1}`, x: 0, y: 0 }));
-  const near = stripRows(stops, 7, 10);
-  assert.equal(near.length, 4);
-  assert.deepEqual(near.at(-1), { kind: 'stop', stop: stops[9], mine: true });
-  const far = stripRows(stops, 1, 10);
-  assert.deepEqual(far.map(r => (r.kind === 'gap' ? `gap${r.count}` : r.stop.name)), ['s1', 'gap6', 's8', 's9', 's10']);
-});
-
 test('splitNoInfo: keeps order and moves routes with no info out', () => {
   const { live, noInfo } = splitNoInfo([B, NONE, A]);
   assert.deepEqual(live.map(a => a.routeId), [2, 1]);
@@ -68,18 +59,6 @@ test("heroBus: the arrival's plate, else the bus whose stops-left matches the ar
   assert.equal(heroBus(coming, '서울74사1234', 4)?.plate, 'B');
   assert.equal(heroBus(coming, null, null)?.plate, 'A');
   assert.equal(heroBus([], 'A', 1), null);
-});
-
-test('stripShape: the row kinds stripRows will draw, from the stops-left alone', () => {
-  const stops: RouteStop[] = Array.from({ length: 20 }, (_, i) => ({ seq: i + 1, id: String(i + 1), name: `s${i + 1}`, x: 0, y: 0 }));
-  for (const loc of [0, 1, 3, 5, 6, 9, 15]) assert.deepEqual(stripShape(loc), stripRows(stops, 20 - loc, 20).map(r => r.kind), `loc ${loc}`);
-});
-
-test('roadBuses: one chip per stop count within reach, nearest first, the picked bus fronting its group', () => {
-  const C = arr(4, 100, 2), FAR = arr(5, 900, 5), AT = arr(6, 30, 0);
-  const r = roadBuses([B, A, C, FAR, NONE, AT], 4, 4);
-  assert.deepEqual(r.map(x => [x.a.routeId, x.n, x.more]), [[6, 0, 0], [4, 2, 1]]);
-  assert.deepEqual(roadBuses([A, C], 4, null).map(x => [x.a.routeId, x.more]), [[1, 1]]);
 });
 
 test('soonBuses: the 5 soonest, ★ route first, alert routes kept even past 5', async () => {

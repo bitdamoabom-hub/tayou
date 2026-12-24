@@ -53,7 +53,7 @@ import { useCity } from '@/lib/use-city.ts';
 import { accName, clearText } from '@/lib/city.ts';
 import { MyRoadNews } from './MyRoadNews.tsx';
 import { agoText, KINDS, myPlaces, reportShort } from '@/lib/community.ts';
-import { minText } from './MyBusHero.tsx';
+import { minText } from './useDeparture.ts';
 import { hm } from './HomeNow.tsx';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
 import { stopLabel } from '@/lib/stop-names-client.ts';

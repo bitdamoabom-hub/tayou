@@ -8,7 +8,7 @@ import { leaveBy } from '@/lib/home-now.ts';
 import { clockText } from '@/lib/subway-tt.ts';
 import { LINES } from '@/lib/subway.ts';
 import { lineName, stationLabel, stationName } from '@/lib/station-names.ts';
-import { minText, useDeparture, VERDICT } from './MyBusHero.tsx';
+import { minText, useDeparture, VERDICT } from './useDeparture.ts';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
 import type { Tr } from '@/lib/i18n/index.ts';
 
