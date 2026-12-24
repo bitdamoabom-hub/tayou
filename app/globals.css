@@ -2,7 +2,7 @@
    Kakao Map has no dark style, so map markers keep fixed colors in both themes. */
 :root {
   --bg: #08090b; --card: #111317; --card-2: #171a20; --text: #f4f5f7; --sub: #8c939f; --faint: #666d79; --line: rgba(255, 255, 255, .08);
-  --accent: #f4f5f7; --accent-ink: #08090b; --accent-soft: rgba(255, 255, 255, .10);
+  --accent: #f4f5f7; --accent-ink: #08090b; --accent-soft: rgba(255, 255, 255, .10); --logo-dot: #3ddcff;
   --danger: #f87171; --ok: #4ade80;
   --text-2: #c7ccd4; --dot: #323741; --warn: #fbbf24; --snack: #1d2129;
   --shadow-rgb: 0 0 0; --shadow-k: 1; /* shadows: rgb(var(--shadow-rgb) / calc(alpha * k)), lighter on light */
@@ -36,7 +36,7 @@
 /* Light (Sample B: atmospheric glass skyline). Kept in two blocks because a media query can't share a selector list with an attribute match. */
 :root[data-theme='light'] {
   --bg: #eef3f8; --card: #ffffff; --card-2: #e4ecf4; --text: #0f172a; --sub: #64748b; --faint: #7b899e; --line: rgba(15, 23, 42, .07);
-  --accent: #1d4ed8; --accent-ink: #ffffff; --accent-soft: rgba(29, 78, 216, .09);
+  --accent: #1d4ed8; --accent-ink: #ffffff; --accent-soft: rgba(29, 78, 216, .09); --logo-dot: #12b5dc;
   --danger: #b91c1c; --ok: #047857;
   --text-2: #334155; --dot: #cbd5e1; --warn: #b45309; --snack: #ffffff;
   --shadow-rgb: 15 23 42; --shadow-k: .28;
@@ -68,7 +68,7 @@
 @media (prefers-color-scheme: light) {
   :root:not([data-theme='dark']) {
     --bg: #eef3f8; --card: #ffffff; --card-2: #e4ecf4; --text: #0f172a; --sub: #64748b; --faint: #7b899e; --line: rgba(15, 23, 42, .07);
-    --accent: #1d4ed8; --accent-ink: #ffffff; --accent-soft: rgba(29, 78, 216, .09);
+    --accent: #1d4ed8; --accent-ink: #ffffff; --accent-soft: rgba(29, 78, 216, .09); --logo-dot: #12b5dc;
     --danger: #b91c1c; --ok: #047857;
     --text-2: #334155; --dot: #cbd5e1; --warn: #b45309; --snack: #ffffff;
     --shadow-rgb: 15 23 42; --shadow-k: .28;
@@ -123,9 +123,9 @@ html.scrolled .status-glass { opacity: 1; }
 .section-title { font-size: 13px; font-weight: 700; color: var(--sub); margin: 22px 2px 10px; display: flex; justify-content: space-between; }
 .section-title a { color: var(--accent); font-weight: 600; }
 
-/* wordmark: ta + cyan "you" */
-.wordmark { font-weight: 700; font-size: 22px; letter-spacing: -0.04em; }
-.wordmark em { color: var(--accent); font-style: normal; }
+/* wordmark (components/Wordmark.tsx): white with a sky dot on dark, blue with a deeper dot on light */
+.wordmark { display: block; fill: none; stroke: var(--accent); stroke-width: 34; }
+.wordmark .dot { fill: var(--logo-dot); stroke: none; }
 
 /* tab bar */
 .tabbar { position: fixed; left: 0; right: 0; bottom: 0; height: calc(var(--tab-h) + env(safe-area-inset-bottom));
@@ -294,7 +294,7 @@ html.scrolled .status-glass { opacity: 1; }
 .splash.hide { opacity: 0; pointer-events: none; }
 .splash-seen .splash { display: none; } /* seen earlier this session (components/Splash.tsx) */
 .splash .logo { width: 84px; height: 84px; }
-.splash .wordmark { font-size: 30px; }
+.splash .wordmark { width: 112px; }
 .splash .tagline { position: absolute; bottom: calc(40px + env(safe-area-inset-bottom)); color: var(--faint); font-size: 13px; }
 
 /* onboarding */
@@ -568,7 +568,7 @@ details.card summary { cursor: pointer; font-weight: 700; }
 /* Login wait screen (components/LoginLoader.tsx) */
 .login-loader { min-height: calc(100dvh - var(--tab-h)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; }
 .login-loader .logo { width: 72px; height: 72px; }
-.login-loader .wordmark { font-size: 28px; }
+.login-loader .wordmark { width: 104px; }
 .login-loader p { color: var(--sub); font-size: 14px; margin: 6px 0 0; }
 .ll-track { position: relative; width: 200px; height: 34px; margin-top: 14px; }
 .ll-track::before { content: ''; position: absolute; left: 6px; right: 6px; top: 22px; height: 2px; background: var(--line); }

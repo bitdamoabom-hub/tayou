@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import Wordmark from '@/components/Wordmark.tsx';
 import { useT } from '@/lib/i18n/client.tsx';
 import { isNativeApp } from '@/lib/native.ts';
 
@@ -28,8 +29,8 @@ export default function Splash() {
     <>
       <script dangerouslySetInnerHTML={{ __html: HIDE_IF_SEEN }} />
       <div className={`splash${state === 'hide' ? ' hide' : ''}`} aria-hidden>
-        <img className="logo" src="/icon.svg" alt="" />
-        <div className="wordmark">ta<em>you</em></div>
+        <img className="logo" src="/icon.svg?v=2" alt="" />
+        <Wordmark />
         <div className="tagline">{t('splash.tagline')}</div>
       </div>
     </>

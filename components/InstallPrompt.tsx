@@ -77,7 +77,7 @@ export default function InstallPrompt() {
   return (
     <Sheet label={t('install.title')} onClose={close}>
       <div className="install">
-        <img src="/icon-192.png" alt="" width={56} height={56} />
+        <img src="/icon-192.png?v=2" alt="" width={56} height={56} />
         <h2>{t('install.title')}</h2>
         <p className="muted">{t(ask === 'ios' ? 'install.subIos' : ask === 'pc' ? 'install.subPc' : 'install.sub')}</p>
         {ask === 'pc' ? (

@@ -141,7 +141,7 @@ function Push({ onNext }: { onNext: () => void }) {
         <div className="lock-preview" aria-hidden>
           <div className="clock"><b>7:42</b>{t('onb.pushClockSub')}</div>
           <div className="noti">
-            <img className="ic" src="/icon.svg" alt="" />
+            <img className="ic" src="/icon.svg?v=2" alt="" />
             <div><b>{t('onb.pushNotiTitle')}</b><p>{rich(t('onb.pushNotiBody'))}</p></div>
           </div>
         </div>

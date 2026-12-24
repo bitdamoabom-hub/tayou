@@ -82,7 +82,7 @@ export default function HomeOut({ pos, geo, modes, top, busAlert, railAlert, slo
   );
 }
 
-/** The app's name (the letters of public/icon.svg) and the weather here. */
+/** The app's name (the letters of docs/brand/tayou-icon-a3.svg) and the weather here. */
 function Head({ pos }: { pos: LatLng | null }) {
   const t = useT();
   const w = useWeather(pos), word = w && weatherWord(w, t);
