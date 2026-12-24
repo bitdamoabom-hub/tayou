@@ -22,7 +22,7 @@ function walk(g: Graph, id: string, updn: string, dir: 'prev' | 'next', n: numbe
   const seen = new Set([id, ...taken]); // a loop (2호선, 6호선 응암) ends where it comes back
   let cur = id;
   for (let i = 0; i < n; i++) {
-    const opts = step(cur).filter(x => !seen.has(x));
+    const opts = step(cur).filter(x => !seen.has(x) && g.stations[x]); // 경의중앙 names one stop past 문산 that isn't a station (every row lookup threw)
     if (!opts.length) break;
     const pick = opts.length === 1 ? opts[0] : [...opts].sort((a, b) => length(b) - length(a))[0];
     if (dir === 'prev') for (const o of opts) if (o !== pick) branches.push({ at: cur, from: o });
@@ -93,6 +93,15 @@ export function legStatus(l: Leg, rows: string[], mine: number, now: number): st
 /** Row position of a leg now (fractions between stations). */
 export const legPoint = (l: Leg, now: number): number =>
   'at' in l ? l.at : l.a + Math.min(WAIT_AT, Math.max(0, (now - l.t) / 1000 / l.sec)) * (l.b - l.a);
+
+const LOOP_ROWS = 5; // 6호선 응암순환, the smallest loop
+/** The row a train is shown at next: never back (a poll can land on a server whose state is older), except where a loop (2호선, 6호선 응암)
+ *  brings it back to a row above mine: a step of the loop's length or more. */
+export const forward = (was: number | undefined, to: number): number =>
+  (was !== undefined && was > to && was - to < LOOP_ROWS ? was : to);
+
+/** The next `n` stations after mine, past where lineView stops on a loop. */
+export const stationsAfter = (g: Graph, id: string, updn: string, n: number): string[] => walk(g, id, updn, 'next', n, []);
 
 /** Where a train is drawn, in station rows from the top of `ids`. null = outside the drawn stations. */
 export function trainPoint(tr: LiveTrain, ids: string[], g: Graph, times: Times, now: number): number | null {

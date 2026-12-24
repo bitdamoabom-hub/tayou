@@ -33,6 +33,12 @@ const ko = {
   'subway.stopsAria': '{dest}행 {kind}이 서는 역', 'subway.rideAria': '{dest}행 열차 탔어요, 하차 알림', 'subway.onBoard': '탔어요',
   'subway.justLeft': '방금 떠난 {dest}행 탔어요', 'subway.nextStn': '다음 역 {name}', 'subway.tellMe': '내릴 때 알려 줘',
   'subway.noTrains': '지금 들어오는 열차 정보가 없어요', 'subway.byNext': '다음 열차 기준', 'subway.lineView': '노선 보기 ›',
+  // Station screen: the track panel, the two columns, the folds, the header's sheets
+  'subway.sign.in': '진입', 'subway.sign.at': '도착', 'subway.sign.out': '출발', 'subway.sign.here': '승강장에 있어요', 'subway.sign.coming': '들어오는 중', 'subway.sign.left': '방금 떠남',
+  'subway.sign.elevDoor': '엘리베이터 문', 'subway.sign.escDoor': '에스컬레이터 문', 'subway.sign.xferDoor': '{line} 갈아타는 문', 'subway.sign.etc': '외',
+  'subway.sign.around': '역 주변', 'subway.sign.talk': '제보와 이야기', 'subway.sign.none': '아직 없어요', 'subway.sign.count': '{n}개', 'subway.sign.places': '{n}곳',
+  'subway.sign.getAlert': '알림 받기', 'subway.sign.home': '홈으로', 'subway.sign.more': '더 보기', 'subway.sign.other': '다른 역 보기', 'subway.sign.mapPick': '노선도에서 고르기',
+  'subway.sign.walk': '역까지 걸음 시간', 'subway.sign.lineView': '노선 보기', 'subway.sign.lineViewSub': '{line} 열차가 지금 어디 있는지', 'subway.sign.alias': '별명 짓기', 'subway.sign.report': '제보하기',
   // Station screen: header, empty states, lists
   'subway.home': '‹ 홈', 'subway.toBus': '버스로 전환', 'subway.title': '지하철', 'subway.lines': '노선',
   'subway.aliasPh': '예: 회사 앞, 학교', 'subway.aliasLabel': '{name} 별명',

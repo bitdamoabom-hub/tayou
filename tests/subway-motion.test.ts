@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { boardedTrain, cardTrack, justPassed, legStatus, lineView, passedMine, trainPoint } from '../lib/subway-motion.ts';
+import { boardedTrain, cardTrack, forward, justPassed, legStatus, lineView, passedMine, trainPoint } from '../lib/subway-motion.ts';
 import type { Graph } from '../lib/subway-graph.ts';
 import type { Times } from '../lib/subway-segments.ts';
 import type { LiveTrain } from '../lib/subway-live.ts';
@@ -22,6 +22,18 @@ test('4호선 인덕원 상행: 8 stations up, 2 down', () => {
   assert.equal(view.ids.length, 11);
   assert.deepEqual(names(view.ids).slice(3), ['수리산', '산본', '금정', '범계', '평촌', '인덕원', '정부과천청사', '과천']);
   assert.deepEqual(view.branches, []);
+});
+
+test('every row is a station with a name (경의중앙: every 노선 보기 failed on a stop past 문산)', () => {
+  for (const [k, s] of Object.entries(g.stations)) for (const updn of ['상행', '하행', '내선', '외선'])
+    if (g.next[`${k}|${updn}`]) assert.ok(lineView(g, k, updn).ids.every(x => g.stations[x]), `${s.line} ${s.name} ${updn}`);
+});
+
+test('a train is never shown stepping back, except where the loop starts over', () => {
+  assert.equal(forward(undefined, 3), 3);
+  assert.equal(forward(3.4, 3), 3.4);
+  assert.equal(forward(3.4, 4), 4);
+  assert.equal(forward(19.85, 0), 0);
 });
 
 test('just departed → at the station', () => {
