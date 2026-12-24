@@ -4,7 +4,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Accessibility, BookOpen, CircleHelp, FileText, ListChecks, LogOut, MapPin, MessageSquare, Smartphone, TrainFront, Trash2 } from 'lucide-react';
 import Wordmark from '@/components/Wordmark.tsx';
-import { ONBOARDED_KEY } from '@/components/Onboarding.tsx';
 import { loadMe, type Me } from '@/lib/alerts-client.ts';
 import { kstNow } from '@/lib/alert-logic.ts';
 import { countsText } from '@/lib/alerts-summary.ts';
@@ -74,11 +73,6 @@ export default function MePage() {
     if (!r?.ok) { setMe(m => (m ? { ...m, subwayNotice: !on } : m)); setMsg(t('me.notice.fail')); }
   }
 
-  function replayOnboarding() {
-    try { localStorage.setItem(ONBOARDED_KEY, 'replay'); } catch { /* private mode */ }
-    location.href = '/';
-  }
-
   return (
     <div className="page me">
       <SkyHeader className="me-hero">
@@ -128,7 +122,7 @@ export default function MePage() {
       <LangRow />
       <Section title={me ? t('me.sec.helpAccount') : t('me.sec.help')}>
         <div className="me-card me-list">
-          <SettingRow icon={CircleHelp} tone="plain" title={t('me.replay')} onClick={replayOnboarding} />
+          <SettingRow icon={CircleHelp} tone="plain" title={t('me.guide')} href="/guide" />
           <SettingRow icon={MessageSquare} tone="plain" title={t('me.ask')} pill={t('me.askPill')} href="/town/board" />
           {ios && <SettingRow icon={MapPin} tone="plain" title={t('iosGeo.title')} onClick={() => setGeoOpen(o => !o)} />}
           {ios && geoOpen && (

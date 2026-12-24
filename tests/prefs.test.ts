@@ -25,11 +25,10 @@ test('parseHome: name and coordinates or null', () => {
   assert.equal(parseHome(null), null);
 });
 
-test('firstRun: 처음 온 사람은 안내 없이 바로 홈, 다시 보기를 눌렀을 때만 전부, 아이폰 홈 화면 앱은 알림만', () => {
-  assert.equal(firstRun(null, false), 'none');
-  assert.equal(firstRun(null, true), 'push');
-  assert.equal(firstRun('1', true), 'none');
-  assert.equal(firstRun('replay', false), 'all');
+test('firstRun: 아이폰 홈 화면 앱을 처음 열 때만 알림을 묻는다', () => {
+  assert.equal(firstRun(null, true), true);
+  assert.equal(firstRun(null, false), false);
+  assert.equal(firstRun('1', true), false);
 });
 
 test('지하철 탔어요: 당역 until another is picked, then the last pick', () => {

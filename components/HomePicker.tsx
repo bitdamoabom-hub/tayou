@@ -17,7 +17,7 @@ import { dataTime } from '@/lib/eta.ts';
 import { useGeo } from '@/lib/use-geo.ts';
 import { previewSource } from '@/lib/nearby.ts';
 import { byDistance, distM, snapNear } from '@/lib/geo.ts';
-import { pickScene, readHome, readUse, saveHome, sceneMark, SCENE_KEY, type HomePlace, type Scene, type Use } from '@/lib/prefs.ts';
+import { pickScene, readHome, saveHome, sceneMark, SCENE_KEY, type HomePlace, type Scene } from '@/lib/prefs.ts';
 import { LINES, soonTrains, type SubwayDirection, type SubwayLine, type SubwayStation } from '@/lib/subway.ts';
 import { stationLabel, stationName } from '@/lib/station-names.ts';
 import { notify, requestLogin } from '@/lib/fav-store.ts';
@@ -123,13 +123,12 @@ export default function HomePicker() {
   const later = nextRoutine(routines ?? [], now, isHoliday(now.date));
   const [scenePicked, setScenePicked] = useState<string | null>(null);
   const [home, setHome] = useState<HomePlace | null>(null);
-  const [use, setUse] = useState<Use | null>(null);
   const [homeSheet, setHomeSheet] = useState(false);
   const [nudgeNo, setNudgeNo] = useState(true);
   const [outEmpty, setOutEmpty] = useState(false); // no stops near here: the usual card
   useEffect(() => {
     try { setScenePicked(localStorage.getItem(SCENE_KEY)); setNudgeNo(localStorage.getItem(NUDGE_NO_KEY) === '1'); } catch { /* private mode */ }
-    setHome(readHome()); setUse(readUse());
+    setHome(readHome());
   }, []);
   const scene = pickScene({ picked: scenePicked, today: now.date, routineId: active?.id ?? null, homeDist: home && geo.pos ? distM(geo.pos, home) : null,
     clock: now.time.slice(0, 5), weekend: now.dayBit >= 32 || isHoliday(now.date) });
@@ -189,7 +188,7 @@ export default function HomePicker() {
     : busSrc === 'nearby' ? nearStop : null);
   const station = xSub ?? (subSrc === 'favorite' ? rSub ?? subFavs![0] : subSrc === 'nearby' ? nearStation : null);
 
-  const outOn = scene === 'out' && use?.out !== false && !outEmpty; // HomeOut in place of the card: it asks for its own stop, this one shows nowhere
+  const outOn = scene === 'out' && !outEmpty; // HomeOut in place of the card: it asks for its own stop, this one shows nowhere
   const busLive = useLive(busStop && !outOn ? `/api/stations/${busStop.region}/${busStop.id}/arrivals` : null, d => ({ list: d.arrivals as Arrival[], at: new Date(dataTime(Date.now(), d.age)) }), d => arrivalPollMs(d.arrivals));
   const soonest = busLive?.list.filter(x => x.predictTimeSec1 !== null).sort((x, y) => x.predictTimeSec1! - y.predictTimeSec1!)[0];
   // Trains at my station, soonest first: the header (and its next two).

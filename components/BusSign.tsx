@@ -21,7 +21,7 @@ import type { BusLine } from './useBusLine.ts';
 import { useAccessible } from './useAccessible.ts';
 import { minText, useDeparture, VERDICT } from './useDeparture.ts';
 
-const PANEL: Record<Tone, string> = { blue: '#2b6cd8', green: '#1c8450', red: '#cf3d49' };
+export const PANEL: Record<Tone, string> = { blue: '#2b6cd8', green: '#1c8450', red: '#cf3d49' };
 const CROWD: Key[] = ['home.crowd1', 'home.crowd2', 'home.crowd3', 'home.crowd4']; // crowd 1~4
 const WORD = { 진입: 'subway.sign.in', 도착: 'subway.sign.at', 출발: 'subway.sign.out' } as const;
 
@@ -30,6 +30,18 @@ export function RouteNo({ no }: { no: string }) {
   const [n, town] = routeParts(no);
   return <>{n}{town && <small>{town}</small>}</>;
 }
+
+/** The small bus on the road (사용법 draws it too). */
+export const BusShape = () => (
+  <div className="sw-body">
+    <i className="sw-beam" />
+    <svg viewBox="0 0 32 13">
+      <path className="bd" d="M2.5 0H28Q31 0 31.5 3.5L32 8.5Q32 11 29.5 11H2.5Q0 11 0 8.5V2.5Q0 0 2.5 0Z" />
+      <g className="gl"><rect x="2.5" y="2.3" width="5.5" height="4" rx=".8" /><rect x="9" y="2.3" width="5.5" height="4" rx=".8" /><rect x="15.5" y="2.3" width="5.5" height="4" rx=".8" /><rect x="22.3" y="2.3" width="3.4" height="7" rx=".7" /><path d="M27 2.3H29Q29.8 2.5 30.2 6.3H27Z" /></g>
+      <circle className="wh" cx="7" cy="11" r="1.9" /><circle className="wh" cx="25" cy="11" r="1.9" />
+    </svg>
+  </div>
+);
 
 type Props = { stop: Favorite; pick: MyBusPick; line: BusLine; time: string; next: string | null; fetchedAt: Date; paid: boolean;
   reports: { text: string; tone: string }[]; onWalk: () => void; onView: () => void; onReport: () => void };
@@ -93,14 +105,7 @@ export default function BusSign({ stop, pick, line, time, next, fetchedAt, paid,
         <span className="bs-nm me" style={{ left: `${roadX(0, n)}%` }}>{t('bus.view.mine')}</span>
         {drawn.map(x => (
           <div key={x.key} className={`bs-bus${x.state === '도착' ? ' open' : ''}${x.sel ? ' sel' : ''}`} style={{ left: `${roadX(x.rel, n)}%` }}>
-            <div className="sw-body">
-              <i className="sw-beam" />
-              <svg viewBox="0 0 32 13">
-                <path className="bd" d="M2.5 0H28Q31 0 31.5 3.5L32 8.5Q32 11 29.5 11H2.5Q0 11 0 8.5V2.5Q0 0 2.5 0Z" />
-                <g className="gl"><rect x="2.5" y="2.3" width="5.5" height="4" rx=".8" /><rect x="9" y="2.3" width="5.5" height="4" rx=".8" /><rect x="15.5" y="2.3" width="5.5" height="4" rx=".8" /><rect x="22.3" y="2.3" width="3.4" height="7" rx=".7" /><path d="M27 2.3H29Q29.8 2.5 30.2 6.3H27Z" /></g>
-                <circle className="wh" cx="7" cy="11" r="1.9" /><circle className="wh" cx="25" cy="11" r="1.9" />
-              </svg>
-            </div>
+            <BusShape />
             {x.state && <b className="sw-tag">{t(WORD[x.state])}</b>}
           </div>
         ))}

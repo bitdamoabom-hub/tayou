@@ -17,14 +17,6 @@ export async function nativePushState(): Promise<'on' | 'off' | 'denied'> {
   return p.receive === 'granted' ? 'on' : p.receive === 'denied' ? 'denied' : 'off';
 }
 
-/** Onboarding (maybe before login): the channel and the OS permission only; the token is saved once logged in. */
-export async function askNativePushPermission(t: Tr = tFor('ko')): Promise<void> {
-  const P = await plugin();
-  await P.createChannel(channel(t));
-  const perm = await P.checkPermissions();
-  if (perm.receive === 'prompt' || perm.receive === 'prompt-with-rationale') await P.requestPermissions();
-}
-
 /** Creates the channel, asks permission (Android 13+), registers with FCM and saves the token for the logged-in user. */
 export async function enableNativePush(t: Tr = tFor('ko')): Promise<boolean> {
   const P = await plugin();

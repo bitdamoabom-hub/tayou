@@ -1943,7 +1943,7 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 - 교통 알림 설정: **내 알림 관리**(버스·지하철·출퇴근 개수, 휴가 중이면 "○월 ○일까지 쉬는 중") → `/alerts/settings`, 지하철 운행 알림 스위치.
   - 개수는 알림 탭과 같은 `components/alerts/useAlertSummary.ts`.
 - 동네: 닉네임(정하기), 내가 쓴 글·댓글, 차단 풀기, 운영자 메뉴, 이용 정지 안내 (`components/me/TownCard.tsx`, 예전 `CommunityCard` 대체).
-- 화면 테마(아이콘), 도움말·계정: 사용법 다시 보기, **문의·건의하기 → 타유 운영 게시판**, (아이폰) 위치 안내, 동네 이용규칙, 개인정보처리방침, 로그아웃, 계정 삭제.
+- 화면 테마(아이콘), 도움말·계정: 사용법(`/guide`, 12-24에 새로 만듦), **문의·건의하기 → 타유 운영 게시판**, (아이폰) 위치 안내, 동네 이용규칙, 개인정보처리방침, 로그아웃, 계정 삭제.
 - 맨 아래 앱 버전: 빌드 날짜 · 커밋(`next.config.ts` `NEXT_PUBLIC_BUILD`).
 - 컴포넌트: `components/me/` (ProfileCard, PushCard, SettingRow, TownCard, ThemePicker).
 
