@@ -84,6 +84,15 @@ const stopsSince = (g: Graph, tr: LiveTrain, ids: string[]) => Math.min(...ids.m
 const waitsAtStart = (g: Graph, svc: ExpressServices, p: LiveTrain) => p.sttus !== '2' && (!prevOf(g, p.st, p.updn).length
   || (p.express && !!svc[p.line]?.some(s => [g.stations[p.st]?.name ?? '', p.dest].every(n => s.name.replace(/\(.*\)$/, '').split('-').includes(n.replace(/\(.*\)$/, ''))))));
 
+/** The position feed drops a train 5 min after its last stamp, so it vanishes on a run longer than that (공항철도 디지털미디어시티 → 마곡나루). One it lacks
+ *  while the API has it at such a run's first station left there at least that long ago (246 of 246 looks, 2026-12-25). Not at the line's first
+ *  station, where trains stand longer. */
+const GONE_MS = 300_000;
+const goneOn = (g: Graph, times: Times, line: string, updn: string, t: SubwayTrain, now: number): LiveTrain | undefined => {
+  const st = idsOf(g, line, t.now).find(id => prevOf(g, id, updn).length && g.next[`${id}|${updn}`]?.some(n => times.run[`${id}>${n}`] * 1000 > GONE_MS));
+  return st ? { line, no: t.no, updn, st, sttus: '2', t: now - GONE_MS, term: '', dest: t.dest, express: isExpressKind(t.kind), last: !!t.last, miss: 0 } : undefined;
+};
+
 /** Arrivals at station `name`, each train not at the platform timed by where it is.
  *  pos: the position feed's trains (any lines). A train found there (same line, number and direction, seen in the last fetch)
  *  counts from its station there, from the time that row was received, and is express when either feed says so. That also replaces the seconds the
@@ -98,10 +107,9 @@ export function withSchedule(lines: SubwayLine[], name: string, g: Graph, times:
   return lines.map(l => ({
     ...l,
     directions: l.directions.map(d => {
-      const near = opt.pos?.filter(p => p.line === l.id && p.updn === d.updn) ?? [], pos = near.filter(p => p.miss === 0);
+      const pos = opt.pos?.filter(p => p.line === l.id && p.updn === d.updn && p.miss === 0) ?? [];
       const trains = d.trains.flatMap((t): SubwayTrain[] => {
-        // Gone from the feed on a run of over 5 min (공항철도 디지털미디어시티 → 마곡나루): it still counts from where it left while the API has it there.
-        const p = t.no ? pos.find(x => sameNo(x.no, t.no)) ?? near.find(x => sameNo(x.no, t.no) && x.left && idsOf(g, l.id, t.now).includes(x.st)) : undefined;
+        const p = t.no ? pos.find(x => sameNo(x.no, t.no)) ?? (pos.length ? goneOn(g, times, l.id, d.updn, t, now) : undefined) : undefined;
         const e = p ? fromPosition(g, times, ex, svc, { ...p, express: isExpressKind(t.kind) || p.express }, name, t.dest) : null;
         if (p && stopsSince(g, p, idsOf(g, l.id, name)) < (e?.stops ?? Infinity)) return [];
         if (t.arriving) return [t];

@@ -130,12 +130,14 @@ test('withSchedule fill: every train on its way, so an alert for a 12 min walk f
   assert.equal(d.notify && d.plate, '4594');
 });
 
-test('withSchedule: the feed drops a train 5 min after its last stamp; between far stations it still counts from there while the API puts it there', () => {
-  const p = pos({ line: '1065', updn: '상행', no: 'A2261', st: idOf('디지털미디어시티', '1065'), sttus: '1', t: 0, left: true, dest: '인천공항2터미널' });
-  const left = (o: Partial<LiveTrain>, now = '디지털미디어시티') => withSchedule(card({ no: 'A2261', dest: '인천공항2터미널', now, at: 320_000, rawSec: null, stops: 2 }, '1065', '상행'), '김포공항', g, times, ex, { pos: [{ ...p, ...o }], now: 330_000 })[0].directions[0].trains.map(t => (t.rawSec ?? t.sched)! + t.at / 1000)[0];
-  const there = left({});
-  assert.equal(left({ miss: 1 }), there);
-  assert.ok(left({ miss: 1 }, '홍대입구') > there + 300 && left({ miss: 1, left: undefined }) > there + 200); // the API has it elsewhere, or it was standing: by the API's row
+test('withSchedule: the feed drops a train 5 min after its last stamp, so one it lacks before a longer run left at least that long ago', () => {
+  const said = (line: string, updn: string, at: string, now: string, feed: Partial<LiveTrain>[]) => withSchedule(card({ no: 'A2261', dest: '', now, at: 320_000, rawSec: null, stops: 2 }, line, updn), at, g, times, ex,
+    { pos: feed.map(p => pos({ line, updn, no: 'A1', ...p })), now: 330_000 })[0].directions[0].trains.map(t => (t.rawSec ?? t.sched)! + t.at / 1000)[0];
+  const arex = (now: string, feed: Partial<LiveTrain>[]) => said('1065', '상행', '김포공항', now, feed), other = { st: idOf('검암', '1065') };
+  assert.equal(arex('디지털미디어시티', [other]), arex('디지털미디어시티', [{ no: 'A2261', st: idOf('디지털미디어시티', '1065'), sttus: '2', t: 30_000 }]));
+  assert.ok(arex('디지털미디어시티', []) > arex('디지털미디어시티', [other]) + 200); // no feed for this line: by the API's row
+  assert.equal(arex('홍대입구', [other]), arex('홍대입구', [])); // 3 min to the next station: not that
+  assert.equal(said('1032', '상행', '구성', '동탄', [{ st: idOf('성남', '1032') }]), said('1032', '상행', '구성', '동탄', [])); // the line's first station: trains stand there longer
 });
 
 test('withSchedule fill: an express that passes my station is not added, one that stops here is', () => {
