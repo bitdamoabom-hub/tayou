@@ -183,6 +183,7 @@ test('subwayWait: the next catchable train in the alert direction', () => {
   assert.equal(x.nowName, '이수');
   assert.deepEqual(x.ref, { subwayAlertId: 4, plate: '1' }); // the train number: its page opens the 하차 picker for it, like the push
   assert.equal('plate' in subwayWait(a, null, [{ ...lines[0], directions: [{ ...lines[0].directions[0], trains: [train({ no: '' })] }] }], now)!.ref, false); // timetable
+  assert.equal(subwayWait(a, null, [{ ...lines[0], directions: [{ ...lines[0].directions[0], trains: [train({ no: 'ends here', dest: '강남' }), train({ no: '2', rawSec: 500 })] }] }], now)!.ref.plate, '2');
   assert.equal(subwayWait({ ...a, updn: '외선' }, null, lines, now), null);
   assert.equal(subwayWait(a, null, null, now), null);
 });

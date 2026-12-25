@@ -1,6 +1,6 @@
 // 안드로이드 잠금화면 실시간 알림(live FCM 데이터 메시지)의 내용 계산. 순수 함수. 시각은 모두 epoch ms.
 import { missed, routesOf, rowAt, type AlertRow, type Arrival } from './alert-logic.ts';
-import { ARRIVING_SEC, EARLY_MARGIN_SEC, lineName, type SubwayAlertRow } from './subway-alert-logic.ts';
+import { ARRIVING_SEC, canBoard, EARLY_MARGIN_SEC, lineName, type SubwayAlertRow } from './subway-alert-logic.ts';
 import { isExpressKind } from './subway-express.ts';
 import { secondsLeft, stationTitle, type SubwayLine } from './subway.ts';
 
@@ -112,7 +112,7 @@ export function busWait(a: AlertRow, setNo: number | null, arrivals: Arrival[], 
 export function subwayWait(a: SubwayAlertRow, setNo: number | null, lines: SubwayLine[] | null, now: number): LiveWait | null {
   const dir = lines?.find((l) => l.id === a.lineId)?.directions.find((d) => d.updn === a.updn);
   const lead = a.leadMin ? a.leadMin * 60 : null;
-  const x = (dir?.trains ?? []).filter((t) => !a.expressOnly || isExpressKind(t.kind)).map((t) => ({ t, s: secondsLeft(t, now) }))
+  const x = (dir?.trains ?? []).filter((t) => (!a.expressOnly || isExpressKind(t.kind)) && canBoard(a, t.dest)).map((t) => ({ t, s: secondsLeft(t, now) }))
     .find(({ t, s }) => !t.arriving && !s.stale && s.sec !== null && s.sec > ARRIVING_SEC && (lead === null || s.sec - EARLY_MARGIN_SEC >= lead - 60));
   if (!x) return null;
   const arriveAt = now + x.s.sec! * 1000;

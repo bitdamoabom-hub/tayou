@@ -67,8 +67,17 @@ const atName = (r: Row) => /\((.+)\)/.exec(r.arvlMsg2 ?? '')?.[1] ?? r.arvlMsg3 
 
 const recptn = (r: Row) => Date.parse(`${(r.recptnDt ?? '').replace(' ', 'T')}+09:00`); // KST, no zone in the string
 
+/** arvlCd, unless the words say otherwise: 8호선 sends 1 (도착) for every train, "[4]번째 전역 (문정)" too, and 9호선 at 김포공항 for one still at the
+ *  stop before, "개화 도착" (2026-12-25). Every 8호선 train read 도착, so its alerts never rang. */
+const codeOf = (r: Row) => {
+  const m = r.arvlMsg2 ?? '';
+  if (r.arvlCd !== '1') return r.arvlCd;
+  if (m.startsWith('전역 ')) return { '전역 진입': '4', '전역 도착': '5', '전역 출발': '3' }[m] ?? '99';
+  return m.startsWith('[') || (m === `${r.arvlMsg3} 도착` && r.arvlMsg3 !== r.statnNm) ? '99' : '1';
+};
+
 function train(r: Row, now = Date.now()): SubwayTrain {
-  const code = r.arvlCd;
+  const code = codeOf(r);
   const sec = Number(r.barvlDt);
   const n = /\[(\d+)\]/.exec(r.arvlMsg2 ?? '');
   const at = recptn(r);
@@ -195,8 +204,11 @@ export function mergeLines(parts: (SubwayLine[] | null)[]): SubwayLine[] | null 
   return out;
 }
 
+/** Our station name (subway_stations) → the feeds' name, where the import paired them wrong ("삼성" went to the unopened GTX station).
+ *  These stations had no trains and no alerts at all. */
+export const FEED_NAME: Record<string, string> = { '삼성(무역센터)': '삼성', 이수: '총신대입구(이수)', 화전: '한국항공대', 원곡: '시우' };
 export const subwayArrivalUrl = (apiName: string, key: string) =>
-  `http://swopenapi.seoul.go.kr/api/subway/${key}/json/realtimeStationArrival/0/40/${encodeURIComponent(apiName)}`;
+  `http://swopenapi.seoul.go.kr/api/subway/${key}/json/realtimeStationArrival/0/40/${encodeURIComponent(FEED_NAME[apiName] ?? apiName)}`;
 
 export async function fetchSubwayArrivals(apiName: string, key: string, f: typeof fetch = fetch, gone?: Map<string, number>): Promise<SubwayLine[] | null> {
   try {

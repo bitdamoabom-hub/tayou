@@ -116,7 +116,7 @@ export function subwayOptions(g: Graph, times: Times, ex: ExpressStops, svc: Exp
         if (!there.has(line)) continue;
         for (const updn of directionsAt(g, id)) {
           const p = way(g, idsOf(g, line, o.name), idsOf(g, line, d.name), updn);
-          if (!p) continue;
+          if (!p || p.length < 2) continue; // one station by two names (이수, 총신대입구(이수))
           const ride = scheduledSec(g, times, ex, line, updn, o.name, d.name, '일반', null, svc) ?? (p.length - 1) * SUBWAY_PER_STOP_SEC;
           const opt: DirectOption = {
             key: `subway:${line}:${updn}`,

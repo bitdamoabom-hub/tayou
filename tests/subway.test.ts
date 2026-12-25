@@ -70,6 +70,18 @@ test('parseSubwayResponse: the same train listed twice in a direction keeps only
   assert.deepEqual(lines[0].directions[0].trains.map(t => [t.no, t.kind]), [['1603', '급행'], ['0061', '일반']]);
 });
 
+test('parseSubwayResponse: the words win over the code: 8호선 sends 1 (도착) for every train, 9호선 at 김포공항 for one still at 개화 (live 2026-12-25)', () => {
+  const say = (arvlMsg2: string, arvlMsg3: string, over = {}) => {
+    const t = parseSubwayResponse(ok([row({ subwayId: '1008', statnNm: '잠실', arvlCd: '1', arvlMsg2, arvlMsg3, ...over })]))![0].directions[0].trains[0];
+    return [t.arriving, t.stops, t.status];
+  };
+  assert.deepEqual(say('[4]번째 전역 (문정)', '문정'), [false, 4, '4정거장 전 · 문정']);
+  assert.deepEqual([say('전역 진입', '석촌'), say('전역 도착', '석촌'), say('전역 출발', '석촌')], [[false, 1, '전역 진입'], [false, 1, '전역 도착'], [false, 1, '전역 출발']]);
+  assert.deepEqual(say('잠실 도착', '잠실'), [true, 0, '도착']);
+  assert.deepEqual(say('개화 도착', '개화', { subwayId: '1009', statnNm: '김포공항' }), [false, null, '지금 개화']);
+  assert.deepEqual(say('신도림 도착', '개봉', { subwayId: '1001', statnNm: '신도림' }), [true, 0, '도착']); // arvlMsg3 may lag
+});
+
 test('parseSubwayResponse: INFO-200 is no trains, other codes and junk are failures', () => {
   assert.deepEqual(parseSubwayResponse({ errorMessage: { status: 200, code: 'INFO-200' } }), []);
   // live shape at 광명 (shuttle, few trains a day): top-level, status 500

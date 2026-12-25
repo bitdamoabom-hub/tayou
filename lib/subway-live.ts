@@ -1,6 +1,6 @@
 // Live train positions for the whole network (Seoul realtimePosition, one call per line) → trains that never step back →
 // arrive/depart events. Spec: docs/superpowers/specs/2026-11-17-subway-live-push-design.md §4-2.
-import { route, prevOf, stationIds, directionsAt, headingOf, type Graph, type PositionRow } from './subway-graph.ts';
+import { route, roundRoute, prevOf, stationIds, directionsAt, headingOf, type Graph, type PositionRow } from './subway-graph.ts';
 import { LINES, STALE_SEC, SUBWAY_PER_STOP_SEC, type SubwayLine, type SubwayTrain } from './subway.ts';
 import type { Times } from './subway-segments.ts';
 
@@ -26,6 +26,10 @@ export function ahead(a: LiveTrain, b: LiveTrain, g: Graph): boolean {
   return (route(g, b.st, a.st, b.updn, b.term)?.length ?? 0) >= 2;
 }
 
+/** 2호선 성수지선 (성수–신설동): these rows carry the opposite direction of the arrival feed and the graph, both ways (2026-12-25: #1602 for 성수 is 외선
+ *  there, '0' here). Told by the terminus: the circle's own trains for 성수 say 성수종착. */
+const reversed = (r: PositionRow) => r.subwayId === '1002' && (r.statnTnm === '성수지선' || r.statnTid === '1002002114');
+
 /** INFO-200 → [], a line whose direction reading isn't known (no posUpdn) or any other error → null. One entry per train. */
 export function parsePositions(json: unknown, g: Graph): LiveTrain[] | null {
   if (!json || typeof json !== 'object') return null;
@@ -37,7 +41,7 @@ export function parsePositions(json: unknown, g: Graph): LiveTrain[] | null {
   for (const r of j.realtimePositionList) {
     const dirs = g.posUpdn[r.subwayId];
     if (!dirs) return null;
-    const updn = dirs[r.updnLine as '0' | '1'], t = kst(r.recptnDt);
+    const updn = dirs[(reversed(r) ? 1 - Number(r.updnLine) : r.updnLine) as '0' | '1'], t = kst(r.recptnDt);
     if (!updn || !(r.trainSttus in RANK) || !r.trainNo || Number.isNaN(t)) continue;
     const tr: LiveTrain = {
       line: r.subwayId, no: r.trainNo, updn, st: r.statnId, sttus: r.trainSttus as LiveTrain['sttus'], t, term: r.statnTid,
@@ -75,40 +79,56 @@ export function advance(prev: Map<string, LiveTrain>, rows: LiveTrain[], g: Grap
 export const ALPHA = 0.2;
 /** Dwell when neither the timetable nor real trains gave one. */
 export const DEFAULT_DWELL_SEC = 30;
+/** A scheduled stop this long = locals wait here for an express to pass (9호선 가양·동작·송파나루). */
+export const WAITS_SEC = 100;
+/** Scheduled stop at a station; an express doesn't take the long ones. */
+export function dwellSec(times: Times, id: string, updn: string, express: boolean): number {
+  const sec = times.dwell[`${id}|${updn}`] ?? DEFAULT_DWELL_SEC;
+  return express && sec > WAITS_SEC ? DEFAULT_DWELL_SEC : sec;
+}
+/** What the feed's stamps mean, measured 2026-12-25 on 19 lines: 도착 agrees with the timetable, 진입 comes about ENTER_SEC before it, and 출발 and
+ *  전역출발 about LEFT_LATE_SEC after the train really left (the wait at the platform looks that much longer, the run shorter). */
+export const LEFT_LATE_SEC = 40, ENTER_SEC = 20;
+/** An express runs from a station it passes to the next one in about this share of a local train's time (measured 2026-12-25 on 9호선 and 1호선). */
+export const passRun = (line: string) => (line === '1001' ? 0.7 : 0.55);
 const RUN_SEC = [20, 900], DWELL_SEC = [5, 300];
 
 const ewma = (o: Record<string, number>, k: string, v: number) => { o[k] = o[k] === undefined ? v : o[k] + ALPHA * (v - o[k]); };
 
-/** depart A → arrive B one hop on: run A>B; arrive → depart at one station: dwell. Express trains are skipped (they don't stop
- *  everywhere, so their hops aren't one segment). last: each train's previous event, kept by the caller. */
+/** depart A → arrive B one hop on: run A>B; arrive → depart at one station: dwell, both from when the train really left (LEFT_LATE_SEC).
+ *  Express trains are skipped (they don't stop everywhere, so their hops aren't one segment). last: each train's previous event, kept by the caller. */
 export function learn(times: Times, events: LiveEvent[], last: Map<string, LiveEvent>, g: Graph): void {
   for (const e of events) {
     const p = last.get(e.id);
     last.set(e.id, e);
     if (!p || e.express) continue;
-    const dt = (e.t - p.t) / 1000;
+    const dt = (e.t - p.t) / 1000 + (p.kind === 'depart' ? LEFT_LATE_SEC : 0) - (e.kind === 'depart' ? LEFT_LATE_SEC : 0);
     if (p.kind === 'depart' && e.kind === 'arrive' && g.next[`${p.st}|${e.updn}`]?.includes(e.st) && dt >= RUN_SEC[0] && dt <= RUN_SEC[1]) ewma(times.run, `${p.st}>${e.st}`, dt);
     if (p.kind === 'arrive' && e.kind === 'depart' && p.st === e.st && dt >= DWELL_SEC[0] && dt <= DWELL_SEC[1]) ewma(times.dwell, `${e.st}|${e.updn}`, dt);
   }
 }
 
-/** Stops and seconds from the train's last event (tr.t) until it is at target (진입/도착); null if it won't stop there. */
-export function eta(tr: LiveTrain, target: string, g: Graph, times: Times): { stops: number; sec: number } | null {
-  if (tr.express && !g.express.includes(target)) return null;
-  const path = route(g, tr.st, target, tr.updn, tr.term);
+/** Stops and seconds from the train's last event (tr.t) until it is at target (도착); null if it won't stop there.
+ *  stopsAt: where an express stops, when the caller knows more than the line's union (1호선 runs several services). */
+export function eta(tr: LiveTrain, target: string, g: Graph, times: Times, stopsAt = (id: string) => g.express.includes(id)): { stops: number; sec: number } | null {
+  const stops = (x: string) => !tr.express || stopsAt(x);
+  if (!stops(target)) return null;
+  // 2호선 trains for 성수 only change their number there and go on round (15 of 15, 2026-12-25).
+  // shortcut: the last trains of the evening really end there but look as if they go on; use the timetable when someone waits for one.
+  const path = route(g, tr.st, target, tr.updn, tr.term) ?? (tr.line === '1002' && tr.dest === '성수' ? roundRoute(g, tr.st, target, tr.updn, tr.term) : null);
   if (!path) return null;
   const hops = path.length - 1;
-  const run = (a: string, b: string) => times.run[`${a}>${b}`] ?? SUBWAY_PER_STOP_SEC;
-  const dwell = (x: string) => times.dwell[`${x}|${tr.updn}`] ?? DEFAULT_DWELL_SEC;
+  const run = (a: string, b: string) => (times.run[`${a}>${b}`] ?? SUBWAY_PER_STOP_SEC) * (stops(a) ? 1 : passRun(tr.line));
+  const dwell = (x: string) => (stops(x) ? dwellSec(times, x, tr.updn, tr.express) : 0);
   let travel = 0;
-  for (let i = 0; i < hops; i++) travel += run(path[i], path[i + 1]) + (i > 0 && !tr.express ? dwell(path[i]) : 0);
+  for (let i = 0; i < hops; i++) travel += run(path[i], path[i + 1]) + (i > 0 ? dwell(path[i]) : 0);
   const fromHere = hops === 0 ? 0 : dwell(tr.st) + travel;
-  if (tr.sttus === '2') return hops === 0 ? null : { stops: hops, sec: Math.round(travel) };
+  if (tr.sttus === '2') return hops === 0 ? null : { stops: hops, sec: Math.round(Math.max(0, travel - (stops(tr.st) ? LEFT_LATE_SEC : 0))) };
   if (tr.sttus === '3') {
     const into = Math.max(0, ...prevOf(g, tr.st, tr.updn).map(p => times.run[`${p}>${tr.st}`] ?? 0)) || SUBWAY_PER_STOP_SEC;
-    return { stops: hops + 1, sec: Math.round(into + fromHere) };
+    return { stops: hops + 1, sec: Math.round(Math.max(0, into - LEFT_LATE_SEC) + fromHere) };
   }
-  return { stops: hops, sec: Math.round(fromHere) };
+  return { stops: hops, sec: Math.round((hops && tr.sttus === '0' ? ENTER_SEC : 0) + fromHere) };
 }
 
 export type StationView = { lines: SubwayLine[]; stale: string[] };
@@ -141,7 +161,7 @@ export function stationView(name: string, trains: Iterable<LiveTrain>, g: Graph,
   return { lines, stale: [...staleOut] };
 }
 
-function toTrain(t: LiveTrain, e: { stops: number; sec: number }, g: Graph): SubwayTrain {
+export function toTrain(t: LiveTrain, e: { stops: number; sec: number }, g: Graph): SubwayTrain {
   const at = g.stations[t.st]?.name ?? '';
   const arriving = e.stops === 0 && atStation(t.sttus);
   return {
@@ -152,28 +172,6 @@ function toTrain(t: LiveTrain, e: { stops: number; sec: number }, g: Graph): Sub
 }
 
 /** Seconds until a row's train is here, by its own clock (the arrival API's or the position feed's). */
-const leftSec = (t: SubwayTrain, now: number) =>
+export const leftSec = (t: SubwayTrain, now: number) =>
   (t.arriving ? 0 : t.rawSec ?? t.sched ?? (t.stops ?? 99) * SUBWAY_PER_STOP_SEC) - (now - t.at) / 1000;
-const sameNo = (a: string, b: string) => a.replace(/^0+/, '') === b.replace(/^0+/, '');
-/** Rows per direction after filling: 2 to show, and room for a 도착 row that outlived its train (the screen hides it). */
-const FILLED_MAX = 3;
-
-/** The arrival API lists at most 2 trains per direction, and one is often a train that already left (its 도착 row outlives it),
- *  or it skips a train for another terminus — 사당 2026-11-20: a 진접 train 2 stops away was missing behind 불암산 ones.
- *  Adds the position feed's soonest trains a direction doesn't list (by number), soonest first. No position trains = unchanged. */
-export function fillFromPositions(lines: SubwayLine[], name: string, pos: LiveTrain[], g: Graph, times: Times, now: number): SubwayLine[] {
-  const view = stationView(name, pos.filter(t => t.miss === 0), g, times, new Set());
-  if (!view) return lines;
-  return lines.map(l => {
-    const vl = view.lines.find(x => x.id === l.id);
-    if (!vl) return l;
-    return {
-      ...l,
-      directions: l.directions.map(d => {
-        const extra = vl.directions.find(x => x.updn === d.updn)?.trains.filter(t => !d.trains.some(a => sameNo(a.no, t.no))) ?? [];
-        if (!extra.length) return d;
-        return { ...d, trains: [...d.trains, ...extra].sort((a, b) => leftSec(a, now) - leftSec(b, now)).slice(0, FILLED_MAX) };
-      }),
-    };
-  });
-}
+export const sameNo = (a: string, b: string) => a.replace(/^0+/, '') === b.replace(/^0+/, '');

@@ -2,6 +2,7 @@
 // start values of the live collector's ETA. ~1,500 timetable calls (counted as seoul_subway_tt). Re-run when timetables
 // change (about once or twice a year) or after import-subway-graph. Usage: npm run import-subway-segments
 // It rewrites the file with 1~9호선 only: run import-subway-segments-tago after it for the other lines.
+// scripts/data/subway-measured-runs.json (measured from the position feed) wins over both timetables.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { countCall, getSql, SUBWAY_TT_LIMIT } from '../lib/db.ts';
 import { LINES } from '../lib/subway.ts';
@@ -9,10 +10,11 @@ import { ttUrl } from '../lib/subway-last.ts';
 import { inoutOf } from '../lib/subway-tt.ts';
 import { DJ1_RUN } from '../lib/daejeon-subway.ts';
 import { directionsAt, JINJEOP_RUN, stationIds, type Graph } from '../lib/subway-graph.ts';
-import { segmentTimes, ttSeconds, type TtStop } from '../lib/subway-segments.ts';
+import { segmentTimes, ttSeconds, type Times, type TtStop } from '../lib/subway-segments.ts';
 
 const KEY = process.env.SEOUL_SUBWAY_ARRIVAL_KEY!;
 const g: Graph = JSON.parse(readFileSync(new URL('../lib/subway-graph.json', import.meta.url), 'utf8'));
+const measured: Times = JSON.parse(readFileSync(new URL('./data/subway-measured-runs.json', import.meta.url), 'utf8'));
 const OUT = new URL('../lib/subway-segments.json', import.meta.url);
 const lineOfTt = new Map(Object.entries(LINES).map(([id, l]) => [l.tt, id]));
 const graphLines = new Set(Object.values(g.stations).map(s => s.line));
@@ -42,7 +44,7 @@ await sql.end();
 
 const t = segmentTimes(stops, g);
 const sortObj = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).sort(([x], [y]) => x.localeCompare(y)));
-writeFileSync(OUT, JSON.stringify({ run: sortObj({ ...JINJEOP_RUN, ...DJ1_RUN, ...t.run }), dwell: sortObj(t.dwell) }) + '\n'); // 진접선, 대전: not in the Seoul timetable
+writeFileSync(OUT, JSON.stringify({ run: sortObj({ ...JINJEOP_RUN, ...DJ1_RUN, ...t.run, ...measured.run }), dwell: sortObj({ ...t.dwell, ...measured.dwell }) }) + '\n'); // 진접선, 대전: not in the Seoul timetable
 
 console.log(`calls ${jobs.length} (failed ${failed}), timetable rows ${stops.length}, runs ${Object.keys(t.run).length}, dwells ${Object.keys(t.dwell).length}`);
 for (const line of [...graphLines].sort()) {

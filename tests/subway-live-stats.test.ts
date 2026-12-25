@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { newShadow, recordPredictions, recordArrivals, recordSeen, recordResponse, summary } from '../lib/subway-live-stats.ts';
-import type { LiveTrain, LiveEvent } from '../lib/subway-live.ts';
+import { LEFT_LATE_SEC, type LiveTrain, type LiveEvent } from '../lib/subway-live.ts';
 import type { Graph } from '../lib/subway-graph.ts';
 import type { Times } from '../lib/subway-segments.ts';
 
@@ -17,7 +17,7 @@ const arrive = (st: string, t: number): LiveEvent => ({ id: '1002|2001|외선', 
 test('prediction scored on arrival for both models', () => {
   const s = newShadow();
   recordPredictions(s, [tr], g, models, T0);
-  recordArrivals(s, [arrive('B', T0 + 75_000)]);
+  recordArrivals(s, [arrive('B', T0 + (75 - LEFT_LATE_SEC) * 1000)]);
   assert.deepEqual(s.err.tt['1002'], [15]);
   assert.deepEqual(s.err.learned['1002'], [5]);
   assert.equal(s.preds.has('1002|2001|외선|B'), false);

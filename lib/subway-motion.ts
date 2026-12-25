@@ -3,7 +3,7 @@
 // segment's timetable time, and waits at 85% until the feed reports the next station. Plan: docs/superpowers/plans/2026-11-17-subway-moving-trains.md
 import { prevOf, type Graph } from './subway-graph.ts';
 import type { Times } from './subway-segments.ts';
-import { DEFAULT_DWELL_SEC, type LiveTrain } from './subway-live.ts';
+import { dwellSec, type LiveTrain } from './subway-live.ts';
 
 /** Segment time when the timetable has none (lines outside 1~9호선). */
 export const DEFAULT_RUN_SEC = 120;
@@ -74,7 +74,7 @@ export function trainLeg(tr: LiveTrain, ids: string[], g: Graph, times: Times): 
   const from = tr.sttus === '3' ? prevStop(g, tr, tr.st, ids) : tr.st; // 3 = heading to st, left the stop before it
   if (!from) return null;
   const leg = nextStop(g, tr, from, times);
-  const wait = atSt ? ((tr.sttus === '0' ? ENTER_SEC : 0) + (times.dwell[`${tr.st}|${tr.updn}`] ?? DEFAULT_DWELL_SEC)) * 1000 : 0;
+  const wait = atSt ? ((tr.sttus === '0' ? ENTER_SEC : 0) + dwellSec(times, tr.st, tr.updn, tr.express)) * 1000 : 0;
   const a = ids.indexOf(from), b = leg ? ids.indexOf(leg.to) : -1;
   return { a, b: b > a ? b : a + 1, t: tr.t + wait, sec: leg?.sec ?? DEFAULT_RUN_SEC }; // an express leg spans several rows
 }

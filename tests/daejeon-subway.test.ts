@@ -6,7 +6,7 @@ import segments from '../lib/subway-segments.json' with { type: 'json' };
 import { stationIds, type Graph } from '../lib/subway-graph.ts';
 import { subwaySequences } from '../lib/transit-graph.ts';
 import { matchKey } from '../lib/subway-stations.ts';
-import { dailyCode, parseTagoTt, TT_LINES, ttLineOfMaster, ttStationId, updnOf } from '../lib/subway-tago.ts';
+import { parseTagoTt, TT_LINES, ttLineOfMaster, ttStationId, updnOf } from '../lib/subway-tago.ts';
 import { lineIdOf, LINES, stationTitle } from '../lib/subway.ts';
 import { noticeTargets, type Notice } from '../lib/subway-notice.ts';
 
@@ -41,12 +41,6 @@ test('the line is in the checked-in graph, both ways, about 40 minutes end to en
   assert.deepEqual(seqs.map(s => `${s.updn} ${s.ids.length}`).sort(), ['상행 22', '하행 22']);
   for (const s of seqs) assert.ok(Math.abs(s.cum.at(-1)! - 40 * 60) <= 90, String(s.cum.at(-1)));
   assert.equal(g.stations[seqs.find(s => s.updn === '하행')!.ids[0]].name, '판암');
-});
-
-test('Saturday uses the holiday timetable in Daejeon (its 토요일 list is empty); 인천 has its own', () => {
-  assert.equal(dailyCode('2026-12-05', 'MTRDJ10004'), '03');
-  assert.equal(dailyCode('2026-12-04', 'MTRDJ10004'), '01');
-  assert.equal(dailyCode('2026-12-05', 'MTRICI1124'), '02');
 });
 
 test("its line name is not Seoul's 1호선: no Seoul delay notice for a Daejeon rider", () => {

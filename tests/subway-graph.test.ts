@@ -1,6 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { buildGraph, mergeGraphs, route, prevOf, directionsAt, headingOf, stationIds, type ArrivalRow, type PositionRow } from '../lib/subway-graph.ts';
+import { idsOf } from '../lib/subway-eta.ts';
+import { subwayArrivalUrl } from '../lib/subway.ts';
+import { planRide } from '../lib/subway-ride.ts';
 
 // realtimeStationArrival rows (ALL feed), only the fields the graph reads.
 const a = (subwayId: string, updnLine: string, statnFid: string, statnId: string, statnTid: string, btrainNo = '', btrainSttus = '일반', statnNm = statnId): ArrivalRow =>
@@ -81,4 +85,16 @@ test('headingOf, prevOf, directionsAt, stationIds', () => {
   assert.deepEqual(directionsAt(g, 'B3a'), ['하행']); // a terminal still gets trains arriving
   assert.deepEqual(stationIds(g, '서울역'), ['S1', 'S2']);
   assert.deepEqual(g.stations.S1, { name: '서울역', api: '서울', line: '1001' });
+});
+
+test('a station the feeds call by another name is asked for and found by that name (삼성(무역센터) and 이수 had no trains and no alerts)', () => {
+  const real = JSON.parse(readFileSync(new URL('../lib/subway-graph.json', import.meta.url), 'utf8'));
+  for (const [ours, feeds, line, id] of [['삼성(무역센터)', '삼성', '1002', '1002000219'], ['이수', '총신대입구(이수)', '1007', '1007000736'],
+    ['화전', '한국항공대', '1063', '1063075318'], ['원곡', '시우', '1093', '1093004021']]) {
+    assert.ok(subwayArrivalUrl(ours, 'K').endsWith(`/${encodeURIComponent(feeds)}`), ours);
+    assert.ok(stationIds(real, ours).includes(id), ours);
+    assert.deepEqual(idsOf(real, line, ours), [id]);
+  }
+  assert.ok(subwayArrivalUrl('역삼', 'K').endsWith(`/${encodeURIComponent('역삼')}`));
+  assert.equal((planRide(real, { run: {}, dwell: {} }, { lineId: '1002', updn: '외선', board: '삼성(무역센터)', dest: '잠실', term: '성수', express: false, before: 0 }) as any).board, '1002000219');
 });

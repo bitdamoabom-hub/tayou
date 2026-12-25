@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { stopsAhead, stationsAhead, linesByName, planRide, rideDecision, rideMessage, parseRideInput, ARRIVE_LEAD_SEC, type RideRow } from '../lib/subway-ride.ts';
+import { stopsAhead, stationsAhead, linesByName, planRide, rideDecision, rideMessage, keepAll, keepPos, parseRideInput, ARRIVE_LEAD_SEC, type RideRow } from '../lib/subway-ride.ts';
 import type { Graph } from '../lib/subway-graph.ts';
-import type { LiveTrain } from '../lib/subway-live.ts';
+import { ENTER_SEC, LEFT_LATE_SEC, passRun, type LiveTrain } from '../lib/subway-live.ts';
 
 // A ─120s─ B ─120s─ C ─60s─ D ─120s─ E (하행); express stops A, C, E.
 const st = (n: string) => ({ name: n, api: n, line: '1004' });
@@ -55,7 +55,7 @@ test('planRide: destinations the train never reaches', () => {
 });
 
 const tr = (o: Partial<LiveTrain>): LiveTrain => ({ line: '1004', no: '4123', updn: '하행', st: 'B', sttus: '0', t: 0, term: 'E', dest: 'E', express: false, last: false, miss: 0, ...o });
-const row: RideRow = { trainNo: '4123', updn: '하행', trigger: 'C', dest: 'E', destName: 'E', seenAt: 0, expiresAt: 3 * 3600_000 };
+const row: RideRow = { trainNo: '4123', updn: '하행', trigger: 'C', dest: 'E', destName: 'E', seenAt: 0, expiresAt: 3 * 3600_000, pos: null };
 
 test('rideDecision: notify at or past the trigger stop, lost after 5 min unseen, expire after the cap', () => {
   const now = 60_000;
@@ -68,18 +68,93 @@ test('rideDecision: notify at or past the trigger stop, lost after 5 min unseen,
   assert.equal(rideDecision(row, tr({ st: 'B' }), g, 4 * 3600_000, times), 'expire');
 });
 
-test('rideDecision 당역: goes by the expected arrival, since the feed shows 진입 late; other choices still wait for the stop', () => {
-  const here: RideRow = { ...row, trigger: 'E' }, left = 1_000_000; // D → E is 120 s
-  const at = (o: Partial<LiveTrain>, sec: number, r = here) => rideDecision(r, tr({ t: left, ...o }), g, left + sec * 1000, times);
-  assert.equal(at({ st: 'D', sttus: '2' }, 120 - ARRIVE_LEAD_SEC - 1), 'wait');
-  assert.equal(at({ st: 'D', sttus: '2' }, 120 - ARRIVE_LEAD_SEC), 'notify');
-  assert.equal(at({ st: 'E', sttus: '3' }, 120 - ARRIVE_LEAD_SEC - 1), 'wait');
-  assert.equal(at({ st: 'E', sttus: '3' }, 120 - ARRIVE_LEAD_SEC), 'notify');
-  assert.equal(at({ st: 'D', sttus: '1' }, 150 - ARRIVE_LEAD_SEC - 1), 'wait'); // + 30 s with the doors open at D (lines that never send 출발)
-  assert.equal(at({ st: 'D', sttus: '1' }, 150 - ARRIVE_LEAD_SEC), 'notify');
-  assert.equal(at({ st: 'E', sttus: '0' }, 0), 'notify');
-  assert.equal(at({ st: 'E', sttus: '2' }, 0), 'notify');
-  assert.equal(at({ st: 'C', sttus: '2' }, 119, { ...row, trigger: 'D' }), 'wait'); // 1정거장 전 = at D, not before
+const here: RideRow = { ...row, trigger: 'E' }, left = 1_000_000; // 당역 E; D → E is 120 s
+/** The decision `sec` after the stamp of a train that has just been seen there. */
+const seen = (o: Partial<LiveTrain>, sec: number, r = here, on: [Graph, typeof times, any?] = [g, times]) => {
+  const t = tr({ t: left, ...o });
+  return rideDecision({ ...r, pos: t }, t, on[0], left + sec * 1000, on[1], on[2]);
+};
+/** wait until 60 s before the arrival `due` seconds after the stamp, then notify. */
+const ringsBefore = (due: number, o: Partial<LiveTrain>, ...rest: [RideRow?, [Graph, typeof times, any?]?]) => {
+  assert.equal(seen(o, due - ARRIVE_LEAD_SEC - 1, ...rest), 'wait', JSON.stringify(o));
+  assert.equal(seen(o, due - ARRIVE_LEAD_SEC, ...rest), 'notify', JSON.stringify(o));
+};
+
+test('rideDecision 당역: 60 s before the train is due, counted from what the stamp really means', () => {
+  ringsBefore(120 - LEFT_LATE_SEC, { st: 'D', sttus: '2' }); // 출발 is stamped late
+  ringsBefore(120 - LEFT_LATE_SEC, { st: 'E', sttus: '3' });
+  ringsBefore(30 + 120, { st: 'D', sttus: '1' }); // + 30 s with the doors open at D
+  ringsBefore(ENTER_SEC + 30 + 120, { st: 'D', sttus: '0' });
+  assert.equal(seen({ st: 'E', sttus: '0' }, 0), 'notify');
+  assert.equal(seen({ st: 'E', sttus: '2' }, 0), 'notify');
+});
+
+test('rideDecision 당역: rings by the clock when the feed lost the train or still shows an old row', () => {
+  const pos = tr({ st: 'D', sttus: '1', t: left }), ring = left + (150 - ARRIVE_LEAD_SEC) * 1000;
+  assert.equal(rideDecision({ ...here, seenAt: left, pos }, undefined, g, ring - 1000, times), 'wait');
+  assert.equal(rideDecision({ ...here, seenAt: left, pos }, undefined, g, ring, times), 'notify');
+  // stamped again 45 s later: still the same stop at D
+  assert.equal(rideDecision({ ...here, pos }, tr({ st: 'D', sttus: '1', t: left + 45_000 }), g, ring, times), 'notify');
+});
+
+test('rideDecision: a train still standing two stops away (first station, held for an express) is not due, whatever the clock says', () => {
+  const two = 30 + 60 + 30 + 120; // C → D → E
+  assert.equal(seen({ st: 'C', sttus: '1' }, two + 300), 'wait');
+  assert.equal(rideDecision({ ...here, pos: tr({ st: 'C', sttus: '1', t: left }) }, tr({ st: 'C', sttus: '2', t: left + 60_000 }), g, left + two * 1000, times), 'notify'); // it left
+  assert.equal(seen({ st: 'D', sttus: '1' }, 300), 'notify'); // the next stop is mine: too close to wait for the feed
+});
+
+test('rideDecision 1~3정거장 전: waits for the stop itself, but never past the arrival', () => {
+  const one: RideRow = { ...row, trigger: 'D' };
+  assert.equal(seen({ st: 'C', sttus: '2' }, 100, one), 'wait'); // due at D by now, not shown there yet
+  assert.equal(seen({ st: 'D', sttus: '0' }, 0, one), 'notify');
+  ringsBefore(60 + 30 + 120 - LEFT_LATE_SEC, { st: 'C', sttus: '2' }, one); // the feed never showed D
+});
+
+test('rideDecision: an express is at my stop next even with stations between that it passes', () => {
+  ringsBefore(30 + 60 + 120 * passRun('1009'), { st: 'C', sttus: '1', express: true }); // C, past D, E
+  assert.equal(seen({ st: 'A', sttus: '1', express: true }, 3000), 'wait'); // C comes first
+});
+
+const at = (st: string, sttus: LiveTrain['sttus'], sec: number) => tr({ st, sttus, t: sec * 1000 });
+test('keepAll: each train counts from its first stamp, remembered between looks; one over 10 minutes old is not today\'s', () => {
+  const kept = new Map<string, LiveTrain>(), look = (sec: number, o: Partial<LiveTrain> = {}) => keepAll(kept, [at('D', '1', sec), { ...at('B', '2', sec), no: '9' }].map(t => ({ ...t, ...o })), times);
+  assert.deepEqual(look(0).map(t => t.t), look(15).map(t => t.t)); // stamped again 15 s later
+  assert.deepEqual(look(30, { miss: 1 }).map(t => t.miss), [1, 1]); // not in the last fetch: still said
+  assert.equal(look(700)[0].t, at('D', '1', 700).t);
+});
+
+test('keepAll: 신분당선 stamps every row "now", so a train first seen has been there a while already; its next step is timed as seen', () => {
+  const kept = new Map(), look = (st: string, sttus: LiveTrain['sttus'], sec: number) => keepAll(kept, [{ ...at(st, sttus, sec), line: '1077' }], times)[0].t / 1000;
+  assert.deepEqual([look('B', '1', 1000), look('B', '1', 1015), look('C', '1', 1090), look('C', '1', 1105)], [952, 952, 1090, 1090]);
+});
+
+test('keepPos: the first stamp of a step stays; the feed repeats it with later times, and 출발 comes late', () => {
+  const arrived = at('D', '1', 0);
+  assert.equal(keepPos(null, arrived, times), arrived);
+  assert.equal(keepPos(arrived, undefined, times), arrived); // not in the feed this round
+  assert.equal(keepPos(null, undefined, times), null);
+  assert.equal(keepPos(arrived, at('D', '1', 45), times), arrived);
+  assert.equal(keepPos(arrived, at('D', '0', 45), times), arrived);
+  assert.equal(keepPos(arrived, at('D', '2', 70), times), arrived);
+  const later = [at('D', '1', 15), at('E', '3', 60), at('E', '0', 110)];
+  assert.equal(keepPos(at('D', '0', 0), later[0], times), later[0]); // 진입 → 도착
+  assert.equal(keepPos(arrived, later[1], times), later[1]);
+  assert.equal(keepPos(at('E', '3', 60), later[2], times), later[2]);
+  const held = at('D', '2', 200);
+  assert.equal(keepPos(arrived, held, times), held); // stood there for minutes: 출발 knows better
+  const left2 = at('D', '2', 70);
+  assert.equal(keepPos(left2, at('D', '2', 300), times), left2); // 출발 repeated all the way along a long run
+});
+
+test('keepPos: where a local usually waits for an express to pass, 출발 counts at once: it may go straight on', () => {
+  const at = (st: string, sttus: LiveTrain['sttus'], sec: number) => tr({ st, sttus, t: sec * 1000 });
+  const waits = { ...times, dwell: { 'D|하행': 155 } }, arrived = at('D', '1', 0), left = at('D', '2', 70);
+  assert.equal(keepPos(arrived, left, waits), left);
+  // it is at E 150 s after 도착 here: told once the feed shows it gone, not at the 215 s its usual wait would give
+  const due = (pos: LiveTrain, sec: number) => rideDecision({ ...row, trigger: 'E', pos }, left, g, sec * 1000, waits);
+  assert.equal(due(keepPos(arrived, left, waits)!, 95), 'notify');
+  assert.equal(due(arrived, 95), 'wait');
 });
 
 test('rideMessage 당역: says this station once the train left the one before, soon when it may still stand there', () => {
@@ -131,6 +206,11 @@ test('services: the service is picked from the kind, the boarding stop and the d
   assert.equal((planRide(g1, times1, { ...ex1, dest: 'E', before: 1 }, svc) as any).trigger, 'C'); // the union would say D, which X skips
   assert.equal((planRide(g1, times1, { ...ex1, board: 'B', dest: 'E', before: 1 }, svc) as any).trigger, 'D');
   assert.deepEqual(planRide(g1, times1, { ...ex1, special: true, dest: 'C', before: 1 }, svc), { error: '이 급행은 C에 서지 않아요.' });
+});
+
+test('services: 당역 counts the time through the stations my own service passes, not the line\'s union', () => {
+  const v = { '1001': [...svc['1001'], { name: 'V', special: false, stops: ['A', 'D', 'F'] }] }, toF: RideRow = { ...here, trigger: 'F', dest: 'F', destName: 'F' };
+  ringsBefore(120 + 120 * passRun('1001') - LEFT_LATE_SEC, { line: '1001', express: true, term: 'F', st: 'D', sttus: '2' }, toF, [g1, times1, v]); // no stop at E
 });
 
 test('services: a boarding stop no service lists still finds the service by the destination', () => {

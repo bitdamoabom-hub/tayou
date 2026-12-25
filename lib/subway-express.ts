@@ -83,10 +83,15 @@ export function expressStopsFromRows(rows: { 급행명: string; 역명: string }
   return { stops: Object.fromEntries(Object.entries(stops).map(([l, s]) => [l, [...s]])), unknown: [...unknown], unmatched };
 }
 
-/** The arrival API also lists express trains at stations they pass through (seen: a 수인분당 급행 at 보정). On a listed line, drop
- *  급행·특급 rows at a station that isn't an express stop. A station some express services serve and others skip (1호선 구일)
- *  keeps them all: the feed doesn't say which service a train runs. */
-export function dropPassingExpress(lines: SubwayLine[], name: string, ex: ExpressStops): SubwayLine[] {
-  return lines.map(l => (isExpressStop(ex, l.id, name) !== false ? l
-    : { ...l, directions: l.directions.map(d => ({ ...d, trains: d.trains.filter(t => !isExpressKind(t.kind)) })) }));
+/** Whether an express bound for `dest` stops at a station: by the services that end there (1호선 오류동: 용산–동인천 ones pass, 동두천–인천 ones
+ *  stop), else by the line's list. null = no list for this line. */
+export function expressStopsAt(ex: ExpressStops, svc: ExpressServices, lineId: string, name: string, dest: string): boolean | null {
+  const can = svc[lineId]?.filter(s => s.name.replace(/\(.*\)$/, '').split('-').includes(dest)) ?? [];
+  return can.length ? can.some(s => s.stops.includes(name)) : isExpressStop(ex, lineId, name);
+}
+
+/** The arrival API also lists express trains at stations they pass through (seen: a 수인분당 급행 at 보정): drops those 급행·특급 rows. */
+export function dropPassingExpress(lines: SubwayLine[], name: string, ex: ExpressStops, svc: ExpressServices = {}): SubwayLine[] {
+  return lines.map(l => ({ ...l, directions: l.directions.map(d => ({ ...d,
+    trains: d.trains.filter(t => !isExpressKind(t.kind) || expressStopsAt(ex, svc, l.id, name, t.dest) !== false) })) }));
 }

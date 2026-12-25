@@ -92,3 +92,11 @@ test('tagoToward: a TAGO row goes our way when its terminal is ahead going updn 
   assert.equal(tagoToward(real, 논현, up, '신사'), true);
   assert.equal(tagoToward(real, 논현, down, '논현'), false); // ends here: no run onward
 });
+
+test('lib/subway-segments.json has the measured runs over the timetable, every one an edge of the graph', () => {
+  const json = (f: string) => JSON.parse(readFileSync(new URL(f, import.meta.url), 'utf8'));
+  const table = json('../lib/subway-segments.json'), measured = json('../scripts/data/subway-measured-runs.json'), graph: Graph = json('../lib/subway-graph.json');
+  const edges = new Set(Object.entries(graph.next).flatMap(([k, tos]) => tos.map(to => `${k.split('|')[0]}>${to}`)));
+  assert.deepEqual(Object.entries(measured.run).filter(([k, v]) => table.run[k] !== v || !edges.has(k)), []);
+  assert.deepEqual(Object.entries(measured.dwell).filter(([k, v]) => table.dwell[k] !== v), []);
+});

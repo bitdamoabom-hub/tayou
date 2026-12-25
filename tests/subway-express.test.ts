@@ -119,3 +119,12 @@ test('express services: every stop is a station on its line, and 경의중앙 ha
   for (const [line, ss] of Object.entries<any[]>(svc)) for (const s of ss) for (const n of s.stops)
     assert.ok(Object.values(g.stations).some(x => x.line === line && x.name === n), `${s.name} ${n}`);
 });
+
+test('dropPassingExpress: the destination says which express it is (1호선 오류동: 용산–동인천 ones pass, 동두천–인천 ones stop)', () => {
+  const read = (f: string) => JSON.parse(readFileSync(new URL(`../lib/${f}`, import.meta.url), 'utf8'));
+  const row = (kind: string, dest: string) => ({ no: dest, dest, kind, last: false, rawSec: 100, stops: 1, arriving: false, status: '', now: '', at: 0 });
+  const at = (name: string) => dropPassingExpress([{ id: '1001', name: '', color: '', directions: [{ updn: '상행', heading: '', trains: [row('일반', '의정부'), row('급행', '용산'), row('급행', '동두천'), row('급행', '구로')] }] }],
+    name, read('subway-express.json'), read('subway-express-services.json'))[0].directions[0].trains.map(t => t.dest);
+  assert.deepEqual(at('오류동'), ['의정부', '동두천', '구로']); // 구로: no service ends there, so the line's list decides
+  assert.deepEqual(at('영등포'), ['의정부', '용산', '동두천', '구로']);
+});

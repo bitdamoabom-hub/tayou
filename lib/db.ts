@@ -24,7 +24,7 @@ export const TAGO_SUBWAY_TT_LIMIT = 20_000;
 /** 기상청 초단기실황: 100,000 calls/day on our key; stop at 90% like the other guards. */
 export const KMA_LIMIT = 90_000;
 /** 하차 알림 position calls (Worker, counter seoul_subway_position_alert): its own guard so 노선 보기 can't use up riders' calls. */
-export const RIDE_POSITION_LIMIT = 60_000;
+export const RIDE_POSITION_LIMIT = 300_000; // every line ridden all day, every 5 s: 19 × 12 × 60 × 20 h = 273,600
 
 /** Adds n calls to today's (KST) counter and returns the new total. */
 export async function countCall(sql: Sql, api: string, n = 1): Promise<number> {

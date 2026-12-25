@@ -1,9 +1,10 @@
 // 하차 알림: the train I'm on, one push as it comes into my station, or 1~3 stops before it. Plan: docs/superpowers/plans/2026-11-17-subway-ride-alert.md
 // Pure: the graph and segment times come from the caller (lib/subway-line-source.ts on Vercel, the JSON files in the Worker).
 import { route, type Graph } from './subway-graph.ts';
-import { eta, type LiveTrain } from './subway-live.ts';
+import { dwellSec, eta, trainId, WAITS_SEC, type LiveTrain } from './subway-live.ts';
 import type { Times } from './subway-segments.ts';
-import { LINES, SUBWAY_PER_STOP_SEC } from './subway.ts';
+import { idsOf } from './subway-eta.ts';
+import { LINES, STALE_SEC, SUBWAY_PER_STOP_SEC } from './subway.ts';
 import { servicesFor, type ExpressService, type ExpressServices } from './subway-express.ts';
 import { tFor, type Lang } from './i18n/index.ts';
 import { stationName } from './station-names.ts';
@@ -12,18 +13,18 @@ import { josa } from './bus-ride.ts';
 /** Stops before my station to be told: 0 = 당역. Keep in sync with subway_rides_before_check (db/053). */
 export type Before = 0 | 1 | 2 | 3;
 
-export type RideRow = { trainNo: string; updn: string; trigger: string; dest: string; destName: string; seenAt: number; expiresAt: number };
+/** pos: the train's row the arrival is counted from (keepPos). */
+export type RideRow = { trainNo: string; updn: string; trigger: string; dest: string; destName: string; seenAt: number; expiresAt: number; pos: LiveTrain | null };
 type Where = { lineId: string; updn: string; board: string; term: string; express: boolean; special?: boolean | null }; // station names as the arrival feed gives them; special = 특급
 
 const LOST_MS = 5 * 60_000;
-/** 당역: told this long before the scheduled arrival. Measured 12-24 on 9 lines: the feed shows 진입 5~30 s late (median 15; line 5: 30), so waiting for it (and up to
- *  30 s for the next Worker round) rings about when the doors open. With 60 most pushes come before that. */
+/** 당역: told this long before the train is due (user, 12-24). The feed shows 진입 5~30 s late, so waiting for it would ring as the doors open. */
 export const ARRIVE_LEAD_SEC = 60;
-const SHORT_RUN_SEC = 90; // a 30 s Worker round + feed lag could land the push as the doors open
+const SHORT_RUN_SEC = 90; // the feed's lag could land the push as the doors open
+const LONG_STOP_MS = 150_000;
 
 /** statnId of a station on this line, by our name or the real-time feed's name. */
-const findId = (g: Graph, lineId: string, name: string) =>
-  Object.entries(g.stations).find(([, s]) => s.line === lineId && (s.name === name || s.api === name))?.[0] ?? null;
+const findId = (g: Graph, lineId: string, name: string) => idsOf(g, lineId, name)[0] ?? null;
 /** Which stations this train stops at: all (local), the services that fit (lines with per-service lists), or the line's union. */
 type Stops = (id: string) => boolean;
 const ALL: Stops = () => true;
@@ -40,6 +41,9 @@ const fitting = (svc: ExpressServices, lineId: string, special: boolean | null, 
   return [];
 };
 const nameOf = (g: Graph, id: string | null) => (id ? g.stations[id]?.name : undefined);
+/** The services the express I'm on may be running: they stop at my station. null = a local, or a line without per-service lists. */
+const myServices = (r: RideRow, tr: LiveTrain, g: Graph, svc: ExpressServices) =>
+  tr.express ? fitting(svc, tr.line, null, null, nameOf(g, r.dest) ?? r.destName, nameOf(g, tr.term)) : null;
 
 /** The stops this train makes after boarding, up to its terminal; sure = every service it may be running stops there.
  *  A boarding stop no service lists falls back to all services of that kind. null if the graph doesn't know the way. */
@@ -92,15 +96,38 @@ export function planRide(g: Graph, times: Times, w: Where & { dest: string; befo
   return { board, dest, trigger: stops[ti], destName: g.stations[dest].name, before };
 }
 
-/** One Worker round for a ride: the train (from the position feed) is at the trigger stop or past it → notify. 당역 (trigger = dest)
- *  also when the train is due there within ARRIVE_LEAD_SEC. */
-export function rideDecision(r: RideRow, tr: LiveTrain | undefined, g: Graph, now: number, times: Times): 'notify' | 'lost' | 'expire' | 'wait' {
+/** The row to count the arrival from: the first stamp of the train's last step. The feed stamps one step again and again (3·4호선, 신분당선: over half of
+ *  them) and 출발 late, so rows of the same stop don't move it on, except 도착 after 진입, the 출발 after a long wait, and any 출발 where locals
+ *  usually wait for an express: on weekdays a fifth to a half of them go straight on (9호선 가양·동작·송파나루). */
+export function keepPos(pos: LiveTrain | null, tr: LiveTrain | undefined, times: Times): LiveTrain | null {
+  if (!pos || !tr) return tr ?? pos;
+  const next = tr.st !== pos.st || (pos.sttus === '3' && tr.sttus !== '3') || (pos.sttus === '0' && tr.sttus === '1')
+    || (pos.sttus !== '2' && tr.sttus === '2' && (tr.t - pos.t > LONG_STOP_MS || dwellSec(times, tr.st, tr.updn, tr.express) > WAITS_SEC));
+  return next ? tr : pos;
+}
+
+/** 신분당선 stamps every row "now", and 도착 stays up 96 s (2026-12-25): a train first seen counts as there for half of that. */
+const FIRST_SEEN_SEC: Record<string, number> = { '1077': 48 };
+/** keepPos for a whole feed. kept = what the caller remembers between looks, by trainId; train numbers repeat daily, so not for long. */
+export const keepAll = (kept: Map<string, LiveTrain>, rows: LiveTrain[], times: Times): LiveTrain[] => rows.map(tr => {
+  const old = kept.get(trainId(tr)), first = { ...tr, t: tr.t - (FIRST_SEEN_SEC[tr.line] ?? 0) * 1000 };
+  const p = old && tr.t - old.t < STALE_SEC * 1000 ? keepPos(old, tr, times)! : first;
+  kept.set(trainId(tr), p);
+  return { ...p, miss: tr.miss };
+});
+
+/** One Worker round for a ride. tr = the train in the position feed now. Notify when it is due at my station within ARRIVE_LEAD_SEC, by r.pos and the
+ *  timetable (the feed may be late or have lost it), or when the feed shows it at the trigger stop or past it. */
+export function rideDecision(r: RideRow, tr: LiveTrain | undefined, g: Graph, now: number, times: Times, svc: ExpressServices = {}): 'notify' | 'lost' | 'expire' | 'wait' {
   if (now > r.expiresAt) return 'expire'; // train numbers repeat daily
-  if (!tr) return now - r.seenAt > LOST_MS ? 'lost' : 'wait';
-  if (r.trigger === r.dest) {
-    const e = eta(tr, r.dest, g, times);
-    if (e && tr.t + (e.sec - ARRIVE_LEAD_SEC) * 1000 <= now) return 'notify';
+  if (r.pos) {
+    const ss = myServices(r, r.pos, g, svc), stops = !r.pos.express ? ALL : ss?.length ? ofServices(g, ss, true) : union(g);
+    const e = eta(r.pos, r.dest, g, times, stops);
+    // Still at a platform with another stop before mine: waiting (a line's first station, held for an express), so the timetable doesn't count.
+    const waiting = tr && (tr.sttus === '0' || tr.sttus === '1') && stopsOn(route(g, tr.st, r.dest, r.updn, tr.term) ?? [], stops).length > 2;
+    if (e && !waiting && r.pos.t + (e.sec - ARRIVE_LEAD_SEC) * 1000 <= now) return 'notify';
   }
+  if (!tr) return now - r.seenAt > LOST_MS ? 'lost' : 'wait';
   if (tr.st === r.trigger) return tr.sttus === '3' ? 'wait' : 'notify'; // '3' = left the stop before, not here yet
   return (route(g, r.trigger, tr.st, r.updn, tr.term)?.length ?? 0) >= 2 ? 'notify' : 'wait';
 }
@@ -111,7 +138,7 @@ export function rideMessage(r: RideRow, tr: LiveTrain | undefined, g: Graph, svc
   if (!tr) return t('push.ride.lost', { dest });
   const left = route(g, tr.st, r.dest, r.updn, tr.term);
   if (tr.st === r.dest ? tr.sttus === '2' : (route(g, r.dest, tr.st, r.updn, tr.term)?.length ?? 0) >= 2 && !left) return t('push.ride.past', { dest: lang === 'ko' ? dest + josa(dest) : dest });
-  const ss = tr.express ? fitting(svc, tr.line, null, null, nameOf(g, r.dest) ?? r.destName, nameOf(g, tr.term)) : null;
+  const ss = myServices(r, tr, g, svc);
   const ways = !tr.express ? [ALL] : ss?.length ? ss.map(s => ofServices(g, [s], true)) : [union(g)];
   const counts = new Set(ways.map(w => (left ? stopsOn(left, w).length - 1 : 0) + (tr.sttus === '3' ? 1 : 0)));
   const [n] = counts, here = r.trigger === r.dest && n > 0; // 당역, told on the way in

@@ -1,4 +1,4 @@
-import { OPPOSITE } from './subway.ts';
+import { FEED_NAME, OPPOSITE } from './subway.ts';
 // The subway network as a graph of real-time station ids (statnId, one per line), built from the arrival feed's
 // previous/next station ids and checked into lib/subway-graph.json. Spec: docs/superpowers/specs/2026-11-17-subway-live-push-design.md §4-1.
 
@@ -101,6 +101,16 @@ export function route(g: Graph, from: string, to: string, updn: string, terminal
 
 const wayCache = new WeakMap<Graph, Map<string, string[] | null>>();
 
+/** route for a circle train past its terminal, once more round: [from … terminal … to]; null if `to` isn't on the circle. */
+export function roundRoute(g: Graph, from: string, to: string, updn: string, terminal: string): string[] | null {
+  const first = route(g, from, terminal, updn, terminal);
+  for (const n of g.next[`${terminal}|${updn}`] ?? []) {
+    const lap = route(g, n, terminal, updn, terminal), i = lap ? lap.indexOf(to) : -1;
+    if (first && i >= 0) return [...first, ...lap!.slice(0, i + 1)];
+  }
+  return null;
+}
+
 type Index = { prev: Map<string, string[]>; dirs: Map<string, Set<string>>; byName: Map<string, string[]> };
 const indexes = new WeakMap<Graph, Index>();
 function index(g: Graph): Index {
@@ -122,7 +132,7 @@ function index(g: Graph): Index {
 
 export const prevOf = (g: Graph, id: string, updn: string): string[] => [...(index(g).prev.get(`${id}|${updn}`) ?? [])].sort();
 export const directionsAt = (g: Graph, id: string): string[] => [...(index(g).dirs.get(id) ?? [])].sort((x, y) => DIR_ORDER.indexOf(x) - DIR_ORDER.indexOf(y));
-export const stationIds = (g: Graph, name: string): string[] => [...(index(g).byName.get(name) ?? [])].sort();
+export const stationIds = (g: Graph, name: string): string[] => [...(index(g).byName.get(FEED_NAME[name] ?? name) ?? [])].sort();
 /** Name of the station after id going updn ("○○ 방면"); at a terminal the station itself, as the arrival API writes it ("서울방면" at 서울). */
 export const headingOf = (g: Graph, id: string, updn: string): string => g.stations[g.next[`${id}|${updn}`]?.[0] ?? id]?.name ?? '';
 

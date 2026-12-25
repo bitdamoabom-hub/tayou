@@ -6,7 +6,9 @@ import { dropPassingExpress } from '@/lib/subway-express.ts';
 import expressJson from '@/lib/subway-express.json';
 import { withSchedule } from '@/lib/subway-eta.ts';
 import { g, times, trainsOf } from '@/lib/subway-line-source.ts';
-import { fillFromPositions } from '@/lib/subway-live.ts';
+import { stationIds } from '@/lib/subway-graph.ts';
+import type { LiveTrain } from '@/lib/subway-live.ts';
+import { keepAll } from '@/lib/subway-ride.ts';
 import expressServices from '@/lib/subway-express-services.json';
 
 const POS_WAIT_MS = 1_000;
@@ -16,6 +18,8 @@ const cache = new Map<string, { at: number; data: SubwayLine[] }>();
 const TTL = 10_000; // the screen asks every 15 s
 // shortcut: trains seen leaving, per instance; another instance may still show one as 도착 for a poll. Move to the DB if that shows.
 const gone = new Map<string, number>();
+// shortcut: each train's first stamp (keepAll), per instance; the first look on a new one counts from the newest stamp (신분당선 can say 1~4 min late then).
+const steps = new Map<string, LiveTrain>();
 
 // GET /api/subway/arrivals?name=역삼 — one call per station per 10 s, no hedged second request. Lines without real-time arrivals
 // (인천1·2 …) come from their timetable, after the real-time ones.
@@ -40,15 +44,14 @@ export async function GET(req: Request) {
   }
   for (const [k, t] of gone) if (Date.now() - t > GONE_MS) gone.delete(k);
   // Positions of this station's lines (the same 5 s memory the card tracks poll), asked alongside the arrivals.
-  const posLines = [...new Set(Object.values(g.stations).filter(s => s.name === name).map(s => s.line))];
+  const posLines = [...new Set(stationIds(g, name).map(id => g.stations[id].line))];
   const posP = Promise.all(posLines.map(l => trainsOf(l).catch(() => null))).then(xs => xs.flatMap(x => x ?? []));
   const merged = mergeLines(await Promise.all(apiNames.map(n => fetchSubwayArrivals(n, process.env.SEOUL_SUBWAY_ARRIVAL_KEY!, fetch, gone))));
   // Never hold the arrivals more than 1 s for positions: without them "약 N분" counts from the arrival feed's station.
   const pos = merged && await Promise.race([posP, new Promise<null>(r => setTimeout(r, POS_WAIT_MS, null))]);
-  // Express trains passing a station they skip go; "약 N분" comes from the timetable where the API sends no seconds.
-  const timed = merged && withSchedule(dropPassingExpress(merged, name, expressJson), name, g, times, expressJson, { svc: expressServices, pos });
-  // The API keeps 2 trains a direction and can skip one (a 진접 train behind 불암산 ones): fill from the positions.
-  const data = timed && pos ? fillFromPositions(timed, name, pos, g, times, Date.now()) : timed;
+  // Express trains passing a station they skip go; the minutes count from where each train is, not from the API's seconds.
+  // 3 rows a direction: 2 to show, and room for a 도착 row that outlived its train (the screen hides it).
+  const data = merged && withSchedule(dropPassingExpress(merged, name, expressJson, expressServices), name, g, times, expressJson, { svc: expressServices, pos: pos && keepAll(steps, pos, times), fill: 3 });
   if (!data) return Response.json({ error: 'upstream', message: '도착정보를 불러오지 못했어요.' }, { status: 502 });
   const all = [...data, ...tt];
   cache.set(name, { at: Date.now(), data: all });

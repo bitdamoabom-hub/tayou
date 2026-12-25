@@ -4,7 +4,7 @@
 import { useState, type ReactNode } from 'react';
 import { kstNow, LAST_MIN, ONCE_MIN, onceWindow } from '@/lib/alert-logic.ts';
 import { smartWindow } from '@/lib/alert-presets.ts';
-import { FIRST_MIN } from '@/lib/subway-alert-logic.ts';
+import { canBoard, FIRST_MIN } from '@/lib/subway-alert-logic.ts';
 import { ampm, DAY_KEYS, dayText, type SubwayAlertItem } from '@/lib/alerts-client.ts';
 import { SUBWAY_MAX_STOPS, SUBWAY_MIN_STOPS } from '@/lib/subway-alert-input.ts';
 import { guessLeave, isLeave, leaveExample, leaveWindow, stepTime } from '@/lib/leave-time.ts';
@@ -90,7 +90,7 @@ export default function SubwayAlertSheet(p: Props) {
   const byWalk = once || !manual || walkMode, ex = exHere && expressOnly;
   const window = manual ? { startTime, endTime } : leaveWindow(time);
   const heading = stationName(dir.heading, lang), line = lineLabel(lineName, lang);
-  const trains = 'dir' in p ? (p.dir.trains ?? []).filter(x => !ex || isExpressKind(x.kind)) : [];
+  const trains = 'dir' in p ? (p.dir.trains ?? []).filter(x => (!ex || isExpressKind(x.kind)) && canBoard({ name, lineId, heading: dir.heading }, x.dest)) : [];
   const eg = arrival && byWalk ? leaveExample(trains, leadMin, clock) : null;
   const inMin = (n: number) => (n < 1 ? tr('subway.lv.soon') : tr('subway.lv.inMin', { n }));
   const example = eg && [eg.miss === null ? tr('subway.lv.eg', { b: eg.train }) : tr('subway.lv.egMiss', { a: inMin(eg.miss), b: eg.train }),

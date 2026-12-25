@@ -51,6 +51,12 @@ test('subwayOptions: 강남 → 역삼 is one stop on line 2, only the direction
   assert.ok(short[0].ride > 30 && short[0].ride < 300, `ride ${short[0].ride}`);
 });
 
+test('subwayOptions: 이수 and 총신대입구(이수) are one station: no ride of 0 stops between them', () => {
+  const g = withExpress(graphJson as unknown as Graph, expressJson);
+  assert.deepEqual(subwayOptions(g, segmentsJson as Times, expressJson, expressServices, [{ name: '이수', lng: 126.982, lat: 37.4852, d: 80 }],
+    [{ name: '총신대입구(이수)', lng: 126.982, lat: 37.4863, d: 60 }]), []);
+});
+
 test('subwayOptions: the path runs through the stations in between, at the coordinates given', () => {
   const g = withExpress(graphJson as unknown as Graph, expressJson);
   const at = new Map([['역삼', { lng: 127.0366, lat: 37.5006 }]]);

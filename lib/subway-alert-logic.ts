@@ -72,6 +72,11 @@ export const EARLY_MARGIN_SEC = 30;
 export const canCatch = (sec: number, leadMin: number) => sec - EARLY_MARGIN_SEC >= leadMin * 60 - 60;
 export const ringsIn = (sec: number, leadMin: number) => Math.max(0, sec - EARLY_MARGIN_SEC - leadMin * 60 - LOOKAHEAD_SEC);
 
+const bare = (name: string) => name.replace(/\(.*|지선$|역$/g, '');
+/** False for a train that ends at this station while its line goes on (사당 하행: 44% of trains, 2026-12-25). A 2호선 train for 성수 goes round again. */
+export const canBoard = (a: Pick<SubwayAlertRow, 'name' | 'lineId' | 'heading'>, dest: string) =>
+  bare(dest) !== bare(a.name) || bare(a.heading) === bare(a.name) || (a.lineId === '1002' && dest === '성수');
+
 /**
  * Arrival alert at one station: the first catchable train of the alert's line and direction. leadMin (walk time) wins over the
  * stops threshold. nextMin = when to ask the realtime API again.
@@ -79,7 +84,7 @@ export const ringsIn = (sec: number, leadMin: number) => Math.max(0, sec - EARLY
 export function decideSubwayArrival(a: SubwayAlertRow, lines: SubwayLine[] | null, nowMs: number): Decision & { nextMin: number } {
   if (!lines) return { notify: false, diff: null, nextMin: 1 };
   const dir = lines.find(l => l.id === a.lineId)?.directions.find(d => d.updn === a.updn);
-  const trains = (dir?.trains ?? []).filter(t => !a.expressOnly || isExpressKind(t.kind)).map(t => ({ t, s: secondsLeft(t, nowMs) }))
+  const trains = (dir?.trains ?? []).filter(t => (!a.expressOnly || isExpressKind(t.kind)) && canBoard(a, t.dest)).map(t => ({ t, s: secondsLeft(t, nowMs) }))
     .filter(x => !x.t.arriving && !x.s.stale && x.s.sec !== null && x.s.sec > ARRIVING_SEC);
   if (!trains.length) return { notify: false, diff: null, nextMin: 1 };
   const w = words(a), t: Tr = w.t, mins = (sec: number) => Math.max(1, Math.round(sec / 60));

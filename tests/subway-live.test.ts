@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parsePositions, advance, ahead, trainId, learn, eta, stationView, fillFromPositions, MISSING_DROP, ALPHA, DEFAULT_DWELL_SEC, type LiveTrain, type LiveEvent } from '../lib/subway-live.ts';
+import { readFileSync } from 'node:fs';
+import { parsePositions, advance, ahead, trainId, learn, eta, stationView, MISSING_DROP, ALPHA, DEFAULT_DWELL_SEC, LEFT_LATE_SEC, ENTER_SEC, passRun, type LiveTrain, type LiveEvent } from '../lib/subway-live.ts';
+import { withSchedule } from '../lib/subway-eta.ts';
 import { LINES, STALE_SEC, SUBWAY_PER_STOP_SEC, type SubwayLine, type SubwayTrain } from '../lib/subway.ts';
 import type { Graph, PositionRow } from '../lib/subway-graph.ts';
 import type { Times } from '../lib/subway-segments.ts';
@@ -33,6 +35,15 @@ test('maps updnLine through posUpdn and strips 종착 from the destination', () 
 
 test('a line with no posUpdn gives null (stale)', () => {
   assert.equal(parsePositions(ok([row({ subwayId: '1099' })]), g), null);
+});
+
+test('2호선 성수지선: the position feed has its two directions swapped (live 2026-12-25: #1602 외선 in the arrival feed, 내선 here)', () => {
+  const real: Graph = JSON.parse(readFileSync(new URL('../lib/subway-graph.json', import.meta.url), 'utf8'));
+  const updn = (o: Partial<PositionRow>) => parsePositions(ok([row({ subwayId: '1002', ...o })]), real)![0].updn;
+  assert.equal(updn({ trainNo: '1602', statnId: '1002002112', statnTid: '1002000211', statnTnm: '성수지선', updnLine: '0' }), '외선'); // 신답 → 성수
+  assert.equal(updn({ trainNo: '1601', statnId: '1002000211', statnTid: '1002002114', statnTnm: '신설동', updnLine: '1' }), '내선'); // at 성수, for 신설동
+  assert.equal(updn({ trainNo: '2226', statnId: '1002000211', statnTid: '1002000211', statnTnm: '성수종착', updnLine: '0' }), '내선'); // the circle at 성수
+  assert.equal(updn({ trainNo: '5603', statnId: '1002002342', statnTid: '1002000234', statnTnm: '신도림지선', updnLine: '1' }), '외선'); // 신정지선 agrees
 });
 
 test('same train twice: the newest row wins', () => {
@@ -114,19 +125,19 @@ const t2 = (over: Partial<LiveTrain> = {}): LiveTrain =>
 const e = (kind: LiveEvent['kind'], st: string, sec: number, over: Partial<LiveEvent> = {}): LiveEvent =>
   ({ id: '1002|2001|외선', line: '1002', updn: '외선', express: false, kind, st, t: T0 + sec * 1000, ...over });
 
-test('learn: depart A then arrive B (one hop) updates run A>B by EWMA', () => {
+test('learn: depart A then arrive B (one hop) updates run A>B by EWMA, from when it really left (출발 is stamped late)', () => {
   const tm: Times = { run: { 'A>B': 90 }, dwell: {} };
   const last = new Map<string, LiveEvent>();
   learn(tm, [e('depart', 'A', 0), e('arrive', 'B', 120)], last, g2);
-  assert.equal(tm.run['A>B'], 90 + ALPHA * (120 - 90));
+  assert.equal(tm.run['A>B'], 90 + ALPHA * (120 + LEFT_LATE_SEC - 90));
   learn(tm, [e('depart', 'B', 200), e('arrive', 'C', 280)], last, g2);
-  assert.equal(tm.run['B>C'], 80); // no start value: the first sample sets it
+  assert.equal(tm.run['B>C'], 80 + LEFT_LATE_SEC); // no start value: the first sample sets it
 });
 
 test('learn: arrive then depart at one station updates dwell', () => {
   const tm: Times = { run: {}, dwell: {} };
-  learn(tm, [e('arrive', 'B', 0), e('depart', 'B', 40)], new Map(), g2);
-  assert.equal(tm.dwell['B|외선'], 40);
+  learn(tm, [e('arrive', 'B', 0), e('depart', 'B', LEFT_LATE_SEC + 25)], new Map(), g2);
+  assert.equal(tm.dwell['B|외선'], 25);
 });
 
 test('learn ignores multi-hop gaps, express trains, run outside 20–900 s, dwell outside 5–300 s', () => {
@@ -134,7 +145,7 @@ test('learn ignores multi-hop gaps, express trains, run outside 20–900 s, dwel
   const go = (evs: LiveEvent[]) => learn(tm, evs, new Map(), g2);
   go([e('depart', 'A', 0), e('arrive', 'C', 200)]);
   go([e('depart', 'A', 0, { express: true }), e('arrive', 'B', 60, { express: true })]);
-  go([e('depart', 'A', 0), e('arrive', 'B', 10)]);
+  go([e('depart', 'A', 0), e('arrive', 'B', 15 - LEFT_LATE_SEC)]);
   go([e('depart', 'A', 0), e('arrive', 'B', 1000)]);
   go([e('arrive', 'B', 0), e('depart', 'B', 2)]);
   go([e('arrive', 'B', 0), e('depart', 'B', 400)]);
@@ -147,21 +158,38 @@ test('eta at the station itself: 0 stops, 0 s when 0/1; null when 2', () => {
   assert.equal(eta(t2({ st: 'C', sttus: '2' }), 'C', g2, times()), null);
 });
 
-test('eta sums runs and dwells; unknown run uses SUBWAY_PER_STOP_SEC', () => {
-  assert.deepEqual(eta(t2({ st: 'A', sttus: '2' }), 'C', g2, times()), { stops: 2, sec: 60 + 30 + 90 });
-  assert.deepEqual(eta(t2({ st: 'A', sttus: '1' }), 'C', g2, times()), { stops: 2, sec: 20 + 60 + 30 + 90 });
-  assert.deepEqual(eta(t2({ st: 'C', sttus: '2' }), 'E', g2, times()), { stops: 2, sec: 100 + DEFAULT_DWELL_SEC + SUBWAY_PER_STOP_SEC });
+test('eta sums runs and dwells from when the train really left; unknown run uses SUBWAY_PER_STOP_SEC', () => {
+  assert.deepEqual(eta(t2({ st: 'A', sttus: '1' }), 'C', g2, times()), { stops: 2, sec: 20 + 60 + 30 + 90 }); // 도착 is stamped on time
+  assert.deepEqual(eta(t2({ st: 'A', sttus: '0' }), 'C', g2, times()), { stops: 2, sec: ENTER_SEC + 20 + 60 + 30 + 90 }); // 진입 comes before it
+  assert.deepEqual(eta(t2({ st: 'A', sttus: '2' }), 'C', g2, times()), { stops: 2, sec: 60 + 30 + 90 - LEFT_LATE_SEC }); // 출발 comes late
+  assert.deepEqual(eta(t2({ st: 'C', sttus: '2' }), 'E', g2, times()), { stops: 2, sec: 100 + DEFAULT_DWELL_SEC + SUBWAY_PER_STOP_SEC - LEFT_LATE_SEC });
+  assert.deepEqual(eta(t2({ st: 'A', sttus: '2' }), 'B', g2, { run: { 'A>B': 30 }, dwell: {} }), { stops: 1, sec: 0 }); // never before the stamp
   assert.equal(eta(t2({ st: 'C', sttus: '2' }), 'A', g2, times()), null); // behind it
 });
 
 test('eta for status 3 at X counts one more stop and the run into X', () => {
-  assert.deepEqual(eta(t2({ st: 'B', sttus: '3' }), 'C', g2, times()), { stops: 2, sec: 60 + 30 + 90 });
-  assert.deepEqual(eta(t2({ st: 'C', sttus: '3' }), 'C', g2, times()), { stops: 1, sec: 90 });
+  assert.deepEqual(eta(t2({ st: 'B', sttus: '3' }), 'C', g2, times()), { stops: 2, sec: 60 + 30 + 90 - LEFT_LATE_SEC }); // 전역출발 comes as late as 출발
+  assert.deepEqual(eta(t2({ st: 'C', sttus: '3' }), 'C', g2, times()), { stops: 1, sec: 90 - LEFT_LATE_SEC });
 });
 
-test('express train skips a non-express station', () => {
-  assert.equal(eta(t2({ express: true }), 'B', g2, times()), null);
-  assert.deepEqual(eta(t2({ express: true }), 'C', g2, times()), { stops: 2, sec: 60 + 90 }); // no dwell at B
+test('express train skips a non-express station: no dwell there, and it leaves it at speed', () => {
+  const g3: Graph = { ...g2, express: ['A', 'C'] }, x = (o: Partial<LiveTrain>) => eta(t2({ express: true, ...o }), 'C', g3, times());
+  assert.equal(eta(t2({ express: true }), 'B', g3, times()), null);
+  assert.deepEqual(x({ st: 'A', sttus: '1' }), { stops: 2, sec: Math.round(20 + 60 + 90 * passRun('1002')) });
+  assert.deepEqual(x({ st: 'B', sttus: '0' }), { stops: 1, sec: Math.round(ENTER_SEC + 90 * passRun('1002')) });
+  for (const sttus of ['1', '2'] as const) assert.deepEqual(x({ st: 'B', sttus }), { stops: 1, sec: Math.round(90 * passRun('1002')) }); // no wait at B, so its 출발 isn't late
+  assert.equal(x({ line: '1001', st: 'B', sttus: '1' })!.sec, 63); // 1호선 expresses gain less: 0.7 of a local's 90 s, 9호선 0.55
+});
+
+test('eta: an express never takes the long stop where locals wait for it to pass', () => {
+  const at = (express: boolean, sec: number) => eta(t2({ express, sttus: '1' }), 'C', g2, { ...times(), dwell: { ...times().dwell, 'A|외선': sec } }, () => true)!.sec;
+  assert.equal(at(false, 155) - at(false, 30), 125);
+  assert.equal(at(true, 155), at(true, 30));
+});
+
+test('eta: the caller can say where an express stops (1호선 runs several services)', () => {
+  const stops = (id: string) => id === 'A' || id === 'B' || id === 'C';
+  assert.deepEqual(eta(t2({ express: true, sttus: '1' }), 'C', g2, times(), stops), { stops: 2, sec: 20 + 60 + 30 + 90 });
 });
 
 test('other-branch train not listed', () => {
@@ -181,8 +209,8 @@ test('stationView: same shape as /api/subway/arrivals, 2 soonest per direction, 
   assert.deepEqual(directions.map(d => [d.updn, d.heading]), [['내선', '다'], ['외선', '라']]);
   assert.deepEqual(directions[0].trains, []);
   assert.deepEqual(directions[1].trains, [
-    { no: 'near', dest: '마', kind: '급행', last: false, rawSec: 90, stops: 1, arriving: false, status: '나 출발', now: '나', at: T0 },
-    { no: 'mid', dest: '마', kind: '일반', last: false, rawSec: 180, stops: 2, arriving: false, status: '가 출발', now: '가', at: T0 },
+    { no: 'near', dest: '마', kind: '급행', last: false, rawSec: Math.round(90 * passRun('1002')), stops: 1, arriving: false, status: '나 출발', now: '나', at: T0 },
+    { no: 'mid', dest: '마', kind: '일반', last: false, rawSec: 180 - LEFT_LATE_SEC, stops: 2, arriving: false, status: '가 출발', now: '가', at: T0 },
   ]);
   const here = stationView('다', [t2({ st: 'C', sttus: '0' })], g2, times(), new Set())!.lines[0].directions[1].trains[0];
   assert.deepEqual([here.arriving, here.status, here.stops, here.rawSec], [true, '진입 중', 0, 0]);
@@ -206,37 +234,38 @@ test('stationView of an unknown name is null', () => {
   assert.equal(stationView('없는역', [], g2, times(), new Set()), null);
 });
 
-// fillFromPositions: arrival API rows (외선 toward 다) plus the position feed's trains it left out.
+// withSchedule's fill: arrival API rows (외선 toward 다) plus the position feed's trains it left out.
+const fill = (api: SubwayLine[], name: string, pos: LiveTrain[]) => withSchedule(api, name, g2, times(), {}, { pos, now: T0, fill: 3 });
 const apiRow = (over: Partial<SubwayTrain> = {}): SubwayTrain =>
   ({ no: '2001', dest: '마', kind: '일반', last: false, rawSec: 120, stops: 1, arriving: false, status: '전역 출발', now: '나', at: T0, ...over });
 const apiLines = (trains: SubwayTrain[]): SubwayLine[] =>
   [{ id: '1002', name: LINES['1002'].name, color: LINES['1002'].color, directions: [{ updn: '외선', heading: '라', trains }] }];
 
-test('fillFromPositions adds a train the arrival API left out, soonest first (사당: 진접 train missing)', () => {
+test('fill adds a train the arrival API left out, soonest first (사당: 진접 train missing)', () => {
   const api = apiLines([apiRow({ no: 'gone', arriving: true, rawSec: null, stops: 0, status: '도착', now: '다' }), apiRow({ no: 'far', rawSec: 600, stops: 2 })]);
   const pos = [t2({ no: 'far', st: 'A', sttus: '1' }), t2({ no: 'mid', st: 'B', sttus: '2', dest: '진접' })];
-  const [d] = fillFromPositions(api, '다', pos, g2, times(), T0)[0].directions;
+  const [d] = fill(api, '다', pos)[0].directions;
   assert.deepEqual(d.trains.map(t => [t.no, t.dest]), [['gone', '마'], ['mid', '진접'], ['far', '마']]);
-  assert.equal(d.trains[1].rawSec, 90); // from the position feed
+  assert.equal(d.trains[1].rawSec, 90 - LEFT_LATE_SEC); // from the position feed
 });
 
-test('fillFromPositions keeps the API rows as they are when it already lists the soonest trains', () => {
+test('fill adds nothing when the API already lists every train', () => {
   const api = apiLines([apiRow({ no: 'a', rawSec: 90 }), apiRow({ no: 'b', rawSec: 300, stops: 2 })]);
-  const out = fillFromPositions(api, '다', [t2({ no: 'a', st: 'B' }), t2({ no: 'b', st: 'A', sttus: '1' })], g2, times(), T0);
-  assert.equal(out[0].directions[0], api[0].directions[0]);
+  const nos = (x: SubwayLine[]) => x[0].directions[0].trains.map(t => t.no);
+  assert.deepEqual(nos(fill(api, '다', [t2({ no: 'a', st: 'B' }), t2({ no: 'b', st: 'A', sttus: '1' })])), ['a', 'b']);
   const zero = apiLines([apiRow({ no: '0079' })]); // the same train with or without leading zeros
-  assert.equal(fillFromPositions(zero, '다', [t2({ no: '79', st: 'B' })], g2, times(), T0)[0].directions[0], zero[0].directions[0]);
+  assert.deepEqual(nos(fill(zero, '다', [t2({ no: '79', st: 'B' })])), ['0079']);
 });
 
-test('fillFromPositions: no position trains, a missed train or an unknown station leave the lines unchanged', () => {
+test('fill: no position trains, a missed train or an unknown station leave the lines unchanged', () => {
   const api = apiLines([apiRow()]);
-  assert.deepEqual(fillFromPositions(api, '다', [], g2, times(), T0), api);
-  assert.deepEqual(fillFromPositions(api, '다', [t2({ no: 'x', st: 'B', miss: 1 })], g2, times(), T0), api);
-  assert.equal(fillFromPositions(api, '없는역', [t2({ no: 'x', st: 'B' })], g2, times(), T0), api);
+  assert.deepEqual(fill(api, '다', []), api);
+  assert.deepEqual(fill(api, '다', [t2({ no: 'x', st: 'B', miss: 1 })]), api);
+  assert.deepEqual(fill(api, '없는역', [t2({ no: 'x', st: 'B' })]), api);
 });
 
-test('fillFromPositions keeps at most 3 rows a direction', () => {
+test('fill keeps that many rows a direction', () => {
   const api = apiLines([apiRow({ no: 'x', arriving: true, stops: 0, rawSec: null }), apiRow({ no: 'y', rawSec: 500, stops: 2 })]);
   const pos = [t2({ no: 'p', st: 'B', sttus: '2' }), t2({ no: 'q', st: 'A', sttus: '2' })];
-  assert.equal(fillFromPositions(api, '다', pos, g2, times(), T0)[0].directions[0].trains.length, 3);
+  assert.equal(fill(api, '다', pos)[0].directions[0].trains.length, 3);
 });

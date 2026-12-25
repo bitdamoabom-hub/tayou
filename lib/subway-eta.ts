@@ -2,11 +2,11 @@
 // station a train is at to mine is the sum of the scheduled runs and the dwells in between, not stops × 2 min. Where the position
 // feed knows the train, its station and time win over the arrival feed's (often a stop or more behind on Korail stretches).
 // Plan: docs/superpowers/plans/2026-11-18-subway-scheduled-eta.md
-import type { Graph } from './subway-graph.ts';
+import { prevOf, route, type Graph } from './subway-graph.ts';
 import type { Times } from './subway-segments.ts';
-import { isExpressKind, isExpressStop, servicesFor, type ExpressServices, type ExpressStops } from './subway-express.ts';
-import { DEFAULT_DWELL_SEC, type LiveTrain } from './subway-live.ts';
-import { SUBWAY_PER_STOP_SEC, type SubwayLine } from './subway.ts';
+import { expressStopsAt, isExpressKind, isExpressStop, servicesFor, type ExpressServices, type ExpressStops } from './subway-express.ts';
+import { dwellSec, eta, leftSec, sameNo, toTrain, type LiveTrain } from './subway-live.ts';
+import { FEED_NAME, SUBWAY_PER_STOP_SEC, type SubwayLine, type SubwayTrain } from './subway.ts';
 
 const MAX_STEPS = 40;
 
@@ -22,7 +22,7 @@ export function idsOf(g: Graph, line: string, name: string): string[] {
     }
     index.set(g, m);
   }
-  return m.get(`${line}|${name}`) ?? [];
+  return m.get(`${line}|${FEED_NAME[name] ?? name}`) ?? [];
 }
 
 /** Shortest way (ids) from one of `from` to one of `to`, going updn; null when none within MAX_STEPS. */
@@ -53,46 +53,71 @@ function expressStops(ex: ExpressStops, svc: ExpressServices, lineId: string, fr
   return name => pick.some(s => s.stops.includes(name));
 }
 
-/** Seconds along the way from one of `fromIds` to station `to`. null: no way, or 2+ stops off what the API says (`stops`). */
-function pathSec(g: Graph, times: Times, ex: ExpressStops, svc: ExpressServices, lineId: string, updn: string, fromIds: string[], to: string,
-  express: boolean, dest: string, stops: number | null): number | null {
-  const p = way(g, fromIds, idsOf(g, lineId, to), updn);
+/** Scheduled seconds from station `from` (where the train is) to `to` (mine). null: unknown station, no way (other branch or
+ *  direction), or a way whose length is 2+ stops off what the API says. */
+export function scheduledSec(g: Graph, times: Times, ex: ExpressStops, lineId: string, updn: string, from: string, to: string,
+  kind: string, stops: number | null, svc: ExpressServices = {}, dest = ''): number | null {
+  const express = isExpressKind(kind), p = way(g, idsOf(g, lineId, from), idsOf(g, lineId, to), updn);
   if (!p || p.length < 2) return null;
   if (stops !== null && Math.abs(p.length - 1 - stops) >= 2) return null;
   const name = (id: string) => g.stations[id].name;
   const stopsAt = express ? expressStops(ex, svc, lineId, name(p[0]), name(p[p.length - 1]), dest) : () => true;
   let sec = 0;
   for (let i = 0; i < p.length - 1; i++) sec += times.run[`${p[i]}>${p[i + 1]}`] ?? SUBWAY_PER_STOP_SEC;
-  for (const id of p.slice(1, -1)) if (stopsAt(name(id))) sec += times.dwell[`${id}|${updn}`] ?? DEFAULT_DWELL_SEC;
+  for (const id of p.slice(1, -1)) if (stopsAt(name(id))) sec += dwellSec(times, id, updn, express);
   return sec;
 }
 
-/** Scheduled seconds from station `from` (where the train is) to `to` (mine). null: unknown station, no way (other branch or
- *  direction), or a way whose length is 2+ stops off what the API says. */
-export function scheduledSec(g: Graph, times: Times, ex: ExpressStops, lineId: string, updn: string, from: string, to: string,
-  kind: string, stops: number | null, svc: ExpressServices = {}, dest = ''): number | null {
-  return pathSec(g, times, ex, svc, lineId, updn, idsOf(g, lineId, from), to, isExpressKind(kind), dest, stops);
+/** Stops and seconds from a position-feed train's stamp until it is at station `to` (eta), 0 stops = there now; null when it isn't on its way there. */
+function fromPosition(g: Graph, times: Times, ex: ExpressStops, svc: ExpressServices, tr: LiveTrain, to: string, dest: string) {
+  const stopsAt = expressStops(ex, svc, tr.line, g.stations[tr.st]?.name ?? '', to, dest);
+  return idsOf(g, tr.line, to).map(id => eta(tr, id, g, times, x => x === id || stopsAt(g.stations[x].name)))
+    .filter(e => e !== null).sort((a, b) => b.stops - a.stops)[0] ?? null;
 }
 
-/** Arrivals at station `name` with `sched` on every train the API gave no seconds for (and that isn't at the platform).
+/** Stops since the train left one of the stations `ids`; Infinity when it hasn't been there. */
+const stopsSince = (g: Graph, tr: LiveTrain, ids: string[]) => Math.min(...ids.map(id =>
+  (tr.st === id ? (tr.sttus === '2' ? 0 : Infinity) : (route(g, id, tr.st, tr.updn, tr.term)?.length ?? Infinity) - 1)));
+
+/** Standing where it starts from: the line's first station, or for an express one end of its service while bound for the other. It leaves by the
+ *  timetable, which its place doesn't tell (방화 4~12 min, 용산 급행 9~15 min, 2026-12-25). */
+const waitsAtStart = (g: Graph, svc: ExpressServices, p: LiveTrain) => (p.sttus === '0' || p.sttus === '1') && (!prevOf(g, p.st, p.updn).length
+  || (p.express && !!svc[p.line]?.some(s => [g.stations[p.st]?.name ?? '', p.dest].every(n => s.name.replace(/\(.*\)$/, '').split('-').includes(n.replace(/\(.*\)$/, ''))))));
+
+/** Arrivals at station `name`, each train not at the platform timed by where it is.
  *  pos: the position feed's trains (any lines). A train found there (same line, number and direction, seen in the last fetch)
- *  counts from its station there, from the time that row was received, with no dwell at that station (backtest 2026-11-18: the
- *  dwell made trains come ~30 s earlier than shown), and is express when either feed says so. sched stays relative to `at`. */
+ *  counts from its station there, from the time that row was received, and is express when either feed says so. That also replaces the seconds the
+ *  API sends (2~9호선): they were 1 min+ late for 20% of the trains, this for 0.5% (8 stations, 2026-12-25). It says how many stops away too, which
+ *  the API doesn't on those lines. A train past this station is dropped: 12% of the API's 도착 rows were for trains gone 4 min before (median).
+ *  A train not found: the API's seconds, else `sched` by the timetable. Both stay relative to `at`.
+ *  fill: rows to keep per direction, soonest first, adding the position feed's trains the API doesn't list. It has 2 a direction, often ones that
+ *  already left (their 도착 rows outlive them), or skips one for another terminus: the train to catch wasn't there, so the alert never rang. */
 export function withSchedule(lines: SubwayLine[], name: string, g: Graph, times: Times, ex: ExpressStops,
-  opt: { svc?: ExpressServices; pos?: LiveTrain[] | null; now?: number } = {}): SubwayLine[] {
+  opt: { svc?: ExpressServices; pos?: LiveTrain[] | null; now?: number; fill?: number } = {}): SubwayLine[] {
   const svc = opt.svc ?? {}, now = opt.now ?? Date.now();
   return lines.map(l => ({
     ...l,
-    directions: l.directions.map(d => ({
-      ...d,
-      trains: d.trains.map(t => {
-        if (t.rawSec !== null || t.arriving) return t;
-        const p = t.no ? opt.pos?.find(x => x.line === l.id && x.no === t.no && x.updn === d.updn && x.miss === 0) : undefined;
-        const fromPos = p && pathSec(g, times, ex, svc, l.id, d.updn, [p.st], name, isExpressKind(t.kind) || p.express, t.dest, null);
-        if (fromPos != null) return { ...t, sched: fromPos - (t.at - Math.min(p!.t, now)) / 1000 };
-        if (!t.now) return t;
-        return { ...t, sched: scheduledSec(g, times, ex, l.id, d.updn, t.now, name, t.kind, t.stops, svc, t.dest) };
-      }),
-    })),
+    directions: l.directions.map(d => {
+      const pos = opt.pos?.filter(p => p.line === l.id && p.updn === d.updn && p.miss === 0) ?? [];
+      const trains = d.trains.flatMap((t): SubwayTrain[] => {
+        const p = t.no ? pos.find(x => sameNo(x.no, t.no)) : undefined;
+        const e = p ? fromPosition(g, times, ex, svc, { ...p, express: isExpressKind(t.kind) || p.express }, name, t.dest) : null;
+        if (p && stopsSince(g, p, idsOf(g, l.id, name)) < (e?.stops ?? Infinity)) return [];
+        if (t.arriving) return [t];
+        if (e && !e.stops) return [{ ...toTrain(p!, e, g), no: t.no, dest: t.dest, kind: t.kind, last: t.last }];
+        if (e && !waitsAtStart(g, svc, p!)) return [{ ...t, stops: t.stops ?? e.stops, [t.rawSec === null ? 'sched' : 'rawSec']: e.sec - (t.at - Math.min(p!.t, now)) / 1000 }];
+        // Waiting where it starts: the API's time, and N stops away once that is about an ordinary train's time from there.
+        if (e && t.rawSec !== null) return [{ ...t, stops: t.stops ?? (leftSec(t, now) <= e.sec + 60 ? e.stops : null) }];
+        if (t.rawSec !== null || !t.now) return [t];
+        return [{ ...t, sched: scheduledSec(g, times, ex, l.id, d.updn, t.now, name, t.kind, t.stops, svc, t.dest) }];
+      });
+      if (!opt.fill) return { ...d, trains };
+      const stopsHere = (p: LiveTrain) => !p.express || (expressStopsAt(ex, svc, l.id, name, p.dest) ?? idsOf(g, l.id, name).some(id => g.express.includes(id)));
+      const more = pos.filter(p => stopsHere(p) && !trains.some(t => sameNo(p.no, t.no))).flatMap(p => {
+        const e = fromPosition(g, times, ex, svc, p, name, p.dest);
+        return e && !(e.stops && waitsAtStart(g, svc, p)) ? [toTrain(p, e, g)] : [];
+      });
+      return { ...d, trains: more.length ? [...trains, ...more].sort((a, b) => leftSec(a, now) - leftSec(b, now)).slice(0, opt.fill) : trains };
+    }),
   }));
 }

@@ -62,6 +62,24 @@ test('decideSubwayArrival: walk time picks the first catchable train', () => {
   assert.equal(decideSubwayArrival(arr({ threshold: null, leadMin: 15 }), lines(), NOW).notify, false);
 });
 
+test('decideSubwayArrival: a train that ends here is not one to board (사당 하행: 44% of trains, 2026-12-25)', () => {
+  const rung = (name: string, lineId: string, heading: string, dest: string, o: Partial<SubwayAlertRow> = { threshold: null, leadMin: 4 }) => {
+    const board: SubwayLine[] = [{ id: lineId, name: '', color: '', directions: [{ updn: '하행', heading, trains: [
+      tr({ no: 'first', dest, rawSec: 300, stops: 2 }), tr({ no: 'next', dest: '오이도', rawSec: 660, stops: 4 })] }] }];
+    const d = decideSubwayArrival(arr({ name, lineId, updn: '하행', heading, ...o }), board, NOW);
+    return d.notify ? d.plate : null;
+  };
+  assert.equal(rung('사당', '1004', '남태령', '안산'), 'first');
+  assert.equal(rung('사당', '1004', '남태령', '사당'), null); // the next one is 11 min away: too soon to leave
+  assert.equal(rung('사당', '1004', '남태령', '사당', { threshold: 3, leadMin: null }), null);
+  assert.equal(rung('사당', '1004', '남태령', '사당', { threshold: 5, leadMin: null }), 'next');
+  assert.equal(rung('청량리(서울시립대입구)', '1001', '회기', '청량리'), null);
+  assert.equal(rung('서울역', '1001', '시청', '서울'), null);
+  assert.equal(rung('성수', '1002', '뚝섬', '성수'), 'first'); // the circle: it goes on under a new number
+  assert.equal(rung('성수', '1002', '용답', '성수지선'), null);
+  assert.equal(rung('방화', '1005', '방화', '방화'), 'first'); // the line's end: every train ends there, as before
+});
+
 test('decideSubwayArrival: no train that way or a failed call: look again next minute', () => {
   const other = decideSubwayArrival(arr(), lines('외선'), NOW);
   assert.equal(other.notify, false);
