@@ -80,6 +80,8 @@ test('parseSubwayResponse: the words win over the code: 8호선 sends 1 (도착)
   assert.deepEqual(say('잠실 도착', '잠실'), [true, 0, '도착']);
   assert.deepEqual(say('개화 도착', '개화', { subwayId: '1009', statnNm: '김포공항' }), [false, null, '지금 개화']);
   assert.deepEqual(say('신도림 도착', '개봉', { subwayId: '1001', statnNm: '신도림' }), [true, 0, '도착']); // arvlMsg3 may lag
+  const left = [row({ subwayId: '1008', statnNm: '다산', arvlCd: '1', arvlMsg2: '다산 출발', arvlMsg3: '다산' })]; // live 2026-12-26: the same train had left the next two stops too
+  assert.deepEqual(parseSubwayResponse(ok(left)), []);
 });
 
 test('parseSubwayResponse: INFO-200 is no trains, other codes and junk are failures', () => {
@@ -169,6 +171,15 @@ test('trackPos: 0 at my station, eases between stops by time, never ahead of the
   assert.equal(trackPos(tr({ rawSec: 300 }), at), 2.5); // time only
   assert.equal(trackPos(tr({ stops: 2, rawSec: 240 }), at + (STALE_SEC + 1) * 1000), null);
   assert.equal(trackPos(tr({}), at), null);
+});
+
+test('parseSubwayResponse: just after midnight 8호선 stamps last night\'s rows with the new date: they are a day off, not fresh (live 암사 2026-12-26 00:09:58)', () => {
+  const now = Date.parse('2026-12-26T00:09:58+09:00');
+  const old = row({ subwayId: '1008', updnLine: '상행', btrainNo: '8240', arvlCd: '1', arvlMsg2: '암사 도착', arvlMsg3: '암사', barvlDt: '0', recptnDt: '2026-12-26 23:57:49' });
+  const [alone] = parseSubwayResponse(ok([old]), undefined, now)!;
+  assert.equal(alone.directions[0].trains[0].at, Date.parse('2026-12-25T23:57:49+09:00'));
+  const next = row({ subwayId: '1008', updnLine: '상행', btrainNo: '8244', arvlCd: '99', arvlMsg2: '[3]번째 전역 (천호)', recptnDt: '2026-12-26 00:09:40' });
+  assert.deepEqual(parseSubwayResponse(ok([old, next]), undefined, now)![0].directions[0].trains.map(t => t.no), ['8244']); // 12 min older than the newest row: a ghost
 });
 
 test('parseSubwayResponse: a line whose clock runs ahead does not wipe the other lines (live 강남 2026-11-18 12:53, 신분당 +5 min)', () => {

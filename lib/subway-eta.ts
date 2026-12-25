@@ -112,7 +112,9 @@ export function withSchedule(lines: SubwayLine[], name: string, g: Graph, times:
     ...l,
     directions: l.directions.map(d => {
       const pos = opt.pos?.filter(p => p.line === l.id && p.updn === d.updn && p.miss === 0) ?? [];
-      const ended = (p: LiveTrain, dest: string) => isLastStop(l.id, name, dest) && atStation(p.sttus) && now - p.t > ENDED_MS && idsOf(g, l.id, name).includes(p.st);
+      const atEnd = (p: LiveTrain, dest: string) => isLastStop(l.id, name, dest) && atStation(p.sttus) && idsOf(g, l.id, name).includes(p.st);
+      const ended = (p: LiveTrain, dest: string) => atEnd(p, dest)
+        && (now - p.t > ENDED_MS || d.trains.some(t => t.arriving && sameNo(t.no, p.no) && now - t.at > ENDED_MS)); // the feed stamps some parked trains anew
       const trains = d.trains.flatMap((t): SubwayTrain[] => {
         const p = t.no ? pos.find(x => sameNo(x.no, t.no)) ?? (pos.length ? goneOn(g, times, l.id, d.updn, t, now) : undefined) : undefined;
         if (p ? ended(p, t.dest) : t.no && opt.pos?.some(x => x.line === l.id) && (t.stops ?? 9) <= 1 && isLastStop(l.id, name, t.dest)) return [];
@@ -128,7 +130,7 @@ export function withSchedule(lines: SubwayLine[], name: string, g: Graph, times:
       });
       if (!opt.fill) return { ...d, trains };
       const stopsHere = (p: LiveTrain) => !p.express || (expressStopsAt(ex, svc, l.id, name, p.dest) ?? idsOf(g, l.id, name).some(id => g.express.includes(id)));
-      const more = pos.filter(p => stopsHere(p) && !ended(p, p.dest) && !trains.some(t => sameNo(p.no, t.no))).flatMap(p => {
+      const more = pos.filter(p => stopsHere(p) && !atEnd(p, p.dest) && !trains.some(t => sameNo(p.no, t.no))).flatMap(p => {
         const e = fromPosition(g, times, ex, svc, p, name, p.dest);
         return e && !(e.stops && waitsAtStart(g, svc, p)) ? [toTrain(p, e, g)] : [];
       });

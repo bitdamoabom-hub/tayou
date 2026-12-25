@@ -65,13 +65,18 @@ export function lineInk(hex: string): string {
 /** The station in "[N]번째 전역 (역)", else arvlMsg3. */
 const atName = (r: Row) => /\((.+)\)/.exec(r.arvlMsg2 ?? '')?.[1] ?? r.arvlMsg3 ?? ''; // greedy: "(총신대입구(이수))"
 
-const recptn = (r: Row) => Date.parse(`${(r.recptnDt ?? '').replace(' ', 'T')}+09:00`); // KST, no zone in the string
+/** recptnDt (KST, no zone in the string). After midnight 8호선 puts the new date on last night's times ("12-26 23:57" at 00:09): a stamp half a day ahead is a day off. */
+const recptn = (r: Row, now: number) => {
+  const t = Date.parse(`${(r.recptnDt ?? '').replace(' ', 'T')}+09:00`);
+  return t - now > 12 * 3600_000 ? t - 24 * 3600_000 : t;
+};
 
-/** arvlCd, unless the words say otherwise: 8호선 sends 1 (도착) for every train, "[4]번째 전역 (문정)" too, and 9호선 at 김포공항 for one still at the
+/** arvlCd, unless the words say otherwise: 8호선 sends 1 (도착) for every train, "[4]번째 전역 (문정)" and one that left ("다산 출발") too, and 9호선 at 김포공항 for one still at the
  *  stop before, "개화 도착" (2026-12-25). Every 8호선 train read 도착, so its alerts never rang. */
 const codeOf = (r: Row) => {
   const m = r.arvlMsg2 ?? '';
   if (r.arvlCd !== '1') return r.arvlCd;
+  if (m === `${r.statnNm} 출발`) return '2';
   if (m.startsWith('전역 ')) return { '전역 진입': '4', '전역 도착': '5', '전역 출발': '3' }[m] ?? '99';
   return m.startsWith('[') || (m === `${r.arvlMsg3} 도착` && r.arvlMsg3 !== r.statnNm) ? '99' : '1';
 };
@@ -80,7 +85,7 @@ function train(r: Row, now = Date.now()): SubwayTrain {
   const code = codeOf(r);
   const sec = Number(r.barvlDt);
   const n = /\[(\d+)\]/.exec(r.arvlMsg2 ?? '');
-  const at = recptn(r);
+  const at = recptn(r, now);
   return {
     no: r.btrainNo ?? '', dest: r.bstatnNm ?? '', kind: r.btrainSttus || '일반', last: r.lstcarAt === '1',
     rawSec: sec > 0 ? sec + (API_SEC_OFFSET[r.subwayId] ?? 0) : null,
@@ -104,11 +109,11 @@ export function parseSubwayResponse(json: unknown, gone?: Map<string, number>, n
   if (code === 'INFO-200') return [];
   if (code !== 'INFO-000' || !Array.isArray(j.realtimeArrivalList)) return null;
 
-  if (gone) for (const r of j.realtimeArrivalList) if (r?.arvlCd === '2' && !gone.has(trainKey(r))) gone.set(trainKey(r), now);
+  if (gone) for (const r of j.realtimeArrivalList) if (r && codeOf(r) === '2' && !gone.has(trainKey(r))) gone.set(trainKey(r), now);
   const left = (r: Row) => now - (gone?.get(trainKey(r)) ?? -Infinity) < GONE_MS;
-  const rows = j.realtimeArrivalList.filter(r => r && r.arvlCd !== '2' && !left(r)); // 출발: already gone
+  const rows = j.realtimeArrivalList.filter(r => r && codeOf(r) !== '2' && !left(r)); // 출발: already gone
   // Times ahead of now (신분당 ran ~5 min ahead on 2026-11-18) count as now, or that line makes every other line look 4+ min old.
-  const rc = (r: Row) => Math.min(recptn(r), now);
+  const rc = (r: Row) => Math.min(recptn(r, now), now);
   const newest = Math.max(...rows.map(rc).filter(t => !Number.isNaN(t)));
   const ghost = (r: Row) => newest - rc(r) > GHOST_GAP_SEC * 1000; // false when either time is missing
   const byLine = new Map<string, Map<string, Row[]>>();
@@ -124,7 +129,7 @@ export function parseSubwayResponse(json: unknown, gone?: Map<string, number>, n
       rows.sort((a, b) => byStops(a).localeCompare(byStops(b)));
       // The API sometimes lists one train twice (an older and a newer row): keep its newest, the nearer one on a tie.
       const newestOf = new Map<string, Row>();
-      for (const r of rows) { if (!r.btrainNo) continue; const o = newestOf.get(r.btrainNo); if (!o || recptn(r) > recptn(o)) newestOf.set(r.btrainNo, r); }
+      for (const r of rows) { if (!r.btrainNo) continue; const o = newestOf.get(r.btrainNo); if (!o || recptn(r, now) > recptn(o, now)) newestOf.set(r.btrainNo, r); }
       const unique = rows.filter(r => !r.btrainNo || newestOf.get(r.btrainNo) === r);
       const heading = (rows[0].trainLineNm?.split(' - ')[1] ?? '').replace(/\s*방면.*$/, '').trim();
       return { updn, heading, trains: unique.filter(r => !ghost(r)).slice(0, 2).map(r => train(r, now)) }; // a ghost-only direction keeps its card
