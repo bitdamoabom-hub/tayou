@@ -40,7 +40,7 @@ const seoulStationOf = memo<string, Arrival[] | 'limited' | null>(20_000, async 
   (await screenQuota.spend('seoul_arrival', 'screen')) ? fetchSeoulArrivals(mobileNo, process.env.DATA_GO_KR_SERVICE_KEY!, HEDGE_MS) : 'limited', keepData);
 
 const djOf = memo<string, Arrival[] | 'limited' | null>(20_000, async id =>
-  (await screenQuota.spend('dj_arrival', 'screen')) ? fetchDjArrivals(id, process.env.DATA_GO_KR_SERVICE_KEY!, HEDGE_MS) : 'limited', keepData);
+  (await screenQuota.spend('dj_arrival', 'screen')) ? fetchDjArrivals(id, process.env.DATA_GO_KR_SERVICE_KEY!, routesOf(Number(id)), HEDGE_MS) : 'limited', keepData);
 
 async function routeCopy(origin: string, routeId: number): Promise<Arrival[] | null> {
   try {
@@ -78,7 +78,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ region: 
     fresh: (routeId: number) => seoulRouteCopy.has(String(routeId)),
   };
   const city = cdn
-    ? async () => ((await spend('dj_arrival')) ? fetchDjArrivals(id, key, HEDGE_MS) : null)
+    ? async () => ((await spend('dj_arrival')) ? fetchDjArrivals(id, key, routesOf(Number(id)), HEDGE_MS) : null)
     : async () => { const v = unlimit(await djOf(id)); return seen(djOf.at(id), v); };
   const data = await (region === 'dj' ? djStop(Number(id), { ...deps, city }) : (region === 'gg' ? ggStop : seoulStop)(Number(id), deps));
   if (!data && limited) {

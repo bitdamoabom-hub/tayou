@@ -127,7 +127,7 @@ export function parseSeoulVehicle(json: unknown): BusPos[] | null {
   return l.map(b => {
     const c = Number(b.congetion);
     return { plate: String(b.plainNo), seq: Number(b.stOrd), at: b.stopFlag === '1', seats: null, crowd: c >= 3 ? c - 2 : null,
-      low: b.busType === '1', veh: String(b.vehId) };
+      low: b.busType === '1', veh: String(b.vehId), ...(Number(b.tmX) > 0 && { gps: { x: Number(b.tmX), y: Number(b.tmY) } }) };
   });
 }
 

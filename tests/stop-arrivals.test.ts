@@ -12,7 +12,7 @@ const tagoRes = (rows: object[]) => ({ response: { header: { resultCode: '00' },
 const arr = (o: Partial<Arrival>): Arrival => ({ routeId: 1, routeName: '1', routeDestName: '', staOrder: 1,
   locationNo1: null, predictTimeSec1: null, remainSeatCnt1: null, plateNo1: null,
   locationNo2: null, predictTimeSec2: null, remainSeatCnt2: null, plateNo2: null, ...o });
-const route = (o: Partial<RouteAt>): RouteAt => ({ routeId: 1, cityCode: 31010, inSeoul: false, routeTp: '일반버스', seq: 1, toward: '종점', ...o });
+const route = (o: Partial<RouteAt>): RouteAt => ({ routeId: 1, cityCode: 31010, inSeoul: false, routeTp: '일반버스', seq: 1, last: o.seq ?? 1, toward: '종점', back: '기점', ...o });
 const fail = async () => null;
 const deps = (o: Partial<StopDeps>): StopDeps => ({ routesAt: async () => [], tago: fail, gbis: fail, route: fail, station: fail, ...o });
 
@@ -240,4 +240,11 @@ test('seoulStop filters getStationByUid rows by stationId when two stops share a
   }));
   assert.deepEqual(none, []);
   assert.deepEqual(asked, []);
+});
+
+test('seoulStop: a route that passes here twice → both rows from its copy, each with its way', async () => {
+  const routes = [route({ routeId: 100100038, cityCode: null, inSeoul: true, seq: 16, last: 113 })];
+  const row = (staOrder: number) => arr({ routeId: 100100038, stationId: '221000073', staOrder, locationNo1: 7 });
+  const out = await seoulStop(221000073, held(routes, { 100100038: [row(16), row(113)] }, [100100038], { station: 0, route: [] }));
+  assert.deepEqual(out!.map(a => [a.staOrder, a.routeDestName]), [[16, '종점'], [113, '기점']]);
 });

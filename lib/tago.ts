@@ -43,12 +43,13 @@ export function seqAt(stops: { seq: number; stationId: number }[], stationId: nu
   return at.reduce((a, b) => (Math.abs(b.seq - staOrder) < Math.abs(a.seq - staOrder) ? b : a)).seq;
 }
 
-/** The routes through a stop with their TAGO city and whether Seoul's route-wide API serves them; seq = first pass.
+/** The routes through a stop with their TAGO city and whether Seoul's route-wide API serves them; seq = first pass, last = the last one
+ * (the same for nearly every stop), where the route is heading back to its start.
  * toward: neither TAGO nor the route-wide API names a direction, so before the stop named like the route's end it is the end,
  * after it the start. */
 export async function routesAt(sql: Sql, stationId: number) {
   const rows = await sql`
-    select r.route_id, r.city_code, r.in_seoul, r.route_tp, min(s.seq) as seq,
+    select r.route_id, r.city_code, r.in_seoul, r.route_tp, min(s.seq) as seq, max(s.seq) as last, r.start_node as back,
       case when min(s.seq) < coalesce((select min(e.seq) from bus_route_stops e join stations st on st.id = e.station_id
                                        where e.route_id = r.route_id and st.name = r.end_node), 32767)
            then r.end_node else r.start_node end as toward
@@ -56,7 +57,7 @@ export async function routesAt(sql: Sql, stationId: number) {
     where s.station_id = ${stationId}
     group by r.route_id`;
   return rows.map(r => ({ routeId: Number(r.route_id), cityCode: r.city_code as number | null, inSeoul: r.in_seoul as boolean,
-    routeTp: r.route_tp as string | null, seq: Number(r.seq), toward: (r.toward ?? '') as string }));
+    routeTp: r.route_tp as string | null, seq: Number(r.seq), last: Number(r.last), toward: (r.toward ?? '') as string, back: (r.back ?? '') as string }));
 }
 
 /** One TAGO row per bus → one Arrival per route (soonest bus first). TAGO has no seats or plates. */

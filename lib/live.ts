@@ -1,5 +1,5 @@
 // 안드로이드 잠금화면 실시간 알림(live FCM 데이터 메시지)의 내용 계산. 순수 함수. 시각은 모두 epoch ms.
-import { missed, routesOf, type AlertRow, type Arrival } from './alert-logic.ts';
+import { missed, routesOf, rowAt, type AlertRow, type Arrival } from './alert-logic.ts';
 import { ARRIVING_SEC, EARLY_MARGIN_SEC, lineName, type SubwayAlertRow } from './subway-alert-logic.ts';
 import { isExpressKind } from './subway-express.ts';
 import { secondsLeft, stationTitle, type SubwayLine } from './subway.ts';
@@ -91,7 +91,7 @@ export function busWait(a: AlertRow, setNo: number | null, arrivals: Arrival[], 
   const lead = a.leadMin ? a.leadMin * 60 : null;
   let best: { loc: number; sec: number; plate: string | null; at: string | null; routeId: number; routeName: string; staOrder: number } | null = null;
   for (const r of routesOf(a)) {
-    const x = arrivals.find((y) => y.routeId === r.routeId);
+    const x = rowAt(arrivals, r);
     if (!x) continue;
     const bus = [
       { loc: x.locationNo1, sec: x.predictTimeSec1, seat: x.remainSeatCnt1, plate: x.plateNo1, veh: x.veh1, last: !!x.last1, at: x.nowName1 ?? null },

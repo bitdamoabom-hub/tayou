@@ -1,11 +1,11 @@
 // Cron every minute: check due alerts, send web push when a bus is within N stops / the walk time, or the last bus is near.
-import { dayOf, kstNow, isDue, nightOf, planStation, nextCheckAt, secondRoundDelay, nightTime, markGgLast, fitSends, needsConfirm, planTagoFallback, routesOf, LAST_MIN, type AlertRow, type Send, type Arrival } from '../../lib/alert-logic.ts';
+import { dayOf, kstNow, isDue, nightOf, planStation, nextCheckAt, secondRoundDelay, nightTime, markGgLast, fitSends, needsConfirm, planTagoFallback, routesOf, rowAt, LAST_MIN, type AlertRow, type Send, type Arrival } from '../../lib/alert-logic.ts';
 import { fetchStationArrivals, ARRIVAL_API } from '../../lib/arrivals.ts';
 import { DJ_CITY, type Region } from '../../lib/region.ts';
 import { djIsLast, fetchDjArrivals, fetchDjPositions } from '../../lib/daejeon.ts';
 import { fetchRouteLast } from '../../lib/gbis.ts';
-import { stationFromRoutes, routeArrivalsUrl, planSeoulStops, fetchSeoulRouteStopArrivals } from '../../lib/seoul.ts';
-import { fetchTagoArrivals, parseTagoArrivals } from '../../lib/tago.ts';
+import { stationFromRoutes, routeArrivalsUrl, planSeoulStops, fetchSeoulRouteStopArrivals, watchedAt } from '../../lib/seoul.ts';
+import { fetchTagoArrivals, parseTagoArrivals, routesAt } from '../../lib/tago.ts';
 import { fetchHedged } from '../../lib/http.ts';
 import { countCall, getSql } from '../../lib/db.ts';
 import { LIMITS } from '../../lib/quota.ts';
@@ -17,7 +17,9 @@ import { runCity, CITY_CRON, type CityEnv } from './city.ts';
 import { busKind, logOf } from '../../lib/notifications.ts';
 import { isLang } from '../../lib/i18n/index.ts';
 import { logNotifications, pruneNotifications } from '../../lib/notifications-server.ts';
-import { busRideRound } from './bus-ride.ts';
+import { fillUnseen, hopSec, type Service } from '../../lib/unseen.ts';
+import type { BusPos } from '../../lib/bus-position.ts';
+import { busRideRounds, positions } from './bus-ride.ts';
 import { busWait, waitLive, type LiveWait } from '../../lib/live.ts';
 import { loadLive, ringAt, sendLive, waitNexts, waitsOf, type LiveNext, type Waits } from './live.ts';
 
@@ -29,6 +31,7 @@ type Env = { HYPERDRIVE?: { connectionString: string }; DATABASE_URL?: string; D
 const SUBREQUESTS = 1000;
 const FINAL_WRITES = 5; // releaseAlerts + station_polls upsert + delete + 받은 알림 log + live_state upsert
 const MAX_STATIONS = 150;
+const MAX_POSITIONS = 100; // routes a round may ask the buses of (fillUnseen); the sends need the rest of the budget
 const MAX_ROUTE_FETCHES = 4; // 경기 막차: route last-departure lookups per run (cached for the day in route_last)
 // Daejeon refuses bursts (its per-second limit isn't published; 10 at once without a pause got 80 answers, then 429): 10 a second.
 // shortcut: the whole round waits for them; past ~50 due Daejeon stops (5 s) give Daejeon its own cron.
@@ -49,16 +52,16 @@ const keyOf = (region: string, id: string) => `${region}:${id}`;
 
 export async function run(env: Env) {
   const sql = getSql(env.HYPERDRIVE?.connectionString ?? env.DATABASE_URL);
+  const start = Date.now();
+  const rides = busRideRounds(env, sql, start);
   try {
-    const start = Date.now();
-    await round(env, sql);
-    // 버스 하차 after the alerts, every minute (its failure must not look like a failed alert run)
-    await busRideRound(env, sql).catch(e => console.error('bus ride round failed', (e as Error).message));
+    const look = () => round(env, sql).catch(e => console.error('bus alert round failed', (e as Error).message)); // one failed look must not cost the other
+    await look();
     const wait = secondRoundDelay(start, Date.now()); // stations within 3 stops of their alert point are due again (nextIntervalMin 0.5)
-    if (wait !== null) { await new Promise(r => setTimeout(r, wait)); await round(env, sql); }
+    if (wait !== null) { await new Promise(r => setTimeout(r, wait)); await look(); }
     // 받은 알림: seen + 30 min or 24 h unseen are gone (the API hides them anyway); every 10 minutes, one query.
     if (new Date(start).getUTCMinutes() % 10 === 0) await pruneNotifications(sql).catch(e => console.error('notification prune failed', (e as Error).message));
-  } finally { await sql.end(); }
+  } finally { await rides; await sql.end(); }
 }
 
 async function round(env: Env, sql: ReturnType<typeof getSql>) {
@@ -92,7 +95,7 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
       lastNotifiedOn: r.last_notified_on, onceOn: r.once_on, leadMin: r.lead_min, minSeats: r.min_seats,
       skipHolidays: r.skip_holidays, kind: r.kind, skipPlate: r.skip_plate,
       alsoRoutes: Array.isArray(r.also_routes) ? r.also_routes.map((x: any) => ({ routeId: Number(x.routeId), routeName: String(x.routeName), staOrder: Number(x.staOrder) })) : null,
-      lang: isLang(r.lang) ? r.lang : 'ko' } as AlertRow,
+      lang: isLang(r.lang) ? r.lang : 'ko', staOrder: Number(r.sta_order) } as AlertRow,
     userId: Number(r.user_id), paid: r.paid === true, region: r.region, stationId: r.station_id, mobileNo: r.mobile_no, staOrder: Number(r.sta_order), routine: r.routine === true,
     setNo: r.set_no == null ? null : Number(r.set_no),
   })).filter(x => isDue(x.row, now));
@@ -111,9 +114,11 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
   const firsts = [...byStation.values()].map(items => items[0]);
   used++;
   const polls = await sql`
-    select region, station_id::text, next_check_at from station_polls
+    select region, station_id::text, next_check_at, gone from station_polls
     where (region, station_id) in (select * from unnest(${firsts.map(f => f.region)}::text[], ${firsts.map(f => f.stationId)}::bigint[]))`;
   const nextAt = new Map(polls.map(p => [keyOf(p.region, p.station_id), new Date(p.next_check_at).getTime()]));
+  // When each route's newest bus left (fillUnseen), from a look minutes ago: after a longer break the same bus may be on another trip.
+  const goneOf = new Map(polls.filter(p => new Date(p.next_check_at).getTime() > runStart - 180_000).map(p => [keyOf(p.region, p.station_id), p.gone as Record<string, Arrival['left']> | null]));
   let ready = [...byStation.keys()]
     .filter(k => (nextAt.get(k) ?? 0) <= runStart)
     .sort((a, b) => (nextAt.get(a) ?? 0) - (nextAt.get(b) ?? 0))
@@ -122,11 +127,7 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
   // Seoul stops, each on its own API (spec 2026-11-24-seoul-bus-api-split, 2026-11-25-seoul-bus-50k): a route watched at 2+ due stops → its shared
   // 20 s route-wide copy; one route with a stop order → getArrInfoByRoute; the rest, and whatever those miss → getStationByUid.
   const seoulKeys = ready.filter(k => byStation.get(k)![0].region === 'seoul');
-  const watchOf = (k: string) => {
-    const seen = new Map<number, number>();
-    for (const i of byStation.get(k)!) for (const r of routesOf(i.row)) if (!seen.has(r.routeId)) seen.set(r.routeId, r.staOrder ?? i.staOrder);
-    return [...seen].map(([routeId, ord]) => ({ routeId, ord }));
-  };
+  const watchOf = (k: string) => watchedAt(byStation.get(k)!);
   const { pick, busy } = planSeoulStops(new Map(seoulKeys.map(k => [k, watchOf(k)])));
   used += busy.length;
   const routeData = new Map(await Promise.all(busy.map(async id => [id, await fetchRouteArrivals(env.APP_URL, id)] as const)));
@@ -182,11 +183,13 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
   const djKeys = ready.filter(k => byStation.get(k)![0].region === 'dj');
   const djGot = new Map<string, { src: string; arr: Arrival[] }>();
   if (djKeys.length) {
-    used += 1 + djKeys.length;
+    used += 1 + 2 * djKeys.length;
     const over = Math.max(0, (await countCall(sql, 'dj_arrival', djKeys.length)) - LIMITS.dj_arrival.worker!);
     await Promise.all(djKeys.slice(0, djKeys.length - over).map(async (k, i) => {
+      const id = byStation.get(k)![0].stationId;
+      const here = routesAt(sql, Number(id)).catch(e => { console.error('stop routes failed', id, (e as Error).message); return []; }); // without them a route that passes twice is one row
       await new Promise(r => setTimeout(r, i * DJ_GAP_MS));
-      const arr = await fetchDjArrivals(byStation.get(k)![0].stationId, env.DATA_GO_KR_SERVICE_KEY);
+      const arr = await fetchDjArrivals(id, env.DATA_GO_KR_SERVICE_KEY, here);
       if (arr) djGot.set(k, { src: 'city', arr });
     }));
     const rest = djKeys.filter(k => !djGot.has(k));
@@ -232,30 +235,46 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
   const lastDep = await ggLastDepartures(env, sql, ready.flatMap(k => byStation.get(k)!).filter(i => i.region === 'gg' && i.row.kind === 'last'),
     now.date, n => { used += n; });
 
+  const read = async (k: string): Promise<{ src: string; arr: Arrival[] | null }> => {
+    const f = byStation.get(k)![0], tago = tagoOf.get(k);
+    if (f.region === 'dj') return djGot.get(k) ?? { src: 'fail', arr: null };
+    const own = calls.has(k) ? await fetchStationArrivals(f.region, f.stationId, f.mobileNo, env.DATA_GO_KR_SERVICE_KEY) : null;
+    if (f.region === 'seoul') {
+      const g = seoulGot.get(k);
+      if (g || own) return g ?? { src: 'stop', arr: own };
+      // The stop's own call failed: its routes' copies, this round.
+      const ids = [...new Set(watchOf(k).map(w => w.routeId))].filter(id => !routeData.has(id));
+      used += ids.length;
+      for (const [id, data] of await Promise.all(ids.map(async id => [id, await fetchRouteArrivals(env.APP_URL, id)] as const))) routeData.set(id, data);
+      return { src: 'route', arr: stationFromRoutes(byStation.get(k)!, f.stationId, routeData) };
+    }
+    if (own) return { src: 'gbis', arr: markGgLast(own, lastDep, now.time) };
+    if (!tago) return { src: 'fail', arr: null };
+    // GBIS wanted but refused or failed: TAGO one stop early. Otherwise TAGO only sets when to look again.
+    // shortcut: TAGO doesn't say which way a bus goes at a stop its route passes twice, so this may ring for the other way; it matters only while GBIS can't answer.
+    return { src: needsConfirm(rowsOf(k), tago) ? 'tago-fallback' : 'tago', arr: tago };
+  };
+  // Buses the rows leave out near a route's first stop and turnaround: where that route's buses are, once a round, and the timetables in one query.
+  const busesOf = new Map<number, Promise<BusPos[] | null>>();
+  let days: Promise<Map<string, Service> | null> | undefined;
+  const ask = async (id: number, ord: number, buses: boolean) => {
+    if (buses && !busesOf.has(id)) {
+      if (busesOf.size >= MAX_POSITIONS) return null;
+      used++;
+      busesOf.set(id, positions(env.APP_URL, String(id)));
+    }
+    if (!days) { used++; days = timetables(sql, ready.flatMap(watchOf)); }
+    const [on, day] = await Promise.all([buses ? busesOf.get(id)! : [], days]);
+    return on && day && { buses: on, day: day.get(`${id}:${ord}`) ?? { term: null, first: null, last: null, hop: hopSec(null, ord) } };
+  };
+
   const userIds = [...new Set(ready.flatMap(k => byStation.get(k)!.map(i => i.userId)))];
   used += calls.size + 1;
   const [results, subRows] = await Promise.all([
     Promise.all(ready.map(async k => {
-      const f = byStation.get(k)![0], rows = rowsOf(k), tago = tagoOf.get(k);
-      if (f.region === 'dj') {
-        const g = djGot.get(k);
-        return { k, src: g?.src ?? 'fail', arr: g?.arr ?? null, plan: g?.src === 'tago-fallback' ? planTagoFallback(rows, g.arr) : planStation(rows, g?.arr ?? null) };
-      }
-      const own = calls.has(k) ? await fetchStationArrivals(f.region, f.stationId, f.mobileNo, env.DATA_GO_KR_SERVICE_KEY) : null;
-      if (f.region === 'seoul') {
-        const g = seoulGot.get(k);
-        if (g || own) return { k, src: g?.src ?? 'stop', arr: g?.arr ?? own, plan: planStation(rows, g?.arr ?? own) };
-        // The stop's own call failed: its routes' copies, this round.
-        const ids = watchOf(k).map(w => w.routeId).filter(id => !routeData.has(id));
-        used += ids.length;
-        for (const [id, data] of await Promise.all(ids.map(async id => [id, await fetchRouteArrivals(env.APP_URL, id)] as const))) routeData.set(id, data);
-        const arr = stationFromRoutes(byStation.get(k)!, f.stationId, routeData);
-        return { k, src: 'route', arr, plan: planStation(rows, arr) };
-      }
-      if (own) { const arr = markGgLast(own, lastDep, now.time); return { k, src: 'gbis', arr, plan: planStation(rows, arr) }; }
-      if (!tago) return { k, src: 'fail', arr: null, plan: planStation(rows, null) };
-      // GBIS wanted but refused or failed: TAGO one stop early. Otherwise TAGO only sets when to look again.
-      return needsConfirm(rows, tago) ? { k, src: 'tago-fallback', arr: tago, plan: planTagoFallback(rows, tago) } : { k, src: 'tago', arr: tago, plan: planStation(rows, tago) };
+      const { src, arr: got } = await read(k), rows = rowsOf(k);
+      const arr = got && await fillUnseen(byStation.get(k)!, got, now.time, ask, goneOf.get(k) ?? {});
+      return { k, src, arr, plan: arr && src === 'tago-fallback' ? planTagoFallback(rows, arr) : planStation(rows, arr) };
     })),
     sql`select user_id, endpoint, p256dh, auth, kind from push_subscriptions where user_id = any(${userIds}::bigint[])`,
   ]);
@@ -276,13 +295,13 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
   used++;
   const live = await loadLive(sql, userIds, 'bus');
 
-  const pollRegions: string[] = [], pollIds: string[] = [], pollAts: string[] = [];
+  const pollRegions: string[] = [], pollIds: string[] = [], pollAts: string[] = [], pollGone: (string | null)[] = [];
   const doneRegions: string[] = [], doneIds: string[] = [];
 
-  const stations = results.map(({ k, src, plan }) => {
+  const stations = results.map(({ k, src, arr, plan }) => {
     const items = byStation.get(k)!;
     console.log(k, `src=${src}`, `sends=${plan.sends.length}`, `next=${plan.nextMin}`);
-    return { items, plan, sends: plan.sends.map(s => {
+    return { items, plan, left: (arr ?? []).filter(a => a.left).map(a => [a.routeId, a.left]), sends: plan.sends.map(s => {
       const item = items.find(i => i.row.id === s.alertId)!;
       const subs = subsOf.get(item.userId) ?? [];
       const paid = limitPlan(item.paid ? 'paid' : 'free', env.PLANS_ON === '1') === 'paid';
@@ -309,7 +328,7 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
   const ok = new Map(all.map((x, i) => [x, sent[i]]));
   const rung: LiveNext[] = all.flatMap((x, i) => (sent[i] && rings[i] ? [{ userId: x.item.userId, p: rings[i]!, items: x.lines }] : []));
 
-  for (const { items, plan, sends } of stations) {
+  for (const { items, plan, sends, left } of stations) {
     let nextMin = plan.nextMin;
     for (const x of sends) {
       console.log('send', x.s.alertId, ok.get(x) ? 'ok' : 'FAILED', x.s.message.split('\n')[0]);
@@ -317,7 +336,7 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
     }
     const { region, stationId } = items[0];
     if (nextMin === null) { doneRegions.push(region); doneIds.push(stationId); }
-    else { pollRegions.push(region); pollIds.push(stationId); pollAts.push(new Date(nextCheckAt(runStart, nextMin)).toISOString()); }
+    else { pollRegions.push(region); pollIds.push(stationId); pollAts.push(new Date(nextCheckAt(runStart, nextMin)).toISOString()); pollGone.push(left.length ? JSON.stringify(Object.fromEntries(left)) : null); }
   }
 
   // The other lock screens, then one live_state upsert with the rings (the budget the alerts left; rings were counted with them).
@@ -326,12 +345,28 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
   await logNotifications(sql, all.filter(x => ok.get(x)).map(x => logOf({ userId: x.item.userId, mode: 'bus', kind: busKind(x.item.row), routine: x.item.routine,
     label: `${x.s.route?.routeName ?? x.item.row.routeName}번`, message: x.s.message, url: busUrl(env.APP_URL, x.item, x.s.plate, x.s.route), place: x.item.row.stationName, lang: x.item.row.lang })));
   if (pollIds.length) await sql`
-    insert into station_polls (region, station_id, next_check_at)
-    select * from unnest(${pollRegions}::text[], ${pollIds}::bigint[], ${pollAts}::timestamptz[])
-    on conflict (region, station_id) do update set next_check_at = excluded.next_check_at`;
+    insert into station_polls (region, station_id, next_check_at, gone)
+    select r, s, n, g::jsonb from unnest(${pollRegions}::text[], ${pollIds}::bigint[], ${pollAts}::timestamptz[], ${pollGone}::text[]) t(r, s, n, g)
+    on conflict (region, station_id) do update set next_check_at = excluded.next_check_at, gone = excluded.gone`;
   if (doneIds.length) await sql`
     delete from station_polls
     where (region, station_id) in (select * from unnest(${doneRegions}::text[], ${doneIds}::bigint[]))`;
+}
+
+/** Headway, first and last departure of each route watched, and how far its stop is from the first one (at least the 5th: the clock of the buses
+ *  just gone), by "route:order". null = the query failed: the rows stay as the feeds have them. */
+async function timetables(sql: ReturnType<typeof getSql>, watched: { routeId: number; ord: number }[]): Promise<Map<string, Service> | null> {
+  try {
+    const rows = await sql`
+      select v.id::text as id, v.ord, greatest(v.ord, 5) as upto, b.term_min, b.first_tm, b.last_tm,
+        (select st_length(st_makeline(s.geom::geometry order by r.seq)::geography)
+         from bus_route_stops r join stations s on s.id = r.station_id where r.route_id = v.id and r.seq <= greatest(v.ord, 5)) as metres
+      from (select distinct * from unnest(${watched.map(w => w.routeId)}::bigint[], ${watched.map(w => w.ord)}::int[]) u(id, ord)) v join bus_routes b on b.route_id = v.id`;
+    return new Map(rows.map(r => [`${r.id}:${r.ord}`, { term: r.term_min, first: r.first_tm, last: r.last_tm, hop: hopSec(r.metres, r.upto) }]));
+  } catch (e) {
+    console.error('route timetables failed', (e as Error).message);
+    return null;
+  }
 }
 
 /** A Seoul-list route's arrivals at every stop, from the web app's CDN copy (counted there). null = failed. */
@@ -357,7 +392,7 @@ export function busUrl(app: string, d: Due, plate: string | null, route?: Send['
 /** Daejeon 막차 alerts with a bus near enough to ring: is it the last one (djIsLast)? One position call per route, only once its last departure has left. */
 async function markDjLast(env: Env, sql: ReturnType<typeof getSql>, items: { row: AlertRow; staOrder: number; arr: Arrival[] }[], nowTime: string, spend: (n: number) => void) {
   const near = items.flatMap(i => {
-    const a = i.arr.find(x => x.routeId === i.row.routeId);
+    const a = rowAt(i.arr, i.row);
     return a?.predictTimeSec1 != null && a.predictTimeSec1 <= (LAST_MIN + 3) * 60 ? [{ ...i, a }] : [];
   });
   if (!near.length) return;

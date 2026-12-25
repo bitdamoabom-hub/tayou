@@ -14,7 +14,23 @@ export type Arrival = {
   nowName1?: string | null; nowName2?: string | null; // the stop each bus is at now (GBIS/Seoul stationNm1/2; TAGO has none)
   tone?: Tone; // the route's body colour (the stop's arrivals API only)
   ended?: string | null; // Seoul 운행종료 for today: the route's first bus HHMM (firstTm), null = not given
+  lastAt?: number; // Seoul: when the last bus gets to this stop today (daySec)
+  // Buses the two slots leave out near the first stop and the turnaround, for alerts only (lib/unseen.ts):
+  turning?: boolean; // Seoul 회차대기: veh1 has passed, veh2 is still before the turnaround and has no countdown
+  more?: Bus[]; // Seoul's own row has the one standing at the first stop, withUnseen adds the rest
+  lastSec?: number; // 막차: seconds until the timetable's last bus gets here
+  hop?: number; // seconds a stop from the first one to here (HOP_SEC when not known)
+  left?: { plate: string; seq: number; at: number }; // the newest bus on the road: the stop it is at and when it left the first one (daySec)
 };
+/** The slots of a row without a bus. */
+export const NO_BUS = { locationNo1: null, predictTimeSec1: null, remainSeatCnt1: null, plateNo1: null, locationNo2: null, predictTimeSec2: null, remainSeatCnt2: null, plateNo2: null };
+
+/** A bus of a row. waiting: it hasn't left the first stop. It stands there now or, without plate and veh, is only due by the headway. */
+export type Bus = { loc: number | null; sec: number | null; seat: number | null; plate: string | null; veh?: string; last?: boolean; waiting?: boolean };
+export const slots = (arr: Arrival): Bus[] => [
+  { loc: arr.locationNo1, sec: arr.predictTimeSec1, seat: arr.remainSeatCnt1, plate: arr.plateNo1, veh: arr.veh1, last: !!arr.last1 },
+  { loc: arr.locationNo2, sec: arr.predictTimeSec2, seat: arr.remainSeatCnt2, plate: arr.plateNo2, veh: arr.veh2, last: !!arr.last2 },
+];
 
 export type AlertRow = {
   id: number; routeId: number; routeName: string; stationName: string; threshold: number;
@@ -27,14 +43,22 @@ export type AlertRow = {
   skipPlate?: string | null; // "놓쳤어요, 다음 차도": the bus just missed (its plate, or Seoul's vehicle id)
   alsoRoutes?: { routeId: number; routeName: string; staOrder: number }[] | null; // 출퇴근 루틴: more buses at the same stop
   lang?: Lang; // the owner's push language (users.lang; the Worker fills it)
+  staOrder?: number; // its stop's order on its own route (the Worker fills it)
 };
 
 /** 출퇴근 루틴: extra buses a leg may watch at its stop (4 with its own). */
 export const MAX_ALSO = 3;
 
-/** The routes an alert watches: its own first (staOrder null = the alert's own), then the routine's extra buses. 막차 is one route. */
+/** The routes an alert watches: its own first, then the routine's extra buses. 막차 is one route. */
 export const routesOf = (a: AlertRow): { routeId: number; routeName: string; staOrder: number | null }[] =>
-  [{ routeId: a.routeId, routeName: a.routeName, staOrder: null }, ...(a.kind === 'last' ? [] : a.alsoRoutes ?? [])];
+  [{ routeId: a.routeId, routeName: a.routeName, staOrder: a.staOrder ?? null }, ...(a.kind === 'last' ? [] : a.alsoRoutes ?? [])];
+
+/** A route's row at my stop. One that passes it twice (서울 201: 구리여중고 is its 16th and 113th stop) has a row for each pass: the one nearest my
+ *  stop's order, as GBIS numbers a few routes differently. */
+export function rowAt(arrivals: Arrival[], r: { routeId: number; staOrder?: number | null }): Arrival | undefined {
+  const off = (x: Arrival) => Math.abs(x.staOrder - (r.staOrder ?? 0));
+  return arrivals.filter(x => x.routeId === r.routeId).sort((x, y) => off(x) - off(y))[0];
+}
 
 /** "N정거장 전" range: 1 since 11-27 (user). Keep in sync with alerts_threshold_check (db/047-threshold-1.sql). DEFAULT_STOPS: a new
  *  alert's start and a routine's (routines ring by walking time; the stops are its fallback). */
@@ -108,6 +132,16 @@ const LOOKAHEAD_SEC = 120;
 /** 막차 알림: about this many minutes before the last bus reaches the stop. */
 export const LAST_MIN = 20;
 
+/** Seconds from one stop to the next where neither a feed nor the stops' places say (lib/unseen.ts hopSec). */
+export const HOP_SEC = 75;
+/** How long a bus the feed shows at the first stop still stands there (20 to 280). */
+const STAND_SEC = 120;
+/** With how many seconds to go an alert must see its bus to ring in time. */
+export const needSec = (a: AlertRow) => (a.kind === 'last' ? LAST_MIN * 60 : a.leadMin ? a.leadMin * 60 - 60 : 60);
+/** So close to the first stop that a bus shows up (at stop 2) with little more than `need` seconds to go, or less. ord = the stop's order on the route. */
+export const nearStart = (ord: number, need: number, hop = HOP_SEC) => (ord - 2) * hop < need + LOOKAHEAD_SEC;
+const QUICK = 0.8; // for a walk, as a bus can run quicker than the distance says: 경기 8 came into sight 4 min 22 s before its 8th stop, by distance 7 min (2026-12-25)
+
 /** notify: plate = the bus announced, veh = its Seoul vehicle id (for "놓쳤어요"). Not yet: diff = stops (or minutes) left before it's time; null = no bus to watch. */
 /** route: which of the alert's routes came (decideAny; staOrder null = the alert's own). */
 export type Decision = { notify: true; message: string; plate: string | null; veh?: string; route?: { routeId: number; routeName: string; staOrder: number | null } } | { notify: false; diff: number | null };
@@ -122,33 +156,48 @@ export function decide(a: AlertRow, arr: Arrival | undefined): Decision {
   const none = { notify: false as const, diff: null };
   if (!arr) return none;
   const t = tFor(a.lang ?? 'ko');
-  const buses = [
-    { loc: arr.locationNo1, sec: arr.predictTimeSec1, seat: arr.remainSeatCnt1, plate: arr.plateNo1, veh: arr.veh1, last: !!arr.last1 },
-    { loc: arr.locationNo2, sec: arr.predictTimeSec2, seat: arr.remainSeatCnt2, plate: arr.plateNo2, veh: arr.veh2, last: !!arr.last2 },
-  ].filter(b => b.loc !== null
+  const all = [...slots(arr), ...(arr.more ?? [])].filter(b => b.loc !== null
     && !missed(a, b)
     && !(a.minSeats && b.seat !== null && b.seat >= 0 && b.seat < a.minSeats)); // unknown seats (null/-1) never filter
-  const say = (text: string, b: (typeof buses)[number]): Decision => ({ notify: true, message: `${text}\n${a.stationName}`, plate: b.plate, ...(b.veh && { veh: b.veh }) });
+  const buses = all.filter(b => !b.waiting);
+  const say = (text: string, b?: Bus): Decision => ({ notify: true, message: `${text}\n${a.stationName}`, plate: b?.plate ?? null, ...(b?.veh && { veh: b.veh }) });
 
   if (a.kind === 'last') {
-    const bus = buses.find(b => b.last && b.sec !== null);
-    if (!bus) return none;
-    if (bus.sec! <= LAST_MIN * 60 + LOOKAHEAD_SEC) return say(t('push.bus.last', { route: a.routeName, min: minText(bus.sec!, t) }), bus);
-    return { notify: false, diff: Math.ceil(bus.sec! / 60 - LAST_MIN) };
+    const bus = all.find(b => b.last && b.sec !== null), sec = bus?.sec ?? arr.lastSec ?? null;
+    if (sec === null) return none;
+    if (sec <= LAST_MIN * 60 + LOOKAHEAD_SEC) return say(t(bus ? 'push.bus.last' : 'push.bus.lastDue', { route: a.routeName, min: minText(sec, t) }), bus);
+    return { notify: false, diff: Math.ceil(sec / 60 - LAST_MIN) };
   }
+
+  // No bus on the road to ring for: the next one still at the first stop. Near it a bus shows up already too close to walk to (recorded
+  // 2026-12-25: at a route's first three stops 76% of the walking alerts didn't ring), so ring before it leaves.
+  const notLeft = (): Decision => {
+    const lead = (a.leadMin ?? 0) * 60, hop = arr.hop ?? HOP_SEC;
+    for (const b of all.filter(b => b.waiting)) {
+      const here = !!(b.plate || b.veh), ride = b.loc! * hop, sec = b.sec ?? ride;
+      if (here ? lead && sec + STAND_SEC < lead - 60 : !nearStart(b.loc! + 1, needSec(a), lead ? hop * QUICK : hop)) continue; // gone before I get there; or seen in time on the road
+      const want = Math.max(lead || a.threshold * hop, ride);
+      if (here ? (lead ? sec < lead : b.loc! <= a.threshold) : sec <= want) {
+        const text = here ? 'push.bus.standing' : sec < needSec(a) ? 'push.bus.dueNow' : 'push.bus.due'; // overdue: a time shorter than the walk would read as too late
+        return say((lead ? `${t('push.bus.go')} · ` : '🚌 ') + t(text, { route: a.routeName, min: minText(sec, t) }), b);
+      }
+      return { notify: false, diff: Math.max(0, Math.ceil((sec - want) / 60)) };
+    }
+    return none;
+  };
 
   if (a.leadMin) { // catchable = arrives no sooner than the walk (a minute of slack); announce once it's within the walk + lookahead
     const lead = a.leadMin * 60;
     const bus = buses.find(b => b.sec !== null && b.sec >= lead - 60);
-    if (!bus) return none;
+    if (!bus) return notLeft();
     if (bus.sec! > lead + LOOKAHEAD_SEC) return { notify: false, diff: Math.ceil((bus.sec! - lead) / 60) };
     const seat = seatText(bus.seat, t);
     return say(t('push.bus.leave', { route: a.routeName, min: minText(bus.sec!, t), seat: seat ? ` (${seat})` : '' }), bus);
   }
 
-  // A bus 1 stop away arriving within a minute is too late to catch; judge the next one.
-  const bus = buses.find(b => !(b.loc! <= 1 && b.sec !== null && b.sec < 60));
-  if (!bus) return none;
+  // A bus 1 stop away arriving within a minute is too late to catch; judge the next one. "1정거장 전" has no earlier moment: half a minute.
+  const bus = buses.find(b => !(b.loc! <= 1 && b.sec !== null && b.sec < (a.threshold > 1 ? 60 : 30)));
+  if (!bus) return notLeft();
   const loc = bus.loc!;
   const early = loc > a.threshold;
   // Not there yet: announce now only if, at its current pace, it reaches the threshold before we look again.
@@ -162,7 +211,7 @@ export function decide(a: AlertRow, arr: Arrival | undefined): Decision {
 export function decideAny(a: AlertRow, arrivals: Arrival[]): Decision {
   let diff: number | null = null;
   for (const r of routesOf(a)) {
-    const d = decide({ ...a, routeId: r.routeId, routeName: r.routeName }, arrivals.find(x => x.routeId === r.routeId));
+    const d = decide({ ...a, routeId: r.routeId, routeName: r.routeName }, rowAt(arrivals, r));
     if (d.notify) return { ...d, route: r };
     if (d.diff !== null) diff = diff === null ? d.diff : Math.min(diff, d.diff);
   }
@@ -171,6 +220,11 @@ export function decideAny(a: AlertRow, arrivals: Arrival[]): Decision {
 
 /** HH:MM(:SS) on the night's clock: before 04:00 is still the evening before, "24:41:00" (as nightOf). */
 export const nightTime = (t: string) => (t < '04:00' ? `${Number(t.slice(0, 2)) + 24}${hms(t).slice(2)}` : hms(t));
+/** Seconds on that clock of "2250", "22:50" or "22:50:00". */
+export function daySec(t: string): number {
+  const [h, m, s] = nightTime(t.includes(':') ? t : `${t.slice(0, 2)}:${t.slice(2)}`).split(':').map(Number);
+  return h * 3600 + m * 60 + s;
+}
 
 /** Gyeonggi has no last-bus flag: once the route's last departure (for this stop's direction) has left, a route with a single bus
  * still coming is on its last bus. Times before 04:00 are after midnight, the same night (as nightOf). Returns new objects. */
@@ -239,11 +293,11 @@ const CONFIRM_AHEAD = 6;
 export function needsConfirm(alerts: AlertRow[], arrivals: Arrival[]): boolean {
   return alerts.some(a => {
     if (a.kind === 'last') {
-      const arr = arrivals.find(r => r.routeId === a.routeId);
+      const arr = rowAt(arrivals, a);
       return !!arr && [arr.predictTimeSec1, arr.predictTimeSec2].some(s => s !== null && s <= (LAST_MIN + 5) * 60);
     }
     return routesOf(a).some(r => {
-      const x = arrivals.find(y => y.routeId === r.routeId);
+      const x = rowAt(arrivals, r);
       if (!x || x.locationNo1 === null) return true;
       return a.leadMin && x.predictTimeSec1 !== null ? x.predictTimeSec1 <= (a.leadMin + CONFIRM_AHEAD) * 60 + LOOKAHEAD_SEC
         : x.locationNo1 <= a.threshold + CONFIRM_AHEAD;
@@ -269,7 +323,7 @@ export function planTagoFallback(alerts: AlertRow[], tago: Arrival[]): { sends: 
 /** The bus just missed, without a plate: of the alert's routes, the one bus at or a stop from the stop nearest to it (its own
  *  route first on a tie). Other routes' buses stay catchable. */
 function missedOut(a: AlertRow, tago: Arrival[]): Arrival[] {
-  const near = routesOf(a).map(r => tago.find(t => t.routeId === r.routeId))
+  const near = routesOf(a).map(r => rowAt(tago, r))
     .filter((t): t is Arrival => !!t && t.locationNo1 !== null && t.locationNo1 <= 1)
     .sort((x, y) => x.locationNo1! - y.locationNo1!)[0];
   return tago.map(t => (t === near ? withoutMissed(t) : t));

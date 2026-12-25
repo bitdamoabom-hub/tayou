@@ -348,3 +348,83 @@ test('planTagoFallback: 놓친 차는 노선들 중 정류장에 가장 가까�
   const p = planTagoFallback([again], tago); // the 6512 at the stop is the one missed; the 7770 a stop away still counts
   assert.ok(p.sends[0]?.message.includes('7770번'));
 });
+
+// 기점 근처 (recorded 2026-12-25): a bus shows up only when it leaves the first stop, already closer than the walk. `waiting` buses haven't left:
+// one named by the feed stands there now, one without a plate is only due by the headway (lib/unseen.ts).
+const standing = { loc: 4, sec: 300, seat: null, plate: null, veh: '107012251', waiting: true };
+const due = (sec: number, loc = 4) => ({ loc, sec, seat: null, plate: null, waiting: true });
+const walk = (leadMin: number, o: Partial<AlertRow> = {}): AlertRow => ({ ...alert, leadMin, ...o });
+
+test('decide: a bus standing at the first stop rings the walk that is longer than its ride, and waits for a shorter one', () => {
+  const d = decide(walk(6), arr({ more: [standing] }));
+  assert.deepEqual(d, { notify: true, message: '🚶 지금 나가세요 · 7770번이 첫 정류장에서 출발을 기다려요 (떠나면 약 5분 후 도착)\n수원역.지하상가13번출구', plate: null, veh: '107012251' });
+  assert.deepEqual(decide(walk(5), arr({ more: [standing] })), { notify: false, diff: 0 }); // it'll be on the road in time: look again in 30 s
+  assert.deepEqual(decide(walk(6, { skipPlate: '107012251' }), arr({ more: [standing] })), { notify: false, diff: null }); // 놓쳤어요
+});
+
+test('decide: a bus that will be gone before I can walk there is passed over for the next one due', () => {
+  assert.deepEqual(decide(walk(10), arr({ more: [standing] })), { notify: false, diff: null });
+  assert.deepEqual(decide(walk(10), arr({ more: [standing, due(900)] })), { notify: false, diff: 5 });
+});
+
+test('decide: the next bus due by the headway rings when it is a walk away, or when it should be leaving', () => {
+  const d = decide(walk(10), arr({ more: [due(600)] }));
+  assert.equal(d.notify && d.message, '🚶 지금 나가세요 · 7770번이 약 10분 후 올 것 같아요 (배차 간격 기준)\n수원역.지하상가13번출구');
+  assert.deepEqual(decide(walk(10), arr({ more: [due(840)] })), { notify: false, diff: 4 });
+  assert.equal(decide(walk(3), arr({ more: [due(300)] })).notify, true); // 4 stops at 75 s: leaving now, and seen on the road it may be too late
+  assert.deepEqual(decide(walk(3), arr({ more: [due(420)] })), { notify: false, diff: 2 });
+  assert.deepEqual(decide(walk(3), arr({ more: [due(1500, 20)] })), { notify: false, diff: null }); // far from the first stop it is seen in time
+  // 마을버스 stops 33 s apart: at the 10th stop a bus shows up 4 min away, so a 6 min walk must ring before (강북10, recorded 2026-12-25)
+  assert.deepEqual(decide(walk(6), arr({ more: [due(350, 9)] })), { notify: false, diff: null });
+  assert.equal(decide(walk(6), arr({ hop: 33, more: [due(350, 9)] })).notify, true);
+  // Overdue and nearer than the walk: it may come any moment, and a number under the walk would read as "too late".
+  const over = decide(walk(6), arr({ more: [due(150, 2)] }));
+  assert.equal(over.notify && over.message, '🚶 지금 나가세요 · 7770번이 곧 올 때가 됐어요 (배차 간격 기준)\n수원역.지하상가13번출구');
+});
+
+test('decide stops: a waiting bus counts its stops like any other, one only due rings when it should be leaving', () => {
+  const near = decide(alert, arr({ more: [{ ...standing, loc: 2, sec: 131 }] }));
+  assert.equal(near.notify && near.message, '🚌 7770번이 첫 정류장에서 출발을 기다려요 (떠나면 약 2분 후 도착)\n수원역.지하상가13번출구');
+  assert.deepEqual(decide(alert, arr({ more: [standing] })), { notify: false, diff: 0 }); // 4 stops, 3 asked
+  const d = decide({ ...alert, threshold: 1 }, arr({ more: [due(150, 2)] }));
+  assert.equal(d.notify && d.message, '🚌 7770번이 약 3분 후 올 것 같아요 (배차 간격 기준)\n수원역.지하상가13번출구');
+});
+
+test('decide: a catchable bus on the road goes before a waiting one, wherever the row has it', () => {
+  const road = decide(walk(6), arr({ locationNo1: 4, predictTimeSec1: 400, plateNo1: 'A', more: [standing] }));
+  assert.equal(road.notify && road.plate, 'A');
+  const third = decide(walk(6), arr({ locationNo1: 1, predictTimeSec1: 30, plateNo1: 'A', more: [{ loc: 6, sec: 405, seat: 12, plate: 'C' }] }));
+  assert.equal(third.notify && third.message, '🚶 지금 나가세요 · 7770번 약 7분 후 도착 (남은좌석 12)\n수원역.지하상가13번출구');
+  assert.equal(third.notify && third.plate, 'C');
+});
+
+test('decide: "1정거장 전" still rings for a bus 30 to 60 s away (there is no earlier moment), the others pass it over', () => {
+  const close = arr({ locationNo1: 1, predictTimeSec1: 40 });
+  assert.equal(decide({ ...alert, threshold: 1 }, close).notify, true);
+  assert.deepEqual(decide(alert, close), { notify: false, diff: null });
+  assert.deepEqual(decide({ ...alert, threshold: 1 }, arr({ locationNo1: 1, predictTimeSec1: 25 })), { notify: false, diff: null });
+});
+
+test('decide last: near the first stop the timetable stands in until the flagged bus shows up', () => {
+  const last: AlertRow = { ...alert, kind: 'last' };
+  assert.deepEqual(decide(last, arr({ lastSec: 1800 })), { notify: false, diff: 10 });
+  const d = decide(last, arr({ lastSec: 1260 }));
+  assert.deepEqual(d, { notify: true, message: '🌙 7770번 막차가 약 21분 후 올 예정이에요 (시간표 기준)\n수원역.지하상가13번출구', plate: null });
+  const seen = decide(last, arr({ locationNo1: 3, predictTimeSec1: 240, last1: true, lastSec: 600 }));
+  assert.equal(seen.notify && seen.message, '🌙 7770번 막차가 약 4분 후 와요\n수원역.지하상가13번출구');
+  assert.equal(decide(last, arr({ more: [{ ...standing, last: true }] })).notify, true);
+});
+
+test('a route that passes my stop twice: the alert reads the row of its own pass', () => { // 201 at 구리여중고: its 16th and 113th stop
+  const near = { locationNo1: 2, predictTimeSec1: 200 }, far = { locationNo1: 30, predictTimeSec1: 3000 };
+  const rows = (out: Partial<Arrival>, back: Partial<Arrival>) => [arr({ staOrder: 16, ...out }), arr({ staOrder: 113, ...back })];
+  const mine = { ...alert, staOrder: 113 };
+  assert.equal(decideAny(mine, rows(near, far)).notify, false); // that bus goes the other way
+  assert.equal(decideAny(mine, rows(far, near)).notify, true);
+  assert.equal(decideAny({ ...alert, staOrder: 114 }, rows(far, near)).notify, true); // GBIS numbers a few routes differently
+  assert.equal(decideAny(mine, [arr({ staOrder: 2, ...near })]).notify, true); // one row: that one, whatever its number
+  assert.equal(decideAny({ ...alert, routeId: 1, alsoRoutes: [{ routeId: alert.routeId, routeName: '7770', staOrder: 113 }] }, rows(near, far)).notify, false); // a routine's extra route
+  assert.equal(needsConfirm([mine], rows(near, far)), false);
+  assert.equal(needsConfirm([mine], rows(far, near)), true);
+  assert.equal(needsConfirm([{ ...mine, kind: 'last' }], rows(near, far)), false);
+});

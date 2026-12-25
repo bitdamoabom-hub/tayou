@@ -18,13 +18,15 @@ export type StopDeps = {
   fresh?: (routeId: number) => boolean; // that route's copy is already held here, so route() costs no call (BUS_CDN off only)
 };
 
-const withDest = (arr: Arrival[], routes: RouteAt[]) =>
-  arr.map(a => (a.routeDestName ? a : { ...a, routeDestName: routes.find(r => r.routeId === a.routeId)?.toward ?? '' }));
+const withDest = (arr: Arrival[], routes: RouteAt[]) => arr.map(a => {
+  const r = a.routeDestName ? undefined : routes.find(r => r.routeId === a.routeId);
+  return r ? { ...a, routeDestName: Math.abs(a.staOrder - r.last) < Math.abs(a.staOrder - r.seq) ? r.back : r.toward } : a; // its last pass here: on the way back
+});
 
 /** Each route's items at this stop from its shared route-wide copy (null = that copy failed). */
 const fromCopies = (routes: RouteAt[], stationId: number, deps: StopDeps) => Promise.all(routes.map(async r => {
   const items = await deps.route(r.routeId);
-  return items && routeItemsAt(items, String(stationId), r.seq);
+  return items && routeItemsAt(items, stationId);
 }));
 
 const GBIS_WAIT_MS = 400; // GBIS answered in 30–180 ms, TAGO in 40–5,300 ms (2026-12-22)
@@ -90,8 +92,8 @@ export async function seoulStop(stationId: number, deps: StopDeps): Promise<Arri
 /** Daejeon: the city's own call (TAGO missed a quarter of its buses, 2026-12-04); TAGO when it fails or rests. */
 export async function djStop(stationId: number, deps: Pick<StopDeps, 'routesAt' | 'tago'> & { city: () => Promise<Arrival[] | null> }): Promise<Arrival[] | null> {
   const [routes, own] = await Promise.all([deps.routesAt(stationId), deps.city()]);
+  if (own) return withDest(own.filter(hasInfo), routes);
   const seq = new Map(routes.map(r => [r.routeId, r.seq]));
-  if (own) return withDest(own.map(a => ({ ...a, staOrder: seq.get(a.routeId) ?? 0 })), routes);
   const json = await deps.tago(DJ_CITY);
   return json ? withDest(parseTagoArrivals(json, id => seq.get(id) ?? null), routes) : null;
 }

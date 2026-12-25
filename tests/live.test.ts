@@ -203,3 +203,8 @@ test('waitNexts: lines per user, an end only for a screen of wait lines, nothing
   const out = waitNexts(waits, live, new Set([4]), now);
   assert.deepEqual(out.map((n) => [n.userId, n.p.kind, n.fresh ?? null]), [[1, 'wait', true], [2, 'end', null]]);
 });
+
+test('busWait: a route that passes my stop twice → the bus of my pass', () => {
+  const rows = [arr({ staOrder: 20, plateNo1: 'A' }), arr({ staOrder: 60, plateNo1: 'B' })];
+  assert.equal(busWait(alert({ staOrder: 60 }), null, rows, kst('08:00'))!.ref.plate, 'B');
+});

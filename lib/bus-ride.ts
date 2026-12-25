@@ -1,10 +1,10 @@
 // 버스 하차 알림: the bus I'm on (by plate, from the route's position feed), one push near my stop. The subway's lib/subway-ride.ts
 // for buses. Plan: docs/superpowers/plans/2026-11-19-alerts-hub-and-bus-ride.md §3. Pure.
 import { isSeoulRoute, type BusPos, type RouteStop } from './bus-position.ts';
-import { distM } from './geo.ts';
+import { distM, type LatLng } from './geo.ts';
 import { tFor, type Lang } from './i18n/index.ts';
 
-export type BusRideRow = { routeName: string; plate: string; destSeq: number; destName: string; before: 0 | 1 | 2; seenAt: number; expiresAt: number };
+export type BusRideRow = { routeName: string; plate: string; destSeq: number; destName: string; before: 0 | 1 | 2; seenAt: number; expiresAt: number; destAt?: LatLng | null };
 export type BusRideInput = { routeId: string; routeName: string; boardSeq: number; destSeq: number; before: 0 | 1 | 2; plate: string | null };
 
 const LOST_MS = 10 * 60_000; // a Seoul bus just out of the depot can drop out of the feed for a round or two
@@ -25,12 +25,19 @@ export function pickBoardedBus(buses: BusPos[], boardSeq: number, plate?: string
  *  Negative = gone past. */
 const stopsLeft = (r: BusRideRow, b: BusPos) => r.destSeq - b.seq;
 
-/** One Worker round for a ride. A bus past the destination still notifies: it slipped between two rounds. */
+/** Seoul's GPS moves all the time but is ~17 s old when read. Metres from my stop that ring, by stops to go: about 50 s before the doors
+ *  open (recorded 2026-12-25; two only for very short hops). */
+const NEAR_M: Record<number, number> = { 1: 600, 2: 300 };
+
+/** One Worker round for a ride. A bus past the destination still notifies: it slipped between two rounds. Waiting for "at my stop" rang
+ *  after the doors opened, every time: 도착할 때 rings just before. */
 export function busRideDecision(r: BusRideRow, b: BusPos | undefined, now: number): 'notify' | 'lost' | 'expire' | 'wait' {
   if (now > r.expiresAt) return 'expire';
   if (!b) return now - r.seenAt > LOST_MS ? 'lost' : 'wait';
   const n = stopsLeft(r, b);
-  return n <= r.before ? 'notify' : 'wait';
+  // Seoul (veh): how far it is. Elsewhere the position only changes at stops, so the stop before mine is the last news.
+  if (b.veh && b.gps && r.destAt) return n <= r.before || distM({ lng: b.gps.x, lat: b.gps.y }, r.destAt) <= (NEAR_M[n] ?? -1) ? 'notify' : 'wait';
+  return n <= Math.max(1, r.before) ? 'notify' : 'wait';
 }
 
 export function busRideMessage(r: BusRideRow, b: BusPos | undefined, lang: Lang = 'ko'): string {

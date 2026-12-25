@@ -33,9 +33,28 @@ test('busRideDecision: notify once the destination is `before` stops away or clo
   assert.equal(busRideDecision(row(), bus('B2', 12), 1000), 'wait'); // 3 to go
   assert.equal(busRideDecision(row(), bus('B2', 14), 1000), 'notify'); // next stop
   assert.equal(busRideDecision(row({ before: 2 }), bus('B2', 13), 1000), 'notify');
-  assert.equal(busRideDecision(row({ before: 0 }), bus('B2', 14), 1000), 'wait');
   assert.equal(busRideDecision(row({ before: 0 }), bus('B2', 15, true), 1000), 'notify');
   assert.equal(busRideDecision(row({ before: 2 }), bus('B2', 17), 1000), 'notify'); // went past between rounds: tell anyway
+});
+
+test('busRideDecision 도착할 때, Seoul: by the distance left, not once the bus is there (the feed is ~17 s behind)', () => {
+  const destAt = { lng: 126.977, lat: 37.571 }, r = row({ before: 0, destAt });
+  const from = (m: number, seq: number, at = false): BusPos => ({ ...bus('B2', seq, at), veh: '107012001', gps: { x: destAt.lng, y: destAt.lat - m / 111_200 } });
+  assert.equal(busRideDecision(r, from(700, 14), 1000), 'wait'); // a long stretch
+  assert.equal(busRideDecision(r, from(550, 14), 1000), 'notify');
+  assert.equal(busRideDecision(r, from(550, 14, true), 1000), 'notify'); // short hop: "left the stop before" is read when it is nearly here
+  assert.equal(busRideDecision(r, from(250, 13), 1000), 'notify'); // two very short hops
+  assert.equal(busRideDecision(r, from(400, 13), 1000), 'wait');
+  assert.equal(busRideDecision(r, from(0, 12), 1000), 'wait'); // the road comes back past my stop
+  assert.equal(busRideDecision({ ...r, before: 1 }, from(250, 13), 1000), 'notify');
+  assert.equal(busRideDecision({ ...r, before: 1 }, from(900, 14), 1000), 'notify'); // 한 정거장 전 stays: at the stop before
+});
+
+test('busRideDecision 도착할 때 elsewhere: at the stop before mine, the last news before the doors open (GPS moves only at stops)', () => {
+  const destAt = { lng: 126.977, lat: 37.571 }, r = row({ before: 0, destAt });
+  assert.equal(busRideDecision(r, bus('B2', 14, true), 1000), 'notify'); // GBIS: no GPS
+  assert.equal(busRideDecision(r, { ...bus('B2', 14), gps: { x: destAt.lng, y: destAt.lat - 0.02 } }, 1000), 'notify'); // TAGO, Daejeon
+  assert.equal(busRideDecision(r, bus('B2', 13), 1000), 'wait');
 });
 
 test('busRideDecision: lost after 10 minutes unseen, expired after 3 hours', () => {

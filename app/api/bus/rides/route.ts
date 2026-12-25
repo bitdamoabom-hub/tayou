@@ -50,6 +50,7 @@ export async function POST(req: Request) {
     values (${uid}, ${r.routeId}, ${r.routeName}, ${bus.plate}, ${r.boardSeq}, ${r.destSeq}, ${dest.name}, ${dest.id}, ${r.before})
     on conflict (user_id) do update set route_id = excluded.route_id, route_name = excluded.route_name, plate = excluded.plate,
       board_seq = excluded.board_seq, dest_seq = excluded.dest_seq, dest_name = excluded.dest_name, dest_station = excluded.dest_station, before = excluded.before,
+      veh_id = null, -- the earlier ride's bus: the Worker would go on watching that one
       created_at = now(), seen_at = now(), expires_at = now() + interval '3 hours'`;
   // my routine rides this route (or it is one of the leg's extra buses) and changes here: the 하차 알림 will say what to catch there
   const mine = await sql`select r.transfer, a.route_id::text as "routeId", a.also_routes as "alsoRoutes" from routines r join alerts a on a.id = r.alert_id

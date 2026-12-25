@@ -1,5 +1,5 @@
 // 서울 버스정보(ws.bus.go.kr) API. fetch only, so the Worker can use it too.
-import { routesOf, type AlertRow, type Arrival } from './alert-logic.ts';
+import { daySec, HOP_SEC, routesOf, type AlertRow, type Arrival } from './alert-logic.ts';
 import type { BusPos } from './bus-position.ts';
 import { fetchHedged } from './http.ts';
 
@@ -21,14 +21,19 @@ export function parseSeoulArrivals(json: unknown): Arrival[] | null {
   if (code !== '0') return null;
   const list = (json as any).msgBody?.itemList ?? [];
   return (Array.isArray(list) ? list : [list]).map((r: any): Arrival => {
-    const loc1 = stops(r.arrmsg1), loc2 = stops(r.arrmsg2);
-    const veh1 = loc1 !== null && Number(r.vehId1) > 0 && String(r.vehId1), veh2 = loc2 !== null && Number(r.vehId2) > 0 && String(r.vehId2);
+    const loc1 = stops(r.arrmsg1), loc2 = stops(r.arrmsg2), turning = r.arrmsg1 === '회차대기';
+    const veh1 = (loc1 !== null || turning) && Number(r.vehId1) > 0 && String(r.vehId1), veh2 = (loc2 !== null || turning) && Number(r.vehId2) > 0 && String(r.vehId2);
+    // The bus standing at the first stop, once it has one: 출발대기, in getStationByUid "[차고지출발] ". Its traTime is the ride from there.
+    const n = ([1, 2] as const).find(n => /^(출발대기|\[차고지출발\]\s*)$/.test(String(r[`arrmsg${n}`])) && Number(r[`vehId${n}`]) > 0);
+    // The last bus today: at this stop ("20261225230300"), in getStationByUid at the first stop ("2250").
+    const last = String(r.lastTm ?? '').trim(), lastAt = /^\d{14}$/.test(last) ? daySec(last.slice(8, 12)) : /^\d{4}$/.test(last) ? daySec(last) + (Number(r.staOrd) - 1) * HOP_SEC : null;
     const stId = str(r.stId)?.trim();
     return {
       routeId: Number(r.busRouteId), routeName: String(r.rtNm), routeDestName: String(r.adirection ?? ''), staOrder: Number(r.staOrd),
       locationNo1: loc1, predictTimeSec1: loc1 === null ? null : Number(r.traTime1), remainSeatCnt1: null, plateNo1: str(r.plainNo1), last1: r.isLast1 === '1',
       locationNo2: loc2, predictTimeSec2: loc2 === null ? null : Number(r.traTime2), remainSeatCnt2: null, plateNo2: str(r.plainNo2), last2: r.isLast2 === '1',
-      ...(veh1 && { veh1 }), ...(veh2 && { veh2 }),
+      ...(veh1 && { veh1 }), ...(veh2 && { veh2 }), ...(turning && { turning }), ...(lastAt !== null && { lastAt }),
+      ...(n && { more: [{ loc: Number(r.staOrd) - 1, sec: Number(r[`traTime${n}`]) || null, seat: null, plate: str(r[`plainNo${n}`]), veh: String(r[`vehId${n}`]), last: r[`isLast${n}`] === '1', waiting: true }] }),
       ...(stId && { stationId: stId }),
       nowName1: loc1 === null ? null : str(r.stationNm1), nowName2: loc2 === null ? null : str(r.stationNm2),
       ...(r.arrmsg1 === '운행종료' && { ended: /^\d{4}$/.test(String(r.firstTm ?? '').trim()) ? String(r.firstTm).trim() : null }),
@@ -92,19 +97,19 @@ export function planSeoulStops(stops: Map<string, { routeId: number; ord: number
   return { pick, busy };
 }
 
-/** One route's items at my stop: the one at my stop order, else the first (a looping route passes some stops twice). */
-export function routeItemsAt(items: Arrival[], stationId: string, staOrder: number | null): Arrival[] {
-  const at = items.filter(a => a.stationId === stationId);
-  const mine = at.filter(a => a.staOrder === staOrder);
-  return mine.length ? mine : at.slice(0, 1);
+/** One route's rows at my stop, as the stop's own call has them: two when the route passes it twice. */
+export const routeItemsAt = (items: Arrival[], stationId: string | number) => items.filter(a => a.stationId === String(stationId));
+
+/** The routes watched at a stop, each pass of one once. */
+export function watchedAt(items: { row: AlertRow; staOrder: number }[]): { routeId: number; ord: number }[] {
+  const all = items.flatMap(i => routesOf(i.row).map(r => ({ routeId: r.routeId, ord: r.staOrder ?? i.staOrder })));
+  return [...new Map(all.map(w => [`${w.routeId}:${w.ord}`, w])).values()];
 }
 
-/** A Seoul stop's arrivals from its alerts' route-wide copies (a routine's extra routes too, each at its own stop order); null
- *  when any route failed or doesn't list the stop — the Worker then asks the stop itself. */
+/** A Seoul stop's arrivals from its alerts' route-wide copies (a routine's extra routes too); null when any route failed or doesn't
+ *  list the stop — the Worker then asks the stop itself. */
 export function stationFromRoutes(items: { row: AlertRow; staOrder: number }[], stationId: string, routeData: Map<number, Arrival[] | null>): Arrival[] | null {
-  const at = new Map<number, number>(); // route → this stop's order on it
-  for (const i of items) for (const r of routesOf(i.row)) if (!at.has(r.routeId)) at.set(r.routeId, r.staOrder ?? i.staOrder);
-  const parts = [...at].map(([id, order]) => routeItemsAt(routeData.get(id) ?? [], stationId, order || null));
+  const parts = [...new Set(watchedAt(items).map(w => w.routeId))].map(id => routeItemsAt(routeData.get(id) ?? [], stationId));
   return parts.every(p => p.length) ? parts.flat() : null;
 }
 
@@ -114,7 +119,7 @@ export function parseSeoulRoutePositions(json: unknown): BusPos[] {
   const out = new Map<string, BusPos>();
   for (const r of Array.isArray(list) ? list : [list]) {
     for (const n of [1, 2]) {
-      const plate = str(r[`plainNo${n}`]), seq = Number(r[`sectOrd${n}`]);
+      const plate = str(r[`plainNo${n}`]), seq = Number(r[`sectOrd${n}`]) - 1; // sectOrd = the stop the bus is heading for
       if (!plate || !(seq > 0)) continue;
       const veh = str(r[`vehId${n}`]);
       if ((out.get(plate)?.seq ?? 0) < seq) out.set(plate, { plate, seq, at: false, seats: null, crowd: null, low: r[`busType${n}`] === '1', ...(veh && { veh }) });

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { atStation, planSeoulStops, BUSY_ROUTE_STOPS, parseSeoulArrivals, routeItemsAt, parseSeoulRoutePositions, stationFromRoutes } from '../lib/seoul.ts';
+import { atStation, planSeoulStops, BUSY_ROUTE_STOPS, parseSeoulArrivals, routeItemsAt, parseSeoulRoutePositions, stationFromRoutes, watchedAt } from '../lib/seoul.ts';
 import type { AlertRow, Arrival } from '../lib/alert-logic.ts';
 
 // Trimmed from a real getStationByUid response (arsId 22009, 2026-11-14).
@@ -42,6 +42,30 @@ test('parseSeoulArrivals: vehicle ids (every call has them, getStationByUid has 
   assert.equal(a.locationNo1, 1);
 });
 
+// Both recorded live on 2026-12-25 (100100022 stop 4): the same bus, waiting to leave the first stop, in the two calls' own words.
+test('parseSeoulArrivals: a bus named while it stands at the first stop comes in `more`, the slots stay empty', () => {
+  const [a] = parseSeoulArrivals(res([rItem({ staOrd: '4', arrmsg1: '출발대기', traTime1: '131', vehId1: '107012251', plainNo1: '서울74사1111', arrmsg2: '출발대기', traTime2: '0', vehId2: '0', plainNo2: '' })]))!;
+  assert.deepEqual([a.locationNo1, a.locationNo2, a.veh1], [null, null, undefined]);
+  assert.deepEqual(a.more, [{ loc: 3, sec: 131, seat: null, plate: '서울74사1111', veh: '107012251', last: false, waiting: true }]);
+  const [b] = parseSeoulArrivals(res([item({ staOrd: '4', arrmsg1: '[차고지출발] ', traTime1: '142', vehId1: '107012251', plainNo1: '', isLast1: '1', arrmsg2: '출발대기', traTime2: '0', vehId2: '0' })]))!;
+  assert.deepEqual(b.more, [{ loc: 3, sec: 142, seat: null, plate: null, veh: '107012251', last: true, waiting: true }]);
+  const [c] = parseSeoulArrivals(res([rItem({ arrmsg1: '출발대기', vehId1: '0', arrmsg2: '출발대기', vehId2: '0' })]))!;
+  assert.equal(c.more, undefined); // nobody there
+});
+
+test('parseSeoulArrivals: 회차대기 has no bus to count down, only the ids of the one gone and the one before the turnaround', () => {
+  const [a] = parseSeoulArrivals(res([rItem({ staOrd: '57', arrmsg1: '회차대기', traTime1: '0', vehId1: '107000001', arrmsg2: '회차대기', traTime2: '412', vehId2: '107000002' })]))!;
+  assert.deepEqual([a.turning, a.locationNo1, a.predictTimeSec2, a.veh1, a.veh2], [true, null, null, '107000001', '107000002']);
+  assert.equal(parseSeoulArrivals(res([rItem({})]))![0].turning, undefined);
+});
+
+test('parseSeoulArrivals: lastAt = when the last bus gets to this stop today (the stop\'s own call has the first stop\'s time)', () => {
+  assert.equal(parseSeoulArrivals(res([rItem({ staOrd: '10', lastTm: '20261225230300' })]))![0].lastAt, 23 * 3600 + 3 * 60);
+  assert.equal(parseSeoulArrivals(res([rItem({ staOrd: '64', lastTm: '20261226003100' })]))![0].lastAt, 24 * 3600 + 31 * 60); // past midnight: still tonight
+  assert.equal(parseSeoulArrivals(res([item({ staOrd: '5', lastTm: '2250  ' })]))![0].lastAt, 22 * 3600 + 50 * 60 + 4 * 75);
+  assert.equal(parseSeoulArrivals(res([rItem({ lastTm: '2026122500' })]))![0].lastAt, undefined); // the first stop's row is cut off
+});
+
 test('parseSeoulArrivals: no result → [], errors → null', () => {
   assert.deepEqual(parseSeoulArrivals(res([], '4')), []);
   assert.deepEqual(parseSeoulArrivals({ msgHeader: { headerCd: '0' }, msgBody: { itemList: null } }), []);
@@ -62,10 +86,16 @@ test('route-wide items parse with stationId', () => {
   assert.equal(a.routeDestName, '');
 });
 
-test('route items filtered by stationId and staOrder', () => {
+test('a stop\'s rows in a route copy: both, when the route passes it twice', () => {
   const items = parseSeoulArrivals(res([rItem({}), rItem({ staOrd: '60' }), rItem({ stId: '999', staOrd: '7' })]))!;
-  assert.deepEqual(routeItemsAt(items, '111000181', 60).map(a => a.staOrder), [60]);
-  assert.deepEqual(routeItemsAt(items, '111000181', null).map(a => a.staOrder), [5]);
+  assert.deepEqual(routeItemsAt(items, 111000181).map(a => a.staOrder), [5, 60]);
+});
+
+test('watchedAt: every pass alerts watch, once each; two passes of one route → the stop\'s own call, which has both', () => {
+  const row = (routeId: number, also: AlertRow['alsoRoutes'] = null) => ({ routeId, routeName: String(routeId), alsoRoutes: also } as AlertRow);
+  const got = watchedAt([{ row: row(1), staOrder: 16 }, { row: row(1), staOrder: 113 }, { row: row(1), staOrder: 16 }, { row: row(2, [{ routeId: 1, routeName: '1', staOrder: 113 }]), staOrder: 7 }]);
+  assert.deepEqual(got, [{ routeId: 1, ord: 16 }, { routeId: 1, ord: 113 }, { routeId: 2, ord: 7 }]);
+  assert.equal(planSeoulStops(new Map([['s', got.slice(0, 2)]])).pick.get('s'), 'station');
 });
 
 test('Seoul route positions, one per plate', () => {
@@ -73,7 +103,8 @@ test('Seoul route positions, one per plate', () => {
     rItem({ staOrd: '5', plainNo1: '서울74사4573', sectOrd1: '3', plainNo2: '', sectOrd2: '0' }),
     rItem({ staOrd: '6', plainNo1: '서울74사4573', sectOrd1: '4', vehId1: '107012001', plainNo2: '서울74사4600', sectOrd2: '1', vehId2: '107012002' }),
   ]));
-  assert.deepEqual(buses.map(b => [b.plate, b.seq, b.at, b.veh]).sort(), [['서울74사4573', 4, false, '107012001'], ['서울74사4600', 1, false, '107012002']]);
+  // sectOrd is the section's far end: the stop the bus left is the one before (1,213 of 1,280 buses against getBusPosByRtid, 12-25); 1 = still at the depot
+  assert.deepEqual(buses.map(b => [b.plate, b.seq, b.at, b.veh]), [['서울74사4573', 3, false, '107012001']]);
 });
 
 test('stationFromRoutes: 추가 노선까지 노선 사본에서 모으고, 하나라도 정류장이 없으면 null(정류장 자체 호출로)', () => {
@@ -81,7 +112,7 @@ test('stationFromRoutes: 추가 노선까지 노선 사본에서 모으고, 하�
   const row = (routeId: number, also: AlertRow['alsoRoutes'] = null) => ({ routeId, routeName: String(routeId), alsoRoutes: also } as AlertRow);
   const items = [{ row: row(1), staOrder: 5 }, { row: row(2, [{ routeId: 3, routeName: '3', staOrder: 40 }]), staOrder: 7 }];
   const full = new Map([[1, [a(1, 5)]], [2, [a(2, 7)]], [3, [a(3, 12), a(3, 40)]]]);
-  assert.deepEqual(stationFromRoutes(items, 'S1', full)?.map(x => `${x.routeId}:${x.staOrder}`), ['1:5', '2:7', '3:40']); // extra route: its own order
+  assert.deepEqual(stationFromRoutes(items, 'S1', full)?.map(x => `${x.routeId}:${x.staOrder}`), ['1:5', '2:7', '3:12', '3:40']); // 3 passes twice: rowAt takes each alert's own pass
   assert.equal(stationFromRoutes(items, 'S1', new Map([[1, [a(1, 5)]], [2, [a(2, 7)]], [3, [a(3, 9, 'OTHER')]]])), null);
   assert.equal(stationFromRoutes(items, 'S1', new Map([[1, [a(1, 5)]], [2, [a(2, 7)]]])), null); // the extra route's copy failed
 });
