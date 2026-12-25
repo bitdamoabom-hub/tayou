@@ -134,8 +134,8 @@ export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>
     for (const r of subRows) subsOf.set(Number(r.user_id), [...(subsOf.get(Number(r.user_id)) ?? []), r as PushSub]);
     const claimOf = (d: Due): Claim => ({ id: d.row.id, day: day.date, prev: d.row.lastNotifiedOn });
     const claimed = await claimAlerts(sql, 'subway_alerts', sends.map(s => claimOf(s.d)));
-    for (const [i, { d, message, train }] of sends.entries()) {
-      if (!claimed.has(d.row.id)) continue; // another run rang it, or it was just turned off
+    await Promise.all(sends.map(async ({ d, message, train }, i) => { // together: one slow push must not make the others late
+      if (!claimed.has(d.row.id)) return; // another run rang it, or it was just turned off
       const subs = subsOf.get(d.userId) ?? [];
       // App devices: the lock-screen notification rings instead of the alert push (no line to show → the alert push).
       const lines: LiveWait[] = live.has(d.userId) ? waitsOf(waits, d.userId, live.get(d.userId)!.prev, runStart) : [];
@@ -152,10 +152,10 @@ export async function subwayRound(env: SubwayEnv, sql: ReturnType<typeof getSql>
       if (ok) logs.push(logOf({ userId: d.userId, mode: 'subway', kind: d.row.onceOn ? 'once' : d.row.kind, routine: d.routine, label: lineName(d.row.lineId), lang: d.row.lang,
         message, url, place: stationTitle(d.row.name) }));
       console.log('subway send', d.row.id, ok ? 'ok' : 'FAILED', message.split('\n')[0]);
-      if (ok) continue;
+      if (ok) return;
       failed.push(claimOf(d));
       if (d.row.kind === 'arrival') polls.set(d.row.name, 1); // not sent: try again next minute (a last alert is retried anyway)
-    }
+    }));
     await releaseAlerts(sql, 'subway_alerts', failed);
   }
 

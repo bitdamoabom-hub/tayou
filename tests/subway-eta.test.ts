@@ -176,6 +176,7 @@ test('withSchedule: a train waiting where it starts leaves by the timetable, so 
   const got = (row: Partial<SubwayTrain>, p: LiveTrain) => withSchedule(card({ stops: null, rawSec: 420, now: '방화', ...row }, '1005', '하행'), '김포공항', g, times, ex,
     { pos: [p], now: 100_000, fill: 3 })[0].directions[0].trains;
   assert.deepEqual(got({}, at('1')).map(t => [t.no, t.rawSec]), [['C', 420]]); // the board's own "7분 후 (방화)"
+  assert.deepEqual([got({}, at('3')).map(t => [t.no, t.rawSec, t.stops]), got({ no: 'X' }, at('3')).length], [[['C', 420, null]], 1]); // on its way there from the depot: it waits there first
   assert.ok(got({}, at('2'))[0].rawSec! < 300); // it left: timed by where it is
   assert.deepEqual([got({ no: 'X' }, at('0')).length, got({ no: 'X' }, at('2')).length], [1, 2]); // one the board doesn't list is added once it leaves
   // "2정거장 전" rings with an ordinary train's time to spare (방화 rarely sends 출발: counted once it left, 90 s were left), not all the 12 min it stands there

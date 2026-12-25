@@ -79,9 +79,9 @@ function fromPosition(g: Graph, times: Times, ex: ExpressStops, svc: ExpressServ
 const stopsSince = (g: Graph, tr: LiveTrain, ids: string[]) => Math.min(...ids.map(id =>
   (tr.st === id ? (tr.sttus === '2' ? 0 : Infinity) : (route(g, id, tr.st, tr.updn, tr.term)?.length ?? Infinity) - 1)));
 
-/** Standing where it starts from: the line's first station, or for an express one end of its service while bound for the other. It leaves by the
- *  timetable, which its place doesn't tell (방화 4~12 min, 용산 급행 9~15 min, 2026-12-25). */
-const waitsAtStart = (g: Graph, svc: ExpressServices, p: LiveTrain) => (p.sttus === '0' || p.sttus === '1') && (!prevOf(g, p.st, p.updn).length
+/** Standing where it starts from, or on its way there from the depot (전역출발): the line's first station, or for an express one end of its service
+ *  while bound for the other. It leaves by the timetable, which its place doesn't tell (방화 4~12 min, 용산 급행 9~15 min, 2026-12-25). */
+const waitsAtStart = (g: Graph, svc: ExpressServices, p: LiveTrain) => p.sttus !== '2' && (!prevOf(g, p.st, p.updn).length
   || (p.express && !!svc[p.line]?.some(s => [g.stations[p.st]?.name ?? '', p.dest].every(n => s.name.replace(/\(.*\)$/, '').split('-').includes(n.replace(/\(.*\)$/, ''))))));
 
 /** Arrivals at station `name`, each train not at the platform timed by where it is.
