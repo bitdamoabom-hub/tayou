@@ -1197,7 +1197,7 @@ button.map-card-meta:active { scale: none; } /* a scaled button would shrink the
 .rb-radio { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line); flex: none; }
 .rb-opt[aria-pressed='true'] .rb-radio { border: 6px solid var(--accent); }
 .rb-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-.rb-chips button { height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 13.5px; font-weight: 700; }
+.rb-chips button { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 13.5px; font-weight: 700; }
 .rb-chips button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 /* 루틴 ④ 갈아타요: 질문 하나씩 한 페이지, "어디서 내려요?" B안 (추천 카드 → 검색 → 전체 목록, docs/design/routine-transfer-off.html) */
 .rb-xsum { margin: 0; font-size: 14px; color: var(--sub); line-height: 1.6; } .rb-xsum b { color: var(--text); }

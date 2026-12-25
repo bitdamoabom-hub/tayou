@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { kstNow, isDue, alertStatus, onceWindow, decide, markGgLast, nextIntervalMin, planStation, nextCheckAt, secondRoundDelay, fitSends, needsConfirm, tagoFallback, withoutMissed, planTagoFallback, decideAny, type Arrival, type AlertRow } from '../lib/alert-logic.ts';
+import { kstNow, isDue, alertStatus, onceWindow, decide, markGgLast, nextIntervalMin, planStation, nextCheckAt, secondRoundDelay, fitSends, needsConfirm, tagoFallback, withoutMissed, planTagoFallback, decideAny, sameBus, type Arrival, type AlertRow } from '../lib/alert-logic.ts';
 
 const alert: AlertRow = {
   id: 1, routeId: 200000120, routeName: '7770', stationName: '수원역.지하상가13번출구',
@@ -427,4 +427,14 @@ test('a route that passes my stop twice: the alert reads the row of its own pass
   assert.equal(needsConfirm([mine], rows(near, far)), false);
   assert.equal(needsConfirm([mine], rows(far, near)), true);
   assert.equal(needsConfirm([{ ...mine, kind: 'last' }], rows(near, far)), false);
+});
+
+test('sameBus: a picked bus is its route, and the same way where the route passes the stop twice', () => {
+  const row = (staOrder: number, twice?: [number, number]) => arr({ routeId: 116, staOrder, twice }), both: [number, number] = [12, 70];
+  assert.equal(sameBus(row(12, both), { routeId: 116, staOrder: 12 }), true);
+  assert.equal(sameBus(row(70, both), { routeId: 116, staOrder: 12 }), false); // the way back
+  assert.equal(sameBus(row(71, both), { routeId: 116, staOrder: 70 }), true); // GBIS numbers a few routes differently (경기 58-1: 74 for our 73)
+  assert.equal(sameBus(row(12, both), { routeId: '116', staOrder: null }), true); // a transfer keeps no order: either way
+  assert.equal(sameBus(row(12, both), { routeId: 5, staOrder: 12 }), false);
+  assert.equal(sameBus(row(21), { routeId: 116, staOrder: 23 }), true); // one pass
 });

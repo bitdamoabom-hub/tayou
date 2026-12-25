@@ -1,6 +1,6 @@
 // 출퇴근 루틴 환승 (1단계): a leg may say where I get off and what I take next. Tapping 탔어요 on that ride copies this onto
 // the ride, and the 하차 알림 adds which bus/train to catch there (one arrivals read, through the app's cached API). Pure.
-import type { Arrival } from './alert-logic.ts';
+import { sameBus, type Arrival } from './alert-logic.ts';
 import { PER_STOP_SEC } from './eta.ts';
 import { distM } from './geo.ts';
 import { LINES, SUBWAY_PER_STOP_SEC, secondsLeft, type SubwayLine } from './subway.ts';
@@ -10,7 +10,7 @@ import type { Plan } from './plan.ts';
 import { isRegion, type Region } from './region.ts';
 
 export type TransferNext =
-  | { kind: 'bus'; region: Region; stationId: string; stationName: string; routeId: string; routeName: string }
+  | { kind: 'bus'; region: Region; stationId: string; stationName: string; routeId: string; routeName: string; staOrder?: number } // staOrder: which way, where the route passes the stop twice (none: either)
   | { kind: 'subway'; name: string; lineId: string; updn: string; heading: string };
 /** off = where I get off the first ride (bus: its seq on the route; subway: seq null), with its place for the nearby list;
  *  walk = minutes from there to the next ride;
@@ -42,7 +42,7 @@ export function parseTransfer(b: any, first: { kind: 'bus'; staOrder: number } |
   if (n.kind === 'bus') {
     if (!isRegion(n.region) || !digits(n.stationId) || !text(n.stationName, 100) || !digits(n.routeId) || !text(n.routeName, 20)) return bad;
     return { ok: true, value: { off, walk: b.walk, next: { kind: 'bus', region: n.region, stationId: String(n.stationId), stationName: n.stationName,
-      routeId: String(n.routeId), routeName: n.routeName }, ...dest } };
+      routeId: String(n.routeId), routeName: n.routeName, ...(intIn(n.staOrder, 1, 999) && { staOrder: n.staOrder }) }, ...dest } };
   }
   if (n.kind !== 'subway' || !text(n.name, 30) || !Object.hasOwn(LINES, n.lineId) || !['상행', '하행', '내선', '외선'].includes(n.updn) || !text(n.heading, 30)) return bad;
   return { ok: true, value: { off, walk: b.walk, next: { kind: 'subway', name: n.name, lineId: n.lineId, updn: n.updn, heading: n.heading }, ...dest } };
@@ -82,7 +82,7 @@ export const readySec = (kind: 'bus' | 'subway', before: number, walk: number) =
 
 /** Arrival seconds of the next ride from its stop's arrivals (the app's /api/stations/…/arrivals or /api/subway/arrivals). */
 export function nextSecs(n: TransferNext, data: { arrivals?: Arrival[]; lines?: SubwayLine[] } | null, now: number): number[] {
-  if (n.kind === 'bus') return (data?.arrivals ?? []).filter(a => String(a.routeId) === n.routeId)
+  if (n.kind === 'bus') return (data?.arrivals ?? []).filter(a => sameBus(a, n))
     .flatMap(a => [a.predictTimeSec1, a.predictTimeSec2]).filter((s): s is number => s !== null && s >= 0).sort((x, y) => x - y);
   return (data?.lines ?? []).filter(l => l.id === n.lineId).flatMap(l => l.directions).filter(d => d.updn === n.updn)
     .flatMap(d => d.trains).map(t => secondsLeft(t, now).sec).filter((s): s is number => s !== null).sort((x, y) => x - y);

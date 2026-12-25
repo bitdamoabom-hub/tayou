@@ -85,6 +85,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ region: 
     return Response.json({ error: 'quota', message: '오늘 조회 한도에 거의 다 왔어요. 알림은 계속 동작해요.' }, { status: 429, headers: busHeaders('quota', cdn) });
   }
   if (!data) return Response.json({ error: 'upstream', message: '도착정보를 불러오지 못했어요.' }, { status: 502, headers: busHeaders('failed', cdn) });
-  const tones = new Map((await routesOf(Number(id)).catch(() => [])).map(r => [r.routeId, busTone(r.routeTp)])); // kept 1 h; no colour is no reason to lose the times
-  return Response.json({ arrivals: data.map(a => ({ ...a, tone: tones.get(a.routeId) })), age: Math.round((Date.now() - oldest) / 1000) }, { headers: busHeaders('stop', cdn) });
+  const here = new Map((await routesOf(Number(id)).catch(() => [])).map(r => [r.routeId, { tone: busTone(r.routeTp), ...(r.last !== r.seq && { twice: [r.seq, r.last] }) }])); // kept 1 h; no colour is no reason to lose the times
+  return Response.json({ arrivals: data.map(a => ({ ...a, ...here.get(a.routeId) })), age: Math.round((Date.now() - oldest) / 1000) }, { headers: busHeaders('stop', cdn) });
 }

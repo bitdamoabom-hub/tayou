@@ -190,3 +190,14 @@ test('pickTripTransfer: subscribers only, and only for where this ride gets off'
   assert.ok(pickTripTransfer(bus, 'paid', { kind: 'bus', staOrder: 5, destSeq: 12 }));
   assert.equal(pickTripTransfer(bus, 'paid', { kind: 'bus', staOrder: 5, destSeq: 13 }), null);
 });
+
+test('a next bus keeps its order at the stop: where its route passes twice, only that way counts', () => {
+  const p = parseTransfer({ off, walk: 4, next: { ...bus, staOrder: 70 } }, { kind: 'bus', staOrder: 3 });
+  assert.deepEqual(p.ok && p.value?.next, { ...bus, staOrder: 70 });
+  const q = parseTransfer({ off, walk: 4, next: { ...bus, staOrder: 'x' } }, { kind: 'bus', staOrder: 3 });
+  assert.deepEqual(q.ok && q.value?.next, bus); // not a stop's order: either way, as saved before
+  const row = (staOrder: number, sec: number) => ({ routeId: 200, staOrder, twice: [12, 70], predictTimeSec1: sec, predictTimeSec2: null });
+  const arrivals = [row(12, 60), row(70, 300)] as any;
+  assert.deepEqual(nextSecs({ ...bus, routeId: '200', staOrder: 70 } as any, { arrivals }, 0), [300]);
+  assert.deepEqual(nextSecs({ ...bus, routeId: '200' } as any, { arrivals }, 0), [60, 300]);
+});

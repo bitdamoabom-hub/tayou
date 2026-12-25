@@ -13,7 +13,7 @@ const arr = (routeId: number, sec: number | null, loc: number | null): Arrival =
 const alert = (routeId: number, o: Partial<AlertItem> = {}): AlertItem => ({
   id: String(routeId), region: 'seoul', station_id: '122000212', station_name: '집 앞', route_id: String(routeId), route_name: String(routeId),
   threshold: 3, days: 31, start_time: '08:00:00', end_time: '09:00:00', active: true, last_notified_on: null, once_on: null,
-  lead_min: null, min_seats: null, skip_holidays: false, kind: 'arrival', ...o,
+  lead_min: null, min_seats: null, skip_holidays: false, kind: 'arrival', sta_order: 5, ...o,
 });
 const stop = { region: 'seoul', id: '122000212' };
 const A = arr(1, 120, 2), B = arr(2, 600, 6), NONE = arr(3, null, null);
@@ -81,7 +81,7 @@ test('pickMyBus: 알림 추가 노선이 더 빨리 오면 그 버스', () => {
 
 test('watches: 알림의 본 노선이나 추가 노선이면 true', () => {
   const a = alert(143, { also_routes: [{ routeId: 6512, routeName: '6512', staOrder: 4 }] });
-  assert.deepEqual([watches(a, 143), watches(a, 6512), watches(a, 999), watches(alert(143, { also_routes: null as any }), 6512)], [true, true, false, false]);
+  assert.deepEqual([watches(a, arr(143, 60, 1)), watches(a, arr(6512, 60, 1)), watches(a, arr(999, 60, 1)), watches(alert(143, { also_routes: null as any }), arr(6512, 60, 1))], [true, true, false, false]);
 });
 
 test('pickMyBus: the bus tapped in the stop sheet comes first, even with no arrival info', () => {
@@ -104,4 +104,11 @@ test('stopHref → linkedStop: the stop and the tapped bus survive the link; a b
     const bad = new URLSearchParams(q); bad.set(k, v);
     assert.equal(linkedStop(bad), null);
   }
+});
+
+test('watches, pickMyBus: where a route passes the stop twice, only the way the alert was set for', () => {
+  const twice: [number, number] = [12, 70], out = { ...arr(116, 600, 6), staOrder: 12, twice }, back = { ...arr(116, 120, 2), staOrder: 70, twice };
+  const a = alert(116, { sta_order: 12 });
+  assert.deepEqual([watches(a, out), watches(a, back)], [true, false]);
+  assert.equal(pickMyBus([out, back], stop, [a])?.arrival, out); // the way back is sooner
 });

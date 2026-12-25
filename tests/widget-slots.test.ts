@@ -12,7 +12,7 @@ const fav: Favorite = { region: 'gg', id: '206000001', name: '찬우물', mobile
 const sfav: SubwayFav = { name: '사당', lines: ['1004'], realtime: true, lng: 0, lat: 0 };
 const routine = (o: Partial<Routine> = {}): Routine => ({ id: '1', label: '출근', days: 31, startTime: '07:50', endTime: '08:20', skipHolidays: false,
   kind: 'bus', target: 'gg:206000001', routeId: '200000012', ...o });
-const alert = (o: Partial<AlertItem> = {}): AlertItem => ({ id: '1', region: 'gg', station_id: '206000001', station_name: '찬우물', route_id: '200000012', route_name: '11-5',
+const alert = (o: Partial<AlertItem> = {}): AlertItem => ({ id: '1', region: 'gg', station_id: '206000001', station_name: '찬우물', route_id: '200000012', route_name: '11-5', sta_order: 5,
   threshold: 3, days: 31, start_time: '07:00:00', end_time: '09:00:00', active: true, last_notified_on: null, once_on: null,
   lead_min: null, min_seats: null, skip_holidays: false, kind: 'arrival', ...o });
 const subAlert = (o: Partial<SubwayAlertItem> = {}): SubwayAlertItem => ({ id: '2', name: '사당', line_id: '1004', updn: '상행', heading: '서울역', kind: 'arrival', threshold: 2,

@@ -13,6 +13,7 @@ export type Arrival = {
   veh1?: string; veh2?: string; // Seoul vehicle ids: in every feed, while getStationByUid has no plates ("놓쳤어요")
   nowName1?: string | null; nowName2?: string | null; // the stop each bus is at now (GBIS/Seoul stationNm1/2; TAGO has none)
   tone?: Tone; // the route's body colour (the stop's arrivals API only)
+  twice?: [number, number]; // its route passes this stop twice, a row for each way: the order of the first pass and of the last (the stop's arrivals API only)
   ended?: string | null; // Seoul 운행종료 for today: the route's first bus HHMM (firstTm), null = not given
   lastAt?: number; // Seoul: when the last bus gets to this stop today (daySec)
   // Buses the two slots leave out near the first stop and the turnaround, for alerts only (lib/unseen.ts):
@@ -58,6 +59,13 @@ export const routesOf = (a: AlertRow): { routeId: number; routeName: string; sta
 export function rowAt(arrivals: Arrival[], r: { routeId: number; staOrder?: number | null }): Arrival | undefined {
   const off = (x: Arrival) => Math.abs(x.staOrder - (r.staOrder ?? 0));
   return arrivals.filter(x => x.routeId === r.routeId).sort((x, y) => off(x) - off(y))[0];
+}
+
+/** Whether a stop's row is the bus picked: its route and, where that passes the stop twice, the same way (a pick without an order: either).
+ *  For screens, whose list leaves out the way without a bus: rowAt would take the other one. */
+export function sameBus(a: Arrival, x: { routeId: number | string; staOrder?: number | null }): boolean {
+  const back = (order: number) => !!a.twice && Math.abs(order - a.twice[1]) < Math.abs(order - a.twice[0]);
+  return String(a.routeId) === String(x.routeId) && (x.staOrder == null || back(a.staOrder) === back(x.staOrder));
 }
 
 /** "N정거장 전" range: 1 since 11-27 (user). Keep in sync with alerts_threshold_check (db/047-threshold-1.sql). DEFAULT_STOPS: a new

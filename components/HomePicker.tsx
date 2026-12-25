@@ -3,11 +3,11 @@
 // (notice / last train), 아까 본 곳 and the doors to 버스 and 지하철 — and, logged out, what tayou does. The alert card (HomeAsk) sits right under the 외출 list.
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { DEFAULT_STOPS, kstNow, LAST_MIN, type Arrival } from '@/lib/alert-logic.ts';
+import { DEFAULT_STOPS, kstNow, LAST_MIN, sameBus, type Arrival } from '@/lib/alert-logic.ts';
 import { canQuickOnceBus } from '@/lib/alert-presets.ts';
 import { useFavorites, favLabel, type Favorite } from '@/lib/favorites.ts';
 import { useSubwayFavorites, subwayFavLabel } from '@/lib/subway-favorites.ts';
-import { pickMyBus, pickStartStop } from '@/lib/my-bus.ts';
+import { busKey, pickMyBus, pickStartStop } from '@/lib/my-bus.ts';
 import { isNight, nowKind } from '@/lib/home-now.ts';
 import { clockText, minutesUntil } from '@/lib/subway-tt.ts';
 import { loadAlerts, loadMe, loadSubwayAlerts, ampm, statusOf, subwayStatusOf, type AlertItem, type Me, type SubwayAlertItem } from '@/lib/alerts-client.ts';
@@ -217,7 +217,7 @@ export default function HomePicker() {
   // Header: the bus (routine's own route → alert → ★ pinned → soonest at a favorite; soonest nearby) or the train, per the switch.
   const byRoutine = rBus ? 'bus' : rSub ? 'subway' : null; // the routine in effect wins over the 버스·지하철 switch
   const routineArr = byRoutine === 'bus' && !xfer && routine?.routeId
-    ? busLive?.list.find(x => String(x.routeId) === routine.routeId && x.predictTimeSec1 !== null) : undefined;
+    ? busLive?.list.find(x => sameBus(x, { routeId: routine.routeId!, staOrder: routine.staOrder }) && x.predictTimeSec1 !== null) : undefined;
   const heroBus = busStop && busLive ? routineArr ?? pick?.arrival ?? soonest ?? null : null;
   const busItem: HeroItem | null | undefined = !busStop ? (busStop === undefined || busSrc === 'wait' ? undefined : null)
     : busLive === undefined ? undefined : !heroBus ? null : {
@@ -265,9 +265,11 @@ export default function HomePicker() {
       ? <span>{t('home.pick.retrying')}</span>
       : <span>{t('home.pick.noneComing')}</span>;
 
-  const heroBusKey = hero?.kind === 'bus' && busStop && heroBus ? `${busStop.region}:${busStop.id}:${heroBus.routeId}` : null;
-  const isWatched = (key: string) => quickDone === key || watching.some(a => `${a.region}:${a.station_id}:${a.route_id}` === key);
-  const heroBusWatching = !!heroBusKey && isWatched(heroBusKey);
+  type AtStop = Pick<Station, 'region' | 'id'>;
+  const quickKey = (s: AtStop, a: Arrival) => `${s.region}:${s.id}:${busKey(a)}`;
+  const mineAt = (s: AtStop, a: Arrival) => (x: AlertItem) => x.region === s.region && x.station_id === s.id && sameBus(a, { routeId: x.route_id, staOrder: x.sta_order });
+  const isWatched = (s: AtStop, a: Arrival) => quickDone === quickKey(s, a) || watching.some(mineAt(s, a));
+  const heroBusWatching = hero?.kind === 'bus' && !!busStop && !!heroBus && isWatched(busStop, heroBus);
 
   async function quickBusAlert(stop: Pick<Station, 'region' | 'id' | 'name'>, a: Arrival) {
     if (quickBusy) return;
@@ -286,7 +288,7 @@ export default function HomePicker() {
     if (r?.ok) {
       track('alert_create', { mode: 'bus', kind: 'once', from: 'home' });
       buzz();
-      setQuickDone(`${stop.region}:${stop.id}:${a.routeId}`);
+      setQuickDone(quickKey(stop, a));
       notify(t('alerts.once.savedStops', { name: a.routeName, n: DEFAULT_STOPS, time: d?.endTime ?? '' }));
       loadAlerts().then(setAlerts).catch(() => {});
       return;
@@ -301,7 +303,7 @@ export default function HomePicker() {
   };
 
   const busOff = (stop: Pick<Station, 'region' | 'id'>, a: Arrival) => {
-    const mine = watching.find(x => x.once_on && x.region === stop.region && x.station_id === stop.id && x.route_id === String(a.routeId));
+    const mine = watching.filter(x => x.once_on).find(mineAt(stop, a));
     return mine ? async () => {
       setQuickBusy(true);
       const ok = await fetch(`/api/alerts/${mine.id}`, { method: 'DELETE' }).then(r => r.ok || r.status === 404, () => false); // 404: already gone
@@ -389,7 +391,7 @@ export default function HomePicker() {
     <div className="page">
       {outOn ? (
           <HomeOut pos={geo.pos} geo={geo} onEmpty={() => setOutEmpty(true)} railAlert={railAlert} slot={slot} top={<>{rideCard}{nowCard}</>}
-            busAlert={{ on: (s, a) => isWatched(`${s.region}:${s.id}:${a.routeId}`), busy: quickBusy, ask: quickBusAlert, off: busOff }}
+            busAlert={{ on: isWatched, busy: quickBusy, ask: quickBusAlert, off: busOff }}
             modes={<>
               {active && <button type="button" className="hn-mode" onClick={() => chooseScene('commute')}><Briefcase size={20} aria-hidden />{routineLabel(active.label, t)}</button>}
               <button type="button" className="hn-mode" onClick={() => chooseScene('home')}><House size={20} aria-hidden />{t('home.mode.home')}</button>

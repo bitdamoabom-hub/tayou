@@ -14,7 +14,7 @@ export type Me = { nickname: string | null; email: string | null; pausedUntil: s
   pass?: boolean } | null; // today's 쿠팡 패스, or a subscriber (lib/pass.ts)
 
 export type AlertItem = {
-  id: string; region: Region; station_id: string; station_name: string; route_id: string; route_name: string;
+  id: string; region: Region; station_id: string; station_name: string; route_id: string; route_name: string; sta_order: number;
   threshold: number; days: number; start_time: string; end_time: string; active: boolean; last_notified_on: string | null; once_on: string | null;
   lead_min: number | null; min_seats: number | null; skip_holidays: boolean; kind: 'arrival' | 'last';
   routine?: boolean; // owned by a 출퇴근 루틴 set (shown in its card, not the list)

@@ -1,6 +1,6 @@
 // Home's "내 버스": which bus at a stop the user most likely needs now, and which stop to open on.
 // Pure. Spec: docs/superpowers/specs/2026-11-15-home-my-bus-design.md §1–2, §8.
-import type { Arrival } from './alert-logic.ts';
+import { sameBus, type Arrival } from './alert-logic.ts';
 import type { AlertItem } from './alerts-client.ts';
 import { parseLngLat } from './geo.ts';
 import { stopKeyOf, type Region } from './region.ts';
@@ -17,8 +17,8 @@ const soonest = (list: Arrival[]) => {
   return pool.reduce<Arrival | null>((best, a) => (!best || key(a) < key(best) ? a : best), null);
 };
 
-/** The alert watches this route: its own, or one of a routine leg's extra buses. */
-export const watches = (a: AlertItem, routeId: number) => a.route_id === String(routeId) || !!a.also_routes?.some(x => x.routeId === routeId);
+/** The alert watches this bus: its own, or one of a routine leg's extra buses. */
+export const watches = (a: AlertItem, bus: Arrival) => sameBus(bus, { routeId: a.route_id, staOrder: a.sta_order }) || !!a.also_routes?.some(x => sameBus(bus, x));
 
 /** One bus at one stop: a route can pass the same stop twice. */
 export const busKey = (a: Arrival) => `${a.routeId}-${a.staOrder}`;
@@ -33,8 +33,8 @@ export function pickMyBus(arrivals: Arrival[], stop: { region: string; id: strin
 function usualBus(arrivals: Arrival[], stop: { region: string; id: string; pinned?: number }, watching: AlertItem[]): MyBusPick | null {
   const live = arrivals.filter(hasInfo);
   const alerted = watching.filter(a => at(a, stop));
-  const byAlert = soonest(live.filter(r => alerted.some(a => watches(a, r.routeId))));
-  if (byAlert) return { arrival: byAlert, reason: 'alert', alert: alerted.find(a => watches(a, byAlert.routeId)) };
+  const byAlert = soonest(live.filter(r => alerted.some(a => watches(a, r))));
+  if (byAlert) return { arrival: byAlert, reason: 'alert', alert: alerted.find(a => watches(a, byAlert)) };
   const pinned = live.find(r => r.routeId === stop.pinned);
   if (pinned) return { arrival: pinned, reason: 'pinned' };
   const first = soonest(live);

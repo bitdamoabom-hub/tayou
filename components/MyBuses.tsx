@@ -147,7 +147,7 @@ export default function MyBuses() {
   };
   useEffect(() => { saveMode('bus'); loadMine(); }, []);
 
-  const alertFor = (a: Arrival) => sel && alerts.find(x => sameStop({ region: x.region, id: x.station_id }, sel) && watches(x, a.routeId) && x.kind !== 'last');
+  const alertFor = (a: Arrival) => sel && alerts.find(x => sameStop({ region: x.region, id: x.station_id }, sel) && watches(x, a) && x.kind !== 'last');
   // 탔어요 once the bus is at my stop or one away (the server finds which bus by plate, ±1 stop).
   const canRide = (a: Arrival) => a.locationNo1 !== null && a.locationNo1 <= 1 && a.predictTimeSec1 !== null;
   /** 도착 (the position feed has the picked bus at my stop) · 곧 도착 · 3분 · 약 3분 (only its stops are known). */

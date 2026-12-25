@@ -15,7 +15,7 @@ import { useStopNames } from '@/lib/use-stop-names.ts';
 import { lineMark, lineName, stationLabel } from '@/lib/station-names.ts';
 import type { Tr } from '@/lib/i18n/index.ts';
 import type { Arrival } from '@/lib/alert-logic.ts';
-import { DEFAULT_STOPS, MAX_ALSO } from '@/lib/alert-logic.ts';
+import { DEFAULT_STOPS, MAX_ALSO, sameBus } from '@/lib/alert-logic.ts';
 import { LINES, type SubwayLine } from '@/lib/subway.ts';
 import type { SetLeg } from '@/lib/routine-set.ts';
 import type { AlsoRoute } from '@/lib/alert-input.ts';
@@ -53,11 +53,14 @@ const ampm = (t: string, tr: Tr) => { const h = Number(t.slice(0, 2)); return tr
 /** "4호선 총신대입구 방면". */
 const lineLabel = (lineName: string, heading: string, t: Tr) => `${lineName} ${t('alerts.toward', { name: heading })}`.trim();
 
+/** A bus's button: which way it goes too, where its route passes the stop twice. */
+const busText = (a: Arrival, t: Tr) => (a.twice ? `${a.routeName} · ${t('alerts.toward', { name: stopLabel(a.routeDestName) })}` : a.routeName);
+
 /** The transfer as the API takes it, null when not changing or not finished picking. */
 function transferBody(x: Xfer) {
   if (!x.on || !x.off || !x.place || !x.what) return null;
   const next = x.what.kind === 'bus' && x.place.kind === 'bus'
-    ? { kind: 'bus', region: x.place.f.region, stationId: x.place.f.id, stationName: x.place.f.name, routeId: String(x.what.a.routeId), routeName: x.what.a.routeName }
+    ? { kind: 'bus', region: x.place.f.region, stationId: x.place.f.id, stationName: x.place.f.name, routeId: String(x.what.a.routeId), routeName: x.what.a.routeName, staOrder: x.what.a.staOrder }
     : x.what.kind === 'subway' && x.place.kind === 'subway' ? { kind: 'subway', name: x.place.f.name, lineId: x.what.lineId, updn: x.what.updn, heading: x.what.heading } : null;
   return next && { off: x.off, walk: x.walk, next, ...(x.dest ? { dest: x.dest } : {}) };
 }
@@ -83,7 +86,7 @@ function xferOf(t: Transfer, tr: Tr): Xfer {
   const n = t.next;
   return { on: true, off: t.off, walk: t.walk, dest: t.dest ?? null,
     place: n.kind === 'bus' ? { kind: 'bus', f: { region: n.region, id: n.stationId, name: n.stationName } as Favorite } : { kind: 'subway', f: { name: n.name } as SubwayFav },
-    what: n.kind === 'bus' ? { kind: 'bus', a: { routeId: Number(n.routeId), routeName: n.routeName } as Arrival }
+    what: n.kind === 'bus' ? { kind: 'bus', a: { routeId: Number(n.routeId), routeName: n.routeName, staOrder: n.staOrder } as Arrival }
       : { kind: 'subway', lineId: n.lineId, updn: n.updn, heading: n.heading, label: lineLabel(LINES[n.lineId]?.name ?? '', n.heading, tr) } };
 }
 
@@ -367,7 +370,7 @@ export default function RoutineBuilder({ edit, prefill: pre, onClose, onSaved }:
   const isEnd = (o: OffItem) => d.dest?.name === o.name && d.dest?.seq === o.seq;
   // the line or route I'm already on isn't something to change to
   const other = (w: What) => !(w.kind === 'bus' && d.what?.kind === 'bus' ? w.a.routeId === d.what.a.routeId : w.kind === 'subway' && d.what?.kind === 'subway' && w.lineId === d.what.lineId);
-  const sameX = (w: What) => (x.what?.kind === 'bus' && w.kind === 'bus' ? x.what.a.routeId === w.a.routeId
+  const sameX = (w: What) => (x.what?.kind === 'bus' && w.kind === 'bus' ? sameBus(w.a, x.what.a)
     : x.what?.kind === 'subway' && w.kind === 'subway' ? x.what.lineId === w.lineId && x.what.updn === w.updn : false);
 
   async function save(withBack: boolean) {
@@ -382,17 +385,20 @@ export default function RoutineBuilder({ edit, prefill: pre, onClose, onSaved }:
     setError({ text: j?.error ?? t('alerts.err.save'), upgrade: j?.upgrade === true });
   }
   const pickPlace = (p: Place) => set({ place: p, what: null, walk: p.f.walkMin ?? d.walk, xfer: NO_XFER, dest: null, also: [] });
-  const isAlso = (w: What) => w.kind === 'bus' && d.also.some(x => x.routeId === w.a.routeId);
+  const isAlso = (w: What) => w.kind === 'bus' && d.also.some(x => sameBus(w.a, x));
+  const taken = (w: What) => w.kind === 'bus' && (same(w) || (d.what?.kind === 'bus' && d.what.a.routeId === w.a.routeId) || d.also.some(x => x.routeId === w.a.routeId)); // its other way replaces it
   // Buses: the first pick is the leg's own route; more buses at the stop toggle into also (up to MAX_ALSO). Tapping the own route
   // again hands its place to the first extra bus. Changing the own route starts the get-off place over (it is that route's stop).
   const pickRide = (w: What) => {
     if (w.kind !== 'bus' || d.what?.kind !== 'bus') return !same(w) && set({ what: w, xfer: NO_XFER, dest: null, also: [] });
     if (isAlso(w)) return set({ also: d.also.filter(x => x.routeId !== w.a.routeId) });
-    if (!same(w)) return d.also.length < MAX_ALSO && set({ also: [...d.also, { routeId: w.a.routeId, routeName: w.a.routeName, staOrder: w.a.staOrder }] });
-    const next = d.also[0] && choices?.find(c => c.kind === 'bus' && c.a.routeId === d.also[0].routeId);
+    if (!same(w) && w.a.routeId === d.what.a.routeId) return set({ what: w, xfer: NO_XFER, dest: null }); // a leg goes one way
+    const rest = d.also.filter(x => x.routeId !== w.a.routeId);
+    if (!same(w)) return rest.length < MAX_ALSO && set({ also: [...rest, { routeId: w.a.routeId, routeName: w.a.routeName, staOrder: w.a.staOrder }] });
+    const next = d.also[0] && choices?.find(c => c.kind === 'bus' && sameBus(c.a, d.also[0]));
     if (next) set({ what: next, also: d.also.slice(1), xfer: NO_XFER, dest: null });
   };
-  const same = (w: What) => (d.what?.kind === 'bus' && w.kind === 'bus' ? d.what.a.routeId === w.a.routeId
+  const same = (w: What) => (d.what?.kind === 'bus' && w.kind === 'bus' ? sameBus(w.a, d.what.a)
     : d.what?.kind === 'subway' && w.kind === 'subway' ? d.what.lineId === w.lineId && d.what.updn === w.updn : false);
   const where = (x: Draft) => x.place ? (x.place.kind === 'bus' ? favLabel(x.place.f) : subwayFavLabel(x.place.f)) : '';
   const which = (x: Draft) => (x.what ? (x.what.kind === 'bus' ? busNames(x.what.a.routeName, x.also, t) : x.what.label) : '')
@@ -586,9 +592,9 @@ export default function RoutineBuilder({ edit, prefill: pre, onClose, onSaved }:
               {choices === null ? <div className="skeleton card-skel" style={{ marginTop: 12 }} /> : !choices.length ? <p className="muted">{t('alerts.routine.loadFail')}</p> : (
                 <div className="rb-chips">
                   {choices.map(w => (
-                    <button key={w.kind === 'bus' ? `${w.a.routeId}` : `${w.lineId}${w.updn}`} aria-pressed={same(w) || isAlso(w)} onClick={() => pickRide(w)}
-                      disabled={w.kind === 'bus' && d.what?.kind === 'bus' && !same(w) && !isAlso(w) && d.also.length >= MAX_ALSO}>
-                      {w.kind === 'bus' ? w.a.routeName : w.label}
+                    <button key={w.kind === 'bus' ? `${w.a.routeId}-${w.a.staOrder}` : `${w.lineId}${w.updn}`} aria-pressed={same(w) || isAlso(w)} onClick={() => pickRide(w)}
+                      disabled={w.kind === 'bus' && d.what?.kind === 'bus' && !taken(w) && d.also.length >= MAX_ALSO}>
+                      {w.kind === 'bus' ? busText(w.a, t) : w.label}
                     </button>
                   ))}
                 </div>
@@ -661,8 +667,8 @@ export default function RoutineBuilder({ edit, prefill: pre, onClose, onSaved }:
               <div className="rb-chips">
                 {x.what && !xChoices.some(sameX) && <button aria-pressed onClick={() => setSub('dest')}>{xWhat}</button>}
                 {xChoices.filter(other).map(w => (
-                  <button key={w.kind === 'bus' ? `${w.a.routeId}` : `${w.lineId}${w.updn}`} aria-pressed={sameX(w)} onClick={() => pickWhat(w)}>
-                    {w.kind === 'bus' ? w.a.routeName : w.label}
+                  <button key={w.kind === 'bus' ? `${w.a.routeId}-${w.a.staOrder}` : `${w.lineId}${w.updn}`} aria-pressed={sameX(w)} onClick={() => pickWhat(w)}>
+                    {w.kind === 'bus' ? busText(w.a, t) : w.label}
                   </button>
                 ))}
               </div>
