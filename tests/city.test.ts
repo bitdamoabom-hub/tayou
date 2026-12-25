@@ -2,9 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  CITY_CODES, clearText, fcstSummary, flowHint, incidentKind, accName, peopleText, parseAccTime, parseAccXml, parseCitydata, pickPlace,
+  CITY_CODES, cityTurn, clearText, fcstSummary, flowHint, incidentKind, accName, peopleText, parseAccTime, parseAccXml, parseCitydata, pickPlace,
   ridersHidden, roadSlow, tmToWgs, congestTone,
 } from '../lib/city.ts';
+import { CITY_CRON, places, PLACES_CRON } from '../worker/src/city.ts';
 import { tFor } from '../lib/i18n/index.ts';
 
 const ko = tFor('ko');
@@ -78,6 +79,22 @@ test('CITY_CODES: 121 places', () => {
   assert.ok(CITY_CODES.includes('POI014') && !CITY_CODES.includes('POI022'));
 });
 
+test('cityTurn: five minutes in a row ask every place once, 25 a run at most', () => {
+  const at = Date.parse('2026-12-25T07:03:00+09:00'), turns = [0, 1, 2, 3, 4].map(i => cityTurn(at + i * 60_000 + 200));
+  assert.deepEqual(turns.flat().sort(), CITY_CODES);
+  assert.ok(turns.every(t => t.length >= 24 && t.length <= 25)); // 50 calls a run is all Cloudflare's free plan gives: 73 of 121 places stood still for 8 days (2026-12-17~25)
+  assert.deepEqual(cityTurn(at + 300_000), cityTurn(at));
+});
+
+test('city crons: places only at commute hours (07~09, 17~22 KST), and both are set in wrangler.toml as the code spells them', () => {
+  const [min, hours, ...rest] = PLACES_CRON.split(' '); // Cloudflare reads crons in UTC
+  const kst = hours.split(',').flatMap(p => { const [a, b = a] = p.split('-').map(Number); return Array.from({ length: b - a + 1 }, (_, i) => (a + i + 9) % 24); });
+  assert.deepEqual([min, ...rest], ['*', '*', '*', '*']);
+  assert.deepEqual(kst.sort((a, b) => a - b), [7, 8, 17, 18, 19, 20, 21]);
+  const toml = readFileSync(new URL('../worker/wrangler.toml', import.meta.url), 'utf8');
+  for (const c of [CITY_CRON, PLACES_CRON]) assert.ok(toml.includes(`"${c}"`), c); // one the code doesn't know would run the bus alerts a second time
+});
+
 test('pickPlace: the narrowest place', () => {
   assert.equal(pickPlace([{ code: 'a', stopN: 55 }, { code: 'b', stopN: 18 }, { code: 'c', stopN: 40 }])!.code, 'b');
   assert.equal(pickPlace([]), null);
@@ -118,4 +135,21 @@ test('clearText, accName, peopleText, roadSlow, congestTone', () => {
   assert.equal(roadSlow('원활'), false);
   assert.equal(congestTone('붐빔'), 'bad');
   assert.equal(congestTone('여유'), 'ok');
+});
+
+test('places: one that answers with no JSON or not at all costs only itself, and the log says so', async t => {
+  const saved: string[] = [], said: string[] = [];
+  t.mock.method(console, 'error', (...a: unknown[]) => { said.push(a.join(' ')); });
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    const code = url.slice(-6);
+    if (code === 'POI003') throw new Error('timeout');
+    return new Response(code === 'POI002' ? '<html>error</html>' : JSON.stringify({ CITYDATA: { AREA_CD: code, AREA_NM: code } }));
+  });
+  const sql = Object.assign(async (q: TemplateStringsArray, ...v: unknown[]) => {
+    if (q.join('').includes('insert into city_places')) saved.push(...(v[0] as { code: string }[]).map(r => r.code));
+    return [{ calls: 1, n: 1 }];
+  }, { json: (x: unknown) => x });
+  await places(sql as never, 'k', ['POI001', 'POI002', 'POI003', 'POI004']);
+  assert.deepEqual(saved, ['POI001', 'POI004']);
+  assert.match(said.join(), /2 of 4 places/);
 });

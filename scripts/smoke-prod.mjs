@@ -140,6 +140,9 @@ async function dbChecks() {
     add('D6', '알림 기기 2곳 이상인 사용자 (중복 알림 후보)', true, dup.length ? dup.map(d => `#${d.user_id}: ${d.n}곳`).join(', ') : '없음');
     const [stale] = await sql`select count(*)::int n from reports where expires_at < now() - interval '1 day'`;
     add('D7', '만료 제보 정리 (하루 넘게 남은 것)', true, `${stale.n}개 (제보를 쓸 때 지워져요)`);
+    const [city] = await sql`select count(*)::int n, count(*) filter (where updated_at < (select max(updated_at) from city_places) - interval '15 minutes')::int old,
+      max(updated_at) > now() - interval '10 hours' alive from city_places`; // asked at 07~09 and 17~22 only
+    add('D8', '혼잡도 장소 갱신 (혼자 15분 넘게 뒤처진 곳이 없어야 함)', !!city.alive && !city.old, city.alive ? `${city.n}곳 중 ${city.old}곳 멈춤` : '모두 멈춤');
   } finally { await sql.end(); }
   return out;
 }

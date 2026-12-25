@@ -6,7 +6,7 @@ const NEAR_M = 500, WAY_M = 300, WAY_STOPS = 10, MAX = 5;
 
 // GET /api/city?bus=seoul:121000009 | subway=강남 [&route=<routeId>&seq=<my stop's order>] → the place this stop is in (혼잡도·예측,
 // 도로, 승하차), live incidents within 500 m, and with route+seq those within 300 m of the 10 located stops before mine (홈 "오는 길").
-// Read from the Worker's 5-minute copy (worker/src/city.ts); same for everyone, so the CDN shares it.
+// Read from the Worker's 5-minute copy (worker/src/city.ts; places only at commute hours); same for everyone, so the CDN shares it.
 // Spec: docs/superpowers/specs/2026-11-25-seoul-citydata-design.md §3–4.
 export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
@@ -58,13 +58,13 @@ export async function GET(req: Request) {
   const p = places[0];
   const pAt = ms(p?.ppltn_at), rAt = ms(p?.road_at);
   const fresh = pAt !== null && now - pAt < PPLTN_FRESH_MS, roadFresh = rAt !== null && now - rAt < ROAD_FRESH_MS;
-  const subwayRiders = !!subway;
+  const ridersFresh = p && now - ms(p.updated_at)! < ROAD_FRESH_MS; // "최근 10분": places are asked only at commute hours
   const answer: CityAnswer = {
     place: p && (fresh || roadFresh) ? {
       code: p.code, name: p.name, congest: fresh ? p.congest : null, ppltnMin: fresh ? p.ppltn_min : null, ppltnMax: fresh ? p.ppltn_max : null,
       at: fresh ? pAt : null, fcst: fresh ? ((p.fcst ?? []) as Fcst[]).filter(f => f.t > now - 3600_000) : [],
       road: roadFresh && p.road_idx ? { idx: p.road_idx, spd: p.road_spd } : null,
-      on10: subwayRiders ? p.sub_on10 : p.bus_on10, off10: subwayRiders ? p.sub_off10 : p.bus_off10,
+      on10: ridersFresh ? (subway ? p.sub_on10 : p.bus_on10) : null, off10: ridersFresh ? (subway ? p.sub_off10 : p.bus_off10) : null,
     } : null,
     near: live(near),
     onTheWay: live(way),

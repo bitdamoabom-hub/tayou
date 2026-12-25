@@ -5,7 +5,7 @@ compatibility_flags = ["nodejs_compat"]  # postgres driver
 workers_dev = false  # cron only, no public URL
 
 [triggers]
-crons = ["* * * * *", "*/1 * * * *", "*/5 * * * *"]  # buses, subway (worker/src/subway.ts SUBWAY_CRON), 서울 도시데이터 (worker/src/city.ts CITY_CRON): own runs, own subrequest budgets
+crons = ["* * * * *", "*/1 * * * *", "*/5 * * * *", "* 8-12,22-23 * * *"]  # buses, subway (worker/src/subway.ts SUBWAY_CRON), 서울 도시데이터 (worker/src/city.ts CITY_CRON, PLACES_CRON; UTC): own runs, own subrequest budgets
 
 [vars]
 # Link in the KakaoTalk message. Must be a domain registered in the Kakao app (플랫폼 > Web). Change to the Vercel URL after deploying the web app.

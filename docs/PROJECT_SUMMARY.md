@@ -143,7 +143,7 @@
 |---|---|---|
 | 웹앱 | Next.js 16 (App Router), React 19, TypeScript | Vercel 프로젝트 `tayou`(Hobby), GitHub push로 자동 배포 |
 | DB | Supabase Postgres (서울 `ap-northeast-2`, 프로젝트 `tayou-seoul`) | 앱은 postgres.js로 transaction pooler(6543)에 `tayou_app` 역할로 접속. 이 역할이 테이블 소유자. 모든 테이블 RLS 켜짐. `notifications`처럼 다른 계정이 만든 테이블은 `tayou_app`용 정책을 따로 둠 |
-| 알림 스케줄러 | Cloudflare Worker `tayou-bus-alert-cron` | 매분 cron 두 개: 버스(`* * * * *`), 지하철(`*/1 * * * *`). DB는 Hyperdrive `tayou-supabase`로 접속. Workers Paid(2026-11-16~)라 한 번 실행에 외부 요청 1,000개까지 |
+| 알림 스케줄러 | Cloudflare Worker `tayou-bus-alert-cron` | 매분 cron 두 개: 버스(`* * * * *`), 지하철(`*/1 * * * *`). DB는 Hyperdrive `tayou-supabase`로 접속. 서울 도시데이터 cron 둘(3-49)도 있음. **요금제는 Free(12-26 사용자 확인): 한 번 실행에 외부 요청 50개까지**인데 알림 코드는 유료(1,000개)를 전제로 짜여 있음 |
 | 사진 | Cloudflare Worker `tayou-photos` + R2 | 지도 제보 사진. 앱 서버가 EXIF를 지우고 넣음, DB에는 키만. 공개 `GET /p/<key>` |
 | 로그인 | Firebase Google 로그인 | `/__/auth`를 next.config.ts에서 프록시. 서버는 자체 세션 쿠키(jose) |
 | 알림 전송 | 웹 푸시 (VAPID, RFC 8291 직접 구현 `lib/push.ts`) | 카카오톡 전송은 v2에서 제거 |
@@ -716,11 +716,13 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 
 ### 3-49. 서울 실시간 도시데이터: 사고·통제, 장소 혼잡도·예측, 도로, 승하차 (2026-11-25, 배포)
 설계: `docs/superpowers/specs/2026-11-25-seoul-citydata-design.md` (키 `SEOUL_CITYDATA_KEY`, 활용사례 11-25 등록)
-- Worker 5분 회차(`worker/src/city.ts`, cron `*/5`): 돌발정보 `AccInfo` 1번(xml, EPSG:5181 → 위경도) → `city_incidents` 덮어쓰기, 도시데이터 121곳(10개씩, 8초) → `city_places`, 04시 회차에 장소↔정류장·역(`city_place_stops`). 카운터 `seoul_citydata`, 하루 6만에서 멈춤(안전장치). 손으로 한 번: `npm run worker-once -- --city`(모드마다 그 모듈만 불러옴: 버스·지하철 모듈의 JSON import를 맨 node가 거부해서). JSON은 `sql.json()`으로 넘김(문자열 `::json`은 두 번 인코딩돼 실패)
+- Worker(`worker/src/city.ts`): 하루 종일 5분마다(cron `*/5`) 돌발정보 `AccInfo` 1번(xml, EPSG:5181 → 위경도) → `city_incidents` 덮어쓰기. **출퇴근 시간(07~09시, 17~22시)에만** 매분(cron `* 8-12,22-23 * * *`, UTC) 도시데이터 121곳 중 약 25곳(`cityTurn`, 5분이면 전부, 10개씩, 8초) → `city_places`, 07:00~07:04 회차에 장소↔정류장·역(`city_place_stops`). 카운터 `seoul_citydata`, 하루 6만에서 멈춤(안전장치). 손으로 한 번: `npm run worker-once -- --city`(모드마다 그 모듈만 불러옴: 버스·지하철 모듈의 JSON import를 맨 node가 거부해서). JSON은 `sql.json()`으로 넘김(문자열 `::json`은 두 번 인코딩돼 실패)
 - DB `db/041-city.sql`(아직 안 넣음): `city_places`·`city_place_stops`·`city_incidents`(gist), RLS
 - API `GET /api/city?bus=|subway=[&route&seq]`: 장소(인구 90분·도로 15분 넘으면 숨김), 500m 안 사고(지하철은 A07~A10), 오는 길(내 정류장 앞 위치 있는 정류장 10곳, 300m. 내 정류장 순번은 노선 표에서 정류장 id로 찾음: 경기 staOrder는 표 seq와 하나 어긋나고, 경기 고속도로 노선은 미정차 지점이 stations에 없음). CDN 2분. DB 실패면 빈 답 30초. `near`에 `incidents`(반경 안 40개, DB 041 전에도 안 깨짐)
 - 화면: 정류장(MyBuses)·역(Subway) 머리에 혼잡 칩(단계 색)·도로 칩(버스, 서행·정체만) → 혼잡 시트(`components/CityInfo.tsx`: 지금+12시간 막대, 요약, 최근 10분 승하차 01~05시 숨김, 근처 사고). 소식 한 줄은 사고를 빨간 줄로 먼저(누르면 시트). 동네 지도 레이어 "사고·통제"(빨간 ⚠, 장기 통제·기타는 회색, 전체·교통 제보 칩에서만, LIVE에 더함, 카드에 근처 정류장 수). 홈 내 버스 카드 "오는 길에 교통사고 · 평소보다 늦을 수 있어요" / "정류장 근처 …"
 - 확인: 단위 테스트(`tests/city.test.ts` 파싱·좌표·규칙·글, 레이어·LIVE), 스모크 C9·C10, dev 서버(가짜 응답으로 화면 375·320px·다크·라이트, 실제 데이터로 API: 121곳·버스 연결 1,748·지하철역 107·사고 23, 140번 앞 10정거장 원남동~강남역)
+- **혼잡도가 멈춰 있던 것 고침(12-25)**: 12-17 08:29 Worker 배포부터 121곳 중 73곳(POI051~131: 홍대입구·잠실·여의도·광화문광장 등, 연결된 역 107곳 중 65곳)이 8일 동안 갱신되지 않음. 한 번 실행에 바깥 요청이 50개에서 막혀(무료 요금제 한도) 5분마다 121곳을 한꺼번에 부르면 앞의 48곳만 받았고, 장소 하나의 실패를 기록하지 않아 드러나지 않았음. 매분 25곳으로 나누고(최대 26번), 빠진 곳 수를 Worker 기록에 남기고, 운영 점검 D8이 가장 최근 장소보다 15분 넘게 뒤처진 곳을 셈. 장소 하나가 JSON이 아닌 답을 주면 그 회차 전체를 버리던 것도 고침
+- **혼잡도는 출퇴근 시간에만(12-26, 사용자 결정)**: 서울 API 호출 하루 약 35,000 → 10,450번. 사고·통제는 하루 종일 그대로. 그 밖의 시간에는 혼잡도(자료 시각에서 90분)·도로(15분)·최근 10분 승하차(수집 뒤 15분)가 화면에서 사라짐
 - 운영(11-25, 사용자 승인): DB 041 → Worker 비밀값 `SEOUL_CITYDATA_KEY` + `wrangler deploy`(cron 셋) → 웹 push. Vercel Firewall 규칙 하나(Hobby)에 `/api/city` 조건 추가 → "버스 도착·위치·도시데이터 IP당 분당 150"(세 경로가 한 통을 같이 씀)
 
 ### 3-50. 길찾기 · 관광지 검색 · 노선 보기 전체 · 진접선 (2026-11-27, 배포)
@@ -1343,7 +1345,7 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 |---|---|---|
 | 단위 테스트 | `npm test` | 계산·판정·입력 검사 (11-19 429개 → 11-22 488개) |
 | 타입 검사 | `npx tsc --noEmit -p .` | 웹 전체 |
-| 운영 점검 | `node --env-file=.env scripts/smoke-prod.mjs --db` | 화면 14, 버스 7, 지하철 8, 날씨 2, 동네 8, 로그인 벽 17, DB·Worker 7 |
+| 운영 점검 | `node --env-file=.env scripts/smoke-prod.mjs --db` | 화면 14, 버스 7, 지하철 8, 날씨 2, 동네 8, 로그인 벽 17, DB·Worker 8 |
 | Worker 실행 보기 | `cd worker; npx wrangler tail tayou-bus-alert-cron --format pretty` (1~2분) | 매분 버스·지하철 cron이 오류 없이 도는지 |
 
 운영 점검 스크립트(`scripts/smoke-prod.mjs`)는 **쓰지 않아요**. GET만 보내고, 쓰기 요청은 로그인 없이 보내서 401·403으로 막히는지만 봐요. `.env`의 DB는 운영 DB라서 DB 점검도 select만 해요.
@@ -1358,7 +1360,7 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 | 날씨 | W1~W2 | 칸 200, 범위 밖 400 |
 | 동네 | C1~C8 | 정류장·역 소식 `{reports, posts}`(CDN 캐시), 피드, 질문·답변만, 잘못된 카테고리·장소 400, 없는 글 404, 내 주변 지도 `stories` 목록 |
 | 로그인 벽 | A1~A17 | 내 데이터 API 401, 운영자 403, 로그인 없는 제보·글·신고·알림 만들기 401, 결제 알림 비밀값 없으면 401 |
-| DB·Worker | D1~D7 | 테이블·열 있음, 오늘 호출량 기록, 날씨 캐시 3시간 안 갱신, 데이터 수, 알림 기기 2곳 이상 사용자, 만료 제보 |
+| DB·Worker | D1~D8 | 테이블·열 있음, 오늘 호출량 기록, 날씨 캐시 3시간 안 갱신, 데이터 수, 알림 기기 2곳 이상 사용자, 만료 제보, 혼잡도 장소 중 혼자 뒤처진 곳 없음 |
 
 ### 10-4. 손으로 하는 점검 (휴대폰, 데이터를 씀)
 

@@ -1,28 +1,29 @@
-// Every 5 minutes (CITY_CRON): 서울 돌발정보 (all of Seoul, one call) and 실시간 도시데이터 (121 places, one call each) into the DB,
+// Every 5 minutes (CITY_CRON): 서울 돌발정보 (all of Seoul, one call). Every minute at commute hours (PLACES_CRON): a fifth of 실시간 도시데이터 (121 places, one call each). Into the DB,
 // which /api/city and the 동네 map read. Screens never call Seoul. Spec: docs/superpowers/specs/2026-11-25-seoul-citydata-design.md.
 import { getSql, countCall } from '../../lib/db.ts';
-import { accInfoUrl, citydataUrl, CITY_CODES, parseAccXml, parseCitydata, type CityPlaceRow } from '../../lib/city.ts';
+import { accInfoUrl, citydataUrl, cityTurn, parseAccXml, parseCitydata, type CityPlaceRow } from '../../lib/city.ts';
 
 export const CITY_CRON = '*/5 * * * *';
+export const PLACES_CRON = '* 8-12,22-23 * * *'; // UTC: 07~09, 17~22 KST, the hours of PEAK in lib/quota.ts (user, 2026-12-26)
 export type CityEnv = { HYPERDRIVE?: { connectionString: string }; DATABASE_URL?: string; SEOUL_CITYDATA_KEY?: string };
 
 const TIMEOUT_MS = 8000, PARALLEL = 10;
-// shortcut: runaway guard only. The key has no published daily cap and 활용사례 approval lifts it (spec 1-3); at 5 min this is ~35k/day.
+// shortcut: runaway guard only. The key has no published daily cap and 활용사례 approval lifts it (spec 1-3); at 5 min this is ~10k/day.
 const DAILY_LIMIT = 60_000;
 
 const get = (url: string) => fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) }).then(r => (r.ok ? r.text() : Promise.reject(new Error(`HTTP ${r.status}`))));
 
-export async function runCity(env: CityEnv) {
+/** cron: which of the two jobs. at: the minute the run was due (event.scheduledTime), which says whose turn it is. */
+export async function runCity(env: CityEnv, cron: string, at: number) {
   const key = env.SEOUL_CITYDATA_KEY;
   if (!key) return console.error('city: SEOUL_CITYDATA_KEY missing');
-  const sql = getSql(env.HYPERDRIVE?.connectionString ?? env.DATABASE_URL);
+  const sql = getSql(env.HYPERDRIVE?.connectionString ?? env.DATABASE_URL), codes = cron === PLACES_CRON ? cityTurn(at) : null;
   try {
     const used = await countCall(sql, 'seoul_citydata', 0);
-    if (used + CITY_CODES.length + 1 > DAILY_LIMIT) return console.error('city: daily guard reached', used);
-    await Promise.all([
-      incidents(sql, key).catch(e => console.error('city incidents failed', (e as Error).message)),
-      places(sql, key).catch(e => console.error('city places failed', (e as Error).message)),
-    ]);
+    if (used + (codes?.length ?? 1) > DAILY_LIMIT) return console.error('city: daily guard reached', used);
+    await (codes ? places(sql, key, codes) : incidents(sql, key));
+  } catch (e) {
+    console.error(codes ? 'city places failed' : 'city incidents failed', (e as Error).message);
   } finally { await sql.end(); }
 }
 
@@ -44,15 +45,17 @@ async function incidents(sql: ReturnType<typeof getSql>, key: string) {
   });
 }
 
-async function places(sql: ReturnType<typeof getSql>, key: string) {
+export async function places(sql: ReturnType<typeof getSql>, key: string, codes: string[]) {
   const got: CityPlaceRow[] = [];
-  for (let i = 0; i < CITY_CODES.length; i += PARALLEL) {
+  let why = 'no such place';
+  for (let i = 0; i < codes.length; i += PARALLEL) {
     // each answer is 50~390 KB: keep only the parsed fields
-    const batch = await Promise.all(CITY_CODES.slice(i, i + PARALLEL).map(c => get(citydataUrl(key, c)).then(t => parseCitydata(JSON.parse(t)), () => null)));
+    const batch = await Promise.all(codes.slice(i, i + PARALLEL).map(c => get(citydataUrl(key, c)).then(t => parseCitydata(JSON.parse(t))).catch(e => { why = (e as Error).message; return null; })));
     for (const p of batch) if (p) got.push(p);
   }
-  await countCall(sql, 'seoul_citydata', CITY_CODES.length);
-  if (!got.length) throw new Error('no place answered');
+  await countCall(sql, 'seoul_citydata', codes.length);
+  if (got.length < codes.length) console.error(`city: ${codes.length - got.length} of ${codes.length} places missing:`, why); // silent, 73 of 121 stood still for 8 days
+  if (!got.length) return;
   const ts = (ms: number | null) => (ms === null ? null : new Date(ms).toISOString());
   const rows = got.map(p => ({ code: p.code, name: p.name, congest: p.congest, ppltn_min: p.ppltnMin, ppltn_max: p.ppltnMax, ppltn_at: ts(p.ppltnAt),
     fcst: p.fcst, road_idx: p.roadIdx, road_spd: p.roadSpd, road_at: ts(p.roadAt), sub_on10: p.subOn10, sub_off10: p.subOff10,
@@ -66,10 +69,10 @@ async function places(sql: ReturnType<typeof getSql>, key: string) {
       ppltn_at = excluded.ppltn_at, fcst = excluded.fcst, road_idx = excluded.road_idx, road_spd = excluded.road_spd, road_at = excluded.road_at,
       sub_on10 = excluded.sub_on10, sub_off10 = excluded.sub_off10, bus_on10 = excluded.bus_on10, bus_off10 = excluded.bus_off10,
       stop_n = excluded.stop_n, updated_at = now()`;
-  // Which stops and stations are in which place: once a day (04시 round), or when empty. Places that failed now keep theirs.
+  // Which stops and stations are in which place: once a day (each fifth's first run, 07:00~07:04), or when empty. Places that failed now keep theirs.
   const kstHour = new Date(Date.now() + 9 * 3600_000).getUTCHours(), kstMin = new Date().getUTCMinutes();
-  const [{ n }] = await sql`select count(*)::int as n from city_place_stops`;
-  if (n > 0 && !(kstHour === 4 && kstMin < 5)) return;
+  const [{ n }] = await sql`select count(*)::int as n from city_place_stops where code = any(${codes}::text[])`;
+  if (n > 0 && !(kstHour === 7 && kstMin < 5)) return;
   const bus = got.flatMap(p => p.busStops.map(k => ({ code: p.code, key: k })));
   const sub = got.flatMap(p => p.subStations.map(k => ({ code: p.code, key: k })));
   await sql.begin(async tx => {

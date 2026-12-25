@@ -6,6 +6,9 @@ import { tFor, type Tr } from './i18n/index.ts';
 export const CITY_CODES: string[] = Array.from({ length: 131 }, (_, i) => `POI${String(i + 1).padStart(3, '0')}`)
   .filter(c => !['POI022', 'POI028', 'POI057', 'POI062', 'POI065', 'POI069', 'POI075', 'POI097', 'POI099', 'POI113'].includes(c));
 
+/** The places this minute's run asks: a fifth, so each is asked every 5 min (as often as Seoul renews them) on ~25 calls a run. */
+export const cityTurn = (ms: number) => CITY_CODES.filter((_, i) => i % 5 === Math.floor(ms / 60_000) % 5);
+
 export const accInfoUrl = (key: string) => `http://openapi.seoul.go.kr:8088/${key}/xml/AccInfo/1/1000/`; // xml only: json answers ERROR-301
 export const citydataUrl = (key: string, code: string) => `http://openapi.seoul.go.kr:8088/${key}/json/citydata/1/5/${code}`;
 
