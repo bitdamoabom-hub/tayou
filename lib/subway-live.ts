@@ -12,7 +12,7 @@ export const POLL_MS = 5_000;
 export const MISSING_DROP = 3;
 
 /** st: the station of the row. sttus 0 진입 · 1 도착 · 2 출발 at st; 3 = heading to st (left the station before it). */
-export type LiveTrain = { line: string; no: string; updn: string; st: string; sttus: '0' | '1' | '2' | '3'; t: number; term: string; dest: string; express: boolean; last: boolean; miss: number; itx?: true };
+export type LiveTrain = { line: string; no: string; updn: string; st: string; sttus: '0' | '1' | '2' | '3'; t: number; term: string; dest: string; express: boolean; last: boolean; miss: number; itx?: true; left?: true };
 export type LiveEvent = { id: string; line: string; updn: string; express: boolean; kind: 'arrive' | 'depart'; st: string; t: number };
 
 export const trainId = (t: Pick<LiveTrain, 'line' | 'no' | 'updn'>) => `${t.line}|${t.no}|${t.updn}`;

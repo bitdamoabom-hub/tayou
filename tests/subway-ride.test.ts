@@ -129,6 +129,21 @@ test('keepAll: 신분당선 stamps every row "now", so a train first seen has be
   assert.deepEqual([look('B', '1', 1000), look('B', '1', 1015), look('C', '1', 1090), look('C', '1', 1105)], [952, 952, 1090, 1090]);
 });
 
+test('keepAll: a train the feed no longer lists is given as last seen, marked missing, for 10 minutes; left = its 출발 came, though it counts from the 도착', () => {
+  const kept = new Map<string, LiveTrain>(), a = at('B', '1', 0), look = (now: number, ...rows: LiveTrain[]) => keepAll(kept, rows, times, now * 1000);
+  look(10, a);
+  assert.deepEqual(look(20), [{ ...a, miss: 1 }]);
+  look(60, at('B', '2', 50));
+  assert.deepEqual(look(360), [{ ...a, left: true, miss: 1 }]);
+  assert.deepEqual(look(700), []);
+  assert.equal(look(710, at('C', '1', 700))[0].left, undefined);
+});
+
+test('keepAll: a 5호선 도착 under 25 s old is a train left over in the feed (#5197 stood at 상일동 all 12-25, stamped every 13 s); a real one comes later', () => {
+  const rows = (line: string, sttus: LiveTrain['sttus'], age: number) => keepAll(new Map(), [{ ...at('C', sttus, 100), line }], times, (100 + age) * 1000).length;
+  assert.deepEqual([rows('1005', '1', 18), rows('1005', '1', 40), rows('1005', '2', 18), rows('1007', '1', 18)], [0, 1, 1, 1]);
+});
+
 test('keepPos: the first stamp of a step stays; the feed repeats it with later times, and 출발 comes late', () => {
   const arrived = at('D', '1', 0);
   assert.equal(keepPos(null, arrived, times), arrived);

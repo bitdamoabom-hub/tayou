@@ -130,6 +130,14 @@ test('withSchedule fill: every train on its way, so an alert for a 12 min walk f
   assert.equal(d.notify && d.plate, '4594');
 });
 
+test('withSchedule: the feed drops a train 5 min after its last stamp; between far stations it still counts from there while the API puts it there', () => {
+  const p = pos({ line: '1065', updn: '상행', no: 'A2261', st: idOf('디지털미디어시티', '1065'), sttus: '1', t: 0, left: true, dest: '인천공항2터미널' });
+  const left = (o: Partial<LiveTrain>, now = '디지털미디어시티') => withSchedule(card({ no: 'A2261', dest: '인천공항2터미널', now, at: 320_000, rawSec: null, stops: 2 }, '1065', '상행'), '김포공항', g, times, ex, { pos: [{ ...p, ...o }], now: 330_000 })[0].directions[0].trains.map(t => (t.rawSec ?? t.sched)! + t.at / 1000)[0];
+  const there = left({});
+  assert.equal(left({ miss: 1 }), there);
+  assert.ok(left({ miss: 1 }, '홍대입구') > there + 300 && left({ miss: 1, left: undefined }) > there + 200); // the API has it elsewhere, or it was standing: by the API's row
+});
+
 test('withSchedule fill: an express that passes my station is not added, one that stops here is', () => {
   const none: SubwayLine[] = [{ id: '1001', name: '', color: '', directions: [{ updn: '상행', heading: '', trains: [] }] }];
   const p = pos({ line: '1001', no: 'X', st: idOf('역곡', '1001'), dest: '용산', express: true, t: 200_000 });

@@ -4,8 +4,9 @@
 // - 1호선, 수인분당, 경의중앙, 경춘: 국토교통부 수도권 도시철도 급행노선 (data.go.kr 15122969, api.odcloud.kr, 2026-06-17 version),
 //   one row per stop of each express service; a line's list is the union of its services.
 // - 9호선: the weekday timetable (trains that skip stations), because the API's 9호선 service lacks 석촌·올림픽공원·마곡나루.
-// - Left out: 공항철도 (the API's 직통 isn't in the realtime feeds; their AREX "급행" stops elsewhere) and 4호선 (no express train in the
-//   feeds when checked on 2026-11-17; add it once one shows).
+// - 공항철도 직통: in the services only, so it isn't shown or rung for where it passes, and no 급행 features (it has its own fare). It is the feeds'
+//   "급행" (A1…): a 도착 of 7~13 s at the stations between, if any, against 44~60 s for the others (2026-12-25).
+// - Left out: 4호선 (no express train in the feeds when checked on 2026-11-17; add it once one shows).
 // Read-only on the DB; the timetable calls aren't counted in seoul_subway_tt. Usage: npm run import-subway-express [-- --dry]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { getSql } from '../lib/db.ts';
@@ -23,7 +24,7 @@ const SERVICES: Record<string, string> = {
   '청량리-춘천': '1067',
   '중앙보훈병원-김포공항': '', // 9호선 comes from the timetable
   '불암산-오이도': '', // 4호선: no express in the feeds yet
-  '서울역-인천공항2터미널': '', // 공항철도 직통: not in the feeds
+  '서울역-인천공항2터미널': '', // 공항철도 직통: in `services` below
 };
 /** Rows the 2026-06-17 data lacks (청량리-신창's 급행구성순서 skips 1–11, 20, 22–25, 37): 청량리~남영, where it stops everywhere, and
  *  the gaps. 1–11 and 37 have exactly that many stations in between; 20 and 22–25 are the 경부선 급행 stops (코레일 정차역). */
@@ -55,6 +56,8 @@ for (const line of new Set(Object.values(SERVICES).filter(Boolean))) {
     stops: order(line, expressStopsFromRows(rows.filter(r => r.급행명 === name), SERVICES, namesOf).stops[line] ?? []),
   }));
 }
+// Named by what the feeds call its ends (서울).
+services['1065'] = [{ name: '서울-인천공항2터미널(직통)', special: false, stops: ['서울역', '인천공항1터미널', '인천공항2터미널'] }];
 for (const s of Object.values(services).flat()) if (!s.stops.length) throw new Error(`${s.name}: 정차역 없음`);
 
 const out: ExpressStops = {};

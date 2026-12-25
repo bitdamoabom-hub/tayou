@@ -108,13 +108,22 @@ export function keepPos(pos: LiveTrain | null, tr: LiveTrain | undefined, times:
 
 /** 신분당선 stamps every row "now", and 도착 stays up 96 s (2026-12-25): a train first seen counts as there for half of that. */
 const FIRST_SEEN_SEC: Record<string, number> = { '1077': 48 };
-/** keepPos for a whole feed. kept = what the caller remembers between looks, by trainId; train numbers repeat daily, so not for long. */
-export const keepAll = (kept: Map<string, LiveTrain>, rows: LiveTrain[], times: Times): LiveTrain[] => rows.map(tr => {
-  const old = kept.get(trainId(tr)), first = { ...tr, t: tr.t - (FIRST_SEEN_SEC[tr.line] ?? 0) * 1000 };
-  const p = old && tr.t - old.t < STALE_SEC * 1000 ? keepPos(old, tr, times)! : first;
-  kept.set(trainId(tr), p);
-  return { ...p, miss: tr.miss };
-});
+/** 5호선 sends each 도착 once, 41 s late (median). One under 25 s old is a train left over in the feed, stamped again every 13 s: #5197 stood at 상일동
+ *  all of 2026-12-25 and the stations after it said "1.7분". 0.7% of the looks at real trains are that fresh; they are back in the next.
+ *  Only 5호선 had any, and on 7호선 (도착 29 s late) this made alerts a minute late. */
+const leftOver = (tr: LiveTrain, now: number) => tr.line === '1005' && tr.sttus === '1' && now - tr.t < 25_000;
+/** keepPos for a whole feed. kept = what the caller remembers between looks, by trainId; train numbers repeat daily, so not for long.
+ *  left: its 출발 came. Trains no longer in the feed come too, as last seen (miss 1): it drops a train 5 min after its last stamp (2026-12-25). */
+export const keepAll = (kept: Map<string, LiveTrain>, rows: LiveTrain[], times: Times, now = Date.now()): LiveTrain[] => {
+  const here = new Set(rows.map(trainId));
+  return [...rows.filter(tr => !leftOver(tr, now)).map(tr => {
+    const old = kept.get(trainId(tr)), first = { ...tr, t: tr.t - (FIRST_SEEN_SEC[tr.line] ?? 0) * 1000 };
+    const p = { ...(old && tr.t - old.t < STALE_SEC * 1000 ? keepPos(old, tr, times)! : first), miss: tr.miss };
+    if (tr.sttus === '2') p.left = true;
+    kept.set(trainId(tr), p);
+    return p;
+  }), ...[...kept].filter(([id, p]) => !here.has(id) && now - p.t < STALE_SEC * 1000).map(([, p]) => ({ ...p, miss: 1 }))];
+};
 
 /** One Worker round for a ride. tr = the train in the position feed now. Notify when it is due at my station within ARRIVE_LEAD_SEC, by r.pos and the
  *  timetable (the feed may be late or have lost it), or when the feed shows it at the trigger stop or past it. */

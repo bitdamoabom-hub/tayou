@@ -120,6 +120,13 @@ test('express services: every stop is a station on its line, and 경의중앙 ha
     assert.ok(Object.values(g.stations).some(x => x.line === line && x.name === n), `${s.name} ${n}`);
 });
 
+test('dropPassingExpress: 공항철도 직통 (급행 in the feeds) runs from 서울역 to 인천공항1터미널 without a stop', () => {
+  const svc = JSON.parse(readFileSync(new URL('../lib/subway-express-services.json', import.meta.url), 'utf8'));
+  const row = (kind: string, dest: string) => ({ no: kind, dest, kind, last: false, rawSec: 100, stops: 1, arriving: false, status: '', now: '', at: 0 });
+  const at = (name: string) => dropPassingExpress([{ id: '1065', name: '', color: '', directions: [{ updn: '상행', heading: '', trains: [row('일반', '서울'), row('급행', '서울'), row('급행', '인천공항2터미널')] }] }], name, {}, svc)[0].directions[0].trains.length;
+  assert.deepEqual([at('홍대입구'), at('김포공항'), at('인천공항1터미널')], [1, 1, 3]);
+});
+
 test('dropPassingExpress: the destination says which express it is (1호선 오류동: 용산–동인천 ones pass, 동두천–인천 ones stop)', () => {
   const read = (f: string) => JSON.parse(readFileSync(new URL(`../lib/${f}`, import.meta.url), 'utf8'));
   const row = (kind: string, dest: string) => ({ no: dest, dest, kind, last: false, rawSec: 100, stops: 1, arriving: false, status: '', now: '', at: 0 });

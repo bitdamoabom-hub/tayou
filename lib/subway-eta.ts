@@ -98,9 +98,10 @@ export function withSchedule(lines: SubwayLine[], name: string, g: Graph, times:
   return lines.map(l => ({
     ...l,
     directions: l.directions.map(d => {
-      const pos = opt.pos?.filter(p => p.line === l.id && p.updn === d.updn && p.miss === 0) ?? [];
+      const near = opt.pos?.filter(p => p.line === l.id && p.updn === d.updn) ?? [], pos = near.filter(p => p.miss === 0);
       const trains = d.trains.flatMap((t): SubwayTrain[] => {
-        const p = t.no ? pos.find(x => sameNo(x.no, t.no)) : undefined;
+        // Gone from the feed on a run of over 5 min (공항철도 디지털미디어시티 → 마곡나루): it still counts from where it left while the API has it there.
+        const p = t.no ? pos.find(x => sameNo(x.no, t.no)) ?? near.find(x => sameNo(x.no, t.no) && x.left && idsOf(g, l.id, t.now).includes(x.st)) : undefined;
         const e = p ? fromPosition(g, times, ex, svc, { ...p, express: isExpressKind(t.kind) || p.express }, name, t.dest) : null;
         if (p && stopsSince(g, p, idsOf(g, l.id, name)) < (e?.stops ?? Infinity)) return [];
         if (t.arriving) return [t];
