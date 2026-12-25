@@ -3,7 +3,7 @@ import { LAST_MIN, nextIntervalMin, type Decision } from './alert-logic.ts';
 import { WALK_SLACK_SEC } from './eta.ts';
 import { isHoliday } from './holidays.ts';
 import { clockText, minutesUntil } from './subway-tt.ts';
-import { LINES, secondsLeft, type SubwayLine } from './subway.ts';
+import { bareName, isLastStop, LINES, secondsLeft, type SubwayLine } from './subway.ts';
 import { isExpressKind } from './subway-express.ts';
 import { tFor, type Lang, type Tr } from './i18n/index.ts';
 import { lineName as lineLabel, stationLabel, stationName } from './station-names.ts';
@@ -72,10 +72,9 @@ export const EARLY_MARGIN_SEC = 30;
 export const canCatch = (sec: number, leadMin: number) => sec - EARLY_MARGIN_SEC >= leadMin * 60 - 60;
 export const ringsIn = (sec: number, leadMin: number) => Math.max(0, sec - EARLY_MARGIN_SEC - leadMin * 60 - LOOKAHEAD_SEC);
 
-const bare = (name: string) => name.replace(/\(.*|지선$|역$/g, '');
-/** False for a train that ends at this station while its line goes on (사당 하행: 44% of trains, 2026-12-25). A 2호선 train for 성수 goes round again. */
+/** False for a train that ends at this station while its line goes on (사당 하행: 44% of trains, 2026-12-25). */
 export const canBoard = (a: Pick<SubwayAlertRow, 'name' | 'lineId' | 'heading'>, dest: string) =>
-  bare(dest) !== bare(a.name) || bare(a.heading) === bare(a.name) || (a.lineId === '1002' && dest === '성수');
+  !isLastStop(a.lineId, a.name, dest) || bareName(a.heading) === bareName(a.name);
 
 /**
  * Arrival alert at one station: the first catchable train of the alert's line and direction. leadMin (walk time) wins over the

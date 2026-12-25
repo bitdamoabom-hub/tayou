@@ -132,6 +132,11 @@ export function parseSubwayResponse(json: unknown, gone?: Map<string, number>, n
   }));
 }
 
+/** A station's name without brackets, 역 or 지선: 총신대입구(이수), 서울역, 성수지선. */
+export const bareName = (name: string) => name.replace(/\(.*|지선$|역$/g, '');
+/** The train ends at station `name`. A 2호선 train for 성수 goes round again. */
+export const isLastStop = (line: string, name: string, dest: string) => bareName(dest) === bareName(name) && !(line === '1002' && dest === '성수');
+
 /** Time left now, from the row's own clock (the server cache may be 30 s old). */
 export function secondsLeft(t: SubwayTrain, now: number): { sec: number | null; estimated: boolean; stale: boolean } {
   const elapsed = Math.max(0, (now - t.at) / 1000);

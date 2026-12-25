@@ -5,8 +5,8 @@
 import { prevOf, route, type Graph } from './subway-graph.ts';
 import type { Times } from './subway-segments.ts';
 import { expressStopsAt, isExpressKind, isExpressStop, servicesFor, type ExpressServices, type ExpressStops } from './subway-express.ts';
-import { dwellSec, eta, leftSec, sameNo, toTrain, type LiveTrain } from './subway-live.ts';
-import { FEED_NAME, SUBWAY_PER_STOP_SEC, type SubwayLine, type SubwayTrain } from './subway.ts';
+import { atStation, dwellSec, eta, leftSec, sameNo, toTrain, type LiveTrain } from './subway-live.ts';
+import { isLastStop, FEED_NAME, SUBWAY_PER_STOP_SEC, type SubwayLine, type SubwayTrain } from './subway.ts';
 
 const MAX_STEPS = 40;
 
@@ -93,12 +93,16 @@ const goneOn = (g: Graph, times: Times, line: string, updn: string, t: SubwayTra
   return st ? { line, no: t.no, updn, st, sttus: '2', t: now - GONE_MS, term: '', dest: t.dest, express: isExpressKind(t.kind), last: !!t.last, miss: 0 } : undefined;
 };
 
+/** Of trains that end at my station: gone this long after getting there. The API keeps them as 전역 도착/도착 up to 21 min more (판교, 2026-12-25). */
+const ENDED_MS = 60_000;
+
 /** Arrivals at station `name`, each train not at the platform timed by where it is.
  *  pos: the position feed's trains (any lines). A train found there (same line, number and direction, seen in the last fetch)
  *  counts from its station there, from the time that row was received, and is express when either feed says so. That also replaces the seconds the
  *  API sends (2~9호선): they were 1 min+ late for 20% of the trains, this for 0.5% (8 stations, 2026-12-25). It says how many stops away too, which
  *  the API doesn't on those lines. A train past this station is dropped: 12% of the API's 도착 rows were for trains gone 4 min before (median).
  *  A train not found: the API's seconds, else `sched` by the timetable. Both stay relative to `at`.
+ *  A train that ends here goes once it has: a minute after it got here, or when the feed (which holds a train 5 min) lacks one the API has next door or here.
  *  fill: rows to keep per direction, soonest first, adding the position feed's trains the API doesn't list. It has 2 a direction, often ones that
  *  already left (their 도착 rows outlive them), or skips one for another terminus: the train to catch wasn't there, so the alert never rang. */
 export function withSchedule(lines: SubwayLine[], name: string, g: Graph, times: Times, ex: ExpressStops,
@@ -108,8 +112,10 @@ export function withSchedule(lines: SubwayLine[], name: string, g: Graph, times:
     ...l,
     directions: l.directions.map(d => {
       const pos = opt.pos?.filter(p => p.line === l.id && p.updn === d.updn && p.miss === 0) ?? [];
+      const ended = (p: LiveTrain, dest: string) => isLastStop(l.id, name, dest) && atStation(p.sttus) && now - p.t > ENDED_MS && idsOf(g, l.id, name).includes(p.st);
       const trains = d.trains.flatMap((t): SubwayTrain[] => {
         const p = t.no ? pos.find(x => sameNo(x.no, t.no)) ?? (pos.length ? goneOn(g, times, l.id, d.updn, t, now) : undefined) : undefined;
+        if (p ? ended(p, t.dest) : t.no && opt.pos?.some(x => x.line === l.id) && (t.stops ?? 9) <= 1 && isLastStop(l.id, name, t.dest)) return [];
         const e = p ? fromPosition(g, times, ex, svc, { ...p, express: isExpressKind(t.kind) || p.express }, name, t.dest) : null;
         if (p && stopsSince(g, p, idsOf(g, l.id, name)) < (e?.stops ?? Infinity)) return [];
         if (t.arriving) return [t];
@@ -122,7 +128,7 @@ export function withSchedule(lines: SubwayLine[], name: string, g: Graph, times:
       });
       if (!opt.fill) return { ...d, trains };
       const stopsHere = (p: LiveTrain) => !p.express || (expressStopsAt(ex, svc, l.id, name, p.dest) ?? idsOf(g, l.id, name).some(id => g.express.includes(id)));
-      const more = pos.filter(p => stopsHere(p) && !trains.some(t => sameNo(p.no, t.no))).flatMap(p => {
+      const more = pos.filter(p => stopsHere(p) && !ended(p, p.dest) && !trains.some(t => sameNo(p.no, t.no))).flatMap(p => {
         const e = fromPosition(g, times, ex, svc, p, name, p.dest);
         return e && !(e.stops && waitsAtStart(g, svc, p)) ? [toTrain(p, e, g)] : [];
       });

@@ -17,7 +17,7 @@ export type LiveEvent = { id: string; line: string; updn: string; express: boole
 
 export const trainId = (t: Pick<LiveTrain, 'line' | 'no' | 'updn'>) => `${t.line}|${t.no}|${t.updn}`;
 const RANK = { '3': 0, '0': 1, '1': 2, '2': 3 } as const;
-const atStation = (s: LiveTrain['sttus']) => s === '0' || s === '1';
+export const atStation = (s: LiveTrain['sttus']) => s === '0' || s === '1';
 const kst = (s: string) => Date.parse(`${(s ?? '').replace(' ', 'T')}+09:00`);
 
 /** a is further along than b on b's way (same station: a later status). */

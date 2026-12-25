@@ -190,3 +190,16 @@ test('withSchedule: a train waiting where it starts leaves by the timetable, so 
     pos: [pos({ line: '1001', updn: '하행', st: idOf(st, '1001'), term: idOf('동인천', '1001'), dest: '동인천', express: true, sttus })] })[0].directions[0].trains.filter(t => t.no === 'C').length;
   assert.deepEqual([express('용산', '1'), express('용산', '2'), express('노량진', '1')], [0, 1, 1]); // 용산 is mid-line, but 용산-동인천 starts there
 });
+
+test('withSchedule: a train that ends at my station and has ended goes: a minute after it got there, or when the feed no longer has it while the board says next door or here', () => {
+  const got = (row: Partial<SubwayTrain>, feed: Partial<LiveTrain>[], name = '사당', line = '1004', updn = '하행') => withSchedule(card({ dest: name, stops: 1, now: '총신대입구(이수)', ...row }, line, updn), name, g, times, ex,
+    { pos: feed.map(p => pos({ line, updn, no: 'X', dest: '오이도', st: idOf('금정', '1004'), sttus: '2', ...p })), now: 400_000, fill: 3 })[0].directions[0].trains.map(t => t.no);
+  const here: Partial<SubwayTrain> = { arriving: true, stops: 0, status: '도착', now: '사당' }, other = {}; // other: a train past my station, the feed works
+  assert.deepEqual([got({}, [other]), got(here, [other]), got(here, [{ updn: '상행' }])], [[], [], []]); // the last one too, with no other train this way
+  assert.deepEqual(got({ stops: 3, now: '이촌' }, [other]), ['C']); // further off it can be a real one, held for 5 min: 경강선 #7580 stood at 삼동, came to 판교 4 min later (2026-12-25)
+  assert.deepEqual([got({}, []), got({ dest: '오이도' }, [other])], [['C'], ['C']]); // no feed for this line; one that goes on
+  const at = (t: number): Partial<LiveTrain> => ({ no: 'C', dest: '사당', st: idOf('사당', '1004'), sttus: '1', t });
+  assert.deepEqual([got(here, [at(350_000)]), got(here, [at(330_000)]), got({}, [{ ...at(300_000), sttus: '3' }])], [['C'], [], ['C']]); // 전역출발: still coming
+  assert.deepEqual([got({ no: 'Y', dest: '오이도' }, [at(350_000)]), got({ no: 'Y', dest: '오이도' }, [at(330_000)])], [['Y', 'C'], ['Y']]); // nor is it added from the feed
+  assert.deepEqual(got({ ...here, now: '성수' }, [{ ...at(330_000), dest: '성수', st: idOf('성수', '1002') }], '성수', '1002', '외선'), ['C']); // 2호선 goes round again
+});
