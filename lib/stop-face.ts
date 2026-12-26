@@ -1,18 +1,16 @@
-// The home's stop mark: a stop is a smiling bus (its mirrors are the ears), a station a round-headed train on its rails. The map and the list
-// draw the same one. Colours: --face (the body) in globals.css. Our own drawing: no outside text goes in.
+// The home's stop mark (Option 3: t· 창문 마크, 2026-12-25): a geometric bus or train whose twin windows form the T pillar from the tayou logo,
+// topped with the signature sky dot. The map and the list draw the same one. Colours: --face (body), --face-cut (windows/lamps), --face-dot (roof dot) in globals.css.
 const BODY = {
-  bus: '<rect x="1" y="10" width="5" height="8" rx="2.5"/><rect x="26" y="10" width="5" height="8" rx="2.5"/><rect x="8" y="24" width="5.5" height="6.5" rx="2"/><rect x="18.5" y="24" width="5.5" height="6.5" rx="2"/><rect x="4" y="2" width="24" height="25.5" rx="8"/>',
-  rail: '<path d="M10 25h3.4l-2.6 6H7.4zM18.6 25H22l2.6 6h-3.4z"/><path d="M5 13a11 11 0 0 1 22 0v9a5.5 5.5 0 0 1-5.5 5.5h-11A5.5 5.5 0 0 1 5 22z"/>',
+  bus: '<rect x="2.1" y="10.4" width="2.8" height="4.8" rx="1.2"/><rect x="27.1" y="10.4" width="2.8" height="4.8" rx="1.2"/><rect x="8.2" y="24.6" width="4.4" height="4.4" rx="1.6"/><rect x="19.4" y="24.6" width="4.4" height="4.4" rx="1.6"/><rect x="4.5" y="2.8" width="23" height="24" rx="6.6"/>',
+  rail: '<path d="M9.6 24.8h3.1l-2.6 5H7.2zM19.3 24.8h3.1l2.4 5h-2.9z"/><path d="M5.4 12.6A10.6 9.6 0 0 1 26.6 12.6V21.5A5 5 0 0 1 21.6 26.5H10.4A5 5 0 0 1 5.4 21.5Z"/>',
 };
-const LAMP = '#ffe39a', EYE = '#17233d';
 
 /** outline: white all round, for the map. */
 export function stopFace(rail: boolean, outline = false): string {
   const body = BODY[rail ? 'rail' : 'bus'];
-  return `<svg class="face" viewBox="0 0 32 32" aria-hidden="true">${outline ? `<g fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round">${body}</g>` : ''}`
-    + `<g fill="var(--face)">${body}</g>`
-    + (rail ? `<circle cx="16" cy="5.2" r="1.5" fill="${LAMP}"/>` : '<rect x="12" y="4.4" width="8" height="1.8" rx=".9" fill="#fff" opacity=".75"/>')
-    + `<rect x="7" y="8.2" width="18" height="11.4" rx="5.2" fill="#fff"/><circle cx="12.2" cy="13" r="1.75" fill="${EYE}"/><circle cx="19.8" cy="13" r="1.75" fill="${EYE}"/>`
-    + `<path d="M14.2 15.6q1.8 1.8 3.6 0" fill="none" stroke="${EYE}" stroke-width="1.3" stroke-linecap="round"/>`
-    + `<circle cx="9.6" cy="23.4" r="1.7" fill="${LAMP}"/><circle cx="22.4" cy="23.4" r="1.7" fill="${LAMP}"/></svg>`;
+  const details = rail
+    ? '<circle cx="16" cy="6.6" r="2.1" fill="var(--face-dot, #3ddcff)"/><path d="M11.6 10.6H14.4V18.5H8.2V14A3.4 3.4 0 0 1 11.6 10.6Z" fill="var(--face-cut, #fff)"/><path d="M17.6 10.6H20.4A3.4 3.4 0 0 1 23.8 14V18.5H17.6Z" fill="var(--face-cut, #fff)"/><circle cx="10.6" cy="22.5" r="1.75" fill="var(--face-cut, #fff)"/><circle cx="21.4" cy="22.5" r="1.75" fill="var(--face-cut, #fff)"/>'
+    : '<circle cx="16" cy="6" r="2.05" fill="var(--face-dot, #3ddcff)"/><path d="M10.4 9.6H14.4V18.1H7.4V12.6A3 3 0 0 1 10.4 9.6Z" fill="var(--face-cut, #fff)"/><path d="M17.6 9.6H21.6A3 3 0 0 1 24.6 12.6V18.1H17.6Z" fill="var(--face-cut, #fff)"/><circle cx="10.2" cy="22.5" r="1.85" fill="var(--face-cut, #fff)"/><circle cx="21.8" cy="22.5" r="1.85" fill="var(--face-cut, #fff)"/>';
+  return `<svg class="face" viewBox="0 0 32 32" aria-hidden="true">${outline ? `<g fill="#fff" stroke="#fff" stroke-width="3.8" stroke-linejoin="round">${body}</g>` : ''}`
+    + `<g fill="var(--face)">${body}</g>${details}</svg>`;
 }

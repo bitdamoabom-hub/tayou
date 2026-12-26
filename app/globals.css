@@ -1069,8 +1069,8 @@ button.map-card-meta:active { scale: none; } /* a scaled button would shrink the
 .gd-pole { position: absolute; left: 14px; right: 74px; display: flex; align-items: center; gap: 9px; }
 .gd-pole.far { top: 11px; }
 .gd-pole.near { bottom: 11px; }
-.gd-pole.near { --face: var(--pick); }
-.gd-pole.far { --face: var(--face-off); }
+.gd-pole.near { --face: var(--pick); --face-dot: var(--face-dot-on); }
+.gd-pole.far { --face: var(--face-off); --face-dot: var(--face-dot-off); }
 .gd-face { flex: none; width: 38px; }
 .gd-face svg { display: block; width: 100%; height: auto; }
 .gd-pole span { min-width: 0; font-size: 12.5px; line-height: 1.35; color: var(--sub); }
@@ -1713,9 +1713,9 @@ a.tw-peek { color: inherit; text-decoration: none; }
 /* alert rows: name, switch and ⋯ on one line; where and when under them get the full width */
 .al-item { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto auto; align-items: center; column-gap: 10px; padding: 9px 6px 14px 14px; }
 .al-item + .al-item { border-top: 1px solid var(--rule); }
-.al-face { --face: var(--pick); }
+.al-face { --face: var(--pick); --face-dot: var(--face-dot-on); }
 .al-face .face { width: 32px; height: 32px; }
-.al-item.off .al-face { --face: var(--face-off); }
+.al-item.off .al-face { --face: var(--face-off); --face-dot: var(--face-dot-off); }
 .al-item.off :is(.al-head b, .al-badge) { opacity: .6; }
 .al-head { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 7px; min-width: 0; }
 .al-head b { font-size: 18px; font-weight: 800; letter-spacing: -.025em; line-height: 1.3; }
@@ -2340,19 +2340,19 @@ a.tw-peek { color: inherit; text-decoration: none; }
 /* 외출 홈 (components/HomeNear.tsx, HomeMap.tsx, HomeOut.tsx; design: docs/design/home-samples-2026-12-22/9.html, picked by the user 12-23): blue header by day,
    navy with a soft sky blue in the dark theme. One strong colour, --pick: the place open and its face on the map. The map stays light in both. */
 :is(.hn, .hl, .al, .sw, .ss-top, .ss-kind, .ss-off) { --page: #eef3f8; --on: #0f172a; --soft: #55637a; --rule: rgb(15 23 42 / .11); --tile: #fff; --head: #10214f; --head-on: #fff; --hn-o: #a9d4ff; --find: #fff; --find-on: #55637a; --mode: rgb(255 255 255 / .13);
-  --pick: #1d4ed8; --pick-on: #fff; --strip: #e3ebfd; --strip-on: #14348f; --face-off: #7f9fe6; --plate: #fff; --me: #2f6bff; --dash: #b4bfce; --hn-blue: #2b62cf; --hn-green: #14804a; --hn-red: #c93643;
+  --pick: #1d4ed8; --pick-on: #fff; --strip: #e3ebfd; --strip-on: #14348f; --face-off: #7f9fe6; --face-cut: #fff; --face-dot-on: #3ddcff; --face-dot-off: #dbeafe; --face-dot: var(--face-dot-on); --plate: #fff; --me: #2f6bff; --dash: #b4bfce; --hn-blue: #2b62cf; --hn-green: #14804a; --hn-red: #c93643;
   --tint: 9%; --drawer-act: #fff; }
 .hn { margin: calc(-16px - env(safe-area-inset-top)) -16px 0; display: flex; flex-direction: column; color: var(--on); background: var(--page); }
 .hn:has(.hn-ask, [aria-busy]) { min-height: calc(100dvh - var(--tab-h) - env(safe-area-inset-bottom) - var(--ad-h, 0px)); } /* a list ends where it ends: what follows it is close */
 /* dark, twice: a media query can't share a selector list with an attribute match */
 :root[data-theme='dark'] :is(.hn, .hl, .al, .sw, .ss-top, .ss-kind, .ss-off) { --page: #121722; --on: #f1f4f9; --soft: #a7b2c5; --rule: rgb(255 255 255 / .1); --tile: #212938; --head: #121722; --head-on: #f1f4f9; --hn-o: #5cc8e8; --find: #212938; --find-on: #a7b2c5; --mode: #212938;
-  --pick: #5cc8e8; --pick-on: #0f172a; --strip: transparent; --strip-on: #f1f4f9; --face-off: #7f93b3; --plate: #1b2231; --me: #2f9fc4; --dash: #536079; --hn-blue: #82aaf5; --hn-green: #62c795; --hn-red: #f08a92;
+  --pick: #5cc8e8; --pick-on: #0f172a; --strip: transparent; --strip-on: #f1f4f9; --face-off: #7f93b3; --face-cut: #111827; --face-dot-on: #fff; --face-dot-off: #e2e8f0; --face-dot: var(--face-dot-on); --plate: #1b2231; --me: #2f9fc4; --dash: #536079; --hn-blue: #82aaf5; --hn-green: #62c795; --hn-red: #f08a92;
   --tint: 22%; --drawer-ink: #f1f4f9; --drawer-act: #121722; }
 :root[data-theme='dark']:has(.hn, .ho, .al, .sw) { --bg: #121722; --card: #1b2231; --card-2: #212938; --tabbar-bg: rgb(18 23 34 / .92); } /* what is under the list, and the tab bar */
 :root[data-theme='dark']:has(.hn, .ho, .al, .sw) .tabbar a[aria-current='page'] { color: #5cc8e8; }
 @media not all and (prefers-color-scheme: light) {
   :root:not([data-theme='light']) :is(.hn, .hl, .al, .sw, .ss-top, .ss-kind, .ss-off) { --page: #121722; --on: #f1f4f9; --soft: #a7b2c5; --rule: rgb(255 255 255 / .1); --tile: #212938; --head: #121722; --head-on: #f1f4f9; --hn-o: #5cc8e8; --find: #212938; --find-on: #a7b2c5; --mode: #212938;
-    --pick: #5cc8e8; --pick-on: #0f172a; --strip: transparent; --strip-on: #f1f4f9; --face-off: #7f93b3; --plate: #1b2231; --me: #2f9fc4; --dash: #536079; --hn-blue: #82aaf5; --hn-green: #62c795; --hn-red: #f08a92;
+    --pick: #5cc8e8; --pick-on: #0f172a; --strip: transparent; --strip-on: #f1f4f9; --face-off: #7f93b3; --face-cut: #111827; --face-dot-on: #fff; --face-dot-off: #e2e8f0; --face-dot: var(--face-dot-on); --plate: #1b2231; --me: #2f9fc4; --dash: #536079; --hn-blue: #82aaf5; --hn-green: #62c795; --hn-red: #f08a92;
     --tint: 22%; --drawer-ink: #f1f4f9; --drawer-act: #121722; }
   :root:not([data-theme='light']):has(.hn, .ho, .al, .sw) { --bg: #121722; --card: #1b2231; --card-2: #212938; --tabbar-bg: rgb(18 23 34 / .92); }
   :root:not([data-theme='light']):has(.hn, .ho, .al, .sw) .tabbar a[aria-current='page'] { color: #5cc8e8; }
@@ -2395,11 +2395,11 @@ p.look-here { color: #17252b; }
 .hn-probe { position: absolute; inset: 0; visibility: hidden; pointer-events: none; }
 .hn-nomap { display: flex; align-items: center; min-height: 64px; padding: 8px 20px 24px; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
 .hn .face { display: block; overflow: visible; }
-.hn-pin { --face: var(--face-off); pointer-events: auto; position: relative; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; transform: translate(var(--dx, 0px), calc(var(--dy, 0px) - 13px)); } /* it stands on its stop (--dx, --dy: moved off the one across the road); HomeMap.tsx FACE has the same numbers */
+.hn-pin { --face: var(--face-off); --face-dot: var(--face-dot-off); pointer-events: auto; position: relative; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; transform: translate(var(--dx, 0px), calc(var(--dy, 0px) - 13px)); } /* it stands on its stop (--dx, --dy: moved off the one across the road); HomeMap.tsx FACE has the same numbers */
 .hn-pin .face { width: 32px; height: 32px; filter: drop-shadow(0 2px 3px rgb(23 37 43 / .3)); }
 .hn-pin.pair { transform: translate(var(--dx, 0px), calc(var(--dy, 0px) - 11px)); }
 .hn-pin.pair .face { width: 26px; height: 26px; }
-.hn-pin.on { --face: var(--pick); transform: translate(var(--dx, 0px), calc(var(--dy, 0px) - 20px)); }
+.hn-pin.on { --face: var(--pick); --face-dot: var(--face-dot-on); transform: translate(var(--dx, 0px), calc(var(--dy, 0px) - 20px)); }
 .hn-pin.on .face { width: 46px; height: 46px; margin: -1px; }
 .hn-pin.on.pair { transform: translate(var(--dx, 0px), calc(var(--dy, 0px) - 16px)); }
 .hn-pin.on.pair .face { width: 38px; height: 38px; margin: 0; }
@@ -2417,9 +2417,9 @@ p.look-here { color: #17252b; }
 .hn-place.on { margin: 8px -10px; border: 0; border-radius: 18px; overflow: hidden; background: var(--plate); box-shadow: 0 0 0 2px var(--pick); }
 .hn-place.on + * { border-top-color: transparent !important; }
 .hn :is(.hn-place, .hn-open) { scroll-margin: 12px 0 calc(var(--tab-h) + env(safe-area-inset-bottom) + var(--ad-h, 0px) + 12px); }
-.hn-face { --face: var(--face-off); flex: none; }
+.hn-face { --face: var(--face-off); --face-dot: var(--face-dot-off); flex: none; }
 .hn-face .face { width: 28px; height: 28px; }
-.hn-bar .hn-face { --face: var(--pick); }
+.hn-bar .hn-face { --face: var(--pick); --face-dot: var(--face-dot-on); }
 .hn-bar .face { width: 32px; height: 32px; }
 .hn .hn-sum { width: 100%; min-height: 68px; padding: 8px 0; border: 0; background: none; text-align: left; display: flex; align-items: center; gap: 12px; }
 .hn-sum .hn-face { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; background: var(--tile); }

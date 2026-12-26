@@ -16,6 +16,13 @@ test('stopMarkerSvg: the arrow badge only when the heading is known, rotated by 
   assert.match(stopMarkerSvg(90), /^<svg /);
 });
 
+test('stopMarkerSvg: resolves all CSS vars for standalone SVG data URLs', () => {
+  const svg = stopMarkerSvg(90);
+  assert.doesNotMatch(svg, /var\(--/);
+  assert.match(svg, /#2f63d9/);
+  assert.match(svg, /#3ddcff/);
+});
+
 test('markerAnchor: the face stands to the right of the way buses go, so facing stops part', () => {
   const c = MARKER / 2;
   assert.deepEqual(markerAnchor(null), { x: c, y: c });

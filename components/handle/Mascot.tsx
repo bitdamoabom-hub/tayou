@@ -1,30 +1,21 @@
-// 타유 캐릭터: a round white face in a blue Tayou cap, holding a heart. Drawn in SVG from the 닉네임 sheet design (11-21).
-// Colors are fixed: the character looks the same in both themes (its white face is what stands out on dark).
-const INK = '#1d2a3a';
-
+// 타유 캐릭터 (Option 3: t· 창문 마크 패밀리, 2026-12-25): clean geometric head in a royal-blue cap bearing the authentic Tayou t· mark, paired with the sky-blue dot buddy.
+// Colors are fixed so the character stays crisp and recognizable in both light and dark themes.
 export default function Mascot({ size = 120 }: { size?: number }) {
   return (
-    <svg className="mascot" width={size} height={size * 0.92} viewBox="0 0 130 120" aria-hidden="true">
-      <g stroke={INK} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-        {/* body */}
-        <path d="M30 70 C27 44 45 31 65 31 C87 31 101 46 100 66 C99 86 89 99 70 101 C50 103 33 93 30 70 Z" fill="#fff" />
-        {/* cap: crown, brim, pin logo */}
-        <path d="M33 50 C35 28 52 17 69 19 C86 21 97 33 97 47 C82 42 51 42 33 50 Z" fill="#1d9cc2" />
-        <path d="M90 45 C100 42 111 45 114 52 C105 53 96 51 89 49 Z" fill="#157f9f" />
-        <circle cx="64" cy="31" r="6.5" fill="#fff" strokeWidth="2.4" />
-        <circle cx="64" cy="31" r="2.4" fill="#1d9cc2" stroke="none" />
-        {/* face: eye, wink, smile */}
-        <circle cx="54" cy="66" r="3.4" fill={INK} stroke="none" />
-        <path d="M76 61 L82 65.5 L76 70" fill="none" strokeWidth="2.6" />
-        <path d="M62 73 q3.5 4 7 0" fill="none" strokeWidth="2.4" />
-        {/* heart in its hands */}
-        <path d="M38 106 C25 98 19 91 19 83 C19 76 24 73 29 73 C33 73 36 75 38 78 C40 75 43 73 47 73 C52 73 57 76 57 83 C57 91 51 98 38 106 Z" fill="#2fb2d6" />
-        <circle cx="54" cy="88" r="5" fill="#fff" strokeWidth="2.4" />
-        <path d="M86 92 q5 2 6 -3" fill="none" strokeWidth="2.4" />
-        {/* hello lines */}
-        <path d="M104 22 l4 -9 M112 31 l9 -4" fill="none" stroke="#1d9cc2" />
+    <svg className="mascot" width={size} height={size} viewBox="0 0 120 120" aria-hidden="true">
+      <ellipse cx="58" cy="105" rx="28" ry="4.5" fill="#0f172a" opacity=".1" />
+      <circle cx="53" cy="67" r="29" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="1.6" />
+      <path d="M28 81 C34 90 43 95 53 95 C63 95 72 90 78 81 C71 87 62 89 53 89 C44 89 35 87 28 81 Z" fill="#dbe6f6" />
+      <circle cx="92" cy="79" r="14.5" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="1.5" />
+      <circle cx="92" cy="79" r="11" fill="#3ddcff" />
+      <path d="M22 56 C23 33 36 20 53.5 20 C71 20 84 33 85 56 C69 49 38 49 22 56 Z" fill="#1d4ed8" />
+      <path d="M55 49.5 C71 48 86 50 94 55.5 C83 58 68 57 53 53 Z" fill="#1338a8" />
+      <g transform="translate(53.5 34.5) scale(0.052) translate(-247 -265)">
+        <path fill="#fff" d="M176 86H256V156H372V230H256V300A70 70 0 0 0 326 370H372V444H326A150 144 0 0 1 176 300V230H122V156H176Z" />
+        <circle cx="326" cy="300" r="48" fill="#3ddcff" />
       </g>
-      <ellipse cx="85" cy="74" rx="4.5" ry="2.6" fill="#ffb4b4" opacity=".8" />
+      <rect x="44" y="62.5" width="5.6" height="8.6" rx="2.8" fill="#0f172a" />
+      <rect x="61.5" y="62.5" width="5.6" height="8.6" rx="2.8" fill="#0f172a" />
     </svg>
   );
 }
