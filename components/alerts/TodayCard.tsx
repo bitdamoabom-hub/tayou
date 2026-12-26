@@ -4,7 +4,7 @@ import type { TimelineItem } from '@/lib/alerts-summary.ts';
 import { stopFace } from '@/lib/stop-face.ts';
 import { useT } from '@/lib/i18n/client.tsx';
 
-const FACE = { __html: stopFace(false) };
+const FACE = { __html: stopFace() };
 
 export default function TodayCard({ items, now }: { items: TimelineItem[]; now: string }) {
   const t = useT();

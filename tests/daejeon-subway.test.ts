@@ -6,7 +6,7 @@ import segments from '../lib/subway-segments.json' with { type: 'json' };
 import { stationIds, type Graph } from '../lib/subway-graph.ts';
 import { subwaySequences } from '../lib/transit-graph.ts';
 import { matchKey } from '../lib/subway-stations.ts';
-import { parseTagoTt, TT_LINES, ttLineOfMaster, ttStationId, updnOf } from '../lib/subway-tago.ts';
+import { lineIdsAt, parseTagoTt, TT_LINES, ttLineOfMaster, ttStationId, updnOf } from '../lib/subway-tago.ts';
 import { lineIdOf, LINES, stationTitle } from '../lib/subway.ts';
 import { noticeTargets, type Notice } from '../lib/subway-notice.ts';
 
@@ -56,4 +56,11 @@ test("its line name is not Seoul's 1호선: no Seoul delay notice for a Daejeon 
 test('a terminal is shown without its subtitle: 판암(대전대) → 판암', () => {
   const item = { subwayStationId: 'MTRDJ10004', arrTime: '053600', depTime: '053600', endSubwayStationId: 'MTRDJ10001', endSubwayStationNm: '판암(대전대)' };
   assert.equal(parseTagoTt({ response: { header: { resultCode: '00' }, body: { items: { item } } } })?.[0].dest, '판암');
+});
+
+test('lineIdsAt: timetable lines join the graph\'s; the other names only where nothing else is known', () => {
+  assert.deepEqual(lineIdsAt(['1005', '1009', '1065', '1093'], ['서해선', '5호선', '9호선', '공항철도1호선', '김포골드라인']), ['1005', '1009', '1065', '1093', 'GG']);
+  assert.deepEqual(lineIdsAt([], ['인천1호선', '인천2호선']), ['I1', 'I2']);
+  assert.deepEqual([lineIdsAt([], ['경부선']), lineIdsAt([], ['경의중앙선'])], [['1001'], ['1063']]); // 광명·서동탄, 임진강·운천
+  assert.deepEqual(lineIdsAt(['1002'], ['수도권 광역급행철도']), ['1002']); // 삼성: its GTX-A has not opened
 });

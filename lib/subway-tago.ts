@@ -6,7 +6,7 @@
 import type { Sql } from 'postgres';
 import { kstNow } from './alert-logic.ts';
 import { minutesUntil, serviceDay, weekTag } from './subway-tt.ts';
-import { FEED_NAME, LINES, type SubwayDirection, type SubwayLine, type SubwayTrain } from './subway.ts';
+import { FEED_NAME, lineIdOf, LINES, type SubwayDirection, type SubwayLine, type SubwayTrain } from './subway.ts';
 import { route, type Graph } from './subway-graph.ts';
 import { idsOf } from './subway-eta.ts';
 import stationIds from './subway-tago-stations.json' with { type: 'json' };
@@ -24,6 +24,12 @@ export const TT_LINES: Record<string, { name: string; master: string; route: str
 };
 
 export const ttLineOfMaster = (master: string) => Object.entries(TT_LINES).find(([, l]) => l.master === master)?.[0] ?? null;
+/** Every line id of a station: the graph's, and the timetable lines the graph has not (김포골드, 인천1·2 …). The other names in
+ *  subway_stations.lines only where both know nothing (광명, 임진강): they also give 삼성 the GTX-A that has not opened. */
+export const lineIdsAt = (graphLines: string[], masters: string[]): string[] => {
+  const ids = [...graphLines, ...masters.flatMap(m => ttLineOfMaster(m) ?? [])];
+  return [...new Set(ids.length ? ids : masters.flatMap(m => lineIdOf(m) ?? []))];
+};
 const idsByLine = stationIds as Record<string, Record<string, string>>;
 /** TAGO station id of a station on a timetable line or a live one (not 2호선), or null. */
 export const ttStationId = (lineId: string, name: string): string | null =>

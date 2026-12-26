@@ -10,6 +10,7 @@ import { directionsAt, headingOf, stationIds } from '@/lib/subway-graph.ts';
 import { g } from '@/lib/subway-line-source.ts';
 import { stationsAhead } from '@/lib/subway-ride.ts';
 import { matchKey } from '@/lib/subway-stations.ts';
+import { lineIdsAt } from '@/lib/subway-tago.ts';
 
 const STOPS_M = HOME_M + 75 + PAIR_M; // near is snapped to 0.001° (up to ~70 m off), and a stop inside HOME_M brings the one across the road
 const EXIT_M = 800, STATION_M = 10_000, AHEAD = 20; // AHEAD: stations of a line's way, short enough that both ways round 2호선 differ
@@ -32,7 +33,7 @@ export async function GET(req: Request) {
       from o join bus_route_stops a on a.station_id = o.id join bus_routes r on r.route_id = a.route_id`
       .catch((e: unknown) => { console.error('near stops', e); return null; }),
     nearReach(sql, me, HUB_M, STOPS_M).catch((e: unknown) => { console.error('near stops reach', e); return null; }),
-    sql`select name, st_x(geom::geometry) as lng, st_y(geom::geometry) as lat from subway_stations
+    sql`select name, lines, st_x(geom::geometry) as lng, st_y(geom::geometry) as lat from subway_stations
       where st_dwithin(geom, st_makepoint(${me.lng}, ${me.lat})::geography, ${STATION_M})
       order by geom <-> st_makepoint(${me.lng}, ${me.lat})::geography limit 1`
       .catch((e: unknown) => { console.error('near station', e); return null; }),
@@ -46,19 +47,20 @@ export async function GET(req: Request) {
     s.routes.push({ id: r.route_id, no: r.route_no, tone: busTone(r.route_tp), to: to?.get(`${r.id}:${r.route_id}`) ?? [] });
   }
   for (const s of stops.values()) s.routes.sort((a, b) => a.no.localeCompare(b.no, 'ko', { numeric: true }));
-  const station = near?.[0] ? stationNear(near[0] as unknown as LatLng & { name: string }) : null;
+  const station = near?.[0] ? stationNear(near[0] as unknown as LatLng & { name: string; lines: string[] }) : null;
   // without the stations (their query failed) the answer is good for now, not for a day
   return Response.json({ stops: [...stops.values()], station }, { headers: { 'Cache-Control': reach && near ? 'public, max-age=3600, s-maxage=86400' : 'no-store' } });
 }
 
 /** Its exits, and for every line and way the big stations ahead. */
-function stationNear(st: LatLng & { name: string }): NearStation {
-  const lines = stationLines(), exits = exitsJson as unknown as ExitsMap;
-  const to = Object.fromEntries(stationIds(g, st.name).flatMap(id => directionsAt(g, id).map(updn => {
+function stationNear(st: LatLng & { name: string; lines: string[] }): NearStation {
+  const lines = stationLines(), ids = stationIds(g, st.name), exits = exitsJson as unknown as ExitsMap;
+  const to = Object.fromEntries(ids.flatMap(id => directionsAt(g, id).map(updn => {
     const line = g.stations[id].line, ahead = stationsAhead(g, line, st.name, updn, AHEAD) ?? [];
     return [`${line}|${updn}`, bigPlaces(ahead.map((name, hops) => ({ name, hops, lines: lines.get(name)?.length ?? 1 })))];
   })));
-  const heads = Object.fromEntries(stationIds(g, st.name).flatMap(id => directionsAt(g, id).map(updn => [`${g.stations[id].line}|${updn}`, headingOf(g, id, updn)])));
+  const heads = Object.fromEntries(ids.flatMap(id => directionsAt(g, id).map(updn => [`${g.stations[id].line}|${updn}`, headingOf(g, id, updn)])));
   return { name: st.name, lng: st.lng, lat: st.lat, to, heads,
+    lines: lineIdsAt(ids.map(id => g.stations[id].line), st.lines),
     exits: (exits[st.name] ?? exits[matchKey(st.name)] ?? []).map(([no, x, y]) => ({ no, lng: x / 1e5, lat: y / 1e5 })).filter(e => distM(e, st) < EXIT_M) };
 }

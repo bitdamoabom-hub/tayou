@@ -18,7 +18,7 @@ import { headed, lineBadge, nearPlaces, routeParts, STATION, walkMin, type NearP
 import { arrivalPollMs, lateOnce, pollVisible } from '@/lib/poll.ts';
 import { KEEP_STALE_MS } from '@/lib/stale.ts';
 import { lineName, stationLabel } from '@/lib/station-names.ts';
-import { stopFace } from '@/lib/stop-face.ts';
+import { stationFace, stopFace } from '@/lib/stop-face.ts';
 import { stopLabel } from '@/lib/stop-names-client.ts';
 import { useSubwayFavorites } from '@/lib/subway-favorites.ts';
 import { lineInk, secondsLeft, type SubwayDirection, type SubwayLine, type SubwayTrain } from '@/lib/subway.ts';
@@ -123,7 +123,9 @@ const signNo = (s: NearStop) => (no => (s.region === 'seoul' && /^\d{5}$/.test(n
 const uniq = (names: string[] | undefined, lang: Lang) => [...new Set((names ?? []).map(n => hubLabel(n, lang)))].join(', ');
 const inTime = (sec: number, t: Tr) => (sec < 60 ? t('home.soon') : `${Math.round(sec / 60)}${t('home.minUnit')}`);
 export const placeLabel = (p: NearPlace, lang: Lang) => (p.st ? stationLabel(p.st.name, lang) : stopLabel(p.sides[0][0].name));
-export const Face = ({ rail }: { rail: boolean }) => <span className="hn-face" aria-hidden dangerouslySetInnerHTML={{ __html: stopFace(rail) }} />;
+const linesOf = (st: NearStation | null) => (st ? st.lines ?? Object.keys(st.to).map(k => k.split('|')[0]) : undefined);
+/** lines: a station's ([] = not known here); none = a bus stop. */
+export const Face = ({ lines }: { lines?: string[] }) => <span className="hn-face" aria-hidden dangerouslySetInnerHTML={{ __html: lines ? stationFace(lines) : stopFace() }} />;
 
 /** paused: a sheet is open over the home (the stop's own asks for its arrivals). slot: the alert card under the list, for the place open here.
  *  dot: where I am by now, me in smaller steps (lib/use-geo.ts). from: the name of a place picked, when me is that place and not where I am. */
@@ -139,7 +141,7 @@ export default function HomeNear({ me, dot, from, near, paused, onOpen, onLook, 
   const shown = wide ? list : list.filter((p, i) => i < PLACES || p.key === picked), more = list.length - (wide ? PLACES : shown.length); // the one picked stays as others come nearer
   const cur = shown.find(p => p.key === picked) ?? list[0];
   const label = (p: NearPlace) => placeLabel(p, lang);
-  const marks = useMemo<HomeMark[]>(() => shown.map((p, i) => ({ key: p.key, label: label(p), rail: !!p.st, must: i < PLACES,
+  const marks = useMemo<HomeMark[]>(() => shown.map((p, i) => ({ key: p.key, label: label(p), lines: linesOf(p.st), must: i < PLACES,
     sides: p.sides.length > 1 ? p.sides.map((s, k) => ({ at: { lat: s[0].lat, lng: s[0].lng }, way: way(p, k, lang, t) })) : [{ at: { lat: p.at.lat, lng: p.at.lng }, way: '' }] })), [list, shown.length, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   const open = useRef<HTMLElement>(null), was = useRef(cur.key);
   useEffect(() => { if (picked && picked !== was.current) intoView(open.current); }, [picked]);
@@ -250,7 +252,7 @@ function PlaceRow({ p, from, label, open, live, off, box, onPick, onOpen, busAle
     return (
       <section className="hn-place">
         <button type="button" className="hn-sum" aria-expanded={false} onClick={onPick}>
-          <Face rail={!!p.st} />
+          <Face lines={linesOf(p.st)} />
           <span className="hn-nm"><b>{p.fav && <Star size={15} fill="currentColor" aria-label={t('home.near.fav')} />}{label}</b><small>{both ? t('home.near.both', { walk }) : walk}</small></span>
           {!live ? <span className="hn-nos">{[...new Set(p.sides.flat().flatMap(s => s.routes.map(r => r.no)))].join(', ')}</span>
             : f ? <><No row={f} /><Time sec={f.sec} /></>
@@ -277,7 +279,7 @@ function PlaceRow({ p, from, label, open, live, off, box, onPick, onOpen, busAle
       ))}
     </div>
   ) : <div className="hn-one">{cut[0]?.slice(from, to).map(r => <BusRow key={r.key} r={r} open={r.key === openKey} wide onTap={() => tap(r.key)} />)}</div>;
-  const Icon = <Face rail={!!p.st} />;
+  const Icon = <Face lines={linesOf(p.st)} />;
   const asked = slot && buses.flatMap((w, i) => {
     const r = askable(w, x => !!x.a && busAlert.on(x.s!, x.a)), off = r && busAlert.off(r.s!, r.a!);
     return r ? [{ key: r.key, no: r.no, badge: <No row={r} />, way: heads[i].length ? t('home.near.towards', { names: heads[i].join(', ') }) : r.goes, time: <Time sec={r.sec} />,

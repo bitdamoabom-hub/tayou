@@ -20,7 +20,7 @@ export function stopMarkerSvg(step: number | null): string {
     `<path transform="rotate(${step} 23 23)" d="M23 2.2l5.6 7.3q-5.6-2.6-11.2 0z" fill="${PIN_BLUE}" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke"/>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${MARKER}" height="${MARKER}" viewBox="0 0 ${MARKER} ${MARKER}">`
     + '<ellipse cx="23" cy="37.6" rx="9" ry="2" fill="#17232b" opacity=".2"/>' + beak
-    + stopFace(false, true)
+    + stopFace(true)
       .replace('<svg class="face"', '<svg x="10" y="9.5" width="26" height="26" overflow="visible"')
       .replaceAll('var(--face)', PIN_BLUE)
       .replaceAll('var(--face-cut, #fff)', '#fff')

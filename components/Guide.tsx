@@ -73,7 +73,7 @@ function NearDemo() {
     </div>
   );
 }
-const Face = () => <i className="gd-face" dangerouslySetInnerHTML={{ __html: stopFace(false) }} />;
+const Face = () => <i className="gd-face" dangerouslySetInnerHTML={{ __html: stopFace() }} />;
 
 const PER_STOP = 130, FIRST = 570, STEP = 26; // the demo's bus: seconds between stops, seconds away at the start, seconds a tick
 const COMING = Math.ceil(FIRST / STEP), LEAVE_LEN = COMING + 5;

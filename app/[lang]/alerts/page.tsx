@@ -27,7 +27,7 @@ import { useNow } from '@/lib/use-now.ts';
 import { categoryOf } from '@/lib/notifications.ts';
 import type { SetLeg } from '@/lib/routine-set.ts';
 import { LINES } from '@/lib/subway.ts';
-import { lineMark, lineName, stationLabel, stationName } from '@/lib/station-names.ts';
+import { lineName, stationLabel, stationName } from '@/lib/station-names.ts';
 import { rich, useLang, useT } from '@/lib/i18n/client.tsx';
 import { stopLabel } from '@/lib/stop-names-client.ts';
 import { useStopNames } from '@/lib/use-stop-names.ts';
@@ -102,7 +102,7 @@ export default function AlertsPage() {
             {bus.length ? (
               <div className="al-card">
                 {bus.map(a => (
-                  <AlertRow key={a.id} mode="bus" title={a.route_name} status={statusOf(a, me.pausedUntil)} active={a.active}
+                  <AlertRow key={a.id} title={a.route_name} status={statusOf(a, me.pausedUntil)} active={a.active}
                     lines={[stopLabel(a.station_name), `${scheduleText(a, t)}, ${whenText(a, t)}`]} switchLabel={t('alerts.switchBus', { name: a.route_name })}
                     onToggle={a.once_on ? undefined : () => m.toggle(a)} onEdit={a.once_on ? undefined : () => setEditing({ bus: a })} onDelete={() => m.remove(a)} />
                 ))}
@@ -115,8 +115,7 @@ export default function AlertsPage() {
                 {subway.map(a => {
                   const line = LINES[a.line_id];
                   return (
-                    <AlertRow key={`s${a.id}`} mode="subway" title={stationLabel(a.name, lang)} status={subwayStatusOf(a, me.pausedUntil)} active={a.active}
-                      badge={line ? { text: lineMark(line.name, lang), color: line.color } : undefined}
+                    <AlertRow key={`s${a.id}`} line={a.line_id} title={stationLabel(a.name, lang)} status={subwayStatusOf(a, me.pausedUntil)} active={a.active}
                       lines={[`${line ? lineName(line.name, lang) : ''} ${t('alerts.toward', { name: stationName(a.heading, lang) })}`.trim(), `${subwayScheduleText(a, t)}, ${subwayWhenText(a, t)}`]}
                       switchLabel={t('alerts.switchSubway', { name: stopLabel(a.name) })} onToggle={a.once_on ? undefined : () => m.toggleSubway(a)} onEdit={a.once_on ? undefined : () => setEditing({ subway: a })} onDelete={() => m.removeSubway(a)}>
                       {a.kind === 'arrival' && !a.once_on && a.active && subwayStatusOf(a, me.pausedUntil) === 'sent' && (

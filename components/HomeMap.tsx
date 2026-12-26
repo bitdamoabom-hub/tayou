@@ -1,5 +1,5 @@
 'use client';
-// 홈의 지도: my dot, a dotted line to the place picked, and the stops around as bus faces (lib/stop-face.ts) with their names.
+// 홈의 지도: my dot, a dotted line to the place picked, and the stops around as bus faces, the station as its line signs (lib/stop-face.ts), with their names.
 // It moves and zooms like any map; the names are placed anew each time it comes to rest. As I move it comes along, unless the user has moved it.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -7,13 +7,13 @@ import { LocateFixed, Minus, Plus, Search } from 'lucide-react';
 import { distM, type LatLng } from '@/lib/geo.ts';
 import { openHomeMap, type HomeMapView, type HomePin } from '@/lib/home-map.ts';
 import { placeNames, spread, type Box, type NameItem } from '@/lib/map-names.ts';
-import { stopFace } from '@/lib/stop-face.ts';
+import { stationFace, stopFace } from '@/lib/stop-face.ts';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
 import type { Key } from '@/lib/i18n/index.ts';
 
-/** sides: the stop, and the one across the road if there is one, each with where its buses go ("과천 쪽", '' = not known); must: one of the places
+/** sides: the stop, and the one across the road if there is one, each with where its buses go ("과천 쪽", '' = not known); lines: a station's; must: one of the places
  *  listed first, always drawn with its name. */
-export type HomeMark = { key: string; sides: { at: LatLng; way: string }[]; label: string; rail: boolean; must: boolean };
+export type HomeMark = { key: string; sides: { at: LatLng; way: string }[]; label: string; lines?: string[]; must: boolean };
 
 const TAP = 44; // .hn-pin
 const FACE = { on: { r: 23, up: 20 }, off: { r: 16, up: 13 }, pair: { r: 19, up: 16 }, small: { r: 13, up: 11 } }; // half its size, and how far up it stands on its place (globals.css .hn-pin)
@@ -115,7 +115,7 @@ export default function HomeMap({ me, dot = me, from, marks, sel, onPick, onLook
         if (!spots.has(m.key)) continue;
         m.sides.forEach((s, i) => {
           const f = faces.get(m.key)![i], pair = m.sides.length > 1;
-          const pin = node('button', `hn-pin${m === on ? ' on' : ''}${pair ? ' pair' : ''}${m === on && drawnSel.current !== sel ? ' hop' : ''}`, stopFace(m.rail, true)) as HTMLButtonElement;
+          const pin = node('button', `hn-pin${m === on ? ' on' : ''}${pair ? ' pair' : ''}${m === on && drawnSel.current !== sel ? ' hop' : ''}`, m.lines ? stationFace(m.lines) : stopFace(true)) as HTMLButtonElement;
           pin.type = 'button';
           pin.style.setProperty('--dx', `${f.dx}px`);
           pin.style.setProperty('--dy', `${f.dy}px`);

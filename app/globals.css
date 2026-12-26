@@ -1718,10 +1718,9 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .al-face { --face: var(--pick); --face-dot: var(--face-dot-on); }
 .al-face .face { width: 32px; height: 32px; }
 .al-item.off .al-face { --face: var(--face-off); --face-dot: var(--face-dot-off); }
-.al-item.off :is(.al-head b, .al-badge) { opacity: .6; }
+.al-item.off :is(.al-head b, .sign) { opacity: .6; }
 .al-head { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 7px; min-width: 0; }
 .al-head b { font-size: 18px; font-weight: 800; letter-spacing: -.025em; line-height: 1.3; }
-.al-badge { flex: none; display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; font-size: 12px; font-weight: 800; color: #fff; }
 .al-lines { grid-area: 2 / 2 / auto / -1; padding-right: 8px; }
 .al-lines small { display: block; font-size: 14px; line-height: 1.45; color: var(--soft); }
 .al .switch { background: var(--dash); grid-area: 1 / 3; }
