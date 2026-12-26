@@ -453,7 +453,7 @@ export default function HomePicker() {
             <span className="muted">{t('home.pick.suggestWhy')}</span></p>
           <div className="rt-actions">
             <button className="btn ghost" onClick={() => sayNo(suggest.key)} style={{ flex: 1 }}>{t('home.pick.no')}</button>
-            <a className="btn" href="/alerts" onClick={() => sayNo(suggest.key)} style={{ flex: 2 }}>{t('home.pick.makeRoutine')}</a>
+            <a className="btn" href="/alerts?make=1" onClick={() => sayNo(suggest.key)} style={{ flex: 2 }}>{t('home.pick.makeRoutine')}</a>
           </div>
         </div>
       )}
@@ -462,7 +462,7 @@ export default function HomePicker() {
           <p>{t('home.commute.nudge')}</p>
           <div className="rt-actions">
             <button className="btn ghost" onClick={() => { setNudgeNo(true); try { localStorage.setItem(NUDGE_NO_KEY, '1'); } catch { /* private mode */ } }} style={{ flex: 1 }}>{t('home.pick.no')}</button>
-            <a className="btn" href="/alerts" style={{ flex: 2 }}>{t('home.commute.nudgeBtn')}</a>
+            <a className="btn" href="/alerts?make=1" style={{ flex: 2 }}>{t('home.commute.nudgeBtn')}</a>
           </div>
         </div>
       )}

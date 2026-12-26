@@ -206,7 +206,7 @@ export default function Guide() {
         <Stop title="언제 나갈지 보기" demo={<LeaveDemo />} href="/buses" go="버스 정류장 화면 열기">
           정류장까지 걸음 시간을 정해 두면 나갈 때를 알려 드려요. 아래 시간을 바꿔 보세요.
         </Stop>
-        <Stop title="기다리지 말고 알림 받기" demo={<AlertDemo />} href="/alerts" go="알림 만들기">
+        <Stop title="기다리지 말고 알림 받기" demo={<AlertDemo />} href="/" go="홈에서 차 고르기">
           버스나 열차를 고르고 <b>{t('subway.sign.getAlert')}</b>를 누르면 돼요. 이런 알림이 와요.
         </Stop>
         <Stop title="내리기 좋은 문에서 타기" demo={<DoorDemo />} href="/subway" go="지하철역 화면 열기">

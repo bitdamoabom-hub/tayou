@@ -1,6 +1,6 @@
 'use client';
 // This device's push: state (web push or the Android app's FCM), turning it on and off. Shared by PushButton (alert forms),
-// the 알림 tab PushRow and the 내 정보 PushCard. Alerts go only to the device last used: NativeBridge re-saves it on open.
+// the 알림 tab BoardBar and the 내 정보 PushCard. Alerts go only to the device last used: NativeBridge re-saves it on open.
 import { useEffect, useState } from 'react';
 import { isNativeApp } from '@/lib/native.ts';
 import { track } from '@/lib/track.ts';
