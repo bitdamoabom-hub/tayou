@@ -15,7 +15,7 @@ export function parseArrivals(json: unknown): Arrival[] | null {
   const code = res?.msgHeader?.resultCode;
   if (code === 4) return []; // 결과 없음: no buses at this stop right now
   if (code !== 0) return null;
-  const raw = res.msgBody?.busArrivalList ?? [];
+  const raw = res.msgBody?.busArrivalList ?? res.msgBody?.busArrivalItem ?? []; // Item: the one-route function
   return (Array.isArray(raw) ? raw : [raw]).map((r: any): Arrival => {
     const seat = (v: unknown) => (STANDING.has(Number(r.routeTypeCd)) ? null : num(v));
     return {
@@ -42,10 +42,17 @@ export async function fetchRouteLast(routeId: number, serviceKey: string): Promi
   }
 }
 
-/** null = the API failed (network, quota, error code); callers retry on the next round. */
-export async function fetchArrivals(stationId: number, serviceKey: string, hedgeMs?: number): Promise<Arrival[] | null> {
+/** Every route at the stop (10,000/day). null = the API failed (network, quota, error code); callers retry on the next round. */
+export const fetchArrivals = (stationId: number, serviceKey: string, hedgeMs?: number) =>
+  arrivalsFrom(`getBusArrivalListv2?stationId=${stationId}`, serviceKey, hedgeMs);
+/** One route at the stop, from its own 10,000/day (counter gbis_route_stop): the same row as the list's, there without a bus too. ord only
+ *  picks the way of a route that passes twice; a wrong one still answers (2026-12-26). */
+export const fetchRouteStopArrivals = (stationId: number, routeId: number, ord: number, serviceKey: string) =>
+  arrivalsFrom(`getBusArrivalItemv2?stationId=${stationId}&routeId=${routeId}&staOrder=${ord}`, serviceKey);
+
+async function arrivalsFrom(call: string, serviceKey: string, hedgeMs?: number): Promise<Arrival[] | null> {
   // serviceKey is the already-URL-encoded key: append it raw, never through URLSearchParams.
-  const url = `${BASE}/busarrivalservice/v2/getBusArrivalListv2?serviceKey=${serviceKey}&stationId=${stationId}&format=json`;
+  const url = `${BASE}/busarrivalservice/v2/${call}&serviceKey=${serviceKey}&format=json`;
   let text = '';
   try {
     const r = await fetchHedged(url, { hedgeMs });

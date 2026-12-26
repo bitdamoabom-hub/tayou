@@ -26,11 +26,13 @@ const stopOf = memo<string, { mobile_no: string | null } | null>(3600_000, async
   const [st] = await getSql()`select mobile_no from stations where region = ${region} and id = ${id}`;
   return (st as { mobile_no: string | null } | undefined) ?? null;
 });
-// GBIS (10,000/day, screens 5,000): the times first at commute hours, and of routes that pass the stop twice at any hour, kept 20 s;
+// GBIS (10,000/day, screens 9,500): the times first at commute hours, and of routes that pass the stop twice at any hour, kept 20 s;
 // seats all day, kept a minute.
 const gbisOf = memo<number, Arrival[] | null>(20_000, async id =>
   (await screenQuota.spend('gbis_arrival', 'screen')) ? fetchArrivals(id, process.env.DATA_GO_KR_SERVICE_KEY!, HEDGE_MS) : null);
 const seatsOf = memo<number, Arrival[] | null>(60_000, id => gbisOf(id));
+// A row still folded on the home (?folded=1) leaves the last 10% of the GBIS share reached so far to the stops being looked at (user, 2026-12-26).
+const FOLDED_SHARE = 0.9;
 
 // BUS_CDN off: 'limited' (quota refused) is returned but never kept, so the next poll asks the quota again.
 const keepData = (v: unknown) => v != null && v !== 'limited';
@@ -65,19 +67,23 @@ export async function GET(req: Request, { params }: { params: Promise<{ region: 
   let oldest = Date.now();
   const seen = <T,>(at: number | undefined, v: T) => { if (at !== undefined && at < oldest) oldest = at; return v; };
   const unlimit = <T,>(v: T | 'limited' | null): T | null => (v === 'limited' ? ((limited = true), null) : v);
-  const gbis = async (anyHour?: boolean) => { if (!anyHour && !isCommute()) return null; const v = await gbisOf(Number(id)); return seen(gbisOf.at(Number(id)), v); };
+  // short: this answer goes without GBIS, unless its copy is already held; the screen asks again when the row is opened.
+  // shortcut: BUS_CDN on keeps folded and open answers apart (two URLs), so a busy stop costs up to two calls per 20 s; fine until then.
+  let short = region === 'gg' && new URL(req.url).searchParams.has('folded') && !gbisOf.has(Number(id)) && !(await screenQuota.spend('gbis_arrival', 'screen', 0, FOLDED_SHARE));
+  const seats = async () => (short ? null : seatsOf(Number(id))); // not seen(): the times aren't GBIS's
+  const gbis = async (anyHour?: boolean) => { if (short || (!anyHour && !isCommute())) return null; const v = await gbisOf(Number(id)); return seen(gbisOf.at(Number(id)), v); };
+  let missed = false; // a TAGO city didn't answer: its routes are left out
+  const orMissed = <T,>(v: T | null): T | null => { if (v === null) missed = true; return v; };
   const deps = cdn ? {
     routesAt: routesOf,
-    tago: async (city: number) => ((await spend('tago_arrival')) ? fetchTagoArrivals(city, Number(id), key) : null),
-    gbis,
-    seats: () => seatsOf(Number(id)),
+    tago: async (city: number) => orMissed((await spend('tago_arrival')) ? await fetchTagoArrivals(city, Number(id), key) : null),
+    gbis, seats,
     route: (routeId: number) => routeCopy(new URL(req.url).origin, routeId),
     station: async () => (st.mobile_no && (await spend('seoul_arrival')) ? fetchSeoulArrivals(st.mobile_no.trim(), key, HEDGE_MS) : null),
   } : {
     routesAt: routesOf,
-    tago: async (city: number) => { const k = `${city}:${id}`, v = unlimit(await tagoOf(k)); return seen(tagoOf.at(k), v); },
-    gbis,
-    seats: () => seatsOf(Number(id)), // not seen(): the times aren't GBIS's
+    tago: async (city: number) => { const k = `${city}:${id}`, v = orMissed(unlimit(await tagoOf(k))); return seen(tagoOf.at(k), v); },
+    gbis, seats,
     route: async (routeId: number) => { const k = String(routeId), c = unlimit(await seoulRouteCopy(k)); return seen(seoulRouteCopy.at(k), c ? c.data : null); },
     station: async () => { if (!st.mobile_no) return null; const k = st.mobile_no.trim(), v = unlimit(await seoulStationOf(k)); return seen(seoulStationOf.at(k), v); },
     fresh: (routeId: number) => seoulRouteCopy.has(String(routeId)),
@@ -85,11 +91,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ region: 
   const city = cdn
     ? async () => ((await spend('dj_arrival')) ? fetchDjArrivals(id, key, routesOf(Number(id)), HEDGE_MS) : null)
     : async () => { const v = unlimit(await djOf(id)); return seen(djOf.at(id), v); };
-  const data = await (region === 'dj' ? djStop(Number(id), { ...deps, city }) : (region === 'gg' ? ggStop : seoulStop)(Number(id), deps));
+  let data = await (region === 'dj' ? djStop(Number(id), { ...deps, city }) : (region === 'gg' ? ggStop : seoulStop)(Number(id), deps));
+  if (short && (missed || !data) && isCommute()) { short = false; data = await ggStop(Number(id), deps); } // TAGO refused (1 call in 8): GBIS after all, not a row with buses missing
   if (!data && limited) {
     return Response.json({ error: 'quota', message: '오늘 조회 한도에 거의 다 왔어요. 알림은 계속 동작해요.' }, { status: 429, headers: busHeaders('quota', cdn) });
   }
   if (!data) return Response.json({ error: 'upstream', message: '도착정보를 불러오지 못했어요.' }, { status: 502, headers: busHeaders('failed', cdn) });
   const here = new Map((await routesOf(Number(id)).catch(() => [])).map(r => [r.routeId, { tone: busTone(r.routeTp), ...(r.last !== r.seq && { twice: [r.seq, r.last] }) }])); // kept 1 h; no colour is no reason to lose the times
-  return Response.json({ arrivals: data.map(a => ({ ...a, ...here.get(a.routeId) })), age: Math.round((Date.now() - oldest) / 1000) }, { headers: busHeaders('stop', cdn) });
+  return Response.json({ arrivals: data.map(a => ({ ...a, ...here.get(a.routeId) })), age: Math.round((Date.now() - oldest) / 1000), ...(short && { short }) }, { headers: busHeaders('stop', cdn) });
 }

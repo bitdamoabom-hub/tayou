@@ -69,22 +69,27 @@ export function useNear(near: string | null): Near | null {
   return v;
 }
 
-type Live = { list: Arrival[]; at: number };
+type Live = { list: Arrival[]; at: number; short?: boolean };
 
-/** Stop id → its arrivals (absent = loading, null = couldn't load), refreshed like the stop screen. off: keeps what it has. */
-function useArrivals(stops: StopCard[], off: boolean): Record<string, Live | null> {
-  const [got, setGot] = useState<Record<string, Live | null>>({});
+/** Stop id → its arrivals (absent = loading, null = couldn't load), refreshed like the stop screen. off: keeps what it has.
+ *  folded: when GBIS calls run low these rows go without it (short); opened, such a place is asked again at once. */
+function useArrivals(stops: StopCard[], off: boolean, folded: boolean): Record<string, Live | null> {
+  const [got, setGot] = useState<Record<string, Live | null>>({}), [again, setAgain] = useState(0);
+  const fold = useRef(folded);
+  fold.current = folded;
+  const lacks = !folded && stops.some(s => got[s.id]?.short);
+  useEffect(() => { if (lacks) setAgain(n => n + 1); }, [lacks]);
   const key = stops.map(s => `${s.region}/${s.id}`).sort().join(','); // sorted: the nearer side changes as I walk, the stops don't
   useEffect(() => {
     if (off || !key) return;
     let alive = true;
     const stop = pollVisible(async () => Math.min(...await Promise.all(key.split(',').map(async k => {
-      const d = await fetch(`/api/stations/${k}/arrivals`).then(r => (r.ok ? r.json() : null)).catch(() => null), id = k.split('/')[1];
-      if (alive) setGot(p => ({ ...p, [id]: d ? { list: d.arrivals, at: dataTime(Date.now(), d.age) } : p[id] && Date.now() - p[id]!.at < KEEP_STALE_MS ? p[id] : null }));
+      const d = await fetch(`/api/stations/${k}/arrivals${fold.current && k.startsWith('gg/') ? '?folded=1' : ''}`).then(r => (r.ok ? r.json() : null)).catch(() => null), id = k.split('/')[1];
+      if (alive) setGot(p => ({ ...p, [id]: d ? { list: d.arrivals, at: dataTime(Date.now(), d.age), short: d.short } : p[id] && Date.now() - p[id]!.at < KEEP_STALE_MS ? p[id] : null }));
       return d ? arrivalPollMs(d.arrivals) : REFRESH_MS;
     }))));
     return () => { alive = false; stop(); };
-  }, [key, off]);
+  }, [key, off, again]);
   return got;
 }
 
@@ -175,7 +180,7 @@ function PlaceRow({ p, from, label, open, live, off, box, onPick, onOpen, busAle
   const t = useT();
   const lang = useLang();
   const now = useNow(10_000);
-  const got = useArrivals(p.sides.flat(), off || !live);
+  const got = useArrivals(p.sides.flat(), off || !live, !open);
   const lines = useTrains(p.st?.name, off || !live);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [all, setAll] = useState(false);

@@ -116,8 +116,22 @@ test('LIMITS: 서울 버스 API는 모두 하루 5만(11-25), 화면 몫은 출�
   assert.deepEqual(LIMITS.seoul_bus_veh, { screen: 0, worker: 49_000 });
 });
 
-test('LIMITS: 경기 GBIS 도착 하루 1만 중 화면은 5,000에서 멈추고 나머지는 알림 몫 (12-26)', () => {
-  assert.deepEqual(LIMITS.gbis_arrival, { screen: 5_000, worker: 9_800, paced: true });
+test('LIMITS: 경기 GBIS 도착은 화면이 9,500까지, 그중 90%를 출퇴근에; 알림은 노선별 조회 1만을 따로 쓴다 (12-26)', () => {
+  assert.deepEqual(LIMITS.gbis_arrival, { screen: 9_500, worker: 9_800, paced: true, peak: 0.9 });
+  assert.deepEqual(LIMITS.gbis_route_stop, { screen: 0, worker: 9_800 });
+  assert.ok(Math.abs(pacedShare(9 * 60, 0.9) - (7 * 0.1 / 17 + 2 * 0.9 / 7)) < 1e-9);
+  assert.ok(Math.abs(pacedShare(24 * 60, 0.9) - 1) < 1e-9);
+});
+
+test('upTo: 접힌 칸은 지금 몫의 90%까지만 되고, 보고 있는 칸은 남은 10%도 쓴다; n = 0은 묻기만 한다', async () => {
+  LIMITS.tu = { screen: 1000 };
+  const db = fakeDb(899), q = createQuota(db.flush, () => 0);
+  assert.equal(await q.spend('tu', 'screen', 0, 0.9), true);
+  assert.equal(await q.spend('tu', 'screen'), true); // 900
+  assert.equal(await q.spend('tu', 'screen', 0, 0.9), true); // at 900 of 900: nothing over yet
+  assert.equal(await q.spend('tu', 'screen'), true); // 901
+  assert.equal(await q.spend('tu', 'screen', 0, 0.9), false);
+  assert.equal(await q.spend('tu', 'screen'), true); // 902: asking spent nothing
 });
 
 test('isCommute: 07~09시, 17~22시 (KST)', () => {

@@ -3,7 +3,7 @@ import { dayOf, kstNow, isDue, nightOf, planStation, nextCheckAt, secondRoundDel
 import { fetchStationArrivals, ARRIVAL_API } from '../../lib/arrivals.ts';
 import { DJ_CITY, type Region } from '../../lib/region.ts';
 import { djIsLast, fetchDjArrivals, fetchDjPositions } from '../../lib/daejeon.ts';
-import { fetchRouteLast } from '../../lib/gbis.ts';
+import { fetchRouteLast, fetchRouteStopArrivals } from '../../lib/gbis.ts';
 import { stationFromRoutes, routeArrivalsUrl, planSeoulStops, fetchSeoulRouteStopArrivals, watchedAt } from '../../lib/seoul.ts';
 import { fetchTagoArrivals, parseTagoArrivals, routesAt } from '../../lib/tago.ts';
 import { fetchHedged } from '../../lib/http.ts';
@@ -204,10 +204,26 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
       ? byStation.get(k)!.filter(i => i.row.kind === 'last').map(i => ({ row: i.row, staOrder: i.staOrder, arr: djGot.get(k)!.arr })) : [])), now.time, n => { used += n; });
   }
 
+  // GBIS route by route (its own 10,000/day): a stop watching one route asks here first, which leaves the stop's own call to the screens
+  // (user, 2026-12-26); one watching several costs a call each, so only when that call is refused.
+  const ggGot = new Map<string, Arrival[]>();
+  const askRoutes = async (keys: string[]) => {
+    if (!keys.length) return;
+    const costs = keys.map(k => watchOf(k).length), n = costs.reduce((a, b) => a + b, 0);
+    const over = Math.max(0, (await countCall(sql, 'gbis_route_stop', n)) - LIMITS.gbis_route_stop.worker!), fits = fitSends(costs, n - over);
+    used += 1 + costs.reduce((a, c, i) => a + (fits[i] ? c : 0), 0);
+    await Promise.all(keys.filter((_, i) => fits[i]).map(async k => {
+      const got = await Promise.all(watchOf(k).map(w => fetchRouteStopArrivals(Number(byStation.get(k)![0].stationId), w.routeId, w.ord, env.DATA_GO_KR_SERVICE_KEY)));
+      if (got.every(g => g?.length)) ggGot.set(k, got.flatMap(g => g!));
+    }));
+  };
+  const ggAsk = ggKeys.filter(k => !tagoOf.has(k) || needsConfirm(rowsOf(k), tagoOf.get(k)!));
+  await askRoutes(ggAsk.filter(k => watchOf(k).length === 1));
+
   // The stop's own call (GBIS 10,000/day / getStationByUid 50,000/day): reserve each region's quota in one query. Over the limit, a
   // Gyeonggi stop with TAGO judges on TAGO one stop early (planTagoFallback); any other stop is skipped this round.
   const direct = {
-    gg: ggKeys.filter(k => !tagoOf.has(k) || needsConfirm(rowsOf(k), tagoOf.get(k)!)),
+    gg: ggAsk.filter(k => !ggGot.has(k)),
     seoul: seoulKeys.filter(k => !seoulGot.has(k)),
   };
   const refused = new Set<string>();
@@ -219,6 +235,7 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
     const over = Math.max(0, total - LIMITS[ARRIVAL_API[region]].worker!);
     for (const k of mine.slice(mine.length - over)) refused.add(k);
   }
+  await askRoutes(direct.gg.filter(k => refused.has(k) && watchOf(k).length > 1));
   // A Seoul stop refused its own call: its routes' copies (the ones not fetched above) before skipping the round.
   const refusedSeoul = direct.seoul.filter(k => refused.has(k));
   const moreRoutes = [...new Set(refusedSeoul.flatMap(k => watchOf(k).map(w => w.routeId)))].filter(id => !routeData.has(id));
@@ -228,7 +245,7 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
     const got = stationFromRoutes(byStation.get(k)!, byStation.get(k)![0].stationId, routeData);
     if (got) seoulGot.set(k, { src: 'route', arr: got });
   }
-  ready = ready.filter(k => !refused.has(k) || tagoOf.has(k) || seoulGot.has(k));
+  ready = ready.filter(k => !refused.has(k) || tagoOf.has(k) || seoulGot.has(k) || ggGot.has(k));
   if (!ready.length) return liveOnly();
   const calls = new Set([...direct.gg, ...direct.seoul].filter(k => !refused.has(k)));
 
@@ -238,7 +255,7 @@ async function round(env: Env, sql: ReturnType<typeof getSql>) {
   const read = async (k: string): Promise<{ src: string; arr: Arrival[] | null }> => {
     const f = byStation.get(k)![0], tago = tagoOf.get(k);
     if (f.region === 'dj') return djGot.get(k) ?? { src: 'fail', arr: null };
-    const own = calls.has(k) ? await fetchStationArrivals(f.region, f.stationId, f.mobileNo, env.DATA_GO_KR_SERVICE_KEY) : null;
+    const own = ggGot.get(k) ?? (calls.has(k) ? await fetchStationArrivals(f.region, f.stationId, f.mobileNo, env.DATA_GO_KR_SERVICE_KEY) : null);
     if (f.region === 'seoul') {
       const g = seoulGot.get(k);
       if (g || own) return g ?? { src: 'stop', arr: own };

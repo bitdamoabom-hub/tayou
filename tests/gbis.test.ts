@@ -23,6 +23,11 @@ test('parseArrivals accepts a single object instead of an array', () => {
   assert.equal(parseArrivals(single)?.length, 1);
 });
 
+test('parseArrivals reads the one-route function too (busArrivalItem), the same row as the list', () => {
+  const [row] = ok.response.msgBody.busArrivalList;
+  assert.deepEqual(parseArrivals({ response: { msgHeader: { resultCode: 0 }, msgBody: { busArrivalItem: row } } }), parseArrivals(ok));
+});
+
 test('parseArrivals: resultCode 4 (no result) → empty list', () => {
   assert.deepEqual(parseArrivals({ response: { msgHeader: { resultCode: 4 } } }), []);
 });
