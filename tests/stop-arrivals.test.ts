@@ -151,6 +151,24 @@ test('seoulStop uses getStationByUid first and asks no route copy', async () => 
   assert.deepEqual(asked, []);
 });
 
+test('seoulStop: 경기 좌석버스의 좌석만 GBIS에서 붙인다 (GBIS는 한 정거장 많게 셈), 다른 버스면 그대로', async () => {
+  const routes = [route({ routeId: 1, routeTp: '직행좌석버스' }), route({ routeId: 2, routeTp: '직행좌석버스' }), route({ routeId: 3, inSeoul: true, routeTp: '간선' })];
+  const st = [arr({ routeId: 1, locationNo1: 1, predictTimeSec1: 60, plateNo1: null }), arr({ routeId: 2, locationNo1: 3, predictTimeSec1: 600 }), arr({ routeId: 3, locationNo1: 2, predictTimeSec1: 100 })];
+  const seats = async () => [arr({ routeId: 1, locationNo1: 3, predictTimeSec1: 90, remainSeatCnt1: 37, plateNo1: '경기70바1' }), arr({ routeId: 2, locationNo1: 8, predictTimeSec1: 900, remainSeatCnt1: 12 })];
+  const at = (o: Partial<StopDeps>) => seoulStop(121000929, deps({ routesAt: async () => routes, station: async () => st, ...o }));
+  assert.deepEqual(await at({ seats }), [{ ...st[0], remainSeatCnt1: 37 }, st[1], st[2]]);
+  assert.deepEqual(await at({ seats: async () => null }), st); // out of quota: the times stand
+  assert.deepEqual(await at({ seats: () => new Promise(() => {}) }), st); // GBIS slow: not waited for
+});
+
+test('seoulStop: 좌석버스가 오지 않으면 GBIS를 부르지 않는다', async () => {
+  let asked = 0;
+  const st = [arr({ routeId: 1 }), arr({ routeId: 3, locationNo1: 2, predictTimeSec1: 100 })];
+  const routes = [route({ routeId: 1, routeTp: '직행좌석버스' }), route({ routeId: 3, inSeoul: true, routeTp: '간선' })];
+  assert.deepEqual(await seoulStop(121000929, deps({ routesAt: async () => routes, station: async () => st, seats: async () => { asked++; return []; } })), st);
+  assert.equal(asked, 0);
+});
+
 test('seoulStop: the stop call saying no buses now ([]) stands, no route copy asked', async () => {
   const asked: number[] = [];
   const routes = [route({ routeId: 100100118, inSeoul: true })];

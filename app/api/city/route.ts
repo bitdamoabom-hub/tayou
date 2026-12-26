@@ -1,18 +1,23 @@
 import { getSql } from '@/lib/db.ts';
 import { stopKeyOf } from '@/lib/region.ts';
-import { incidentKind, PPLTN_FRESH_MS, ROAD_FRESH_MS, SUBWAY_ACC, type CityAnswer, type CityIncident, type Fcst } from '@/lib/city.ts';
+import { atStreet, BUS_ACC, EXPRESSWAY, incidentKind, NEAR_MAX, PPLTN_FRESH_MS, ROAD_FRESH_MS, SUBWAY_ACC, type CityAnswer, type CityIncident, type Fcst } from '@/lib/city.ts';
 
-const NEAR_M = 500, WAY_M = 300, WAY_STOPS = 10, MAX = 5;
+const NEAR_M = 500, WAY_M = 300, WAY_STOPS = 10;
+const ROAD_M = 80, HOP_M = 1500; // ahead: this near the straight line between two stops; stops farther apart have a road that is no straight line
 
 // GET /api/city?bus=seoul:121000009 | subway=강남 [&route=<routeId>&seq=<my stop's order>] → the place this stop is in (혼잡도·예측,
 // 도로, 승하차), live incidents within 500 m, and with route+seq those within 300 m of the 10 located stops before mine (홈 "오는 길").
+// bus=…&ahead=1 → also, by route, the accident nearest before this stop on its last 10 stops (the home's "오는 길 사고" on each bus).
+// Not those on an expressway: it runs beside or over the streets the buses here are on, and a bus on it has stops too far apart to tell (HOP_M).
+// shortcut: an accident on the other side of the same road counts too, and a route that passes the stop twice has one entry for both passes;
+// read the direction in Seoul's text ("A → B") or split by the stop's order if wrong marks are seen.
 // Read from the Worker's 5-minute copy (worker/src/city.ts; places only at commute hours); same for everyone, so the CDN shares it.
 // Spec: docs/superpowers/specs/2026-11-25-seoul-citydata-design.md §3–4.
 export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
   const bus = stopKeyOf(q.get('bus')), subway = q.get('subway');
   const route = q.get('route'), seq = Number(q.get('seq'));
-  const wantWay = route !== null || q.get('seq') !== null;
+  const wantWay = route !== null || q.get('seq') !== null, wantAhead = !!bus && q.has('ahead');
   if ((!bus === !subway) || (subway !== null && (!subway.trim() || subway.length > 30))
     || (wantWay && (!bus || !/^\d{1,12}$/.test(route ?? '') || !Number.isInteger(seq) || seq < 1 || seq > 500)))
     return Response.json({ error: 'bad request' }, { status: 400 });
@@ -44,17 +49,28 @@ export async function GET(req: Request) {
              min(round(st_distance(i.geom, w.geom)))::int as dist
       from city_incidents i join way w on st_dwithin(i.geom, w.geom, ${WAY_M})
       group by i.id order by dist limit 20`,
+    !wantAhead ? [] : sql`
+      with acc as (select type, geom from city_incidents where type = any(${BUS_ACC}::text[]) and info !~ ${EXPRESSWAY.source}),
+      pts as (
+        select m.route_id, m.seq, m.seq - b.seq as back, st.geom from bus_route_stops m
+        join bus_route_stops b on b.route_id = m.route_id and b.seq <= m.seq and b.seq >= m.seq - ${WAY_STOPS}
+        join lateral (select geom from stations where id = b.station_id limit 1) st on true
+        where m.station_id = ${bus!.id} and exists (select 1 from acc)),
+      hops as (select route_id, back, geom, lead(geom) over (partition by route_id, seq order by back) as prev from pts)
+      select distinct on (h.route_id) h.route_id::text as route, acc.type, h.back from hops h
+      join acc on st_dwithin(st_makeline(h.geom::geometry, h.prev::geometry)::geography, acc.geom, ${ROAD_M})
+      where st_distance(h.geom, h.prev) < ${HOP_M} order by h.route_id, h.back`,
   ]).catch(e => { console.error('city', (e as Error).message); return null; });
   // Extra information only: a failure (or no DB 041 yet) shows nothing rather than an error, and is retried soon.
   if (!res) return Response.json({ place: null, near: [], onTheWay: [] } satisfies CityAnswer, { headers: { 'Cache-Control': 'public, max-age=30, s-maxage=30' } });
-  const [places, near, way] = res;
+  const [places, near, way, ahead] = res;
 
   const now = Date.now();
   const ms = (v: unknown) => (v ? new Date(v as string).getTime() : null);
   const live = (rows: any[]): CityIncident[] => rows.map(r => {
     const i = { id: r.id, type: r.type, dtype: r.dtype, info: r.info, lng: Number(r.lng), lat: Number(r.lat), startedAt: ms(r.started_at), clearAt: ms(r.clear_at), dist: r.dist };
-    return { ...i, kind: incidentKind(i.type, i.clearAt, now) };
-  }).filter(i => i.kind === 'live').slice(0, MAX);
+    return { ...i, kind: incidentKind(i.type, i.clearAt, now, i.info) };
+  }).filter(i => i.kind === 'live').slice(0, NEAR_MAX);
   const p = places[0];
   const pAt = ms(p?.ppltn_at), rAt = ms(p?.road_at);
   const fresh = pAt !== null && now - pAt < PPLTN_FRESH_MS, roadFresh = rAt !== null && now - rAt < ROAD_FRESH_MS;
@@ -66,8 +82,9 @@ export async function GET(req: Request) {
       road: roadFresh && p.road_idx ? { idx: p.road_idx, spd: p.road_spd } : null,
       on10: ridersFresh ? (subway ? p.sub_on10 : p.bus_on10) : null, off10: ridersFresh ? (subway ? p.sub_off10 : p.bus_off10) : null,
     } : null,
-    near: live(near),
+    near: live(bus ? near.filter(r => atStreet(r as { info: string })) : near),
     onTheWay: live(way),
+    ...(wantAhead && { ahead: Object.fromEntries(ahead.map(a => [a.route, { type: a.type, back: a.back }])) }),
   };
   return Response.json(answer, { headers: { 'Cache-Control': 'public, max-age=60, s-maxage=120' } });
 }

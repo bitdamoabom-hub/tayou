@@ -65,6 +65,6 @@ export async function GET(req: Request) {
   ]);
   const now = Date.now(), ms = (v: unknown) => (v ? new Date(v as string).getTime() : null);
   const incidents = accs.map(a => ({ id: a.id as string, type: a.type as string, info: a.info as string, lng: Number(a.lng), lat: Number(a.lat), dist: a.dist as number,
-    startedAt: ms(a.started_at), clearAt: ms(a.clear_at), kind: incidentKind(a.type, ms(a.clear_at), now) })).filter(a => a.kind !== 'skip');
+    startedAt: ms(a.started_at), clearAt: ms(a.clear_at), kind: incidentKind(a.type, ms(a.clear_at), now, a.info) })).filter(a => a.kind !== 'skip');
   return json({ pins: before ? [] : pins, spots, stories, incidents, ...rows });
 }

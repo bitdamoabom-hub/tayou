@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { arrivalPollMs, IDLE_MS, pollVisible } from '../lib/poll.ts';
+import { arrivalPollMs, lateOnce, IDLE_MS, pollVisible } from '../lib/poll.ts';
 
 const fakeDoc = (state: 'visible' | 'hidden' = 'visible') => Object.assign(new EventTarget(), { visibilityState: state as DocumentVisibilityState });
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -63,4 +63,9 @@ test('arrivalPollMs: every bus here 운행종료 → wait until 10 min before th
   assert.equal(arrivalPollMs([ended('0430')], kst(10)), 60_000); // first bus long past (a route not running today): normal
   assert.equal(arrivalPollMs([ended('0430'), { predictTimeSec1: 200 }], kst(23)), 30_000); // one still running
   assert.equal(arrivalPollMs([ended('0430'), ended(null)], kst(23)), 60_000); // a first time unknown
+});
+
+test('lateOnce: seats that came late are asked for once more, then the usual pace', () => {
+  const pace = lateOnce();
+  assert.deepEqual([pace(false, 30_000), pace(true, 30_000), pace(true, 30_000), pace(true, 30_000), pace(undefined, 60_000)], [30_000, 1000, 30_000, 1000, 60_000]);
 });

@@ -276,7 +276,7 @@ export default function TownPage() {
           <div className="tw-peek tw-peek-acc">
             <span className={`tw-peek-ic acc${acc.kind === 'live' ? '' : ' dim'}`}><TriangleAlert size={20} aria-hidden /></span>
             <div className="grow">
-              <div className="tw-acc-h"><b>{accName(acc.type, t)}</b><span>{acc.clearAt !== null && acc.clearAt > Date.now() && clearText(acc, Date.now(), t)}</span></div>
+              <div className="tw-acc-h"><b>{accName(acc.type, t, acc.kind)}</b><span>{acc.clearAt !== null && acc.clearAt > Date.now() && clearText(acc, Date.now(), t)}</span></div>
               <p className="tw-acc-info">{acc.info}</p>
               <div className="muted">{[startText(acc.startedAt, t), t('town.seoul'), (n => n ? t('town.nearStops', { n }) : null)(pins.filter(p => distM(p, acc) <= 300).length)].filter(Boolean).join(' · ')}</div>
             </div>
@@ -323,7 +323,7 @@ export default function TownPage() {
                       <button key={a.id} type="button" className="card tw-acc-item" onClick={() => pickMarker(`acc:${a.id}`)}>
                         <span className={`tw-peek-ic acc${a.kind === 'live' ? '' : ' dim'}`}><TriangleAlert size={17} aria-hidden /></span>
                         <span className="grow">
-                          <b>{accName(a.type, t)}{a.clearAt !== null && a.clearAt > Date.now() && <small> · {clearText(a, Date.now(), t)}</small>}</b>
+                          <b>{accName(a.type, t, a.kind)}{a.clearAt !== null && a.clearAt > Date.now() && <small> · {clearText(a, Date.now(), t)}</small>}</b>
                           <span className="muted ellipsis">{a.info}</span>
                         </span>
                         <ChevronRight size={16} aria-hidden />

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   CITY_CODES, cityTurn, clearText, fcstSummary, flowHint, incidentKind, accName, peopleText, parseAccTime, parseAccXml, parseCitydata, pickPlace,
-  ridersHidden, roadSlow, tmToWgs, congestTone,
+  ridersHidden, roadSlow, tmToWgs, congestTone, atStreet, onWay, roadLine, type CityIncident,
 } from '../lib/city.ts';
 import { CITY_CRON, places, PLACES_CRON } from '../worker/src/city.ts';
 import { tFor } from '../lib/i18n/index.ts';
@@ -53,6 +53,8 @@ test('incidentKind: 공사 only live when it clears within a day; 기타 on the 
   assert.equal(incidentKind('A04', kst('2030-05-04T00:00:00'), now), 'long');
   assert.equal(incidentKind('A04', null, now), 'long');
   assert.equal(incidentKind('A11', null, now), 'map');
+  assert.equal(incidentKind('A11', null, now, '강남 집회에 따른 버스 임시우회'), 'live');
+  assert.equal(incidentKind('A11', null, now, '버스전용차로 안내'), 'map');
   assert.equal(incidentKind('A12', null, now), 'skip');
 });
 
@@ -152,4 +154,34 @@ test('places: one that answers with no JSON or not at all costs only itself, and
   await places(sql as never, 'k', ['POI001', 'POI002', 'POI003', 'POI004']);
   assert.deepEqual(saved, ['POI001', 'POI004']);
   assert.match(said.join(), /2 of 4 places/);
+});
+
+const acc = (type: string, o: Partial<CityIncident> = {}): CityIncident =>
+  ({ id: type, type, dtype: null, info: '', lng: 127, lat: 37.5, startedAt: null, clearAt: null, dist: 200, kind: 'live', ...o });
+
+test('atStreet: an accident on an expressway beside the stop is not the stop\'s, 남부순환로 is a street', () => {
+  assert.equal(atStreet({ info: '경부고속도로 서울방향(서초IC→반포IC) 3차로 낙하물' }), false);
+  assert.equal(atStreet({ info: '내부순환로 성산방향(정릉램프→국민대램프) 1차로 고장차량' }), false);
+  assert.equal(atStreet({ info: '[기타] 강변북로 구리 방향 통제' }), false);
+  assert.equal(atStreet({ info: '남부순환로 (사당역 → 경부고속도로 입구) 사고' }), true);
+  assert.equal(atStreet({ info: '신반포로 (고속터미널 → 논현역) 사고' }), true);
+});
+
+test('roadLine: one with its end, several by kind (accidents first), five = the API\'s most → 여러 건', () => {
+  const now = kst('2026-12-26T16:00:00');
+  assert.equal(roadLine([], now), null);
+  assert.deepEqual(roadLine([acc('A01', { clearAt: kst('2026-12-26T17:30:00') })], now), { what: '근처 교통사고', when: '17:30 해제 예정' });
+  assert.deepEqual(roadLine([acc('A10'), acc('A10'), acc('A10')], now), { what: '근처 집회·행사 3건', when: '늦을 수 있어요' });
+  assert.equal(roadLine([acc('A10'), acc('A10'), acc('A01')], now)!.what, '근처 교통사고, 집회·행사 3건');
+  assert.equal(roadLine(Array(5).fill(acc('A10')), now)!.what, '근처 집회·행사 여러 건');
+  assert.equal(roadLine([acc('A11')], now)!.what, '근처 버스 우회');
+});
+
+test('onWay: only for a bus that has yet to pass it', () => {
+  assert.equal(onWay({ type: 'A01', back: 3 }, 4), '오는 길 사고');
+  assert.equal(onWay({ type: 'A08', back: 0 }, 1), '오는 길 화재');
+  assert.equal(onWay({ type: 'A02', back: 0 }, 1), '오는 길 고장차');
+  assert.equal(onWay({ type: 'A01', back: 3 }, 3), null);
+  assert.equal(onWay({ type: 'A01', back: 3 }, null), null);
+  assert.equal(onWay(undefined, 4), null);
 });

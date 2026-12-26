@@ -20,12 +20,13 @@ export const SUBWAY_ACC = ['A07', 'A08', 'A09', 'A10'];
 const LIVE_ACC = new Set(['A01', 'A02', 'A03', 'A05', 'A06', 'A07', 'A08', 'A09', 'A10']);
 const DAY = 86_400_000;
 
-/** live = ticker, home and map · long = 공사 lasting past a day: map only, greyed · map = 기타: map only · skip = 제보·단순정보. */
+/** live = ticker, home and map · long = 공사 lasting past a day: map only, greyed · map = 기타: map only, unless its text (info) is about buses
+ *  detouring ("강남 집회에 따른 버스 임시우회", 2026-12-26) · skip = 제보·단순정보. */
 export type IncidentKind = 'live' | 'long' | 'map' | 'skip';
-export function incidentKind(type: string, clearAt: number | null, now: number): IncidentKind {
+export function incidentKind(type: string, clearAt: number | null, now: number, info = ''): IncidentKind {
   if (LIVE_ACC.has(type)) return 'live';
   if (type === 'A04') return clearAt !== null && clearAt - now <= DAY ? 'live' : 'long';
-  if (type === 'A11') return 'map';
+  if (type === 'A11') return /버스/.test(info) && /우회|통제|무정차/.test(info) ? 'live' : 'map';
   return 'skip';
 }
 
@@ -165,8 +166,33 @@ export function clearText(i: { startedAt: number | null; clearAt: number | null 
 export const startText = (startedAt: number | null, t: Tr = tFor('ko')) => (startedAt === null ? null : t('home.acc.started', { at: kstHm(startedAt) }));
 
 /** The kind's name for one-line spots (the ticker, the home hint): acc_dtype is a code, not words. */
-export const accName = (type: string, t: Tr = tFor('ko')) =>
-  t((ACC_TYPES as readonly string[]).includes(type) ? `home.acc.${type as (typeof ACC_TYPES)[number]}` : 'home.acc.other');
+export const accName = (type: string, t: Tr = tFor('ko'), kind?: IncidentKind) => (type === 'A11' && kind === 'live' ? t('home.acc.bus')
+  : t((ACC_TYPES as readonly string[]).includes(type) ? `home.acc.${type as (typeof ACC_TYPES)[number]}` : 'home.acc.other'));
+
+/** Roads without bus stops, by the road Seoul's text starts with ("내부순환로 성산방향(…) 고장차량"): what happens on one is no news for a stop beside or
+ *  under it. 남부순환로 is an ordinary street. SQL uses the same pattern. */
+export const EXPRESSWAY = /^(\[[^\]]*\] *)?\S*(고속도로|올림픽대로|강변북로|(동부|서부|북부)간선|내부순환|강남순환)/;
+export const atStreet = (i: { info: string }) => !EXPRESSWAY.test(i.info);
+
+export const NEAR_MAX = 5; // the most incidents /api/city names
+const FIRST = ['A01', 'A06', 'A08', 'A02', 'A03', 'A05', 'A09', 'A11', 'A10', 'A04']; // accidents before rallies and roadworks
+/** The one line over an open stop on the home: "근처 교통사고 · 17:30 해제 예정", or for several what kinds and how many. */
+export function roadLine(near: CityIncident[], now: number, t: Tr = tFor('ko')): { what: string; when: string | null } | null {
+  if (!near.length) return null;
+  const kinds = [...near].sort((a, b) => FIRST.indexOf(a.type) - FIRST.indexOf(b.type)).map(i => accName(i.type, t, i.kind)), acc = [...new Set(kinds)].slice(0, 2).join(', ');
+  if (near.length === 1) return { what: t('home.road.one', { acc }), when: clearText(near[0], now, t) };
+  return { what: near.length < NEAR_MAX ? t('home.road.many', { acc, n: near.length }) : t('home.road.lots', { acc }), when: t('home.road.late') };
+}
+
+/** Kinds worth a mark on one bus. Rallies are not: one at 광화문 touches 58 routes, and "[우회]" says which of them leave the road. */
+export const BUS_ACC = ['A01', 'A02', 'A03', 'A05', 'A06', 'A08'];
+/** By route id: an accident on its road before a stop, back = stops between it and the stop. */
+export type Ahead = Record<string, { type: string; back: number }>;
+/** "오는 길 사고" for a bus that has yet to pass it. */
+export function onWay(x: Ahead[string] | undefined, stopsAway: number | null, t: Tr = tFor('ko')): string | null {
+  if (!x || stopsAway === null || stopsAway <= x.back) return null;
+  return t('home.near.onWay', { acc: ['A01', 'A03', 'A06'].includes(x.type) ? t('home.near.accident') : x.type === 'A02' ? t('home.near.broken') : accName(x.type, t) });
+}
 /** People in 만·천: 68400 → "6만 8천", 69600 → "7만"; under 만 as digits ("2,200"). */
 export function peopleText(n: number, t: Tr): string {
   if (n < 10_000) return n.toLocaleString('ko-KR');
@@ -181,7 +207,7 @@ export type AccPin = Omit<CityIncident, 'dtype'>;
 /** congest is null when the population is stale (the chip hides), road when it's stale. */
 export type CityPlace = { code: string; name: string; congest: string | null; ppltnMin: number | null; ppltnMax: number | null; at: number | null; fcst: Fcst[];
   road: { idx: string; spd: number | null } | null; on10: number | null; off10: number | null };
-export type CityAnswer = { place: CityPlace | null; near: CityIncident[]; onTheWay: CityIncident[] };
+export type CityAnswer = { place: CityPlace | null; near: CityIncident[]; onTheWay: CityIncident[]; ahead?: Ahead };
 
 /** Population older than 90 min or road older than 15 min isn't shown. */
 export const PPLTN_FRESH_MS = 90 * 60_000, ROAD_FRESH_MS = 15 * 60_000;

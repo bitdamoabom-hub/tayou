@@ -155,3 +155,10 @@ test('atStation drops rows from another stop sharing the same 5-digit arsId (210
   assert.deepEqual(atStation(items, 121001314).map(a => a.routeName), ['4212', '502']);
   assert.deepEqual(atStation(items, '220000016').map(a => a.routeName), ['11-3안양', '441', '502']);
 });
+
+test('parseSeoulArrivals: "[우회]" of the first bus is kept, its time and stops read as usual', () => {
+  const [a, b, c] = parseSeoulArrivals(res([item({ arrmsg1: '[우회] 14분후[4번째 전]', traTime1: '840' }), item({ arrmsg2: '[우회] 14분후[4번째 전]' }), item({ arrmsg1: '[우회] 운행종료' })]))!;
+  assert.deepEqual([a.detour, a.locationNo1, a.predictTimeSec1], [true, 4, 840]);
+  assert.equal('detour' in b, false);
+  assert.equal('detour' in c, false);
+});

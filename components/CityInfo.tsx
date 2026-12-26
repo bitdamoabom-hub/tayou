@@ -13,7 +13,7 @@ const IC = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const;
 
 /** Incidents nearby, rolled first in PlaceTicker: "교통사고 · 500m" + "21:00 해제 예정". */
 export const incidentTicks = (city: CityAnswer | null, now: number, t: Tr = tFor('ko')) =>
-  (city?.near ?? []).map(i => ({ emoji: '⚠️', text: `${accName(i.type, t)} · ${formatDist(i.dist)}`, meta: clearText(i, now, t) ?? t('home.city.src') }));
+  (city?.near ?? []).map(i => ({ emoji: '⚠️', text: `${accName(i.type, t, i.kind)} · ${formatDist(i.dist)}`, meta: clearText(i, now, t) ?? t('home.city.src') }));
 
 export function CitySheet({ city, bus, onClose }: { city: CityAnswer; bus: boolean; onClose: () => void }) {
   const t = useT(), lang = useLang();
@@ -61,7 +61,7 @@ export function CitySheet({ city, bus, onClose }: { city: CityAnswer; bus: boole
         <ul className="city-accs" aria-label={t('home.city.accTitle')}>
           {city.near.map(i => (
             <li key={i.id}>
-              <div className="city-acc-h"><TriangleAlert {...IC} /><b>{accName(i.type, t)}</b><span>{i.clearAt !== null && i.clearAt > now && clearText(i, now, t)}</span></div>
+              <div className="city-acc-h"><TriangleAlert {...IC} /><b>{accName(i.type, t, i.kind)}</b><span>{i.clearAt !== null && i.clearAt > now && clearText(i, now, t)}</span></div>
               <p>{i.info}</p>
               <small>{[formatDist(i.dist), startText(i.startedAt, t), src].filter(Boolean).join(' · ')}</small>
             </li>

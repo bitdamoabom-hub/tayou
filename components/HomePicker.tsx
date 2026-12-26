@@ -415,8 +415,8 @@ export default function HomePicker() {
         {hero?.kind === 'bus' && (way || nearAcc) && (
           <div className="cm-hint warn" role="status">
             <TriangleAlert size={15} aria-hidden />
-            <span>{way ? <><b>{t('home.pick.accWay', { acc: accName(way.type, t) })}</b> · {t('home.pick.mayBeLate')}</>
-              : <><b>{t('home.pick.accNear', { acc: accName(nearAcc!.type, t) })}</b>{clearText(nearAcc!, Date.now(), t) && ` · ${clearText(nearAcc!, Date.now(), t)}`}</>}</span>
+            <span>{way ? <><b>{t('home.pick.accWay', { acc: accName(way.type, t, way.kind) })}</b> · {t('home.pick.mayBeLate')}</>
+              : <><b>{t('home.pick.accNear', { acc: accName(nearAcc!.type, t, nearAcc!.kind) })}</b>{clearText(nearAcc!, Date.now(), t) && ` · ${clearText(nearAcc!, Date.now(), t)}`}</>}</span>
           </div>
         )}
         {heroReport && KINDS[heroReport.kind] && (

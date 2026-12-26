@@ -44,12 +44,19 @@ function gbisRows(items: Arrival[], routes: RouteAt[]): Arrival[] {
 /** TAGO routetp of routes with seats (GBIS gives remaining seats only for these). */
 const SEAT_TP = new Set(['좌석버스', '직행좌석버스', '광역급행버스', '농어촌(좌석)버스']); // imported route_tp values, 2026-11-17
 
-/** GBIS seats (and the plates of the buses they belong to) onto TAGO rows, when both see the first bus within a stop of each other. */
-function withSeats(tago: Arrival[], gbis: Arrival[] | null): Arrival[] {
-  return tago.map(t => {
+/** Whether a route with seats has a bus coming: only then is GBIS worth a call for them. */
+const seatBusComing = (rows: Arrival[], routes: RouteAt[]) => {
+  const seated = new Set(routes.filter(r => SEAT_TP.has(r.routeTp ?? '')).map(r => r.routeId));
+  return rows.some(a => seated.has(a.routeId) && a.locationNo1 != null);
+};
+
+/** GBIS seats onto another source's rows, when both see the first bus within a stop of each other: TAGO's (with the plates of the buses they
+ *  belong to), or Seoul's, which keep their own plates and count one stop less than GBIS to the same bus (119 of 126, 2026-12-26). */
+function withSeats(rows: Arrival[], gbis: Arrival[] | null, seoul = false): Arrival[] {
+  return rows.map(t => {
     const g = gbis?.find(x => x.routeId === t.routeId);
-    if (!g || t.locationNo1 == null || g.locationNo1 == null || Math.abs(t.locationNo1 - g.locationNo1) > 1) return t;
-    return { ...t, remainSeatCnt1: g.remainSeatCnt1, plateNo1: g.plateNo1, remainSeatCnt2: g.remainSeatCnt2, plateNo2: g.plateNo2 };
+    if (!g || t.locationNo1 == null || g.locationNo1 == null || Math.abs(t.locationNo1 + (seoul ? 1 : 0) - g.locationNo1) > 1) return t;
+    return { ...t, remainSeatCnt1: g.remainSeatCnt1, remainSeatCnt2: g.remainSeatCnt2, ...(!seoul && { plateNo1: g.plateNo1, plateNo2: g.plateNo2 }) };
   });
 }
 
@@ -83,16 +90,23 @@ export async function ggStop(stationId: number, deps: StopDeps): Promise<Arrival
   const inTime = <T,>(p: Promise<T>) => Promise.race([p, (late ??= wait(GBIS_WAIT_MS))]); // one wait for both extras
   const both = rows.some(a => twice.has(a.routeId)) ? await inTime(deps.gbis(true)) : null;
   const rest = both ? rows.filter(a => !twice.has(a.routeId)) : rows, own = both ? gbisRows(both, routes).filter(a => twice.has(a.routeId)) : [];
-  const seated = new Set(routes.filter(r => SEAT_TP.has(r.routeTp ?? '')).map(r => r.routeId));
-  if (!rest.some(a => seated.has(a.routeId) && a.locationNo1 != null)) return [...rest, ...own];
+  if (!seatBusComing(rest, routes)) return [...rest, ...own];
   return [...withSeats(rest, await inTime(deps.seats())), ...own];
+}
+
+/** Seoul: its rows, and the seats of the Gyeonggi buses that stop here from GBIS (it knows Seoul's stops by the same id; Seoul's API has no
+ *  seats). Slow, out of quota or not the same bus: no seats. */
+export async function seoulStop(stationId: number, deps: StopDeps): Promise<Arrival[] | null> {
+  const rows = await seoulRows(stationId, deps);
+  if (!rows?.length || !seatBusComing(rows, await deps.routesAt(stationId).catch(() => []))) return rows;
+  return withSeats(rows, await Promise.race([deps.seats(), wait(GBIS_WAIT_MS)]), true);
 }
 
 /** Seoul: the stop's own call first (getStationByUid, every route in one call); when it fails or is out of quota, each route's
  *  shared route-wide copy (spec 2026-11-24-seoul-bus-api-split). Before that, free (spec 2026-11-25-seoul-bus-50k): every route
  *  here a Seoul route whose 20 s copy is already held, at most one missing — that copy costs the same one call as the stop's
  *  and fills the route's other stops too. A Gyeonggi route here has no copy: the stop's call. */
-export async function seoulStop(stationId: number, deps: StopDeps): Promise<Arrival[] | null> {
+async function seoulRows(stationId: number, deps: StopDeps): Promise<Arrival[] | null> {
   if (deps.fresh) {
     const routes = await deps.routesAt(stationId);
     if (routes.length && routes.every(r => r.inSeoul) && routes.filter(r => !deps.fresh!(r.routeId)).length <= 1) {

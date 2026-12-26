@@ -36,6 +36,7 @@ export function parseSeoulArrivals(json: unknown): Arrival[] | null {
       ...(n && { more: [{ loc: Number(r.staOrd) - 1, sec: Number(r[`traTime${n}`]) || null, seat: null, plate: str(r[`plainNo${n}`]), veh: String(r[`vehId${n}`]), last: r[`isLast${n}`] === '1', waiting: true }] }),
       ...(stId && { stationId: stId }),
       nowName1: loc1 === null ? null : str(r.stationNm1), nowName2: loc2 === null ? null : str(r.stationNm2),
+      ...(loc1 !== null && String(r.arrmsg1).includes('[우회]') && { detour: true }),
       ...(r.arrmsg1 === '운행종료' && { ended: /^\d{4}$/.test(String(r.firstTm ?? '').trim()) ? String(r.firstTm).trim() : null }),
     };
   });

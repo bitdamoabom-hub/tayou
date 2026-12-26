@@ -16,7 +16,7 @@ import { buzz } from '@/lib/haptics.ts';
 import { stopHref } from '@/lib/my-bus.ts';
 import { routeParts, type Tone } from '@/lib/near-stops.ts';
 import { saveSeen } from '@/lib/seen.ts';
-import { arrivalPollMs, pollVisible } from '@/lib/poll.ts';
+import { arrivalPollMs, lateOnce, pollVisible } from '@/lib/poll.ts';
 import { staleLabel } from '@/lib/stale.ts';
 import { dataTime, secLeft } from '@/lib/eta.ts';
 import { useNow } from '@/lib/use-now.ts';
@@ -65,13 +65,14 @@ export default function StationSheet({ station, onClose, onDirections, close }: 
   useEffect(() => saveSeen({ key: `stop:${station.region}:${station.id}`, kind: 'stop', name: station.name, href: stopHref(station) }), [station.region, station.id]); // eslint-disable-line react-hooks/exhaustive-deps -- once per stop
   useEffect(() => {
     let alive = true;
+    const pace = lateOnce();
     const stop = pollVisible(async () => { // every 30 s while open and visible, 60 s when every bus is 5+ min away
       const r = await fetch(`/api/stations/${station.region}/${station.id}/arrivals`).catch(() => null);
       const d = await r?.json().catch(() => null);
       if (!alive) return null;
       if (!r?.ok) { setError(d?.error === 'quota' ? 'err.arrQuota' : 'bus.err.arrivals'); return 30_000; }
       setArrivals(d.arrivals); setError(null); setAt(dataTime(Date.now(), d.age));
-      return arrivalPollMs(d.arrivals);
+      return pace(d.late, arrivalPollMs(d.arrivals));
     });
     fetch('/api/me').then(r => r.json()).then(d => alive && setLoggedIn(!!d.user)).catch(() => alive && setLoggedIn(false));
     return () => { alive = false; stop(); };

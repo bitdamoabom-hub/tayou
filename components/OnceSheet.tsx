@@ -59,7 +59,7 @@ export default function OnceSheet({ station, arrivals, initial, onClose, onSaved
       <div className="muted">{station.name} · {t('alerts.once.desc')}</div>
       <div style={{ display: 'grid', gap: 8, marginTop: 12 }}><PushButton quiet /></div>
 
-      <WhenField value={when} onChange={setWhen} seats={!!pick && pick.remainSeatCnt1 !== null && pick.remainSeatCnt1 >= 0}
+      <WhenField value={when} onChange={setWhen} seats={!!pick && station.region === 'gg' && pick.remainSeatCnt1 !== null && pick.remainSeatCnt1 >= 0 /* the Worker sees no seats at a Seoul stop */}
         pace={stopsPace(pick?.predictTimeSec1 ?? null, pick?.locationNo1 ?? null)} walkMin={walkMin} />
 
       <div className="field" role="radiogroup" aria-label={t('alerts.bus')}>

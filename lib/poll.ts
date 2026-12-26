@@ -31,6 +31,9 @@ export function pollVisible(tick: () => Promise<number | null>, doc: Doc = docum
   };
 }
 
+/** For one poll loop: an answer whose seats came too late (late) is asked for again in a second, when the server holds them. Once, then the usual pace. */
+export const lateOnce = () => { let asked = false; return (late: unknown, ms: number) => ((asked = !!late && !asked) ? 1000 : ms); };
+
 const FIRST_LEAD_MIN = 10, NIGHT_GAP_MIN = 8 * 60;
 
 /** Bus arrival screens: every 30 s while some bus is within 5 minutes, else every 60 s (user 2026-11-25, to stretch the Seoul

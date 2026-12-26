@@ -14,6 +14,7 @@ export type Arrival = {
   nowName1?: string | null; nowName2?: string | null; // the stop each bus is at now (GBIS/Seoul stationNm1/2; TAGO has none)
   tone?: Tone; // the route's body colour (the stop's arrivals API only)
   twice?: [number, number]; // its route passes this stop twice, a row for each way: the order of the first pass and of the last (the stop's arrivals API only)
+  detour?: boolean; // Seoul "[우회]": the first bus is off its usual road now (whether it skips this stop isn't said)
   ended?: string | null; // Seoul 운행종료 for today: the route's first bus HHMM (firstTm), null = not given
   lastAt?: number; // Seoul: when the last bus gets to this stop today (daySec)
   // Buses the two slots leave out near the first stop and the turnaround, for alerts only (lib/unseen.ts):

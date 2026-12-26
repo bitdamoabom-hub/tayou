@@ -2447,7 +2447,8 @@ p.look-here { color: #17252b; }
 .hn-one { margin-top: 4px; }
 .hn .hn-row { width: calc(100% + 12px); margin: 0 -6px; padding: 0 6px; min-height: 44px; display: flex; align-items: center; gap: 8px; border: 0; border-radius: 10px; background: none; text-align: left; }
 .hn .hn-row[aria-expanded='true'] { background: color-mix(in srgb, var(--pick) 10%, var(--plate)); box-shadow: inset 0 0 0 1.5px var(--pick); }
-.hn-side .hn-row { gap: 4px; }
+.hn-side .hn-row { flex-wrap: wrap; align-content: center; gap: 0 4px; } /* half a screen: beside a long number (1550-1(예약) 오산) the time goes under it */
+.hn-side .hn-no { flex: 0 1 auto; max-width: 100%; white-space: normal; }
 .hn-no { flex: none; display: inline-flex; align-items: center; font-size: 17px; font-weight: 700; letter-spacing: -.02em; line-height: 1.3; white-space: nowrap; }
 .hn-no::before { content: ''; width: 4px; height: 17px; margin-right: 7px; border-radius: 2px; background: var(--k); }
 .hn-no small { margin-left: 1px; font-size: 12px; font-weight: 500; letter-spacing: -.06em; }
@@ -2455,7 +2456,17 @@ p.look-here { color: #17252b; }
 .hn-to { flex: 1; min-width: 0; font-size: 14px; line-height: 1.35; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hn-t { margin-left: auto; font-size: 16px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .hn-t.none { font-size: 13px; font-weight: 400; color: var(--soft); }
+.hn-when { flex: none; margin-left: auto; display: grid; justify-items: end; line-height: 1.25; }
+.hn-when small { font-size: 12px; font-weight: 500; color: var(--soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hn-when em { font-style: normal; font-weight: 700; color: var(--warn); }
+.hn .hn-road { width: 100%; min-height: 42px; margin-bottom: 4px; padding: 4px 0; display: flex; align-items: center; gap: 7px; border: 0; border-bottom: 1px solid var(--rule); background: none; font-size: 14px; line-height: 1.4; text-align: left; color: var(--text); }
+.hn-road b { font-weight: 700; color: var(--warn); }
+.hn-road svg { flex: none; color: var(--warn); }
+.hn-road svg:last-child { margin-left: auto; color: var(--soft); }
+.hn-side .hn-when em { word-spacing: .1em; }
 .hn-side .hn-t.none { letter-spacing: -.04em; }
+.hn-side .hn-when small { letter-spacing: -.06em; } /* M5443수원 and its seats on one line at 360px */
+@media (max-width: 340px) { .hn-side .hn-no { font-size: 15px; letter-spacing: -.04em; } }
 .hn .hn-row.way { min-height: 56px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; padding: 4px 6px; }
 .way .hn-to { flex: none; max-width: 100%; }
 .way .hn-t { font-size: 19px; font-weight: 800; }

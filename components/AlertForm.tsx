@@ -123,7 +123,7 @@ export default function AlertForm({ station, arrival, kind: newKind = 'arrival',
 
       {last
         ? <p className="muted">{t('alerts.form.lastNote', { n: LAST_MIN })}</p>
-        : <WhenField value={when} onChange={setWhen} seats={edit ? edit.min_seats !== null : arrival!.remainSeatCnt1 !== null && arrival!.remainSeatCnt1 >= 0}
+        : <WhenField value={when} onChange={setWhen} seats={edit ? edit.min_seats !== null : station!.region === 'gg' && arrival!.remainSeatCnt1 !== null && arrival!.remainSeatCnt1 >= 0 /* the Worker sees no seats at a Seoul stop */}
           pace={edit ? stopsPace(null, null) : stopsPace(arrival!.predictTimeSec1, arrival!.locationNo1)} walkMin={walkMin} />}
 
       {!once && (

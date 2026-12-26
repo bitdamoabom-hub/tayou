@@ -17,7 +17,7 @@ import { useGeo } from '@/lib/use-geo.ts';
 import { saveMode } from '@/lib/mode.ts';
 import { walkMinFromDist } from '@/lib/nearby.ts';
 import { byDistance, distM, formatDist, sideOf, snapNear } from '@/lib/geo.ts';
-import { arrivalPollMs, pollVisible } from '@/lib/poll.ts';
+import { arrivalPollMs, lateOnce, pollVisible } from '@/lib/poll.ts';
 import { useWeather } from '@/lib/use-weather.ts';
 import { weatherText } from '@/lib/weather.ts';
 import { congestName, roadSlow } from '@/lib/city.ts';
@@ -409,6 +409,7 @@ function useArrivals(stop: Station | null) {
   useEffect(() => {
     if (!region || !id) return;
     let alive = true;
+    const pace = lateOnce();
     const stop = pollVisible(async () => {
       const r = await fetch(`/api/stations/${region}/${id}/arrivals`).catch(() => null);
       const d = await r?.json().catch(() => null);
@@ -417,7 +418,7 @@ function useArrivals(stop: Station | null) {
       const list = [...d.arrivals].sort((a: Arrival, b: Arrival) => order(a) - order(b)), now = dataTime(Date.now(), d.age); // when it was true
       // a transition: React holds it while the screen is still sliding in (PageTransition.tsx), so the slide doesn't stutter
       startTransition(() => setState(s => ({ list, error: null, at: new Date(now), left: s.list && s.at ? busesJustLeft(s.left, s.list, s.at.getTime(), list, now) : s.left })));
-      return arrivalPollMs(list);
+      return pace(d.late, arrivalPollMs(list));
     });
     return () => { alive = false; stop(); };
   }, [region, id, tick]);
