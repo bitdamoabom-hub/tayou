@@ -14,7 +14,7 @@ const arr = (o: Partial<Arrival>): Arrival => ({ routeId: 1, routeName: '1', rou
   locationNo2: null, predictTimeSec2: null, remainSeatCnt2: null, plateNo2: null, ...o });
 const route = (o: Partial<RouteAt>): RouteAt => ({ routeId: 1, cityCode: 31010, inSeoul: false, routeTp: '일반버스', seq: 1, last: o.seq ?? 1, toward: '종점', back: '기점', ...o });
 const fail = async () => null;
-const deps = (o: Partial<StopDeps>): StopDeps => ({ routesAt: async () => [], tago: fail, gbis: fail, route: fail, station: fail, ...o });
+const deps = (o: Partial<StopDeps>): StopDeps => ({ routesAt: async () => [], tago: fail, gbis: fail, seats: fail, route: fail, station: fail, ...o });
 
 test('parseTagoArrivals pairs first and second bus per route', () => {
   const [a, ...rest] = parseTagoArrivals(tagoRes([tagoRow('GGB200000069', '13-1', 18, 1582), tagoRow('GGB200000069', '13-1', 5, 634)]), () => 12);
@@ -48,82 +48,85 @@ test('merges arrivals from every city of the stop', async () => {
   assert.equal(out!.find(a => a.routeId === 233000031)!.routeDestName, 'to 233000031');
 });
 
-test('ggStop uses GBIS alone when TAGO fails', async () => {
-  const g = [arr({ routeId: 200000069, locationNo1: 4 })];
-  const out = await ggStop(228000677, deps({ routesAt: async () => [route({ routeId: 200000069 })], gbis: async () => g }));
-  assert.deepEqual(out, [{ ...g[0], routeDestName: '종점' }]);
+// TAGO for the times, GBIS for seats (2026-12-24).
+const tago7 = async () => tagoRes([tagoRow('GGB200000007', '7770', 5, 600)]);
+const seatRoute = async () => [route({ routeId: 200000007, routeTp: '직행좌석버스', seq: 12 })];
+const seatRow = (o: Partial<Arrival> = {}) => arr({ routeId: 200000007, locationNo1: 4, predictTimeSec1: 500, remainSeatCnt1: 20, plateNo1: '경기1', remainSeatCnt2: 30, plateNo2: '경기2', ...o });
+
+test('ggStop: a seat bus coming, however far → TAGO times with GBIS seats and plates', async () => {
+  const [o] = (await ggStop(228000677, deps({ routesAt: seatRoute, tago: tago7, seats: async () => [seatRow()] })))!;
+  assert.deepEqual([o.locationNo1, o.predictTimeSec1, o.remainSeatCnt1, o.plateNo1, o.remainSeatCnt2, o.plateNo2, o.routeDestName, o.staOrder], [5, 600, 20, '경기1', 30, '경기2', '종점', 12]);
+  const far = await ggStop(228000677, deps({ routesAt: seatRoute, tago: async () => tagoRes([tagoRow('GGB200000007', '7770', 15, 1800)]), seats: async () => [seatRow({ locationNo1: 14 })] }));
+  assert.equal(far![0].remainSeatCnt1, 20);
 });
 
-// GBIS first (2026-12-22): TAGO took 0.4–5 s or refused (30/30 sessions) at stops GBIS answered in 0.1 s.
+test('ggStop: GBIS more than a stop away from TAGO may be another bus: no seats', async () => {
+  const out = await ggStop(228000677, deps({ routesAt: seatRoute, tago: tago7, seats: async () => [seatRow({ locationNo1: 3 })] }));
+  assert.deepEqual([out![0].remainSeatCnt1, out![0].plateNo1], [null, null]);
+});
+
+test('ggStop: no seat bus coming → GBIS is not asked', async () => {
+  let asked = 0;
+  const count = async () => { asked++; return []; };
+  const both = async () => [route({ routeId: 200000069 }), route({ routeId: 200000007, routeTp: '직행좌석버스' })];
+  const out = await ggStop(228000677, deps({ routesAt: both, tago: async () => tagoRes([tagoRow('GGB200000069', '13-1', 5, 634)]), seats: count }));
+  assert.deepEqual([out!.length, asked], [1, 0]);
+});
+
+test('ggStop: GBIS stalled, failed or out of quota → the times without seats', async () => {
+  for (const seats of [() => new Promise<null>(() => {}), fail]) {
+    const out = await ggStop(228000677, deps({ routesAt: seatRoute, tago: tago7, seats }));
+    assert.deepEqual([out![0].predictTimeSec1, out![0].remainSeatCnt1], [600, null]);
+  }
+});
+
+test('ggStop: TAGO failing outside commute hours (gbis gives null) → never the times of the seats feed', async () => {
+  let asked = 0;
+  const seats = async () => { asked++; return [seatRow()]; };
+  assert.equal(await ggStop(228000677, deps({ routesAt: seatRoute, seats })), null);
+  assert.equal(await ggStop(228000677, deps({ seats })), null); // a stop the import does not know
+  assert.equal(asked, 0);
+});
+
 const never = <T,>() => new Promise<T>(() => {});
+test('ggStop: one city refusing → GBIS at once, not waiting for a slower city, and TAGO is dropped', async () => {
+  const routesAt = async () => [route({ routeId: 200000069, seq: 12 }), route({ routeId: 228000176, cityCode: 31190 })];
+  const out = await ggStop(228000677, deps({ routesAt, tago: c => (c === 31190 ? fail() : never()),
+    gbis: async () => [arr({ routeId: 200000069, staOrder: 13, locationNo1: 4 }), arr({ routeId: 228000176, locationNo1: 2, remainSeatCnt1: 9 }), arr({ routeId: 5 })] }));
+  assert.deepEqual(out!.map(a => [a.routeId, a.locationNo1, a.remainSeatCnt1, a.routeDestName]), [[200000069, 4, null, '종점'], [228000176, 2, 9, '종점']]);
+  assert.equal(out![0].staOrder, 12); // our stop order, and no route without a bus
+});
+
 const later = <T,>(ms: number, v: T) => new Promise<T>(r => setTimeout(r, ms, v));
-
-test('ggStop: GBIS answering is enough, TAGO is not asked', async () => {
-  let tago = 0;
-  const out = await ggStop(228000677, deps({ routesAt: async () => [route({ routeId: 7 })], tago: async () => { tago++; return tagoRes([]); },
-    gbis: async () => [arr({ routeId: 7, locationNo1: 2, remainSeatCnt1: 20, plateNo1: '경기1', routeDestName: '사당역' })] }));
-  assert.deepEqual(out, [arr({ routeId: 7, locationNo1: 2, remainSeatCnt1: 20, plateNo1: '경기1', routeDestName: '사당역' })]);
-  assert.equal(tago, 0);
+test('ggStop: TAGO not back in 3 s → GBIS; no GBIS (not commute hours, out of quota) → TAGO when it comes', async () => {
+  const slow = { routesAt: async () => [route({ routeId: 200000069 })], tago: () => later(3300, tagoRes([tagoRow('GGB200000069', '13-1', 5, 634)])) };
+  const t = Date.now();
+  const [withGbis, without] = await Promise.all([
+    ggStop(228000677, deps({ ...slow, gbis: async () => [arr({ routeId: 200000069, locationNo1: 3 })] })).then(a => ({ a, ms: Date.now() - t })), ggStop(228000677, deps(slow))]);
+  assert.deepEqual([withGbis.a![0].locationNo1, without![0].locationNo1], [3, 5]);
+  assert.ok(withGbis.ms >= 2950 && withGbis.ms < 3250, `${withGbis.ms} ms`);
 });
 
-test('ggStop: GBIS rows read like TAGO ones: our stop order, a direction, no routes without a bus', async () => {
-  const routes = [route({ routeId: 7, seq: 12, toward: '종점' }), route({ routeId: 8, seq: 3 })];
-  const out = await ggStop(228000677, deps({ routesAt: async () => routes, gbis: async () => [
-    arr({ routeId: 7, staOrder: 13, locationNo1: 2 }), arr({ routeId: 8, staOrder: 3 }), arr({ routeId: 99, staOrder: 5, locationNo1: 1 })] }));
-  assert.deepEqual(out!.map(a => [a.routeId, a.staOrder, a.routeDestName]), [[7, 12, '종점'], [99, 5, '']]);
+test('ggStop: every city answering → GBIS is not asked for times', async () => {
+  let asked = 0;
+  await ggStop(228000677, deps({ routesAt: async () => [route({ routeId: 200000069 })], tago: async () => tagoRes([tagoRow('GGB200000069', '13-1', 5, 634)]), gbis: async () => { asked++; return []; } }));
+  assert.equal(asked, 0);
 });
 
-test('ggStop: a route GBIS lists twice (it passes twice) keeps both orders', async () => {
-  const out = await ggStop(228000677, deps({ routesAt: async () => [route({ routeId: 7, seq: 12 })],
-    gbis: async () => [arr({ routeId: 7, staOrder: 13, locationNo1: 2 }), arr({ routeId: 7, staOrder: 40, locationNo1: 9 })] }));
-  assert.deepEqual(out!.map(a => a.staOrder), [13, 40]);
+test('ggStop: GBIS standing in keeps Seoul routes it lacks, and does not wait for a stalled copy', async () => {
+  const routesAt = async () => [route({ routeId: 7, seq: 12 }), route({ routeId: 8, cityCode: null, inSeoul: true, seq: 30, toward: '신촌' })];
+  const gbis = async () => [arr({ routeId: 7, staOrder: 13, locationNo1: 2 }), arr({ routeId: 7, staOrder: 40, locationNo1: 9 })]; // passes twice: keeps its own orders
+  const out = await ggStop(210000166, deps({ routesAt, gbis, route: async id => [arr({ routeId: id, stationId: '210000166', staOrder: 30, locationNo1: 4 })] }));
+  assert.deepEqual(out!.map(a => [a.routeId, a.staOrder]), [[7, 13], [7, 40], [8, 30]]);
+  assert.equal((await ggStop(210000166, deps({ routesAt, gbis, route: never })))!.length, 2);
 });
 
-test('ggStop: GBIS slow → TAGO answers without waiting for it', async () => {
-  const out = await ggStop(228000677, deps({ routesAt: async () => [route({ routeId: 200000069 })], gbis: never,
-    tago: async () => tagoRes([tagoRow('GGB200000069', '13-1', 5, 634)]) }));
-  assert.deepEqual(out!.map(a => a.routeName), ['13-1']);
-});
-
-test('ggStop: GBIS slow and TAGO slower → GBIS when it comes', async () => {
-  const out = await ggStop(228000677, deps({ routesAt: async () => [route({ routeId: 7 })], tago: never, gbis: () => later(500, [arr({ routeId: 7, locationNo1: 2 })]) }));
-  assert.deepEqual(out!.map(a => a.routeId), [7]);
-});
-
-test('ggStop: GBIS slow and TAGO failing → GBIS when it comes', async () => {
-  const out = await ggStop(228000677, deps({ routesAt: async () => [route({ routeId: 7 })], gbis: () => later(500, [arr({ routeId: 7, locationNo1: 2 })]) }));
-  assert.deepEqual(out!.map(a => a.routeId), [7]);
-});
-
-test('ggStop: no GBIS and one city of TAGO failing → the other cities; everything failing → null', async () => {
-  const routes = [route({ routeId: 200000069 }), route({ routeId: 228000176, cityCode: 31190 })];
-  const out = await ggStop(228000677, deps({ routesAt: async () => routes, tago: async c => (c === 31010 ? tagoRes([tagoRow('GGB200000069', '13-1', 5, 634)]) : null) }));
-  assert.deepEqual(out!.map(a => a.routeName), ['13-1']);
-  assert.equal(await ggStop(228000677, deps({ routesAt: async () => routes })), null);
-});
-
-test('ggStop: a stop the import does not know waits for GBIS', async () => {
-  assert.deepEqual((await ggStop(228000677, deps({ gbis: () => later(500, [arr({ routeId: 7, locationNo1: 2 })]) })))!.map(a => a.routeId), [7]);
-});
-
-test('ggStop: routes no other source covers wait for GBIS, not "no buses"', async () => {
-  const routesAt = async () => [route({ routeId: 7, cityCode: null })];
-  assert.deepEqual((await ggStop(228000677, deps({ routesAt, gbis: () => later(500, [arr({ routeId: 7, locationNo1: 2 })]) })))!.map(a => a.routeId), [7]);
-  assert.equal(await ggStop(228000677, deps({ routesAt })), null);
-});
-
-const withSeoul = [route({ routeId: 7 }), route({ routeId: 8, cityCode: null, inSeoul: true, seq: 30, toward: '신촌' }), route({ routeId: 9, cityCode: null, inSeoul: true, seq: 4 })];
-test('ggStop: a Seoul route GBIS has no bus for comes from its route copy, only that one asked', async () => {
-  const asked: number[] = [];
-  const out = await ggStop(210000166, deps({ routesAt: async () => withSeoul, gbis: async () => [arr({ routeId: 7, locationNo1: 2 }), arr({ routeId: 9, locationNo1: 3 })],
-    route: async id => { asked.push(id); return [arr({ routeId: id, stationId: '210000166', staOrder: 30, locationNo1: 4 })]; } }));
-  assert.deepEqual(asked, [8]);
-  assert.deepEqual(out!.map(a => [a.routeId, a.locationNo1, a.routeDestName]), [[7, 2, '종점'], [9, 3, '종점'], [8, 4, '신촌']]);
-});
-
-test('ggStop: a stalled route copy does not hold GBIS rows', async () => {
-  const out = await ggStop(210000166, deps({ routesAt: async () => withSeoul, gbis: async () => [arr({ routeId: 7, locationNo1: 2 })], route: never }));
-  assert.deepEqual(out!.map(a => a.routeId), [7]);
+test('ggStop: one city failing → the other cities; "no buses" only when every city said so', async () => {
+  const routesAt = async () => [route({ routeId: 200000069 }), route({ routeId: 228000176, cityCode: 31190 })];
+  const one = (rows: object[]) => async (c: number) => (c === 31010 ? tagoRes(rows) : null);
+  assert.deepEqual((await ggStop(228000677, deps({ routesAt, tago: one([tagoRow('GGB200000069', '13-1', 5, 634)]) })))!.map(a => a.routeName), ['13-1']);
+  assert.equal(await ggStop(228000677, deps({ routesAt, tago: one([]) })), null);
+  assert.deepEqual(await ggStop(228000677, deps({ routesAt, tago: async () => tagoRes([]) })), []);
 });
 
 test('seoulStop falls back to route copies of every in-Seoul route when the stop call fails', async () => {
@@ -247,4 +250,13 @@ test('seoulStop: a route that passes here twice → both rows from its copy, eac
   const row = (staOrder: number) => arr({ routeId: 100100038, stationId: '221000073', staOrder, locationNo1: 7 });
   const out = await seoulStop(221000073, held(routes, { 100100038: [row(16), row(113)] }, [100100038], { station: 0, route: [] }));
   assert.deepEqual(out!.map(a => [a.staOrder, a.routeDestName]), [[16, '종점'], [113, '기점']]);
+});
+
+test('ggStop: a route that passes here twice → its rows from GBIS at any hour (TAGO mixes the two ways), the rest from TAGO', async () => {
+  const routes = [route({ routeId: 200000069, seq: 12 }), route({ routeId: 231000027, seq: 61, last: 84 })];
+  const tago = async () => tagoRes([tagoRow('GGB200000069', '13-1', 5, 634), tagoRow('GGB231000027', '7-4', 42, 3011), tagoRow('GGB231000027', '7-4', 65, 3011)]);
+  const rows = [arr({ routeId: 231000027, staOrder: 61, locationNo1: 41 }), arr({ routeId: 231000027, staOrder: 84, locationNo1: 64 }), arr({ routeId: 200000069, staOrder: 12, locationNo1: 4 })];
+  const at = async (gbis: StopDeps['gbis']) => (await ggStop(231000060, deps({ routesAt: async () => routes, tago, gbis })))!.map(a => [a.routeId, a.staOrder, a.locationNo1]);
+  assert.deepEqual(await at(async anyHour => (anyHour ? rows : null)), [[200000069, 12, 5], [231000027, 61, 41], [231000027, 84, 64]]);
+  for (const none of [fail, never] as StopDeps['gbis'][]) assert.deepEqual(await at(none), [[200000069, 12, 5], [231000027, 61, 42]]); // out of quota or stalled: TAGO's one row
 });

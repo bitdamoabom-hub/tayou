@@ -1,5 +1,5 @@
 import { getSql } from '@/lib/db.ts';
-import { screenQuota } from '@/lib/quota.ts';
+import { isCommute, screenQuota } from '@/lib/quota.ts';
 import { isRegion } from '@/lib/region.ts';
 import { fetchDjArrivals } from '@/lib/daejeon.ts';
 import { fetchArrivals } from '@/lib/gbis.ts';
@@ -26,9 +26,11 @@ const stopOf = memo<string, { mobile_no: string | null } | null>(3600_000, async
   const [st] = await getSql()`select mobile_no from stations where region = ${region} and id = ${id}`;
   return (st as { mobile_no: string | null } | undefined) ?? null;
 });
-// GBIS (10,000/day, screens 3,000): first for Gyeonggi stops, so kept 20 s like the others.
+// GBIS (10,000/day, screens 6,000): seats all day, kept a minute; the times when TAGO fails at commute hours, and of routes that pass the
+// stop twice at any hour, kept 20 s.
 const gbisOf = memo<number, Arrival[] | null>(20_000, async id =>
   (await screenQuota.spend('gbis_arrival', 'screen')) ? fetchArrivals(id, process.env.DATA_GO_KR_SERVICE_KEY!, HEDGE_MS) : null);
+const seatsOf = memo<number, Arrival[] | null>(60_000, id => gbisOf(id));
 
 // BUS_CDN off: 'limited' (quota refused) is returned but never kept, so the next poll asks the quota again.
 const keepData = (v: unknown) => v != null && v !== 'limited';
@@ -63,16 +65,19 @@ export async function GET(req: Request, { params }: { params: Promise<{ region: 
   let oldest = Date.now();
   const seen = <T,>(at: number | undefined, v: T) => { if (at !== undefined && at < oldest) oldest = at; return v; };
   const unlimit = <T,>(v: T | 'limited' | null): T | null => (v === 'limited' ? ((limited = true), null) : v);
+  const gbis = async (anyHour?: boolean) => { if (!anyHour && !isCommute()) return null; const v = await gbisOf(Number(id)); return seen(gbisOf.at(Number(id)), v); };
   const deps = cdn ? {
     routesAt: routesOf,
     tago: async (city: number) => ((await spend('tago_arrival')) ? fetchTagoArrivals(city, Number(id), key) : null),
-    gbis: async () => ((await spend('gbis_arrival')) ? fetchArrivals(Number(id), key, HEDGE_MS) : null),
+    gbis,
+    seats: () => seatsOf(Number(id)),
     route: (routeId: number) => routeCopy(new URL(req.url).origin, routeId),
     station: async () => (st.mobile_no && (await spend('seoul_arrival')) ? fetchSeoulArrivals(st.mobile_no.trim(), key, HEDGE_MS) : null),
   } : {
     routesAt: routesOf,
     tago: async (city: number) => { const k = `${city}:${id}`, v = unlimit(await tagoOf(k)); return seen(tagoOf.at(k), v); },
-    gbis: async () => { const v = await gbisOf(Number(id)); return seen(gbisOf.at(Number(id)), v); },
+    gbis,
+    seats: () => seatsOf(Number(id)), // not seen(): the times aren't GBIS's
     route: async (routeId: number) => { const k = String(routeId), c = unlimit(await seoulRouteCopy(k)); return seen(seoulRouteCopy.at(k), c ? c.data : null); },
     station: async () => { if (!st.mobile_no) return null; const k = st.mobile_no.trim(), v = unlimit(await seoulStationOf(k)); return seen(seoulStationOf.at(k), v); },
     fresh: (routeId: number) => seoulRouteCopy.has(String(routeId)),

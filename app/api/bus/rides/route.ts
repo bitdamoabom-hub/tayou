@@ -3,7 +3,8 @@ import { getUserId } from '@/lib/session.ts';
 import { parseBusRideInput, pickBoardedBus } from '@/lib/bus-ride.ts';
 import { pickTripTransfer, rideTransfer } from '@/lib/routine-transfer.ts';
 import { takeRide, limitResponse, planOf } from '@/lib/subscription.ts';
-import type { BusPos, RouteStop } from '@/lib/bus-position.ts';
+import { isSeoulRoute, type BusPos, type RouteStop } from '@/lib/bus-position.ts';
+import { isDaejeonId } from '@/lib/region.ts';
 import { errText, langOf } from '@/lib/i18n/server.ts';
 
 const login = () => Response.json({ error: 'login' }, { status: 401 });
@@ -20,7 +21,7 @@ export async function GET() {
 }
 
 /** The route's stops / live buses through our own route API (its cache and quota), null when it can't answer. */
-async function routeData<T>(origin: string, routeId: string, kind: 'stops' | 'positions'): Promise<T | null> {
+async function routeData<T>(origin: string, routeId: string, kind: 'stops' | 'positions' | 'seats'): Promise<T | null> {
   const r = await fetch(`${origin}/api/routes/${routeId}/${kind}`, { signal: AbortSignal.timeout(8000) }).catch(() => null);
   return r?.ok ? ((await r.json()) as { data: T }).data : null;
 }
@@ -34,7 +35,9 @@ export async function POST(req: Request) {
   const parsed = parseBusRideInput(body, langOf(req));
   if (!parsed.ok) return Response.json({ error: parsed.error }, { status: 400 });
   const r = parsed.value, origin = new URL(req.url).origin;
-  const [stops, buses] = await Promise.all([routeData<RouteStop[]>(origin, r.routeId, 'stops'), routeData<BusPos[]>(origin, r.routeId, 'positions')]);
+  const [stops, live] = await Promise.all([routeData<RouteStop[]>(origin, r.routeId, 'stops'), routeData<BusPos[]>(origin, r.routeId, 'positions')]);
+  // TAGO failed: this starts an alert, so a Gyeonggi route may read GBIS (the seats feed has every bus's place too)
+  const buses = live ?? (isSeoulRoute(String(r.routeId)) || isDaejeonId(r.routeId) ? null : await routeData<BusPos[]>(origin, r.routeId, 'seats'));
   if (!stops || !buses) return Response.json({ error: errText(req, 'err.busPosRetry') }, { status: 502 });
   const dest = stops.find(s => s.seq === r.destSeq);
   if (!dest || !stops.some(s => s.seq === r.boardSeq)) return Response.json({ error: errText(req, 'err.stopInfo') }, { status: 400 });

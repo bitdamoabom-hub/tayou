@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createQuota, LIMITS, pacedShare } from '../lib/quota.ts';
+import { createQuota, isCommute, LIMITS, pacedShare } from '../lib/quota.ts';
 
 /** A counter like api_usage: flush adds n and returns the new total. */
 function fakeDb(start = 0) {
@@ -114,4 +114,13 @@ test('LIMITS: 서울 버스 API는 모두 하루 5만(11-25), 화면 몫은 출�
   assert.deepEqual(LIMITS.seoul_location, { screen: 49_000, paced: true });
   assert.deepEqual(LIMITS.seoul_route_stop, { screen: 0, worker: 49_000 });
   assert.deepEqual(LIMITS.seoul_bus_veh, { screen: 0, worker: 49_000 });
+});
+
+test('LIMITS: 경기 GBIS 도착 하루 1만 중 화면은 6,000에서 멈추고 나머지는 알림 몫 (12-26)', () => {
+  assert.deepEqual(LIMITS.gbis_arrival, { screen: 6_000, worker: 9_800, paced: true });
+});
+
+test('isCommute: 07~09시, 17~22시 (KST)', () => {
+  const at = (hm: string) => isCommute(Date.parse(`2026-12-24T${hm}:00+09:00`));
+  assert.deepEqual(['06:59', '07:00', '08:59', '09:00', '16:59', '17:00', '21:59', '22:00'].map(at), [false, true, true, false, false, true, true, false]);
 });

@@ -1,5 +1,5 @@
-// A stop's arrivals for the screens: Gyeonggi from GBIS while the screens' share of its 10,000/day lasts, then TAGO (~500,000/day,
-// one call per city whose routes stop here); Seoul from the stop's own call, its routes' shared route-wide copies standing in.
+// A stop's arrivals for the screens: Gyeonggi from TAGO (~500,000/day, one call per city whose routes stop here), GBIS
+// (10,000/day) adding seats and, at commute hours, standing in when TAGO fails; Seoul from the stop's own call, its routes' shared route-wide copies standing in.
 // Daejeon from the city's own API, TAGO standing in.
 // Fetchers are injected (app/api/stations/[region]/[id]/arrivals/route.ts wires them with the quota). Spec: 2026-11-17-bus-quota-design.md.
 import type { Arrival } from './alert-logic.ts';
@@ -12,7 +12,8 @@ export type RouteAt = Awaited<ReturnType<typeof routesAt>>[number];
 export type StopDeps = {
   routesAt: (stationId: number) => Promise<RouteAt[]>;
   tago: (cityCode: number) => Promise<unknown>; // TAGO arrivals JSON for that city's routes, null = failed
-  gbis: () => Promise<Arrival[] | null>; // GBIS arrivals (seats, plates, direction), null = failed or out of quota
+  gbis: (anyHour?: boolean) => Promise<Arrival[] | null>; // GBIS arrivals for when TAGO fails; null = failed, out of quota or (unless anyHour) not commute hours
+  seats: () => Promise<Arrival[] | null>; // GBIS arrivals up to a minute old, only for seats and plates; null = failed or out of quota
   route: (routeId: number) => Promise<Arrival[] | null>; // a route's arrivals at every stop (shared 20 s copy)
   station: () => Promise<Arrival[] | null>; // getStationByUid, the Seoul fallback
   fresh?: (routeId: number) => boolean; // that route's copy is already held here, so route() costs no call (BUS_CDN off only)
@@ -29,10 +30,11 @@ const fromCopies = (routes: RouteAt[], stationId: number, deps: StopDeps) => Pro
   return items && routeItemsAt(items, stationId);
 }));
 
-const GBIS_WAIT_MS = 400; // GBIS answered in 30–180 ms, TAGO in 40–5,300 ms (2026-12-22)
+const EXTRA_WAIT_MS = 400; // GBIS answered in 30–180 ms (2026-12-22): slow extras (seats, route copies) are left out, not waited for
+const TAGO_WAIT_MS = 3000; // then GBIS, when it may stand in (user, 2026-12-24): a refusal alone takes TAGO 5 s
 const wait = (ms: number) => new Promise<null>(r => setTimeout(r, ms, null));
 
-/** GBIS rows as TAGO gives them, so a poll that falls back to TAGO keeps the same bus picked: only routes with a bus coming, at our
+/** GBIS rows as TAGO gives them, so a poll that falls back to GBIS keeps the same bus picked: only routes with a bus coming, at our
  *  stop order (GBIS counts a few routes differently; a route listed twice passes twice and keeps its own orders). */
 function gbisRows(items: Arrival[], routes: RouteAt[]): Arrival[] {
   const seq = new Map(routes.map(r => [r.routeId, r.seq]));
@@ -40,34 +42,48 @@ function gbisRows(items: Arrival[], routes: RouteAt[]): Arrival[] {
   return withDest(items.filter(hasInfo).map(a => ({ ...a, staOrder: (once(a.routeId) && seq.get(a.routeId)) || a.staOrder })), routes);
 }
 
-/** GBIS first: it is quicker than TAGO, about 70 s closer to the truth, and has the seats. Out of quota, failed or not back in 0.4 s:
- *  TAGO is asked too, and the first complete answer wins. */
-export async function ggStop(stationId: number, deps: StopDeps): Promise<Arrival[] | null> {
-  const gbis = deps.gbis();
-  const routes = await deps.routesAt(stationId);
-  if (!routes.length) { const g = await gbis; return g && gbisRows(g, routes); } // a stop the import doesn't know: only GBIS can tell
-  // Seoul and Incheon routes into Gyeonggi have no TAGO city, and GBIS misses some: their route-wide copies cover them.
-  const seoul = routes.filter(r => r.cityCode == null && r.inSeoul);
-  const quick = await Promise.race([gbis, wait(GBIS_WAIT_MS)]);
-  if (quick) {
-    const rows = gbisRows(quick, routes);
-    const missing = seoul.filter(r => !rows.some(a => a.routeId === r.routeId));
-    const copies = missing.length ? await Promise.race([fromCopies(missing, stationId, deps), wait(GBIS_WAIT_MS)]) : null;
-    return [...rows, ...withDest((copies ?? []).flatMap(c => c ?? []), routes)];
-  }
-  const tago = tagoStop(stationId, routes, seoul, deps);
-  const orThrow = <T,>(v: T | null) => { if (v === null) throw new Error('no answer'); return v; };
-  return Promise.any([gbis.then(g => gbisRows(orThrow(g), routes)), tago.then(t => orThrow(t.whole ? t.rows : null))])
-    .catch(async () => (await tago).rows);
+/** TAGO routetp of routes with seats (GBIS gives remaining seats only for these). */
+const SEAT_TP = new Set(['좌석버스', '직행좌석버스', '광역급행버스', '농어촌(좌석)버스']); // imported route_tp values, 2026-11-17
+
+/** GBIS seats (and the plates of the buses they belong to) onto TAGO rows, when both see the first bus within a stop of each other. */
+function withSeats(tago: Arrival[], gbis: Arrival[] | null): Arrival[] {
+  return tago.map(t => {
+    const g = gbis?.find(x => x.routeId === t.routeId);
+    if (!g || t.locationNo1 == null || g.locationNo1 == null || Math.abs(t.locationNo1 - g.locationNo1) > 1) return t;
+    return { ...t, remainSeatCnt1: g.remainSeatCnt1, plateNo1: g.plateNo1, remainSeatCnt2: g.remainSeatCnt2, plateNo2: g.plateNo2 };
+  });
 }
 
-/** rows: null when no source answered; whole: every one did. */
-async function tagoStop(stationId: number, routes: RouteAt[], seoul: RouteAt[], deps: StopDeps): Promise<{ rows: Arrival[] | null; whole: boolean }> {
+/** Times from TAGO; the moment one city fails, or 3 s without every answer, GBIS (it has every route) instead (user, 2026-12-24).
+ *  No GBIS either: TAGO's answers however slow, a city that didn't answer leaves its routes out; null = nothing to show because a source failed.
+ *  With TAGO whole, GBIS adds the seats, when a seat bus is coming, and at any hour the rows of a route that passes here twice: TAGO doesn't say
+ *  which way a bus goes, so an alert set on its one row could watch the wrong one (1 stop in 19, 2026-12-25). */
+export async function ggStop(stationId: number, deps: StopDeps): Promise<Arrival[] | null> {
+  const routes = await deps.routesAt(stationId);
   const cities = [...new Set(routes.map(r => r.cityCode).filter((c): c is number => c != null))];
-  const [jsons, copies] = await Promise.all([Promise.all(cities.map(c => deps.tago(c))), fromCopies(seoul, stationId, deps)]);
+  // Seoul and Incheon routes into Gyeonggi have no TAGO city: their route-wide copies cover them.
+  const asked = cities.map(c => deps.tago(c)), copying = fromCopies(routes.filter(r => r.cityCode == null && r.inSeoul), stationId, deps);
+  // any() settles at the first city that failed; it rejects once every city answered (or there is none to ask).
+  const failed = Promise.any(asked.map(p => p.then(j => { if (j) throw new Error('answered'); }))).then(() => true, () => false);
+  const gbis = (await Promise.race([failed, wait(TAGO_WAIT_MS).then(() => true)])) ? await deps.gbis() : null;
+  if (gbis) {
+    const rows = gbisRows(gbis, routes);
+    const extra = withDest(((await Promise.race([copying, wait(EXTRA_WAIT_MS)])) ?? []).flatMap(c => c ?? []), routes);
+    return [...rows, ...extra.filter(e => !rows.some(a => a.routeId === e.routeId))];
+  }
+  const [jsons, copies] = await Promise.all([Promise.all(asked), copying]);
   const seq = new Map(routes.map(r => [r.routeId, r.seq]));
   const parts = [...jsons.map(j => (j ? parseTagoArrivals(j, id => seq.get(id) ?? null) : null)), ...copies];
-  return { rows: parts.every(p => !p) ? null : withDest(parts.flatMap(p => p ?? []), routes), whole: parts.length > 0 && parts.every(p => p) };
+  const rows = withDest(parts.flatMap(p => p ?? []), routes);
+  if (!parts.length || (!rows.length && parts.some(p => !p))) return null;
+  const twice = new Set(routes.filter(r => r.cityCode != null && r.last !== r.seq).map(r => r.routeId));
+  let late: Promise<null> | undefined;
+  const inTime = <T,>(p: Promise<T>) => Promise.race([p, (late ??= wait(EXTRA_WAIT_MS))]); // one wait for both extras
+  const both = rows.some(a => twice.has(a.routeId)) ? await inTime(deps.gbis(true)) : null;
+  const rest = both ? rows.filter(a => !twice.has(a.routeId)) : rows, own = both ? gbisRows(both, routes).filter(a => twice.has(a.routeId)) : [];
+  const seated = new Set(routes.filter(r => SEAT_TP.has(r.routeTp ?? '')).map(r => r.routeId));
+  if (!rest.some(a => seated.has(a.routeId) && a.locationNo1 != null)) return [...rest, ...own];
+  return [...withSeats(rest, await inTime(deps.seats())), ...own];
 }
 
 /** Seoul: the stop's own call first (getStationByUid, every route in one call); when it fails or is out of quota, each route's

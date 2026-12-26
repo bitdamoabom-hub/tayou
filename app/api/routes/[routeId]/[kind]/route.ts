@@ -1,5 +1,5 @@
 import { getSql } from '@/lib/db.ts';
-import { screenQuota } from '@/lib/quota.ts';
+import { isCommute, screenQuota } from '@/lib/quota.ts';
 import { fetchBusPositions, fetchRouteLine, fetchRouteStops, isSeoulRoute, type BusPos, type RouteStop } from '@/lib/bus-position.ts';
 import { fetchSeoulRouteArrivals, routeArrivalsUrl } from '@/lib/seoul.ts';
 import { fetchTagoPositions, parseTagoPositions } from '@/lib/tago.ts';
@@ -11,7 +11,7 @@ import { busCdn, busHeaders } from '@/lib/bus-cache.ts';
 import { seoulRouteCopy } from '@/lib/bus-live.ts';
 
 // stops/line barely change: one upstream call per route per day at the edge (stops come from bus_route_stops, no call at all).
-// positions: Gyeonggi from TAGO (GBIS when it fails), Seoul from getBusPosByRtid (the route-wide copy when it fails).
+// positions: Gyeonggi from TAGO (GBIS when it fails, at commute hours only: user, 2026-12-24), Seoul from getBusPosByRtid (the route-wide copy when it fails).
 // Daejeon: positions from the city (TAGO when it fails), no seats, and the shape drawn stop to stop (it has no shape API).
 // arrivals: every stop of a route in the Seoul list (Gyeonggi routes too), shared by screens and the alert Worker.
 // seats: GBIS, for a Gyeonggi bus near my stop. Daily quotas per counter: lib/quota.ts LIMITS ('gbis_route' is shared with the
@@ -70,7 +70,7 @@ async function load(kind: Kind, routeId: string, origin: string, cdn: boolean): 
       // Seoul: getBusPosByRtid first (its own 10,000/day, GPS and crowding); the route-wide copy's positions stand in.
       if (seoul) return (await upstream('seoul_location', () => fetchBusPositions(routeId, key))()) ?? seoulBuses();
       const [row] = await getSql()`select city_code from bus_routes where route_id = ${routeId} and city_code is not null`;
-      return (row && (await tagoBuses(row.city_code))) ?? upstream('gbis_location', () => fetchBusPositions(routeId, key))();
+      return (row && (await tagoBuses(row.city_code))) ?? (isCommute() ? upstream('gbis_location', () => fetchBusPositions(routeId, key))() : null);
     },
   };
   return (await get[kind]()) ?? (limited ? 'limited' : null);
