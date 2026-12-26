@@ -1,8 +1,8 @@
 'use client';
 // 서울 실시간 도시데이터 on the stop and station screens: the incidents for the ticker, and the sheet the 주변 row opens
 // (12-hour forecast, last 10 minutes' riders, incidents nearby). Spec: docs/superpowers/specs/2026-11-25-seoul-citydata-design.md §3-1, 3-2.
-import { TriangleAlert } from 'lucide-react';
-import { accName, clearText, congestName, congestTone, fcstSummary, flowHint, kstHm, peopleText, ridersHidden, startText, type CityAnswer } from '@/lib/city.ts';
+import { ChevronRight, TriangleAlert } from 'lucide-react';
+import { accName, clearText, congestName, congestTone, fcstSummary, flowHint, kstHm, peopleText, ridersHidden, roadLine, startText, type CityAnswer } from '@/lib/city.ts';
 import { formatDist } from '@/lib/geo.ts';
 import { rich, useLang, useT } from '@/lib/i18n/client.tsx';
 import { areaName } from '@/lib/station-names.ts';
@@ -14,6 +14,16 @@ const IC = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const;
 /** Incidents nearby, rolled first in PlaceTicker: "교통사고 · 500m" + "21:00 해제 예정". */
 export const incidentTicks = (city: CityAnswer | null, now: number, t: Tr = tFor('ko')) =>
   (city?.near ?? []).map(i => ({ emoji: '⚠️', text: `${accName(i.type, t, i.kind)} · ${formatDist(i.dist)}`, meta: clearText(i, now, t) ?? t('home.city.src') }));
+
+/** The one line on what happened near an open stop (the home and the stop sheet); onOpen: show CitySheet. Nothing near, nothing drawn. */
+export function RoadLine({ near, now, onOpen }: { near: CityAnswer['near'] | undefined; now: number; onOpen: () => void }) {
+  const t = useT(), line = near && roadLine(near, now, t);
+  return line && (
+    <button type="button" className="road-line" onClick={onOpen}>
+      <TriangleAlert size={16} aria-hidden /><span><b>{line.what}</b>{line.when && ` · ${line.when}`}</span><ChevronRight size={16} aria-hidden />
+    </button>
+  );
+}
 
 export function CitySheet({ city, bus, onClose }: { city: CityAnswer; bus: boolean; onClose: () => void }) {
   const t = useT(), lang = useLang();

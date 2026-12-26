@@ -1029,6 +1029,8 @@ button.map-card-meta:active { scale: none; } /* a scaled button would shrink the
 .ss-seat small { display: block; font-size: 11.5px; font-weight: 500; }
 .ss-go strong { min-width: 43px; font-size: 19px; font-weight: 700; letter-spacing: -.035em; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ss-go strong.w { font-size: 15.5px; }
+.ss-go strong small { display: block; font-size: 12px; font-weight: 700; line-height: 1.3; letter-spacing: -.03em; color: var(--warn); }
+@media (max-width: 340px) { .ss-go strong small { max-width: 43px; margin-left: auto; white-space: normal; word-break: keep-all; } } /* leaves the destination its room */
 .ss-off { display: flex; flex-wrap: wrap; gap: 0 4px; margin-top: 10px; }
 .ss-kind + .ss-off { padding-top: 10px; border-top: 1px solid var(--rule); }
 .ss-off p { flex-basis: 100%; margin: 0; font-size: 13.5px; color: var(--sub); }
@@ -2459,10 +2461,11 @@ p.look-here { color: #17252b; }
 .hn-when { flex: none; margin-left: auto; display: grid; justify-items: end; line-height: 1.25; }
 .hn-when small { font-size: 12px; font-weight: 500; color: var(--soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .hn-when em { font-style: normal; font-weight: 700; color: var(--warn); }
-.hn .hn-road { width: 100%; min-height: 42px; margin-bottom: 4px; padding: 4px 0; display: flex; align-items: center; gap: 7px; border: 0; border-bottom: 1px solid var(--rule); background: none; font-size: 14px; line-height: 1.4; text-align: left; color: var(--text); }
-.hn-road b { font-weight: 700; color: var(--warn); }
-.hn-road svg { flex: none; color: var(--warn); }
-.hn-road svg:last-child { margin-left: auto; color: var(--soft); }
+.hn .road-line { margin-bottom: 4px; }
+:is(.hn, .sheet) .road-line { width: 100%; min-height: 42px; padding: 4px 0; display: flex; align-items: center; gap: 7px; border: 0; border-bottom: 1px solid var(--rule, var(--line)); background: none; font-size: 14px; line-height: 1.4; text-align: left; color: var(--text); }
+.road-line b { font-weight: 700; color: var(--warn); }
+.road-line svg { flex: none; color: var(--warn); }
+.road-line svg:last-child { margin-left: auto; color: var(--soft, var(--sub)); }
 .hn-side .hn-when em { word-spacing: .1em; }
 .hn-side .hn-t.none { letter-spacing: -.04em; }
 .hn-side .hn-when small { letter-spacing: -.06em; } /* M5443수원 and its seats on one line at 360px */

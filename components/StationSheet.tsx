@@ -2,9 +2,11 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { DEFAULT_STOPS, type Arrival } from '@/lib/alert-logic.ts';
+import { onWay } from '@/lib/city.ts';
 import { canQuickOnceBus } from '@/lib/alert-presets.ts';
 import AlertForm from './AlertForm.tsx';
 import AlertKindSheet from './AlertKindSheet.tsx';
+import { CitySheet, RoadLine } from './CityInfo.tsx';
 import Sheet, { goFromSheet } from './Sheet.tsx';
 import ReportSheet, { ReportList } from './ReportSheet.tsx';
 import PostList from './PostList.tsx';
@@ -20,6 +22,7 @@ import { arrivalPollMs, lateOnce, pollVisible } from '@/lib/poll.ts';
 import { staleLabel } from '@/lib/stale.ts';
 import { dataTime, secLeft } from '@/lib/eta.ts';
 import { useNow } from '@/lib/use-now.ts';
+import { useRoad } from '@/lib/use-city.ts';
 import { track } from '@/lib/track.ts';
 import { Bell, CalendarDays, ChevronLeft, MapPin, Megaphone, Moon, Navigation, Star, Zap } from 'lucide-react';
 import { useT } from '@/lib/i18n/client.tsx';
@@ -48,6 +51,7 @@ export default function StationSheet({ station, onClose, onDirections, close }: 
   const [error, setError] = useState<string | null>(null);
   const [at, setAt] = useState(0); // when the shown arrivals were true (fetched − server age): a failed refresh keeps them
   const now = useNow(10_000), left = (sec: number) => secLeft(sec, at, now);
+  const road = useRoad(station.region === 'seoul' ? [station.id] : [], false), [roadOpen, setRoadOpen] = useState(false); // as on the home
   const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
   const [quickFor, setQuickFor] = useState<Arrival | null>(null); // 1-tap choice sheet
   const [form, setForm] = useState<{ arrival: Arrival; kind: 'arrival' | 'last'; initialOnce?: boolean } | null>(null);
@@ -153,6 +157,7 @@ export default function StationSheet({ station, onClose, onDirections, close }: 
               </div>
             )}
           </div>
+          <RoadLine near={road?.near} now={now} onOpen={() => setRoadOpen(true)} />
           {savedMsg && <div className="banner" style={{ marginTop: 12 }}>{savedMsg} · <a href="/alerts"><b>{t('bus.sheet.madeLink')}</b></a></div>}
           {news > 0 && (
             <button type="button" className="cm-hint ss-news" onClick={() => setStory(true)}>
@@ -169,6 +174,7 @@ export default function StationSheet({ station, onClose, onDirections, close }: 
               <h3>{g.name}</h3>
               {g.list.map(a => {
                 const [full, town] = routeParts(a.routeName), [no, note] = full.split(/(?=\()/), soon = a.predictTimeSec1 !== null && left(a.predictTimeSec1) < 60;
+                const mark = a.detour ? t('home.near.detour') : onWay(road?.ahead[station.id]?.[a.routeId], a.locationNo1, t);
                 return (
                   <div className="ss-row" key={`${a.routeId}-${a.staOrder}`}>
                     <button type="button" className="ss-go" onPointerDown={() => router.prefetch(stopHref(station, a))} onClick={() => goFromSheet(router, stopHref(station, a))} aria-label={t('bus.whereLabel', { route: a.routeName })}>
@@ -178,7 +184,7 @@ export default function StationSheet({ station, onClose, onDirections, close }: 
                         <small>{[a.locationNo1 ? t('bus.stopsAway', { n: a.locationNo1 }) : null, a.predictTimeSec2 !== null ? t('bus.next', { time: mins(t, left(a.predictTimeSec2)) }) : null].filter(Boolean).join(', ')}</small>
                       </span>
                       {a.remainSeatCnt1 !== null && a.remainSeatCnt1 >= 0 && a.predictTimeSec1 !== null ? <span className="ss-seat">{a.remainSeatCnt1}<small>{t('bus.sheet.seat')}</small></span> : <span />}
-                      <strong className={soon ? 'w' : undefined}>{a.predictTimeSec1 === null ? <span className="muted">{t('bus.noInfo')}</span> : <Tick>{mins(t, left(a.predictTimeSec1))}</Tick>}</strong>
+                      <strong className={soon ? 'w' : undefined}>{a.predictTimeSec1 === null ? <span className="muted">{t('bus.noInfo')}</span> : <><Tick>{mins(t, left(a.predictTimeSec1))}</Tick>{mark && <small>{mark}</small>}</>}</strong>
                     </button>
                     <button type="button" className="sw-ib" onClick={() => tapAlert(a)} aria-label={t('bus.sheet.alertLabel', { route: a.routeName })}><Bell size={20} strokeWidth={1.75} aria-hidden /></button>
                   </div>
@@ -216,6 +222,7 @@ export default function StationSheet({ station, onClose, onDirections, close }: 
         onClose={() => setQuickFor(null)}
       />
     )}
+    {roadOpen && road && <CitySheet city={{ place: null, near: road.near, onTheWay: [] }} bus onClose={() => setRoadOpen(false)} />}
     {reporting && (
       <ReportSheet place={placeKey} placeName={stopTitle(station)} mode="bus" targets={targets}
         onClose={() => setReporting(false)} onSaved={() => { setReporting(false); place.reload(true); setStory(true); }} />

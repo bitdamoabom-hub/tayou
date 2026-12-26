@@ -4,10 +4,10 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { createPortal } from 'react-dom';
-import { Bell, Bus, Check, ChevronDown, ChevronRight, MapPin, Star, TrainFront, TriangleAlert } from 'lucide-react';
+import { Bell, Bus, Check, ChevronDown, ChevronRight, MapPin, Star, TrainFront } from 'lucide-react';
 import { DEFAULT_STOPS, kstNow, type Arrival } from '@/lib/alert-logic.ts';
 import { canQuickOnceBus } from '@/lib/alert-presets.ts';
-import { onWay, roadLine } from '@/lib/city.ts';
+import { onWay } from '@/lib/city.ts';
 import { dataTime, secLeft } from '@/lib/eta.ts';
 import { useFavorites } from '@/lib/favorites.ts';
 import { distM, formatDist, type LatLng } from '@/lib/geo.ts';
@@ -27,7 +27,7 @@ import { REFRESH_MS, useLive } from '@/lib/use-live.ts';
 import { useNow } from '@/lib/use-now.ts';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
 import type { Lang, Tr } from '@/lib/i18n/index.ts';
-import { CitySheet } from './CityInfo.tsx';
+import { CitySheet, RoadLine } from './CityInfo.tsx';
 import { AskBus, AskLast, AskTrain, useLasts, type RailAlert } from './HomeAsk.tsx';
 import HomeMap, { type HomeMark, type OnLook } from './HomeMap.tsx';
 import { hubLabel } from './HomeOut.tsx';
@@ -265,7 +265,7 @@ function PlaceRow({ p, from, label, open, live, off, box, onPick, onOpen, busAle
   const cut = buses.map(w => { const top = w.slice(0, lim), o = w.find(r => r.key === openKey); return o && !top.includes(o) ? [...top.slice(0, -1), o] : top; });
   const at = cut.map(w => w.findIndex(r => r.key === openKey)).find(i => i >= 0) ?? -1, opened = rows.find(r => r.key === openKey);
   const drawer = opened && <Drawer key={opened.key} r={opened} />;
-  const heads = ways(p, lang), line = road && roadLine(road.near, now, t);
+  const heads = ways(p, lang);
   const part = (from: number, to: number) => cut.length > 1 ? (
     <div className="hn-two">
       {cut.map((w, i) => (
@@ -298,7 +298,7 @@ function PlaceRow({ p, from, label, open, live, off, box, onPick, onOpen, busAle
         <p>{walk}</p>
       </div>
       <div className="hn-in">
-        {line && <button type="button" className="hn-road" onClick={() => { setRoadOpen(true); onPick(); }}><TriangleAlert size={16} aria-hidden /><span><b>{line.what}</b>{line.when && ` · ${line.when}`}</span><ChevronRight size={16} aria-hidden /></button>}
+        <RoadLine near={road?.near} now={now} onOpen={() => { setRoadOpen(true); onPick(); }} />
         {failed && <p className="hn-none">{t('home.near.fail')}</p>}
         {waiting && !rows.some(r => r.sec !== null) ? [0, 1].map(i => <div key={i} className="hn-skel" />)
           : p.st ? (rail.length ? rail.map(({ l, rows: dirs }) => (
