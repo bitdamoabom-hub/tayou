@@ -116,8 +116,8 @@ test('LIMITS: 서울 버스 API는 모두 하루 5만(11-25), 화면 몫은 출�
   assert.deepEqual(LIMITS.seoul_bus_veh, { screen: 0, worker: 49_000 });
 });
 
-test('LIMITS: 경기 GBIS 도착 하루 1만 중 화면은 6,000에서 멈추고 나머지는 알림 몫 (12-26)', () => {
-  assert.deepEqual(LIMITS.gbis_arrival, { screen: 6_000, worker: 9_800, paced: true });
+test('LIMITS: 경기 GBIS 도착 하루 1만 중 화면은 5,000에서 멈추고 나머지는 알림 몫 (12-26)', () => {
+  assert.deepEqual(LIMITS.gbis_arrival, { screen: 5_000, worker: 9_800, paced: true });
 });
 
 test('isCommute: 07~09시, 17~22시 (KST)', () => {

@@ -26,8 +26,8 @@ const stopOf = memo<string, { mobile_no: string | null } | null>(3600_000, async
   const [st] = await getSql()`select mobile_no from stations where region = ${region} and id = ${id}`;
   return (st as { mobile_no: string | null } | undefined) ?? null;
 });
-// GBIS (10,000/day, screens 6,000): seats all day, kept a minute; the times when TAGO fails at commute hours, and of routes that pass the
-// stop twice at any hour, kept 20 s.
+// GBIS (10,000/day, screens 5,000): the times first at commute hours, and of routes that pass the stop twice at any hour, kept 20 s;
+// seats all day, kept a minute.
 const gbisOf = memo<number, Arrival[] | null>(20_000, async id =>
   (await screenQuota.spend('gbis_arrival', 'screen')) ? fetchArrivals(id, process.env.DATA_GO_KR_SERVICE_KEY!, HEDGE_MS) : null);
 const seatsOf = memo<number, Arrival[] | null>(60_000, id => gbisOf(id));

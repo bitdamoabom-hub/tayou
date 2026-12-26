@@ -10,9 +10,9 @@ export const LIMITS: Record<string, { screen: number; worker?: number; paced?: b
   tago_arrival: { screen: 480_000, worker: 495_000 },
   tago_location: { screen: 480_000, worker: 495_000 },
   tago_route: { screen: 480_000 },
-  // 10,000/day and never more (user, 2026-11-17): seats, alerts, and at commute hours the screens' stand-in when TAGO fails (user, 2026-12-24). Seats, crowding, plates and
+  // 10,000/day and never more (user, 2026-11-17): alerts, seats, and at commute hours the stop screens' first source (user, 2026-12-26). Seats, crowding, plates and
   // low-floor on screens are spent mostly at commute hours (user, 2026-11-24): a morning rush can't leave the evening none.
-  gbis_arrival: { screen: 6_000, worker: 9_800, paced: true }, // the last 4,000 are for alerts, 200 of them a margin (user, 2026-12-26)
+  gbis_arrival: { screen: 5_000, worker: 9_800, paced: true }, // the last 5,000 are for alerts, 200 of them a margin (user, 2026-12-26)
   gbis_location: { screen: 9_500, worker: 9_800, paced: true },
   // Seoul bus: 10,000/day per 상세기능 (활용신청 page, 2026-11-24), so each feature has its own: stop screens getStationByUid,
   // route positions getBusPosByRtid, single-route alerts getArrInfoByRoute, route-wide copies for the rest (spec 2026-11-24-seoul-bus-api-split).
@@ -40,7 +40,7 @@ export function pacedShare(m: number): number {
   return HOUR_SHARE.slice(0, h).reduce((a, b) => a + b, 0) + HOUR_SHARE[h] * Math.min(1, (m - h * 60) / 60);
 }
 const kstMinute = (ms: number) => (Math.floor(ms / 60_000) + 9 * 60) % 1440;
-/** Commute hours now: only then may GBIS stand in for TAGO on screens (user, 2026-12-24). */
+/** Commute hours now: only then do stop screens ask GBIS first, and may GBIS positions stand in for TAGO's (user, 2026-12-24·26). */
 export const isCommute = (ms = Date.now()) => PEAK.has(Math.floor(kstMinute(ms) / 60));
 
 // Unsynced calls die with their instance (Vercel recycles them): a small daily limit syncs every few calls (10,000/day → 9).
