@@ -252,7 +252,7 @@ export default function HomePicker() {
   const place = usePlace(hero?.kind === 'bus' && busStop ? `bus_stop:${busStop.region}:${busStop.id}` : null);
   const heroReport = heroBus ? (place.groups ?? []).find(g => g.targetId === String(heroBus.routeId)) : undefined;
   const weather = useWeather(hero?.kind === 'subway' ? station : busStop ?? station); // the shown place's grid cell
-  // 서울시 돌발정보 on the hero bus's way (10 stops before mine, 300 m) or near my stop (500 m); spec 2026-11-25-seoul-citydata-design.md §3-4
+  // 서울시 돌발정보 on the hero bus's way (10 stops before mine) or near my stop (500 m); spec 2026-11-25-seoul-citydata-design.md §3-4
   const city = useCity(hero?.kind === 'bus' && busStop && heroBus
     ? `bus=${busStop.region}:${busStop.id}&route=${heroBus.routeId}&seq=${heroBus.staOrder}` : null);
   const way = city?.onTheWay[0], nearAcc = city?.near[0];
