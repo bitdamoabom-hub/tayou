@@ -115,7 +115,7 @@ export default function BusRideSheet({ bus, onClose, onSaved }: Props) {
   }
 
   if (passFor) return (
-    <Sheet label={t('alerts.pass.label')} onClose={() => onSaved(passFor)}>
+    <Sheet label={t('alerts.pass.label')} fit onClose={() => onSaved(passFor)}>
       <PassCard after onPassed={() => onSaved(passFor)} onClose={() => onSaved(passFor)} />
     </Sheet>
   );

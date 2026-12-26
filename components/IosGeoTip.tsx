@@ -32,7 +32,7 @@ export default function IosGeoTip() {
   }, []);
   if (!open) return null;
   return (
-    <Sheet label={t('iosGeo.label')} onClose={() => setOpen(false)}>
+    <Sheet label={t('iosGeo.label')} fit onClose={() => setOpen(false)}>
       <h2>{t('iosGeo.title')}</h2>
       <p className="muted">{t('iosGeo.why')}</p>
       <IosGeoSteps />

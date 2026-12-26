@@ -22,6 +22,7 @@ import SettingRow from '@/components/me/SettingRow.tsx';
 import TownCard from '@/components/me/TownCard.tsx';
 import ThemePicker from '@/components/me/ThemePicker.tsx';
 import LangRow from '@/components/me/LangSheet.tsx';
+import ConfirmSheet from '@/components/ConfirmSheet.tsx';
 import LoadError from '@/components/LoadError.tsx';
 import { useAccessible } from '@/components/useAccessible.ts';
 import { rich, useT } from '@/lib/i18n/client.tsx';
@@ -45,6 +46,7 @@ export default function MePage() {
   const [pc, setPc] = useState(false);
   const [geoOpen, setGeoOpen] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [leaving, setLeaving] = useState(false); // the 계정 삭제 confirm sheet
   const [accessible, setAccessible] = useAccessible();
   const reload = () => { setFailed(false); loadMe().then(setMe, () => setFailed(true)); };
   useEffect(() => { setWelcome(new URLSearchParams(location.search).has('welcome')); setIos(isIos()); setCanInstall(installable(isNativeApp())); setPc(!isIos() && !isAndroidUa(navigator.userAgent)); reload(); }, []);
@@ -56,9 +58,8 @@ export default function MePage() {
   }
 
   async function deleteAccount() {
-    const paid = me?.plan === 'paid' ? `\n\n${t('me.delete.paid')}` : '';
-    if (!confirm(`${t('me.delete.confirm')}${paid}`)) return;
     const r = await fetch('/api/me', { method: 'DELETE' }).catch(() => null);
+    setLeaving(false);
     if (!r?.ok) return setMsg(t('me.delete.fail'));
     await (isNativeApp() ? nativeSignOut() : firebaseSignOut());
     setMe(null);
@@ -136,10 +137,12 @@ export default function MePage() {
           <SettingRow icon={FileText} tone="plain" title={t('me.terms')} href="/terms" />
           <SettingRow icon={FileText} tone="plain" title={t('me.refund')} href="/refund" />
           {me && <SettingRow icon={LogOut} tone="plain" title={t('me.logout')} onClick={logout} />}
-          {me && <SettingRow icon={Trash2} tone="danger" title={t('me.delete')} onClick={deleteAccount} />}
+          {me && <SettingRow icon={Trash2} tone="danger" title={t('me.delete')} onClick={() => setLeaving(true)} />}
         </div>
       </Section>
       <p className="me-ver">{t('me.version', { v: process.env.NEXT_PUBLIC_BUILD ?? '' })}</p>
+      {leaving && <ConfirmSheet title={t('me.delete')} lead={[t('me.delete.confirm'), me?.plan === 'paid' && t('me.delete.paid')].filter(Boolean).join('\n\n')} icon={Trash2} go={t('alerts.del.go')} going={t('alerts.deleting')}
+        onGo={deleteAccount} onClose={() => setLeaving(false)} />}
     </div>
   );
 }

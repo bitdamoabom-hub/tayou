@@ -12,8 +12,9 @@ import { postTag } from './PostList.tsx';
 import { useLang, useT } from '@/lib/i18n/client.tsx';
 import { googleUrl, hasOnDevice, onDevice, within } from '@/lib/translate.ts';
 import Sheet, { leaveSheet } from './Sheet.tsx';
+import ConfirmSheet from './ConfirmSheet.tsx';
 import DeleteSheet from './DeleteSheet.tsx';
-import { Bus, Languages, MapPin, Megaphone, ThumbsUp, TrainFront } from 'lucide-react';
+import { Bus, Languages, MapPin, Megaphone, ThumbsUp, TrainFront, UserRoundX } from 'lucide-react';
 
 type Post = PostRow & { hidden: boolean; mine: boolean };
 type Comment = { id: number; body: string; createdAt: string; handle: string | null; hidden: boolean; author: string; mine: boolean };
@@ -33,7 +34,7 @@ export default function PostView({ id }: { id: string }) {
   const [flagging, setFlagging] = useState<Target | null>(null);
   const [menu, setMenu] = useState<Target | null>(null); // ⋯ for a post or comment
   const [deleting, setDeleting] = useState<Target | null>(null); // the 지우기 confirm sheet
-  const [delBusy, setDelBusy] = useState(false);
+  const [blocking, setBlocking] = useState<Target | null>(null); // the 차단 confirm sheet
   const [big, setBig] = useState<string | null>(null); // a photo shown full screen
   const [trs, setTrs] = useState<Record<string, string> | null>(null); // 번역 보기: title, body, c<id> in the screen's language
   const [trOn, setTrOn] = useState(false);
@@ -74,22 +75,21 @@ export default function PostView({ id }: { id: string }) {
     setFlagging(null);
     if (d) setMsg(tr('town.pv.flagged'));
   }
-  async function block(t: Target) {
-    setMenu(null);
-    if (!confirm(tr('town.pv.blockConfirm'))) return;
-    if (await call('/api/community/blocks', 'POST', t)) {
-      await loadCommunityMe(true);
-      if (t.type === 'post') router.push('/town'); else load();
-    }
+  async function block() {
+    if (!blocking) return;
+    const ok = await call('/api/community/blocks', 'POST', blocking);
+    if (ok) await loadCommunityMe(true);
+    if (ok && blocking.type === 'post') return leaveSheet(() => router.push('/town'));
+    setBlocking(null);
+    if (ok) load();
   }
   async function remove() {
-    if (!deleting || delBusy) return;
+    if (!deleting) return;
     const t = deleting;
-    setDelBusy(true);
     const url = t.type === 'post' ? `/api/community/posts/${t.id}` : `/api/community/comments/${t.id}`;
     const ok = await call(url, 'DELETE');
     if (ok && t.type === 'post') { setTownNotice('town.deleted'); return leaveSheet(() => router.replace('/town')); } // no way back to a deleted post
-    setDelBusy(false); setDeleting(null);
+    setDeleting(null);
     if (ok) load();
   }
 
@@ -181,26 +181,27 @@ export default function PostView({ id }: { id: string }) {
       </form>
 
       {menu && (
-        <Sheet label={tr('town.more')} onClose={() => setMenu(null)}>
+        <Sheet label={tr('town.more')} fit onClose={() => setMenu(null)}>
           <div className="sheet-actions" style={{ flexDirection: 'column', position: 'static', margin: 0, padding: 0 }}>
             {(menuMine || data.admin) && <button className="btn ghost block" onClick={() => { setDeleting(menu); setMenu(null); }}>{tr(menu.type === 'post' ? 'town.pv.delPost' : 'town.pv.delComment')}</button>}
             {!menuMine && <button className="btn ghost block" onClick={() => { setFlagging(menu); setMenu(null); }}>{tr('town.pv.flagIt')}</button>}
-            {!menuMine && <button className="btn ghost block" onClick={() => block(menu)}>{tr('town.pv.block')}</button>}
+            {!menuMine && <button className="btn ghost block" onClick={() => { setBlocking(menu); setMenu(null); }}>{tr('town.pv.block')}</button>}
             <button className="btn block" onClick={() => setMenu(null)}>{tr('common.close')}</button>
           </div>
         </Sheet>
       )}
       {deleting && (
-        <DeleteSheet type={deleting.type} comments={deleting.type === 'post' ? comments.length : 0} busy={delBusy}
+        <DeleteSheet type={deleting.type} comments={deleting.type === 'post' ? comments.length : 0}
           onDelete={remove} onClose={() => setDeleting(null)} />
       )}
+      {blocking && <ConfirmSheet title={tr('town.pv.block')} lead={tr('town.pv.blockConfirm')} icon={UserRoundX} onGo={block} onClose={() => setBlocking(null)} />}
       {big && (
         <button className="pv-big" onClick={() => setBig(null)} aria-label={tr('town.pv.photoClose')}>
           <img src={data.admin && post.hidden ? `/api/admin/community/photo?key=${big}` : photoUrl(big)} alt="" />
         </button>
       )}
       {flagging && (
-        <Sheet label={tr('town.flag')} onClose={() => setFlagging(null)}>
+        <Sheet label={tr('town.flag')} fit onClose={() => setFlagging(null)}>
           <h2>{tr('town.pv.why')}</h2>
           <p className="muted" style={{ fontSize: 13 }}>{tr('town.pv.flagNote')} <Link href="/community-rules">{tr('town.rules')}</Link></p>
           <div style={{ display: 'grid', gap: 8 }}>

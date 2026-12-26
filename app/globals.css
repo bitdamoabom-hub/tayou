@@ -191,7 +191,8 @@ html.scrolled .status-glass { opacity: 1; }
   animation: sheet-in .28s cubic-bezier(.2, .8, .2, 1); transition: height .28s cubic-bezier(.2, .8, .2, 1), transform .22s ease-in, opacity .22s ease-in; }
 .sheet.full { height: var(--sheet-full); }
 .sheet.peek { height: min(25dvh, var(--sheet-full)); }
-.sheet.dragging { transition: none; }
+.sheet.full.fit { height: auto; } /* a menu or a question: as tall as its content */
+.sheet.dragging { transition: none; max-height: none; } /* Sheet.tsx keeps the height in bounds */
 .sheet.closing { transform: translateY(100%); opacity: 0; }
 @keyframes sheet-in { from { transform: translateY(100%); } }
 @keyframes fade-in { from { opacity: 0; } }
@@ -260,6 +261,7 @@ html.scrolled .status-glass { opacity: 1; }
 .switch { width: 50px; height: 30px; border-radius: 15px; border: 0; background: var(--card-2); position: relative; flex: none; }
 .switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%;
   background: #fff; transition: left .15s; }
+.switch::before { content: ''; position: absolute; inset: -7px 0; } /* 44px to tap */
 .switch[aria-checked='true'] { background: var(--accent); }
 .switch[aria-checked='true']::after { left: 23px; background: var(--accent-ink); }
 
@@ -1632,8 +1634,9 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .me-ban { margin: 0; padding: 0 14px 10px; }
 .me-msg { margin: 8px 2px; font-size: 13px; }
 .me-theme { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }
-.me-theme button { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 0; border: 0; border-radius: 12px; background: none;
+.me-theme button { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 0; border: 0; border-radius: 12px; background: none;
   color: var(--sub); font-size: 13.5px; font-weight: 700; }
+.me-theme button::before { content: ''; position: absolute; inset: -4px 0; } /* 44px to tap */
 .me-theme button[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); }
 .me-lang { grid-template-columns: repeat(4, 1fr); }
 .me-geo { padding: 4px 14px 12px 48px; } .me-geo p { margin: 0 0 8px; font-size: 13px; }
@@ -1690,7 +1693,6 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .al-tx small { font-size: 14px; line-height: 1.4; color: var(--board-sub); }
 .al-item.off :is(.al-fl, .al-tx b) { color: var(--board-sub); } .al-item.off :is(.al-no, .al-ln) { opacity: .6; }
 .al .switch { background: rgb(255 255 255 / .22); }
-.al .switch::before { content: ''; position: absolute; inset: -7px 0; } /* 44px to tap */
 .al .switch[aria-checked='true'] { background: color-mix(in srgb, var(--hn-o) 40%, var(--pick)); }
 .al-x { display: grid; place-items: center; width: 50px; height: 44px; padding: 0; border: 0; background: none; color: var(--board-sub); }
 .al-open { grid-column: 1 / -1; padding: 0 0 14px; font-size: 14.5px; line-height: 1.5; color: var(--board-sub); } .al-open p { margin: 0; } .first .al-open { padding: 10px 0 2px; }
@@ -1792,11 +1794,10 @@ a.tw-peek { color: inherit; text-decoration: none; }
 .hs-go { display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 999px; color: var(--cta-ink);
   background: var(--cta-bg); box-shadow: var(--cta-shadow); }
 
-/* 글·댓글 지우기 confirm sheet (components/DeleteSheet.tsx): title, warning line, what goes box, 삭제하기 / 닫기. */
-.sheet:has(.dl) { height: auto; } /* as tall as its content */
+/* confirm sheets (components/ConfirmSheet.tsx, DeleteSheet.tsx): title, warning line, what goes box, the button / 닫기. */
 .dl { padding-bottom: 8px; }
 .dl h2 { margin: 0 0 8px; font-size: 24px; font-weight: 800; letter-spacing: -.035em; }
-.dl-lead { margin: 0 0 18px; font-size: 15px; color: var(--sub); }
+.dl-lead { margin: 0 0 18px; font-size: 15px; color: var(--sub); white-space: pre-line; }
 .dl-box { display: flex; align-items: center; gap: 14px; padding: 14px 16px; margin-bottom: 26px; border-radius: 18px; background: var(--card-2);
   font-size: 15px; color: var(--text-2); }
 .dl-ic { flex: none; width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center;

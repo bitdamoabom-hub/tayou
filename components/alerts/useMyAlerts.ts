@@ -28,6 +28,7 @@ export function useMyAlerts() {
   const pending = useRef<{ url: string; init: RequestInit; timer: ReturnType<typeof setTimeout> } | null>(null);
   const [sets, setSets] = useState<{ legs: SetLeg[]; max: number }>({ legs: [], max: 0 });
   const [passNext, setPassNext] = useState<(() => void) | null>(null); // turning one back on waits for today's pass card
+  const [setToDelete, setSetToDelete] = useState<number | null>(null); // the 출퇴근 set its confirm sheet asks about (the page shows it)
   const [failed, setFailed] = useState(false); // the page shows 다시 시도 instead of "logged out" or empty lists
   const fetchSets = () => fetch('/api/routines/sets').then(r => { if (!r.ok) throw new Error(`sets ${r.status}`); return r.json(); })
     .then(d => setSets({ legs: d.legs ?? [], max: d.max ?? 0 }));
@@ -126,7 +127,7 @@ export function useMyAlerts() {
     buzz(); refresh();
   }
   const restSet = (no: number, on: boolean) => callSet(no, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pause: on }) }, t('alerts.err.change'));
-  const removeSet = (no: number) => { if (confirm(t('alerts.routine.confirmDelete'))) callSet(no, { method: 'DELETE' }, t('alerts.err.delete')); };
+  const removeSet = (no: number) => { setSetToDelete(null); return callSet(no, { method: 'DELETE' }, t('alerts.err.delete')); };
 
   function restore() {
     const p = pending.current;
@@ -143,5 +144,5 @@ export function useMyAlerts() {
     // commit only reads refs
   }, []);
 
-  return { me, failed, alerts, subAlerts, sets, msg, setMsg, upgrade, undo, load, refresh, toggle, toggleSubway, remove, removeSubway, rest, restSubway, restSet, removeSet, restore, pause, passNext, setPassNext };
+  return { me, failed, alerts, subAlerts, sets, msg, setMsg, upgrade, undo, load, refresh, toggle, toggleSubway, remove, removeSubway, rest, restSubway, restSet, setToDelete, setSetToDelete, removeSet, restore, pause, passNext, setPassNext };
 }

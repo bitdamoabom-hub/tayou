@@ -66,3 +66,13 @@ test('spring: a long dropped frame does not blow it up', () => {
   const s = springStep(0, 0, 400, 0.5);
   assert.ok(s.x > 0 && s.x < 500);
 });
+
+import { overTop } from '../lib/sheet-snap.ts';
+
+test('overTop: 1:1 up to the top, then less and less, never past the room', () => {
+  assert.equal(overTop(300, 700, 24), 300);
+  assert.equal(overTop(700, 700, 24), 700);
+  const at = [710, 740, 800, 2000].map(h => overTop(h, 700, 24));
+  assert.ok(at[0] > 703 && at[0] < 706, `${at[0]}`);
+  assert.ok(at.every((y, i) => y < 724 && (!i || y > at[i - 1])), at.join());
+});

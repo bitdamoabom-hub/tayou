@@ -99,7 +99,7 @@ export default function AlertBoard({ m, pausedUntil, now, onEdit, onMake }: { m:
     const n = i.next, w = words(i), shown = open === i.key, once = i.kind !== 'leg' && !!i.a.once_on, rested = i.kind === 'leg' && i.leg.pausedOn === today;
     const text = !n ? '--:--' : n.live ? t('alerts.today.now') : n.word ? t(n.word === 'last' ? 'alerts.kind.last' : 'alerts.kind.first') : n.time;
     const state = !n ? t(once ? 'alerts.board.ended' : 'alerts.board.off') : rested ? t('alerts.routine.restToday') : n.live && !first ? t('alerts.board.live') : null;
-    const remove = () => (i.kind === 'leg' ? m.removeSet(i.leg.setNo) : i.kind === 'bus' ? m.remove(i.a) : m.removeSubway(i.a));
+    const remove = () => (i.kind === 'leg' ? m.setSetToDelete(i.leg.setNo) : i.kind === 'bus' ? m.remove(i.a) : m.removeSubway(i.a));
     return (
       <li key={i.key} data-k={i.key} className={`al-item${first ? ' first' : ''}${n ? '' : ' off'}`}>
         <button type="button" className="al-main" aria-expanded={shown} onClick={() => setOpen(shown ? null : i.key)}>

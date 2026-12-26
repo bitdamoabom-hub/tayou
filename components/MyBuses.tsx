@@ -337,7 +337,7 @@ export default function MyBuses() {
         </Sheet>
       )}
       {menu === 'more' && (
-        <Sheet label={t('subway.sign.more')} onClose={() => setMenu(null)}>
+        <Sheet label={t('subway.sign.more')} fit onClose={() => setMenu(null)}>
           <h2>{sel ? stopTitle(sel) : t('bus.my.title')}</h2>
           {sel && <Item icon={Footprints} title={t('bus.sign.walk')} sub={sel.walkMin ? t(nearSel ? 'bus.my.walkAbout' : 'bus.my.walk', { n: sel.walkMin }) : t('bus.my.walkSet')} onClick={() => { setMenu(null); setWalkHere(); }} />}
           {sel && isFav && cur && <Item icon={Pin} title={t(sel.pinned === cur.routeId ? 'bus.sign.unpin' : 'bus.my.pin', { route: cur.routeName })} sub={t('bus.sign.pinSub')} onClick={() => { setMenu(null); togglePin(sel, cur.routeId); buzz(); }} />}

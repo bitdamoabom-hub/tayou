@@ -1,6 +1,7 @@
 'use client';
 // 알림 tab, a page to check and manage alerts, not to make them (user 2026-12-26): the board of what rings next (AlertBoard) and the received ones (GotList).
 import { useEffect, useState } from 'react';
+import { Trash2 } from 'lucide-react';
 import UpgradeLink from '@/components/UpgradeLink.tsx';
 import RoutineBuilder from '@/components/RoutineBuilder.tsx';
 import RouteRoutineSheet from '@/components/alerts/RouteRoutineSheet.tsx';
@@ -8,6 +9,7 @@ import AlertBoard, { type Editing } from '@/components/alerts/AlertBoard.tsx';
 import BoardBar from '@/components/alerts/BoardBar.tsx';
 import GotList from '@/components/alerts/GotList.tsx';
 import LoginCard from '@/components/alerts/LoginCard.tsx';
+import ConfirmSheet from '@/components/ConfirmSheet.tsx';
 import LoadError from '@/components/LoadError.tsx';
 import { useMyAlerts } from '@/components/alerts/useMyAlerts.ts';
 import { useNotifications } from '@/components/alerts/useNotifications.ts';
@@ -97,8 +99,10 @@ export default function AlertsPage() {
       )}
       {editing && 'subway' in editing && <SubwayAlertSheet edit={editing.subway} onClose={() => setEditing(null)} onSaved={saved} />}
       {editing && 'set' in editing && <RoutineBuilder edit={sets.legs.filter(l => l.setNo === editing.set)} onClose={() => setEditing(null)} onSaved={saved} />}
+      {m.setToDelete !== null && <ConfirmSheet title={t('alerts.del.routineTitle')} lead={t('alerts.routine.confirmDelete')} icon={Trash2} go={t('alerts.del.go')}
+        onGo={() => m.removeSet(m.setToDelete!)} onClose={() => m.setSetToDelete(null)} />}
       {m.passNext && (
-        <Sheet label={t('alerts.pass.label')} onClose={() => m.setPassNext(null)}>
+        <Sheet label={t('alerts.pass.label')} fit onClose={() => m.setPassNext(null)}>
           <PassCard onPassed={() => { m.passNext?.(); m.setPassNext(null); }} onClose={() => m.setPassNext(null)} />
         </Sheet>
       )}

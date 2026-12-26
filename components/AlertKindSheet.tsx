@@ -32,7 +32,7 @@ export default function AlertKindSheet({ label, title, sub, options, choices = [
   };
 
   return (
-    <Sheet label={label} onClose={onClose}>
+    <Sheet label={label} fit onClose={onClose}>
       {step ? (
         <>
           <button className="title-btn ak-back" onClick={() => setStep(null)}><ChevronLeft size={16} aria-hidden /> {t('alerts.kind.back')}</button>

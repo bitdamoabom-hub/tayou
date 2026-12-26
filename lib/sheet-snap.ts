@@ -26,6 +26,9 @@ export function townSheetStop(height: number, velocity: number, peek: number, fu
   return snapHeight(height, velocity, [peek, full]) || peek;
 }
 
+/** The height shown for a wanted height `h`: past `top` it follows less and less and never gets `room` px beyond (a rubber band, not a wall). */
+export const overTop = (h: number, top: number, room: number) => (h <= top ? h : top + (room * 0.55 * (h - top)) / (room + 0.55 * (h - top)));
+
 /** Spring the sheet uses to settle after a drag (docs/ux-motion-benchmark.md §4): stiffness 380, damping 32, mass 1. */
 export const SPRING = { k: 380, c: 32 };
 

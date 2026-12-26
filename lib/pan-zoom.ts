@@ -15,3 +15,6 @@ export function clamp(v: View, b: Box, maxK: number): View {
 /** Scale to k around the box point (px, py), which stays under the finger. */
 export const zoomAt = (v: View, k: number, px: number, py: number): View =>
   ({ k, x: px - ((px - v.x) * k) / v.k, y: py - ((py - v.y) * k) / v.k });
+
+/** A flicked map slowing down like a scroll: how far it goes in `ms` per px/ms of speed, and how much of the speed is left. */
+export const coast = (ms: number) => { const keep = 0.998 ** ms; return { keep, far: (1 - keep) / -Math.log(0.998) }; };

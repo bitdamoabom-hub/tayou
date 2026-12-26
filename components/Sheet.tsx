@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { keyboardBox, snapHeight, springStep } from '@/lib/sheet-snap.ts';
+import { keyboardBox, overTop, snapHeight, springStep } from '@/lib/sheet-snap.ts';
 import { tapHaptic } from '@/lib/haptics.ts';
 import { setNav } from './PageTransition.tsx';
 import { useT } from '@/lib/i18n/client.tsx';
@@ -10,6 +10,8 @@ type Props = {
   onClose: () => void;
   /** Open at full height with no peek / half steps (forms). Can change while open. */
   full?: boolean;
+  /** A short menu or question: as tall as its content, no steps. Not for lists that load after opening (they would jump). */
+  fit?: boolean;
   children: ReactNode;
 };
 
@@ -39,7 +41,7 @@ function dropLeft() {
  * Bottom sheet: opens at 55% (or full) and snaps to 25% / 55% / full, springing there from the drag's speed with a light haptic.
  * Drag the top / pull down from the top of the list to resize or close; Android back and Esc close it.
  */
-export default function Sheet({ label, onClose, full = false, children }: Props) {
+export default function Sheet({ label, onClose, fit = false, full = fit, children }: Props) {
   const t = useT();
   const el = useRef<HTMLElement>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -86,11 +88,14 @@ export default function Sheet({ label, onClose, full = false, children }: Props)
     const s = el.current!, b = body.current!;
     let mode: 'idle' | 'wait' | 'drag' | 'scroll' = 'idle';
     let handle = false, startY = 0, startH = 0, lastY = 0, lastT = 0, v = 0, raf = 0, springs = 0;
+    let h = 0, top = 0; // the height the finger or the spring asks for; the tallest the sheet opens
+    const show = () => { s.style.height = `${overTop(h, top, TOP_GAP)}px`; }; // past the top it gives a little, never off the screen
 
     const begin = (y: number, onHandle: boolean) => {
-      if (raf) { cancelAnimationFrame(raf); raf = 0; } // caught mid-spring: carry on from where it is
-      mode = 'wait'; handle = onHandle; startY = lastY = y; lastT = performance.now(); v = 0;
-      startH = s.offsetHeight;
+      mode = raf ? 'drag' : 'wait'; // caught mid-spring: carry on from where it is, and settle again when let go
+      startH = raf ? h : s.offsetHeight;
+      cancelAnimationFrame(raf); raf = 0;
+      handle = onHandle; startY = lastY = y; lastT = performance.now(); v = 0;
     };
     const move = (y: number, e: Event) => {
       if (mode === 'idle' || mode === 'scroll') return;
@@ -101,28 +106,29 @@ export default function Sheet({ label, onClose, full = false, children }: Props)
         mode = handle || (atTop && dy > 0) || (atTop && dy < 0 && !expandedRef.current) ? 'drag' : 'scroll';
         if (mode === 'scroll') return;
         s.classList.add('dragging');
+        top = maxH(s);
+        if (full) { const was = s.style.height; s.style.height = ''; top = Math.min(top, s.offsetHeight); s.style.height = was; } // may be only as tall as its content
       }
       if (e.cancelable) e.preventDefault();
       const now = performance.now();
       v = (y - lastY) / Math.max(1, now - lastT);
       lastY = y; lastT = now;
-      s.style.height = `${Math.max(0, Math.min(maxH(s), startH - dy))}px`;
+      h = Math.max(0, startH - dy);
+      show();
     };
     const end = () => {
       const was = mode;
       mode = 'idle';
       if (was !== 'drag') return;
-      let fullH = maxH(s);
-      if (full) { const h = s.style.height; s.style.height = ''; fullH = s.offsetHeight; s.style.height = h; } // a form may be only as tall as its content (globals.css .lv-*)
-      const stops: [Stop, number][] = full ? [['full', fullH]]
-        : [['peek', Math.min(fullH, Math.round(innerHeight * PEEK))], ['half', Math.min(fullH, Math.round(innerHeight * HALF))], ['full', fullH]];
-      const target = snapHeight(s.offsetHeight, v, stops.map(([, h]) => h));
+      const stops: [Stop, number][] = full ? [['full', top]]
+        : [['peek', Math.min(top, Math.round(innerHeight * PEEK))], ['half', Math.min(top, Math.round(innerHeight * HALF))], ['full', top]];
+      const target = snapHeight(Math.min(h, top), v, stops.map(([, at]) => at));
       if (target === 0) { s.classList.remove('dragging'); return close(); } // keeps the dragged height and slides out from there
-      const next = stops.find(([, h]) => h === target)![0];
+      const next = stops.find(([, at]) => at === target)![0];
       const at: Stop = s.classList.contains('full') ? 'full' : s.classList.contains('peek') ? 'peek' : 'half';
       if (next !== at) tapHaptic();
       // Spring from the drag's speed (finger px/ms down = height shrinking), then hand the height back to CSS.
-      let x = s.offsetHeight, hv = -v * 1000, last = performance.now();
+      let hv = -v * 1000, last = performance.now();
       const settle = () => {
         raf = 0;
         s.classList.remove('dragging');
@@ -133,9 +139,9 @@ export default function Sheet({ label, onClose, full = false, children }: Props)
       };
       if (reduced()) return settle();
       const frame = (now: number) => {
-        const r = springStep(x, hv, target, (now - last) / 1000);
-        x = r.x; hv = r.v; last = now;
-        s.style.height = `${x}px`;
+        const r = springStep(h, hv, target, (now - last) / 1000);
+        h = r.x; hv = r.v; last = now;
+        show();
         if (r.done) settle(); else raf = requestAnimationFrame(frame);
       };
       raf = requestAnimationFrame(frame);
@@ -187,7 +193,7 @@ export default function Sheet({ label, onClose, full = false, children }: Props)
   return (
     <>
       <div className={`sheet-backdrop${closing ? ' closing' : ''}`} onClick={close} />
-      <section ref={el} className={`sheet${stop === 'half' ? '' : ` ${stop}`}${closing ? ' closing' : ''}`} role="dialog" aria-modal="true" aria-label={label}
+      <section ref={el} className={`sheet${stop === 'half' ? '' : ` ${stop}`}${fit ? ' fit' : ''}${closing ? ' closing' : ''}`} role="dialog" aria-modal="true" aria-label={label}
         style={kb ? { bottom: kb.bottom, height: kb.max, maxHeight: kb.max } : undefined}>
         <div className="sheet-handle">
           <div className="grip" />

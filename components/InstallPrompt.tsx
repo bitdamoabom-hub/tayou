@@ -75,7 +75,7 @@ export default function InstallPrompt() {
     close();
   };
   return (
-    <Sheet label={t('install.title')} onClose={close}>
+    <Sheet label={t('install.title')} fit onClose={close}>
       <div className="install">
         <img src="/icon-192.png?v=2" alt="" width={56} height={56} />
         <h2>{t('install.title')}</h2>

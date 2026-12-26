@@ -24,7 +24,7 @@ export default function LoginNudge() {
   return (
     <>
       {reason && (
-        <Sheet label={t('login.title')} onClose={() => setReason(null)}>
+        <Sheet label={t('login.title')} fit onClose={() => setReason(null)}>
           <h2>{t('login.nudgeTitle', { reason: t(reason as Key) })}</h2>
           <p className="muted">{t('login.nudgeDesc')}</p>
           <a className="btn block google" href={`/login?go=1&next=${encodeURIComponent(location.pathname + location.search)}`}>{t('common.google')}</a>

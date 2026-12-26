@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { PenLine, ShieldAlert, UserRoundX } from 'lucide-react';
 import { useCommunityMe } from '@/lib/community-client.ts';
 import { useT } from '@/lib/i18n/client.tsx';
+import ConfirmSheet from '../ConfirmSheet.tsx';
 import SettingRow from './SettingRow.tsx';
 
 export default function TownCard() {
@@ -11,6 +12,7 @@ export default function TownCard() {
   const { me, reload } = useCommunityMe();
   const [handle, setHandle] = useState<string | null>(null); // non-null = editing
   const [msg, setMsg] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false); // the 차단 풀기 confirm sheet
   if (!me) return null;
 
   async function save() {
@@ -20,9 +22,8 @@ export default function TownCard() {
     setHandle(null); setMsg(t('me.town.handleDone')); reload();
   }
   async function unblock() {
-    if (!confirm(t('me.town.unblockConfirm', { n: me!.blocked.length }))) return;
     const r = await fetch('/api/community/blocks', { method: 'DELETE' }).catch(() => null);
-    setMsg(r?.ok ? t('me.town.unblocked') : t('me.town.unblockFail')); reload();
+    setMsg(r?.ok ? t('me.town.unblocked') : t('me.town.unblockFail')); setAsking(false); reload();
   }
 
   return (
@@ -46,9 +47,10 @@ export default function TownCard() {
       )}
       {me.banned && <p className="error me-ban">{t('me.town.banned')}</p>}
       <SettingRow icon={PenLine} tone="plain" title={t('me.town.mine')} href="/town/mine" />
-      {me.blocked.length > 0 && <SettingRow icon={UserRoundX} tone="plain" title={t('me.town.unblock', { n: me.blocked.length })} onClick={unblock} />}
+      {me.blocked.length > 0 && <SettingRow icon={UserRoundX} tone="plain" title={t('me.town.unblock', { n: me.blocked.length })} onClick={() => setAsking(true)} />}
       {me.admin && <SettingRow icon={ShieldAlert} tone="plain" title={t('me.town.admin')} href="/admin/community" />}
       {msg && <p className="muted me-msg" role="status">{msg}</p>}
+      {asking && <ConfirmSheet title={t('me.town.unblock', { n: me.blocked.length })} lead={t('me.town.unblockConfirm', { n: me.blocked.length })} icon={UserRoundX} onGo={unblock} onClose={() => setAsking(false)} />}
     </section>
   );
 }

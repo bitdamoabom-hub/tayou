@@ -501,7 +501,7 @@ export default function Subway() {
         </Sheet>
       )}
       {menu === 'more' && (
-        <Sheet label={tr('subway.sign.more')} onClose={() => setMenu(null)}>
+        <Sheet label={tr('subway.sign.more')} fit onClose={() => setMenu(null)}>
           <h2>{sel ? stationLabel(sel.name, lang) : tr('subway.title')}</h2>
           {sel && <Item icon={Footprints} title={tr('subway.sign.walk')} sub={walkMin !== null ? tr(walkGuess ? 'bus.my.walkAbout' : 'bus.my.walk', { n: walkMin }) : tr('bus.my.walkSet')} onClick={() => { setMenu(null); if (fav) setWalk(true); else notify(tr('subway.walkFavOnly')); }} />}
           {line && dir && !line.timetable && <Item icon={TrainFront} title={tr('subway.sign.lineView')} sub={tr('subway.sign.lineViewSub', { line: lineName(line.name, lang) })} onClick={() => { setMenu(null); setLineSheet(dir.updn); }} />}

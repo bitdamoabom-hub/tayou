@@ -4,12 +4,13 @@
 // Spec: docs/superpowers/specs/2026-11-19-community-plan.md §2
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { MoreHorizontal } from 'lucide-react';
+import { Flag, MoreHorizontal } from 'lucide-react';
 import { agoText, KINDS, kindsOf, myReportIn, parsePlace, reportLabel, type Mode, type MyReport, type ReportGroup } from '@/lib/community.ts';
 import { useT } from '@/lib/i18n/client.tsx';
 import { requestLogin } from '@/lib/fav-store.ts';
 import { buzz } from '@/lib/haptics.ts';
 import Sheet from './Sheet.tsx';
+import ConfirmSheet from './ConfirmSheet.tsx';
 import DeleteSheet from './DeleteSheet.tsx';
 import { track } from '@/lib/track.ts';
 
@@ -92,7 +93,7 @@ export function ReportList({ groups, targets = [], onChange }: { groups: ReportG
   const [rev, setRev] = useState(0); // asks again after I changed one (its id stays)
   const [menu, setMenu] = useState<number | null>(null);
   const [act, setAct] = useState<{ type: 'edit' | 'delete'; report: MyReport } | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [flagging, setFlagging] = useState<ReportGroup | null>(null); // the 신고 confirm sheet
   const now = Date.now();
   const ids = groups.flatMap(g => g.ids).join();
   useEffect(() => {
@@ -103,10 +104,8 @@ export function ReportList({ groups, targets = [], onChange }: { groups: ReportG
   }, [ids, rev]);
   function changed(text: string) { setAct(null); setMsg(text); setRev(n => n + 1); onChange(); }
   async function remove(id: number) {
-    setBusy(true);
     const r = await fetch(`/api/community/reports/${id}`, { method: 'DELETE' }).catch(() => null);
     const d = await r?.json().catch(() => null);
-    setBusy(false);
     if (r?.ok) return changed(t('town.rl.deleted'));
     setAct(null); setMsg(d?.error ?? t('town.pv.fail'));
   }
@@ -119,8 +118,8 @@ export function ReportList({ groups, targets = [], onChange }: { groups: ReportG
   }
   const vote = async (g: ReportGroup) => { if (await post(`/api/community/reports/${g.id}/vote`)) { buzz(); setMsg(t('town.rl.voted')); onChange(); } };
   const flag = async (g: ReportGroup) => {
-    if (!confirm(t('town.rl.flagConfirm'))) return;
     if (await post('/api/community/flag', { type: 'report', id: g.id, reason: 'false' })) setMsg(t('town.rl.flagged'));
+    setFlagging(null);
   };
   const note = msg && <p className="muted" role="status">{msg}</p>;
   if (!groups.length) return <><div className="card"><p className="muted" style={{ margin: 0 }}>{t('town.rl.empty')}</p></div>{note}</>;
@@ -152,7 +151,7 @@ export function ReportList({ groups, targets = [], onChange }: { groups: ReportG
             ) : (
               <>
                 <button className="pill tap-pill" disabled={!mine} onClick={() => vote(g)}>{t('town.rl.metoo')}</button>
-                <button className="link-btn rp-flag" disabled={!mine} onClick={() => flag(g)} aria-label={t('town.flag')}>⋯</button>
+                <button className="link-btn rp-flag" disabled={!mine} onClick={() => setFlagging(g)} aria-label={t('town.flag')}>⋯</button>
               </>
             )}
           </div>
@@ -161,9 +160,10 @@ export function ReportList({ groups, targets = [], onChange }: { groups: ReportG
       </div>
       {note}
       {act && createPortal(act.type === 'delete'
-        ? <DeleteSheet type="report" busy={busy} onDelete={() => remove(act.report.id)} onClose={() => setAct(null)} />
+        ? <DeleteSheet type="report" onDelete={() => remove(act.report.id)} onClose={() => setAct(null)} />
         : <ReportSheet place={act.report.place} placeName={act.report.placeName} mode={parsePlace(act.report.place)!.mode!} edit={act.report}
             targets={withOwn(targets, act.report)} onClose={() => setAct(null)} onSaved={() => changed(t('town.rl.edited'))} />, document.body)}
+      {flagging && createPortal(<ConfirmSheet title={t('town.pv.flagIt')} lead={t('town.rl.flagConfirm')} icon={Flag} onGo={() => flag(flagging)} onClose={() => setFlagging(null)} />, document.body)}
     </>
   );
 }

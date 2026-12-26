@@ -77,7 +77,7 @@ export default function RideSheet({ name, line, dir, train, from, pre, onClose, 
   }
 
   if (passFor) return (
-    <Sheet label={t('alerts.pass.label')} onClose={() => onSaved(passFor)}>
+    <Sheet label={t('alerts.pass.label')} fit onClose={() => onSaved(passFor)}>
       <PassCard after onPassed={() => onSaved(passFor)} onClose={() => onSaved(passFor)} />
     </Sheet>
   );
