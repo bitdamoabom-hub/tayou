@@ -16,6 +16,7 @@ import { BEFORE_KEY } from './RideSheet.tsx';
 import { rich, useT } from '@/lib/i18n/client.tsx';
 import { markTransfer, myRoutines } from '@/lib/routine.ts';
 import { track } from '@/lib/track.ts';
+import { keepRide } from '@/lib/subway-ride-page.ts';
 import { needPass } from '@/lib/pass.ts';
 import { PassCard } from './PassGate.tsx';
 import { rideDests } from '@/lib/routine-transfer.ts';
@@ -106,6 +107,7 @@ export default function BusRideSheet({ bus, onClose, onSaved }: Props) {
     const d = await r?.json().catch(() => null);
     if (r?.ok) {
       saveLast(bus.routeId, ahead[destIdx].id);
+      keepRide(null); // one vehicle at a time: the server dropped my train too
       track('ride_start', { mode: 'bus', transfer: !!d.transferOff });
       if (d.transferOff) markTransfer(d.transferOff); // home shows the next ride (lib/routine.ts)
       const ride = { routeId: bus.routeId, routeName: bus.routeName, plate: d.plate, destName: d.destName, before };

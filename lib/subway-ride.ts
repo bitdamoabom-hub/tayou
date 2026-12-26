@@ -42,7 +42,7 @@ const fitting = (svc: ExpressServices, lineId: string, special: boolean | null, 
 };
 const nameOf = (g: Graph, id: string | null) => (id ? g.stations[id]?.name : undefined);
 /** The services the express I'm on may be running: they stop at my station. null = a local, or a line without per-service lists. */
-const myServices = (r: RideRow, tr: LiveTrain, g: Graph, svc: ExpressServices) =>
+const myServices = (r: Pick<RideRow, 'dest' | 'destName'>, tr: LiveTrain, g: Graph, svc: ExpressServices) =>
   tr.express ? fitting(svc, tr.line, null, null, nameOf(g, r.dest) ?? r.destName, nameOf(g, tr.term)) : null;
 
 /** The stops this train makes after boarding, up to its terminal; sure = every service it may be running stops there.
@@ -134,6 +134,19 @@ export function rideDecision(r: RideRow, tr: LiveTrain | undefined, g: Graph, no
   if (!tr) return now - r.seenAt > LOST_MS ? 'lost' : 'wait';
   if (tr.st === r.trigger) return tr.sttus === '3' ? 'wait' : 'notify'; // '3' = left the stop before, not here yet
   return (route(g, r.trigger, tr.st, r.updn, tr.term)?.length ?? 0) >= 2 ? 'notify' : 'wait';
+}
+
+/** What the 탑승 화면 shows of my train: the stops it still makes and when it is due at my station. waiting = at a platform with another stop before
+ *  mine, so the due time can slip. there = at my station or past it. null = the graph can't tell. */
+export type RideLook = { there: true } | { there?: undefined; stops: number; due: number; waiting: boolean };
+export function rideLook(dest: string, tr: LiveTrain, g: Graph, times: Times, svc: ExpressServices = {}): RideLook | null {
+  if (tr.st === dest && (tr.sttus === '1' || tr.sttus === '2')) return { there: true };
+  const ss = myServices({ dest, destName: g.stations[dest].name }, tr, g, svc), stops = !tr.express ? ALL : ss?.length ? ofServices(g, ss, true) : union(g);
+  const e = eta(tr, dest, g, times, stops);
+  if (!e) return (route(g, dest, tr.st, tr.updn, tr.term)?.length ?? 0) >= 2 ? { there: true } : null;
+  const way = route(g, tr.st, dest, tr.updn, tr.term); // null: a 성수 train going on round, counted by eta
+  const n = way ? stopsOn(way, stops).length - 1 + (tr.sttus === '3' ? 1 : 0) : e.stops;
+  return { stops: n, due: tr.t + e.sec * 1000, waiting: (tr.sttus === '0' || tr.sttus === '1') && n > 1 };
 }
 
 /** The push text, counting the stops left from where the train is now. */

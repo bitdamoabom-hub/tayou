@@ -18,7 +18,7 @@ export function platformMarks(exits: Omit<FastExit, 'stn'>[], transfers: Omit<Fa
 }
 
 // shortcut: usual train lengths for Seoul Metro lines 1~9 only; other lines draw as long as their data reaches (8 when unknown).
-const CARS: Record<string, number> = { '1호선': 10, '2호선': 10, '3호선': 10, '4호선': 10, '5호선': 8, '6호선': 8, '7호선': 8, '8호선': 6, '9호선': 6 };
+export const CARS: Record<string, number> = { '1호선': 10, '2호선': 10, '3호선': 10, '4호선': 10, '5호선': 8, '6호선': 8, '7호선': 8, '8호선': 6, '9호선': 6 };
 
 export function trainShape(line: string, marks: Mark[]): { cars: number; doors: number } {
   const maxCar = Math.max(0, ...marks.map(m => m.car)), maxDoor = Math.max(4, ...marks.map(m => m.door));

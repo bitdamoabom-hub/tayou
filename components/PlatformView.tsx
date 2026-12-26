@@ -12,9 +12,10 @@ import { useAccessible } from './useAccessible.ts';
 // (animation: none) shows the arrived train with its doors open.
 const L = 40, T = 18, TH = 38, CHIP = 18, LEVEL = 22, ARRIVE_S = 1.6;
 
-/** 12×12 line icons for the platform chips. */
-function Glyph({ icon, x, y, color }: { icon: Icon; x: number; y: number; color: string }) {
+/** 12×12 line icons for the platform chips; on its own (no x, y) an inline icon in the text's colour. */
+export function Glyph({ icon, x, y, color = 'currentColor' }: { icon: Icon; x?: number; y?: number; color?: string }) {
   const p = { fill: 'none', stroke: color, strokeWidth: 1.4, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+  if (x === undefined || y === undefined) return <svg className="rd-ic" viewBox="-1 -1 14 14" aria-hidden="true"><Glyph icon={icon} x={6} y={6} color={color} /></svg>;
   return (
     <g transform={`translate(${x - 6} ${y - 6})`}>
       {icon === 'stairs' && <path {...p} d="M0 12H3V9H6V6H9V3H12" />}

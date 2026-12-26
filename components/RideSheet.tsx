@@ -19,6 +19,7 @@ import { signKo } from '@/lib/sign-name.ts';
 import { TRIP_KEY, takeStashed } from '@/lib/trip-guide.ts';
 import { readRideBefore, saveRideBefore } from '@/lib/prefs.ts';
 import type { Before } from '@/lib/subway-ride.ts';
+import { keepRide } from '@/lib/subway-ride-page.ts';
 
 export type Ride = { lineId: string; updn: string; trainNo: string; destName: string; before: Before };
 export const BEFORE_KEY = { 2: 'bus.before2', 1: 'bus.before1', 0: 'bus.before0' } as const;
@@ -72,7 +73,7 @@ export default function RideSheet({ name, line, dir, train, from, pre, onClose, 
     if (r?.ok && !from) recordBoard({ name, lineId: line.id, updn: dir.updn, heading: dir.heading }, kstNow(new Date())); // home offers an alert for a usual train
     if (r?.ok) track('ride_start', { mode: 'subway', transfer: !!d?.transferOff });
     if (r?.ok && d?.transferOff) markTransfer(d.transferOff); // home shows the next ride (lib/routine.ts)
-    if (r?.ok) { const ride = { lineId: line.id, updn: dir.updn, trainNo: train.no, destName: dest, before: d?.before ?? before }; return (await needPass()) ? setPassFor(ride) : onSaved(ride); }
+    if (r?.ok) { const ride = { lineId: line.id, updn: dir.updn, trainNo: train.no, destName: dest, before: d?.before ?? before }; keepRide({ ...ride, at: Date.now(), term: train.dest }); return (await needPass()) ? setPassFor(ride) : onSaved(ride); }
     setError(d?.error ?? t('bus.ride.saveFail'));
   }
 

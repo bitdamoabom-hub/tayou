@@ -27,6 +27,7 @@ import LoadError from '@/components/LoadError.tsx';
 import { useAccessible } from '@/components/useAccessible.ts';
 import { rich, useT } from '@/lib/i18n/client.tsx';
 import type { Tr } from '@/lib/i18n/index.ts';
+import { keepRide } from '@/lib/subway-ride-page.ts';
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => <section><h2 className="me-sec">{title}</h2>{children}</section>;
 
@@ -54,6 +55,7 @@ export default function MePage() {
 
   async function logout() {
     await Promise.all([fetch('/api/auth/logout', { method: 'POST' }), isNativeApp() ? nativeSignOut() : firebaseSignOut()]);
+    keepRide(null); // the 탑승 띠 goes with the account
     setMe(null);
   }
 
@@ -62,6 +64,7 @@ export default function MePage() {
     setLeaving(false);
     if (!r?.ok) return setMsg(t('me.delete.fail'));
     await (isNativeApp() ? nativeSignOut() : firebaseSignOut());
+    keepRide(null);
     setMe(null);
     setMsg(t('me.delete.done'));
   }

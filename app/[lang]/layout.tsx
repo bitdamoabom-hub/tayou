@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
 import { notFound } from 'next/navigation';
 import { lang as rootLang } from 'next/root-params';
+import RideBand from '@/components/RideBand.tsx';
 import TabBar from '@/components/TabBar.tsx';
 import PageTransition from '@/components/PageTransition.tsx';
 import Splash from '@/components/Splash.tsx';
@@ -62,6 +63,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <I18nProvider lang={l} dict={dictFor(l)}>
           <main className="screen"><PageTransition>{children}</PageTransition></main>
           <div className="status-glass" aria-hidden />
+          <RideBand />
           <TabBar />
           <Onboarding />
           <LoginNudge />

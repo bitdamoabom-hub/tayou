@@ -216,6 +216,7 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 | `GET /api/subway/last` | 막차 시각 (시간표 7일 캐시) |
 | `GET/POST /api/subway/alerts`, `PATCH/DELETE /api/subway/alerts/[id]` | 지하철 막차·첫차·도착 알림 |
 | `GET /api/subway/fast` | 빠른 하차·빠른 환승 칸-문 |
+| `GET /api/subway/exits` | 출구마다 있는 장소와 버스 (3-73) |
 | `GET /api/subway/notices` | 이 역 노선의 지연·무정차 알림 |
 | `GET /api/subway/express`, `GET /api/subway/line` | 급행 정차역, 노선 전체 열차 위치 |
 | `GET/POST/DELETE /api/subway/rides`, `GET /api/subway/ride-stops` | 지하철 탔어요, 내릴 역 목록 (`term` 없으면 앞으로 갈 역 전부: 루틴 환승용) |
@@ -1024,6 +1025,17 @@ docs/           이 문서, superpowers/specs·plans(설계서·계획서), desi
 - **공용 시트** (`Sheet`, `lib/sheet-snap.ts` `overTop`): 끝까지 올리면 최대 24px까지만 덜 따라오며 버팀. 움직이는 중에 톡 치면 중간 높이에 멈추던 것 고침. `fit` = 내용 높이만큼만 여는 짧은 메뉴·질문. 열린 뒤 목록을 불러오는 시트에는 쓰지 않음(높이가 튐).
 - **누르는 범위 44px**: `.switch`, `.me-theme button` (모양은 그대로).
 - **확인창** (`ConfirmSheet`, `DeleteSheet`도 이걸 씀): 루틴 지우기, 계정 삭제, 차단, 차단 풀기, 제보 신고가 브라우저 `confirm()` 대신 앱 시트로. 운영자 화면(`/admin/community`)만 `confirm()` 그대로.
+
+### 3-73. 지하철 탑승 화면과 열차 안 민원 문자 (2026-12-26 배포)
+
+- **탑승 화면** (`RidePage`, 규칙 `lib/subway-ride-page.ts`): 탔어요를 켜면 `/subway`가 이 화면으로. 이동 중(남은 정거장, 내릴 때 가까운 문, 뒤로 n칸) → 도착 1분 전(큰 칸-문 번호) → 내린 뒤(`RideAfter`: 버스 번호 → 출구, 출구별 장소). 내린 뒤 화면은 15분 뒤 스스로 닫힘.
+- 탄 열차는 폰에도 저장(`tayou.ride`): 하차 푸시가 나가면 서버 줄이 지워지기 때문. 열차가 자료에서 사라지면 마지막 도착 예정 시각으로 계속 셈.
+- 이 화면은 만지지 않아도 5초마다 확인(1분 쉼 예외, 화면이 켜져 있을 때만). 내린 뒤에는 확인하지 않음.
+- 맨 앞·맨 뒤·뒤로 n칸은 1~8호선만(2호선 지선 제외). 나머지는 칸 번호가 어느 쪽부터인지 몰라 "9번 칸 2번 문"만.
+- **민원 문자** (`ComplaintSheet`, `lib/subway-complaint.ts`): 문구 7개. 문자 앱에 번호와 내용을 채워 열고, 보내기는 사용자가 누름. 1·3·4호선은 열차가 있는 구간의 운영사로. 공항철도·신분당선은 전화, 우이신설·신림·서해·GTX-A는 번호를 못 찾아 버튼 없음.
+- **출구 자료** (`lib/subway-exit-info.json`, `npm run import-subway-exit-info`, `-- --refresh`면 TAGO를 새로 받음): 장소는 TAGO, 버스는 우리 정류장 자료에서 출구와 가장 가까운 정류장으로 계산(TAGO 버스 목록은 3분의 1이 옛 번호). 노선 자료를 새로 받은 뒤 다시 돌리기.
+- **탑승 띠** (`RideBand.tsx`, 시안 `docs/design/ride-bar-samples-2026-12-26`의 1번): 탑승 화면에서 나와도 모든 탭의 메뉴 바로 위 한 줄로 남고, 누르면 돌아간다. 이동 중 "사당까지 약 5분", 내리기 직전 "이번 역에서 내리세요 · 계단 9-2", 내린 뒤 15분 "사당에 내렸어요 · 출구 보기". 폰에 둔 탑승(`tayou.ride`)과 마지막 도착 예정 시각으로 세므로 서버를 더 부르지 않는다(예정 시각을 모를 때만 한 번). 지연은 탑승 화면을 열 때 바로잡힌다. `/subway`에서는 숨고, 역 화면은 배너가 대신한다.
+- 띠 높이는 `--ride-h`, 메뉴 위 자리는 `--dock`(광고 `--ad-h` + 띠). 메뉴 위에 붙는 것은 모두 `--dock`을 쓴다. 홈 "지금 탑승 중" 카드는 버스만 남았다.
 
 ## 4. 공공데이터 API와 호출량
 

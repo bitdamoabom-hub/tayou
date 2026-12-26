@@ -2,7 +2,7 @@
 // /subway: arrivals at the nearest station (or the first favorite when logged in), by line and direction. Spec §4-3.
 // Layout: the line's track panel with both directions' trains (SubwaySign), then the two directions side by side; the picked train's 알림·탔어요
 // stay at the bottom, everything used now and then folds below. Design: docs/design/subway-samples-2026-12-24/night.html
-import { startTransition, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { startTransition, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Bell, Bus, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, Footprints, Map as MapIcon, MapPin, Megaphone, Moon, OctagonX, PenLine, Pencil, Search, Star, Sunrise, TrainFront, TriangleAlert } from 'lucide-react';
@@ -16,11 +16,10 @@ import { kindText, lineIdOf, LINES, secondsLeft, stationTitle, statusNow, status
 import { lineName, stationLabel, stationName, stationShort } from '@/lib/station-names.ts';
 import { rich, useLang, useT } from '@/lib/i18n/client.tsx';
 import type { Lang, Tr } from '@/lib/i18n/index.ts';
-import StationToilets from './StationToilets.tsx';
-import StationLockers from './StationLockers.tsx';
-import StationEscalators from './StationEscalators.tsx';
-import type { Locker, Toilet } from '@/lib/kric.ts';
-import type { StationEscalators as EscalatorData } from '@/lib/escalators.ts';
+import StationFacts from './StationFacts.tsx';
+import { useFastExits } from './useFastExits.ts';
+import RidePage from './RidePage.tsx';
+import { joinRide, keepRide, readRide, ridePhase, type RideKept } from '@/lib/subway-ride-page.ts';
 import type { LastTrain } from '@/lib/subway-last.ts';
 import { kstNow } from '@/lib/alert-logic.ts';
 import { recordOpen } from '@/lib/routine.ts';
@@ -79,9 +78,45 @@ const toRight = (updn: string) => updn === '상행' || updn === '내선';
 const rowName = (v: LineView, i: number) => v.rows[i] ?? (v.loop ? v.rows[i - v.rows.length] : undefined) ?? '';
 const asOf = (d: Date, lang: Lang) => d.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
 
+/** /subway: the 탑승 화면 while I'm on a train (and a while after), else the station screen. A link to a station opens that station. */
 export default function Subway() {
+  const [ride, setRide] = useState<RideKept | null | undefined>(undefined); // the train I'm on (하차 알림; undefined = not known yet)
+  const [open, setOpen] = useState(false);
+  const save = (r: RideKept | null) => { keepRide(r); setRide(r); };
+  const off = () => fetch('/api/subway/rides', { method: 'DELETE' }).catch(() => null);
+  useLayoutEffect(() => { // before the paint: no glimpse of the station screen
+    const kept = readRide(), q = new URLSearchParams(location.search);
+    if (kept) setRide(kept);
+    setOpen(!q.has('station') && !q.has('ride'));
+    loadMe().then(u => { if (u) fetch('/api/subway/rides').then(r => r.json()).then(d => {
+      if (!d.ride) { if (!readRide()) setRide(null); return; }
+      const r = joinRide(d.ride, readRide());
+      save(r);
+      if (r.done) off(); // it didn't get through when I got off
+    }, () => {}); });
+  }, []);
+  const stop = async () => { buzz(); await off(); save(null); };
+  const show = (on: boolean) => { // the station screen opens on where I get off (it reads the address)
+    history.replaceState(null, '', location.pathname + (on || !ride ? '' : `?station=${encodeURIComponent(ride.destName)}`));
+    setOpen(on); scrollTo(0, 0);
+  };
+  if (ride && open) return (
+    <RidePage ride={ride} notices={<RideNotices ride={ride} />} onStop={stop} onEnd={() => save(null)} onStation={() => show(false)}
+      onSave={r => { if (r.done && !ride.done) off(); save(r); }} />
+  );
+  return <Station ride={ride} onRode={r => { setRide(readRide() ?? { ...r, at: Date.now() }); show(true); }} onStop={stop} onOpen={() => show(true)} />;
+}
+
+/** 지연·무정차 at the station I get off at: shown only when there is one. */
+function RideNotices({ ride }: { ride: RideKept }) {
+  const tr = useT(), lang = useLang();
+  return <NoticeBanners notices={useNotices(ride.destName, undefined)} line={ride.lineId} tr={tr} lang={lang} />;
+}
+
+function Station({ ride, onRode, onStop, onOpen }: { ride: RideKept | null | undefined; onRode: (r: Ride) => void; onStop: () => void; onOpen: () => void }) {
   const lang = useLang();
   const tr = useT(); // `t` is a train in this file
+  const gotOff = !!ride && ridePhase(ride, null, Date.now()) === 'after';
   const router = useRouter();
   const favs = useSubwayFavorites();
   const [me, setMe] = useState<Me | undefined>(undefined);
@@ -96,7 +131,6 @@ export default function Subway() {
   const [form, setForm] = useState<{ dir: SubwayDirection } & ({ kind: 'last'; last: LastTrain; week: 1 | 2 | 3 } | { kind: 'first'; first: { time: string; dest: string }; week: 1 | 2 | 3 } | { kind: 'arrival'; once?: boolean }) | null>(null);
   const [kinds, setKinds] = useState<SubwayDirection | null>(null); // 알림 받기 sheet for this 방면
   const [flash, setFlash] = useState<string | null>(null);
-  const [ride, setRide] = useState<Ride | null | undefined>(undefined); // the train I'm on (하차 알림; undefined = not known yet)
   const [rideForm, setRideForm] = useState<{ dir: SubwayDirection; train: SubwayTrain; from?: string } | null>(null); // from: where a train that already left is now
   const [stopsFor, setStopsFor] = useState<{ dir: SubwayDirection; train: SubwayTrain } | null>(null); // 급행 정차역 시트
   const [rideParam, setRideParam] = useState<{ no: string; line: string | null; updn: string | null } | null>(null); // ?ride=<train no>&line&updn from an arrival push
@@ -111,7 +145,7 @@ export default function Subway() {
   useEffect(() => {
     loadMe().then(u => {
       startTransition(() => setMe(u)); // transitions: held while the screen slides in (PageTransition.tsx)
-      if (u) { loadSubwayAlerts().then(setSubAlerts); fetch('/api/subway/rides').then(r => r.json()).then(d => setRide(d.ride ?? null), () => {}); }
+      if (u) loadSubwayAlerts().then(setSubAlerts);
     });
     saveMode('subway');
     const q = new URLSearchParams(location.search), no = q.get('ride');
@@ -240,7 +274,6 @@ export default function Subway() {
     }
     setRideParam(null);
   }, [rideParam, me, arr.lines, line?.id, dir?.updn, feedR.view, feedL.view]); // eslint-disable-line react-hooks/exhaustive-deps -- arr.lines changes with the station
-  const cancelRide = async () => { await fetch('/api/subway/rides', { method: 'DELETE' }).catch(() => null); setRide(null); buzz(); };
 
   const hasAlert = (d: SubwayDirection, kind: 'last' | 'first' | 'arrival' | 'once') =>
     !!sel && !!line && subAlerts.some(a => (kind === 'once' ? !!a.once_on && subwayStatusOf(a) === 'watching' : a.kind === kind && !a.once_on) && a.name === sel.name && a.line_id === line.id && a.updn === d.updn);
@@ -340,7 +373,6 @@ export default function Subway() {
   const card = dir && cardOf(dir);
   const ticks = incidentTicks(city, now);
   const talk = (place.groups?.length ?? 0) + (place.posts?.length ?? 0);
-  const toilet = fast.toilets.find(x => x.inside && x.floor !== null) ?? fast.toilets.find(x => x.floor !== null);
   const reportHere = () => openReport(line && dir ? `${line.id}:${dir.updn}` : null);
   const [, title, bracket] = /^(.+?)(?:\((.+)\))?$/.exec(sel ? stationLabel(sel.name, lang) : tr('subway.title'))!; // 잠실역 (송파구청): the bracket small
   const canRide = !!line && !!POSITION_LINES[line.id];
@@ -377,8 +409,8 @@ export default function Subway() {
       {ride === null && <AfterRideAsk mode="subway" riding={false} />}
       {ride && (
         <div className="card ride-banner" role="status">
-          <span className="grow"><TrainFront {...IC} /> {rich(tr('subway.ride.getOff', { dest: stationName(ride.destName, lang) }))} <span className="muted">· {tr('subway.ride.info', { line: lineName(LINES[ride.lineId]?.name ?? '', lang), no: ride.trainNo, before: tr(SUB_BEFORE_KEY[ride.before]) })}</span></span>
-          <button className="pill tap-pill" onClick={cancelRide}>{tr('subway.ride.stop')}</button>
+          <button type="button" className="grow ride-open" aria-label={tr('subway.rp.open')} onClick={onOpen}><TrainFront {...IC} /> {rich(tr(gotOff ? 'subway.rl.off' : 'subway.ride.getOff', { dest: stationName(ride.destName, lang) }))} <span className="muted">· {gotOff ? tr('subway.rl.exits') : tr('subway.ride.info', { line: lineName(LINES[ride.lineId]?.name ?? '', lang), no: ride.trainNo, before: tr(SUB_BEFORE_KEY[ride.before]) })}</span></button>
+          <button className="pill tap-pill" onClick={onStop}>{tr(gotOff ? 'subway.rp.close' : 'subway.ride.stop')}</button>
         </div>
       )}
 
@@ -428,21 +460,7 @@ export default function Subway() {
                 {fastSplit && <FastRest set={fastSplit.rest} station={sel.name} />}
               </Fold>
             )}
-            {!!(fast.escalators.exits.length || fast.escalators.inside.length) && (
-              <Fold key={`e${sel.name}`} label={tr('subway.esc.title')} value={fast.escalators.exits.length ? tr('subway.esc.exitCount', { n: fast.escalators.exits.length }) : tr('subway.esc.insideOnly')}>
-                <StationEscalators data={fast.escalators} station={sel.name} line={line?.name} />
-              </Fold>
-            )}
-            {fast.toilets.length > 0 && (
-              <Fold key={`t${sel.name}`} label={tr('subway.toilet.title')} value={toilet ? `${tr(toilet.under ? 'subway.toilet.under' : 'subway.toilet.above', { n: toilet.floor! })}` : tr('subway.sign.places', { n: fast.toilets.length })}>
-                <StationToilets list={fast.toilets} line={line?.name} />
-              </Fold>
-            )}
-            {fast.lockers.length > 0 && (
-              <Fold key={`l${sel.name}`} label={tr('subway.locker.title')} value={tr('subway.sign.places', { n: fast.lockers.length })}>
-                <StationLockers list={fast.lockers} line={line?.name} />
-              </Fold>
-            )}
+            <StationFacts key={sel.name} fast={fast} station={sel.name} line={line?.name} />
             {(weather || city?.place?.congest) && (
               <button type="button" className="sw-row" disabled={!city?.place?.congest} onClick={() => setCityOpen(true)}>
                 <span>{tr('subway.sign.around')}</span>
@@ -538,7 +556,7 @@ export default function Subway() {
       )}
       {rideForm && sel && line && (
         <RideSheet name={sel.name} line={line} dir={rideForm.dir} train={rideForm.train} from={rideForm.from} onClose={() => setRideForm(null)}
-          onSaved={r => { setRide(r); if (placeKey) rememberRide('subway', { place: placeKey, placeName: stationTitle(sel.name), targetId: `${r.lineId}:${r.updn}`, targetName: `${line.name} ${rideForm.dir.heading}`.slice(0, 20) }); setRideForm(null); setFlash(tr('subway.rideSaved', { name: stationName(r.destName, lang) })); setTimeout(() => setFlash(null), 3000); }} />
+          onSaved={r => { if (placeKey) rememberRide('subway', { place: placeKey, placeName: stationTitle(sel.name), targetId: `${r.lineId}:${r.updn}`, targetName: `${line.name} ${rideForm.dir.heading}`.slice(0, 20) }); setRideForm(null); onRode(r); }} />
       )}
       {report !== undefined && sel && placeKey && (
         <ReportSheet place={placeKey} placeName={stationTitle(sel.name)} mode="subway" target={report}
@@ -634,9 +652,6 @@ function LineTab({ name, color, on, off, onPick }: { name: string; color: string
 
 type FastRow = Omit<FastExit, 'stn'>;
 type TransferRow = Omit<FastTransfer, 'stn'>;
-type Fast = { exits: FastRow[]; transfers: TransferRow[]; toilets: Toilet[]; lockers: Locker[]; escalators: EscalatorData };
-const NO_ESC: EscalatorData = { exits: [], inside: [] };
-const NO_FAST: Fast = { exits: [], transfers: [], toilets: [], lockers: [], escalators: NO_ESC };
 const short = (stn: string) => stn.replace(/\(.*\)$/, '');
 
 type StationNotice = { id: string; lines: string[]; updn: string; title: string; body: string; startsAt: number; here: boolean };
@@ -674,20 +689,6 @@ function NoticeBanners({ notices, line, tr, lang }: { notices: StationNotice[]; 
       ))}
     </>
   );
-}
-
-/** 빠른 하차 and 빠른 환승 rows of a station (none until imported). */
-function useFastExits(name: string | null): Fast {
-  const [fast, setFast] = useState<Fast>(NO_FAST);
-  useEffect(() => {
-    setFast(NO_FAST);
-    if (!name) return;
-    let alive = true;
-    fetch(`/api/subway/fast?name=${encodeURIComponent(name)}`).then(r => (r.ok ? r.json() : null)).catch(() => null)
-      .then(j => { if (alive && j) startTransition(() => setFast({ exits: j.exits ?? [], transfers: j.transfers ?? [], toilets: j.toilets ?? [], lockers: j.lockers ?? [], escalators: j.escalators ?? NO_ESC })); });
-    return () => { alive = false; };
-  }, [name]);
-  return fast;
 }
 
 const uniq = <T,>(xs: T[]) => [...new Set(xs)];
