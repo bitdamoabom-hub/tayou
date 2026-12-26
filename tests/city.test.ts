@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   CITY_CODES, cityTurn, clearText, fcstSummary, flowHint, incidentKind, accName, peopleText, parseAccTime, parseAccXml, parseCitydata, pickPlace,
-  ridersHidden, roadSlow, tmToWgs, congestTone, atStreet, onWay, roadLine, type CityIncident,
+  ridersHidden, roadSlow, tmToWgs, congestTone, atStreet, linkHeading, onWay, roadLine, type CityIncident,
 } from '../lib/city.ts';
 import { CITY_CRON, places, PLACES_CRON } from '../worker/src/city.ts';
 import { tFor } from '../lib/i18n/index.ts';
@@ -31,12 +31,22 @@ test('parseAccXml: the 11-25 20:19 feed, 14 rows in Seoul with tidy text', () =>
   assert.equal(rows.length, 14);
   const crash = rows.find(r => r.info.includes('남부순환로'))!;
   assert.equal(crash.type, 'A01');
+  assert.equal(crash.link, '1210015400');
   assert.equal(crash.clearAt, kst('2026-11-25T21:00:00'));
   assert.equal(crash.startedAt, kst('2026-11-25T20:19:00'));
   const long = rows.find(r => r.info.includes('봉은교'))!;
   assert.ok(long.info.includes('\n'), 'CRs become line breaks');
   assert.ok(!long.info.includes('&#13;'));
   for (const r of rows) assert.ok(r.lat > 37.4 && r.lat < 37.7 && r.lng > 126.7 && r.lng < 127.2, r.info);
+});
+
+test('linkHeading: the way of the piece nearest the accident, whatever the order of the rows; no link → null', () => {
+  const v = (n: number, x: number, y: number) => `<row><link_id>1</link_id><ver_seq>${n}</ver_seq><grs80tm_x>${x}</grs80tm_x><grs80tm_y>${y}</grs80tm_y></row>`;
+  const east = v(2, 200200, 450000) + v(1, 200000, 450000) + v(3, 200200, 450300); // 200 m east, then 300 m north
+  assert.equal(linkHeading(east, 200100, 450010), 90);
+  assert.equal(linkHeading(east, 200190, 450200), 0);
+  assert.equal(linkHeading(v(1, 200200, 450000) + v(2, 200000, 450000), 200100, 450010), 270); // the other side of the road
+  assert.equal(linkHeading('<RESULT><CODE>INFO-200</CODE></RESULT>', 200100, 450010), null);
 });
 
 test('parseAccXml drops a broken row and keeps the rest', () => {
@@ -162,6 +172,7 @@ const acc = (type: string, o: Partial<CityIncident> = {}): CityIncident =>
 test('atStreet: an accident on an expressway beside the stop is not the stop\'s, 남부순환로 is a street', () => {
   assert.equal(atStreet({ info: '경부고속도로 서울방향(서초IC→반포IC) 3차로 낙하물' }), false);
   assert.equal(atStreet({ info: '내부순환로 성산방향(정릉램프→국민대램프) 1차로 고장차량' }), false);
+  assert.equal(atStreet({ info: '분당수서로 청담대교방향(청담대교남단→청담대교북단) 2차로 추돌사고' }), false);
   assert.equal(atStreet({ info: '[기타] 강변북로 구리 방향 통제' }), false);
   assert.equal(atStreet({ info: '남부순환로 (사당역 → 경부고속도로 입구) 사고' }), true);
   assert.equal(atStreet({ info: '신반포로 (고속터미널 → 논현역) 사고' }), true);

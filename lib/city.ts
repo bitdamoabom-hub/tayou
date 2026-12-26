@@ -10,6 +10,7 @@ export const CITY_CODES: string[] = Array.from({ length: 131 }, (_, i) => `POI${
 export const cityTurn = (ms: number) => CITY_CODES.filter((_, i) => i % 5 === Math.floor(ms / 60_000) % 5);
 
 export const accInfoUrl = (key: string) => `http://openapi.seoul.go.kr:8088/${key}/xml/AccInfo/1/1000/`; // xml only: json answers ERROR-301
+export const linkUrl = (key: string, link: string) => `http://openapi.seoul.go.kr:8088/${key}/xml/LinkVerInfo/1/1000/${link}/`; // a road link's points, in the order traffic runs
 export const citydataUrl = (key: string, code: string) => `http://openapi.seoul.go.kr:8088/${key}/json/citydata/1/5/${code}`;
 
 /** 돌발 유형 (AccMainCode, 2026-11-25): 교통사고 차량고장 보행사고 공사 낙하물 버스사고 지하철사고 화재 기상·재난 집회·행사 기타 제보 단순정보.
@@ -71,20 +72,38 @@ const tidy = (s: string) => unescape(s).split(/\r\n?|\n/).map(l => l.replace(/\s
 
 export type Incident = { id: string; type: string; dtype: string | null; info: string; lng: number; lat: number; startedAt: number | null; clearAt: number | null };
 
+const field = (row: string, t: string) => row.match(new RegExp(`<${t}>([^<]*)</${t}>`))?.[1]?.trim() ?? '';
+/** An incident as Seoul sends it: link = its road link ('' = none), x and y = where it is in Seoul's coordinates. */
+export type AccRow = Incident & { link: string; x: number; y: number };
+
 /** AccInfo xml → incidents. A row without an id, kind, text or plausible Seoul position is dropped; the rest are kept. */
-export function parseAccXml(xml: string): Incident[] {
-  const out: Incident[] = [];
+export function parseAccXml(xml: string): AccRow[] {
+  const out: AccRow[] = [];
   for (const row of xml.split('<row>').slice(1)) {
-    const g = (t: string) => row.match(new RegExp(`<${t}>([^<]*)</${t}>`))?.[1]?.trim() ?? '';
+    const g = (t: string) => field(row, t);
     const id = g('acc_id'), type = g('acc_type'), info = tidy(g('acc_info'));
     const x = Number(g('grs80tm_x')), y = Number(g('grs80tm_y'));
     if (!id || !type || !info || !x || !y) continue;
     const { lng, lat } = tmToWgs(x, y);
     if (!(lat > 37.3 && lat < 37.8 && lng > 126.7 && lng < 127.3)) continue; // Seoul and its edges
-    out.push({ id, type, dtype: g('acc_dtype') || null, info, lng, lat,
+    out.push({ id, type, dtype: g('acc_dtype') || null, info, lng, lat, x, y, link: /^\d+$/.test(g('link_id')) ? g('link_id') : '',
       startedAt: parseAccTime(g('occr_date'), g('occr_time')), clearAt: parseAccTime(g('exp_clr_date'), g('exp_clr_time')) });
   }
   return out;
+}
+
+/** LinkVerInfo xml → which way traffic goes at x, y (degrees from north): a link is one carriageway, the other side of the road has its own. null: no such link. */
+export function linkHeading(xml: string, x: number, y: number): number | null {
+  const v = xml.split('<row>').slice(1).map(r => ({ n: Number(field(r, 'ver_seq')), x: Number(field(r, 'grs80tm_x')), y: Number(field(r, 'grs80tm_y')) }))
+    .filter(p => p.n && p.x && p.y).sort((a, b) => a.n - b.n);
+  let best: number | null = null, near = Infinity;
+  for (let i = 1; i < v.length; i++) { // the piece nearest the accident: a link can bend
+    const a = v[i - 1], dx = v[i].x - a.x, dy = v[i].y - a.y, len2 = dx * dx + dy * dy;
+    if (!len2) continue;
+    const k = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / len2)), d = Math.hypot(x - a.x - k * dx, y - a.y - k * dy);
+    if (d < near) { near = d; best = Math.atan2(dx, dy); }
+  }
+  return best === null ? null : Math.round((best * 180) / Math.PI + 360) % 360;
 }
 
 export const CONGEST = ['여유', '보통', '약간 붐빔', '붐빔'] as const;
@@ -171,7 +190,7 @@ export const accName = (type: string, t: Tr = tFor('ko'), kind?: IncidentKind) =
 
 /** Roads without bus stops, by the road Seoul's text starts with ("내부순환로 성산방향(…) 고장차량"): what happens on one is no news for a stop beside or
  *  under it. 남부순환로 is an ordinary street. SQL uses the same pattern. */
-export const EXPRESSWAY = /^(\[[^\]]*\] *)?\S*(고속도로|올림픽대로|강변북로|(동부|서부|북부)간선|내부순환|강남순환)/;
+export const EXPRESSWAY = /^(\[[^\]]*\] *)?\S*(고속도로|올림픽대로|강변북로|(동부|서부|북부)간선|내부순환|강남순환|분당수서로)/;
 export const atStreet = (i: { info: string }) => !EXPRESSWAY.test(i.info);
 
 export const NEAR_MAX = 5; // the most incidents /api/city names

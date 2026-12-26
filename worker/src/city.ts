@@ -1,13 +1,13 @@
 // Every 5 minutes (CITY_CRON): 서울 돌발정보 (all of Seoul, one call). Every minute at commute hours (PLACES_CRON): a fifth of 실시간 도시데이터 (121 places, one call each). Into the DB,
 // which /api/city and the 동네 map read. Screens never call Seoul. Spec: docs/superpowers/specs/2026-11-25-seoul-citydata-design.md.
 import { getSql, countCall } from '../../lib/db.ts';
-import { accInfoUrl, citydataUrl, cityTurn, parseAccXml, parseCitydata, type CityPlaceRow } from '../../lib/city.ts';
+import { accInfoUrl, BUS_ACC, citydataUrl, cityTurn, linkHeading, linkUrl, parseAccXml, parseCitydata, type CityPlaceRow } from '../../lib/city.ts';
 
 export const CITY_CRON = '*/5 * * * *';
 export const PLACES_CRON = '* 8-12,22-23 * * *'; // UTC: 07~09, 17~22 KST, the hours of PEAK in lib/quota.ts (user, 2026-12-26)
 export type CityEnv = { HYPERDRIVE?: { connectionString: string }; DATABASE_URL?: string; SEOUL_CITYDATA_KEY?: string };
 
-const TIMEOUT_MS = 8000, PARALLEL = 10;
+const TIMEOUT_MS = 8000, PARALLEL = 10, LINKS = 20; // LINKS: new accidents looked up a run (a run gets 50 calls); the rest and the failed 5 min later
 // shortcut: runaway guard only. The key has no published daily cap and 활용사례 approval lifts it (spec 1-3); at 5 min this is ~10k/day.
 const DAILY_LIMIT = 60_000;
 
@@ -27,21 +27,26 @@ export async function runCity(env: CityEnv, cron: string, at: number) {
   } finally { await sql.end(); }
 }
 
-async function incidents(sql: ReturnType<typeof getSql>, key: string) {
+export async function incidents(sql: ReturnType<typeof getSql>, key: string) {
   const xml = await get(accInfoUrl(key));
   await countCall(sql, 'seoul_citydata', 1);
   if (!xml.includes('INFO-000') && !xml.includes('<row>')) throw new Error(xml.slice(0, 200)); // an error answer must not clear the table
-  const rows = parseAccXml(xml).map(r => ({ ...r, startedAt: r.startedAt && new Date(r.startedAt).toISOString(), clearAt: r.clearAt && new Date(r.clearAt).toISOString() }));
+  const all = parseAccXml(xml), known = new Set((await sql`select id from city_incidents where heading is not null`).map(r => r.id as string));
+  // Which carriageway each new accident is on: asked once.
+  const ask = all.filter(r => r.link && BUS_ACC.includes(r.type) && !known.has(r.id)).slice(0, LINKS);
+  const heading = new Map(await Promise.all(ask.map(async r => [r.id, await get(linkUrl(key, r.link)).then(x => linkHeading(x, r.x, r.y), () => null)] as const)));
+  if (ask.length) await countCall(sql, 'seoul_citydata', ask.length);
+  const rows = all.map(r => ({ ...r, heading: heading.get(r.id) ?? null, startedAt: r.startedAt && new Date(r.startedAt).toISOString(), clearAt: r.clearAt && new Date(r.clearAt).toISOString() }));
   // Replace: what's no longer listed has been cleared.
   await sql.begin(async tx => {
     await tx`delete from city_incidents where not (id = any(${rows.map(r => r.id)}::text[]))`;
     if (rows.length) await tx`
-      insert into city_incidents (id, type, dtype, info, geom, started_at, clear_at)
-      select id, type, dtype, info, st_makepoint(lng, lat)::geography, "startedAt", "clearAt"
+      insert into city_incidents (id, type, dtype, info, geom, started_at, clear_at, heading)
+      select id, type, dtype, info, st_makepoint(lng, lat)::geography, "startedAt", "clearAt", heading
       from json_to_recordset(${sql.json(rows)}::json)
-        as x(id text, type text, dtype text, info text, lng float8, lat float8, "startedAt" timestamptz, "clearAt" timestamptz)
+        as x(id text, type text, dtype text, info text, lng float8, lat float8, "startedAt" timestamptz, "clearAt" timestamptz, heading smallint)
       on conflict (id) do update set type = excluded.type, dtype = excluded.dtype, info = excluded.info, geom = excluded.geom,
-        started_at = excluded.started_at, clear_at = excluded.clear_at, updated_at = now()`;
+        started_at = excluded.started_at, clear_at = excluded.clear_at, heading = coalesce(excluded.heading, city_incidents.heading), updated_at = now()`;
   });
 }
 
