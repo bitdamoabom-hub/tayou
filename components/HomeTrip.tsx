@@ -28,7 +28,8 @@ export function HomeWalk({ from, to, sec }: { from: LatLng; to: Place; sec: numb
   return <><div className="htr-next"><b>{t('route.walkAll', { n: mins(sec) })}</b></div><WalkMap from={from} to={to} href={mapTo(to)} /></>;
 }
 
-export default function HomeTrip({ from, to }: { from: LatLng; to: Place }) {
+export default function HomeTrip({ from: here, to }: { from: LatLng; to: Place }) {
+  const [from] = useState(here); // the ways found stay while I walk them
   const t = useT();
   const lang = useLang();
   const door = useTrip(from, to);

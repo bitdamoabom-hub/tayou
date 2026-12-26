@@ -33,33 +33,38 @@ import Tick from './Tick.tsx';
 
 const PLACES = 5, PAIR_ROWS = 2, ROWS = 3, DRAWN = 9;
 const PLATFORM_MIN = 2; // from the station's door to the platform (lib/nearby.ts)
+const RETRY_MS = 10_000; // the stops around a new place could not be loaded (a tunnel)
 const TRAIN_ASK_SEC = 180; // a train nearer than this: no time left for an alert
 const TONE: Record<Tone, string> = { blue: 'var(--hn-blue)', green: 'var(--hn-green)', red: 'var(--hn-red)' };
 
 /** off: turns the one-off for this bus off; null when there is none (a regular alert is changed in the 알림 tab). */
 export type BusAlert = { on: (s: Station, a: Arrival) => boolean; busy: boolean; ask: (s: Station, a: Arrival) => void; off: (s: Station, a: Arrival) => (() => void) | null };
-export type Near = { stops: NearStop[]; station: NearStation | null; failed?: boolean };
+/** near: the place it is for. */
+export type Near = { near: string; stops: NearStop[]; station: NearStation | null; failed?: boolean };
 
-let kept: { near: string; v: Near } | null = null; // the last answer: the home slides back in with its stops on it
+let kept: Near | null = null; // the last answer: the home slides back in with its stops on it
 
 /** The stops around and the nearest station (CDN a day); empty when it can't be loaded (offline too). */
 export async function loadNear(near: string, signal: AbortSignal): Promise<Near> {
   const d = await fetch(`/api/places/stops?near=${near}`, { signal }).then(r => (r.ok ? r.json() : null)).catch(() => null);
-  const got: Near = { stops: d?.stops ?? [], station: d?.station ?? null, failed: !d?.stops };
-  if (d?.stops) kept = { near, v: got };
+  const got: Near = { near, stops: d?.stops ?? [], station: d?.station ?? null, failed: !d?.stops };
+  if (d?.stops) kept = got;
   return got;
 }
 
-/** loadNear, null while loading. */
+/** loadNear, null until the first answer. As I move the last answer stays until the next one is here. */
 export function useNear(near: string | null): Near | null {
-  const [v, setV] = useState<Near | null>(() => (kept?.near === near ? kept.v : null));
+  const [v, setV] = useState<Near | null>(() => (kept?.near === near ? kept : null));
   useEffect(() => {
-    if (near && kept?.near === near) return setV(kept.v);
-    setV(null);
-    if (!near) return;
+    if (!near) return setV(null);
     const c = new AbortController();
-    loadNear(near, c.signal).then(got => c.signal.aborted || setV(got));
-    return () => c.abort();
+    const stop = pollVisible(async () => {
+      const got = kept?.near === near ? kept : await loadNear(near, c.signal);
+      if (c.signal.aborted) return null;
+      setV(old => (got.failed && old ? old : got));
+      return got.failed ? RETRY_MS : null;
+    });
+    return () => { c.abort(); stop(); };
   }, [near]);
   return v;
 }
@@ -69,7 +74,7 @@ type Live = { list: Arrival[]; at: number };
 /** Stop id → its arrivals (absent = loading, null = couldn't load), refreshed like the stop screen. off: keeps what it has. */
 function useArrivals(stops: StopCard[], off: boolean): Record<string, Live | null> {
   const [got, setGot] = useState<Record<string, Live | null>>({});
-  const key = stops.map(s => `${s.region}/${s.id}`).join(',');
+  const key = stops.map(s => `${s.region}/${s.id}`).sort().join(','); // sorted: the nearer side changes as I walk, the stops don't
   useEffect(() => {
     if (off || !key) return;
     let alive = true;
@@ -109,9 +114,9 @@ export const placeLabel = (p: NearPlace, lang: Lang) => (p.st ? stationLabel(p.s
 export const Face = ({ rail }: { rail: boolean }) => <span className="hn-face" aria-hidden dangerouslySetInnerHTML={{ __html: stopFace(rail) }} />;
 
 /** paused: a sheet is open over the home (the stop's own asks for its arrivals). slot: the alert card under the list, for the place open here.
- *  from: the name of a place picked, when me is that place and not where I am. */
-export default function HomeNear({ me, from, near, paused, onOpen, onLook, busAlert, railAlert, slot }: {
-  me: LatLng; from?: string; near: Near; paused: boolean; onOpen: (s: Station) => void; onLook: OnLook; busAlert: BusAlert; railAlert: RailAlert; slot: HTMLElement | null;
+ *  dot: where I am by now, me in smaller steps (lib/use-geo.ts). from: the name of a place picked, when me is that place and not where I am. */
+export default function HomeNear({ me, dot, from, near, paused, onOpen, onLook, busAlert, railAlert, slot }: {
+  me: LatLng; dot?: LatLng; from?: string; near: Near; paused: boolean; onOpen: (s: Station) => void; onLook: OnLook; busAlert: BusAlert; railAlert: RailAlert; slot: HTMLElement | null;
 }) {
   const t = useT();
   const lang = useLang();
@@ -119,13 +124,14 @@ export default function HomeNear({ me, from, near, paused, onOpen, onLook, busAl
   const list = useMemo(() => nearPlaces(me, near.stops, near.station, new Set(favs?.map(f => f.id))), [me, near, favs]);
   const [wide, setWide] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
-  const shown = wide ? list : list.slice(0, PLACES), more = list.length - PLACES;
+  const shown = wide ? list : list.filter((p, i) => i < PLACES || p.key === picked), more = list.length - (wide ? PLACES : shown.length); // the one picked stays as others come nearer
   const cur = shown.find(p => p.key === picked) ?? list[0];
   const label = (p: NearPlace) => placeLabel(p, lang);
   const marks = useMemo<HomeMark[]>(() => shown.map((p, i) => ({ key: p.key, label: label(p), rail: !!p.st, must: i < PLACES,
-    sides: p.sides.length > 1 ? p.sides.map((s, k) => ({ at: { lat: s[0].lat, lng: s[0].lng }, way: way(p, k, lang, t) })) : [{ at: { lat: p.at.lat, lng: p.at.lng }, way: '' }] })), [list, wide, lang]); // eslint-disable-line react-hooks/exhaustive-deps
-  const open = useRef<HTMLElement>(null);
-  useEffect(() => { if (picked) intoView(open.current); }, [picked]);
+    sides: p.sides.length > 1 ? p.sides.map((s, k) => ({ at: { lat: s[0].lat, lng: s[0].lng }, way: way(p, k, lang, t) })) : [{ at: { lat: p.at.lat, lng: p.at.lng }, way: '' }] })), [list, shown.length, lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  const open = useRef<HTMLElement>(null), was = useRef(cur.key);
+  useEffect(() => { if (picked && picked !== was.current) intoView(open.current); }, [picked]);
+  useEffect(() => { was.current = cur.key; });
   const st = near.station;
   // From 21:00 the card is for the last train, when the station near me has its times; else it stays with the place open.
   const clock = kstNow(new Date(useNow(30_000))).time, rail = list.find(p => p.key === STATION), subFavs = useSubwayFavorites();
@@ -133,7 +139,7 @@ export default function HomeNear({ me, from, near, paused, onOpen, onLook, busAl
   const tonight = isNight(clock) && rail && lasts ? lastLines(lasts, own ?? walk + PLATFORM_MIN, clock) : [], last = tonight.some(l => l.rows.length);
   return (
     <>
-      <HomeMap me={me} from={from} marks={marks} sel={cur.key} onPick={setPicked} onLook={onLook} />
+      <HomeMap me={me} dot={dot} from={from} marks={marks} sel={cur.key} onPick={setPicked} onLook={onLook} />
       <div className="hn-panel">
         {shown.map((p, i) => (
           <PlaceRow key={p.key} p={p} from={from} label={label(p)} open={p === cur} live={i < PLACES || p === cur} off={paused || !favs} // favorites decide which come first: wait for them, or others are asked too
@@ -173,14 +179,14 @@ function PlaceRow({ p, from, label, open, live, off, box, onPick, onOpen, busAle
   const lines = useTrains(p.st?.name, off || !live);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [all, setAll] = useState(false);
-  const tap = (key: string) => setOpenKey(k => (k === key ? null : key));
+  const tap = (key: string) => { setOpenKey(k => (k === key ? null : key)); onPick(); }; // reading it: it stays open as I move
 
-  const busRows = (side: StopCard[], si: number): Row[] => side.flatMap(s => {
+  const busRows = (side: StopCard[]): Row[] => side.flatMap(s => {
     const g = got[s.id], route = new Map(s.routes.map(r => [r.id, r])), sign = signNo(s);
     const row = (id: string, no: string, a: Arrival | null): Row => {
       const r = route.get(id), names = uniq(r?.to, lang), dest = a?.routeDestName ?? s.toward, sec = a && a.predictTimeSec1 !== null ? secLeft(a.predictTimeSec1, g!.at, now) : null;
       return {
-        key: `${si}:${s.id}:${id}-${a?.staOrder ?? ''}`, no, color: TONE[r?.tone ?? 'blue'], goes: names || (dest ? t('home.toward', { dest: stopLabel(dest) }) : ''), sec, s, a,
+        key: `${s.id}:${id}-${a?.staOrder ?? ''}`, no, color: TONE[r?.tone ?? 'blue'], goes: names || (dest ? t('home.toward', { dest: stopLabel(dest) }) : ''), sec, s, a,
         more: () => {
           const on = !!a && busAlert.on(s, a);
           return (
@@ -219,7 +225,7 @@ function PlaceRow({ p, from, label, open, live, off, box, onPick, onOpen, busAle
     };
   };
 
-  const buses = p.st ? [] : p.sides.map(busRows);
+  const buses = p.st ? [] : p.sides.map(s => busRows(s));
   const rail = (lines ?? []).map(l => ({ l, rows: l.directions.map(d => trainRow(l, d)) }));
   const rows = [...buses.flat(), ...rail.flatMap(x => x.rows)];
   const ids = p.sides.flat().map(s => s.id), waiting = p.st ? lines === undefined : ids.some(id => got[id] === undefined);

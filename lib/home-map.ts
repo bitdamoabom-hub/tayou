@@ -11,7 +11,10 @@ export type HomeMapView = {
   fit(see: LatLng[]): void;
   /** Where a point is on the map now, from its top left. */
   px(p: LatLng): { x: number; y: number };
+  /** pins: my dot last. */
   draw(d: { me: LatLng; to: LatLng; pins: HomePin[] }): void;
+  /** Moves my dot and its end of the line; the faces stay as drawn. */
+  moveMe(p: LatLng): void;
   /** The place in the middle of the map. */
   center(): LatLng;
   /** How close it is: a bigger number is closer. */
@@ -41,7 +44,7 @@ const START = { lat: 37.5547, lng: 126.9707 };
 function naverHome(naver: any, parent: HTMLElement): HomeMapView {
   const { map } = keptNaverMap(naver, 'stops', parent, START, NEAREST);
   const ll = (p: LatLng) => new naver.maps.LatLng(p.lat, p.lng);
-  let drawn: any[] = [], rest: any = null;
+  let drawn: any[] = [], goal: any = null, rest: any = null;
   const clear = () => { drawn.forEach(o => o.setMap(null)); drawn = []; };
   return {
     fit(see) {
@@ -56,9 +59,11 @@ function naverHome(naver: any, parent: HTMLElement): HomeMapView {
     },
     draw({ me, to, pins }) {
       clear();
-      drawn.push(new naver.maps.Polyline({ map, path: [ll(me), ll(to)], strokeColor: LINE, strokeWeight: 5, strokeStyle: 'shortdot', strokeLineCap: 'round' }));
+      goal = ll(to);
+      drawn.push(new naver.maps.Polyline({ map, path: [ll(me), goal], strokeColor: LINE, strokeWeight: 5, strokeStyle: 'shortdot', strokeLineCap: 'round' }));
       for (const p of pins) drawn.push(naverOverlay(naver, map, p.at, p.el, p.z));
     },
+    moveMe(p) { drawn[0]?.setPath([ll(p), goal]); drawn.at(-1)?.setPosition(ll(p)); },
     center: () => (c => ({ lat: c.lat(), lng: c.lng() }))(map.getCenter()),
     zoom: () => map.getZoom(),
     zoomBy: n => map.setZoom(map.getZoom() + n, true),
@@ -70,7 +75,7 @@ function naverHome(naver: any, parent: HTMLElement): HomeMapView {
 function kakaoHome(kakao: any, parent: HTMLElement): HomeMapView {
   const { map } = keptMap(kakao, 'stops', parent, START, 2);
   const ll = (p: LatLng) => new kakao.maps.LatLng(p.lat, p.lng);
-  let drawn: any[] = [], rest: (() => void) | null = null;
+  let drawn: any[] = [], goal: any = null, rest: (() => void) | null = null;
   const clear = () => { drawn.forEach(o => o.setMap(null)); drawn = []; };
   return {
     fit(see) {
@@ -81,9 +86,11 @@ function kakaoHome(kakao: any, parent: HTMLElement): HomeMapView {
     px: p => map.getProjection().containerPointFromCoords(ll(p)),
     draw({ me, to, pins }) {
       clear();
-      drawn.push(new kakao.maps.Polyline({ map, path: [ll(me), ll(to)], strokeColor: LINE, strokeWeight: 5, strokeOpacity: 1, strokeStyle: 'shortdot' }));
+      goal = ll(to);
+      drawn.push(new kakao.maps.Polyline({ map, path: [ll(me), goal], strokeColor: LINE, strokeWeight: 5, strokeOpacity: 1, strokeStyle: 'shortdot' }));
       for (const p of pins) drawn.push(new kakao.maps.CustomOverlay({ map, position: ll(p.at), content: p.el, zIndex: p.z, yAnchor: 0.5, clickable: true }));
     },
+    moveMe(p) { drawn[0]?.setPath([ll(p), goal]); drawn.at(-1)?.setPosition(ll(p)); },
     center: () => (c => ({ lat: c.getLat(), lng: c.getLng() }))(map.getCenter()),
     zoom: () => -map.getLevel(), // Kakao counts up as it goes out
     zoomBy: n => map.setLevel(map.getLevel() - n, { animate: true }),

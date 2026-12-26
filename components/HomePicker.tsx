@@ -1,7 +1,7 @@
 'use client';
 // Home: where to board and where the buses go (외출, HomeOut), or on a commute / the way home the sky header and its "지금 나가면" card (favorite or nearest bus/train, 버스·지하철 switch), then favorites, the "지금" card
 // (notice / last train), 아까 본 곳 and the doors to 버스 and 지하철 — and, logged out, what tayou does. The alert card (HomeAsk) sits right under the 외출 list.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { DEFAULT_STOPS, kstNow, LAST_MIN, sameBus, type Arrival } from '@/lib/alert-logic.ts';
 import { canQuickOnceBus } from '@/lib/alert-presets.ts';
@@ -75,7 +75,9 @@ export default function HomePicker() {
   const [suggest, setSuggest] = useState<ReturnType<typeof suggestRoutine>>(null);
   const [subReady, setSubReady] = useState(false);
   const [often, setOften] = useState<ReturnType<typeof suggestLeave>>(null); // a train I usually board (this device's 탔어요 log)
-  const geo = useGeo();
+  const geo = useGeo(true);
+  const start = useRef(geo.pos);
+  start.current ??= geo.pos; // the first fix: walking doesn't turn 외출 into 집으로
   const busFavs = useFavorites();
   const subFavs = useSubwayFavorites();
   const [nearStop, setNearStop] = useState<(Station & { dist: number }) | null | undefined>(undefined);
@@ -105,10 +107,13 @@ export default function HomePicker() {
     const p = geo.pos;
     if (!p) return;
     const q = snapNear(p); // shared CDN cache; re-sorted by the real position
-    fetch(`/api/stations?near=${q.lng},${q.lat}&r=1000`).then(r => r.json())
-      .then(d => setNearStop(byDistance(p, (d.stations ?? []) as Station[])[0] ?? null), () => setNearStop(null));
-    fetch(`/api/subway/stations?near=${q.lng},${q.lat}`).then(r => r.json())
-      .then(d => setNearStation(byDistance(p, (d.stations ?? []) as SubwayStation[])[0] ?? null), () => setNearStation(null));
+    const c = new AbortController(), { signal } = c;
+    const failed = <T,>(old: T | undefined) => (old === undefined && !signal.aborted ? null : old); // no signal on the way: the last ones stay
+    fetch(`/api/stations?near=${q.lng},${q.lat}&r=1000`, { signal }).then(r => r.json())
+      .then(d => setNearStop(byDistance(p, (d.stations ?? []) as Station[])[0] ?? null)).catch(() => setNearStop(failed));
+    fetch(`/api/subway/stations?near=${q.lng},${q.lat}`, { signal }).then(r => r.json())
+      .then(d => setNearStation(byDistance(p, (d.stations ?? []) as SubwayStation[])[0] ?? null)).catch(() => setNearStation(failed));
+    return () => c.abort();
   }, [geo.pos]);
 
   const loggedIn = !!me;
@@ -125,12 +130,15 @@ export default function HomePicker() {
   const [home, setHome] = useState<HomePlace | null>(null);
   const [homeSheet, setHomeSheet] = useState(false);
   const [nudgeNo, setNudgeNo] = useState(true);
-  const [outEmpty, setOutEmpty] = useState(false); // no stops near here: the usual card
+  const [emptyAt, setEmptyAt] = useState<typeof geo.pos>(null); // no stops near there: the usual card, until I come to some
+  useEffect(() => {
+    if (emptyAt && emptyAt !== geo.pos && [nearStop?.dist, nearStation?.dist].some(d => d !== undefined && d <= HOME_M)) setEmptyAt(null);
+  }, [nearStop, nearStation]); // eslint-disable-line react-hooks/exhaustive-deps -- they answer after geo.pos has changed
   useEffect(() => {
     try { setScenePicked(localStorage.getItem(SCENE_KEY)); setNudgeNo(localStorage.getItem(NUDGE_NO_KEY) === '1'); } catch { /* private mode */ }
     setHome(readHome());
   }, []);
-  const scene = pickScene({ picked: scenePicked, today: now.date, routineId: active?.id ?? null, homeDist: home && geo.pos ? distM(geo.pos, home) : null,
+  const scene = pickScene({ picked: scenePicked, today: now.date, routineId: active?.id ?? null, homeDist: home && start.current ? distM(start.current, home) : null,
     clock: now.time.slice(0, 5), weekend: now.dayBit >= 32 || isHoliday(now.date) });
   const routine = scene === 'commute' ? active : null;
   const chooseScene = (s: Scene) => {
@@ -188,7 +196,7 @@ export default function HomePicker() {
     : busSrc === 'nearby' ? nearStop : null);
   const station = xSub ?? (subSrc === 'favorite' ? rSub ?? subFavs![0] : subSrc === 'nearby' ? nearStation : null);
 
-  const outOn = scene === 'out' && !outEmpty; // HomeOut in place of the card: it asks for its own stop, this one shows nowhere
+  const outOn = scene === 'out' && !emptyAt; // HomeOut in place of the card: it asks for its own stop, this one shows nowhere
   const busLive = useLive(busStop && !outOn ? `/api/stations/${busStop.region}/${busStop.id}/arrivals` : null, d => ({ list: d.arrivals as Arrival[], at: new Date(dataTime(Date.now(), d.age)) }), d => arrivalPollMs(d.arrivals));
   const soonest = busLive?.list.filter(x => x.predictTimeSec1 !== null).sort((x, y) => x.predictTimeSec1! - y.predictTimeSec1!)[0];
   // Trains at my station, soonest first: the header (and its next two).
@@ -390,7 +398,7 @@ export default function HomePicker() {
   return (
     <div className="page">
       {outOn ? (
-          <HomeOut pos={geo.pos} geo={geo} onEmpty={() => setOutEmpty(true)} railAlert={railAlert} slot={slot} top={<>{rideCard}{nowCard}</>}
+          <HomeOut pos={geo.pos} dot={geo.dot} geo={geo} onEmpty={() => setEmptyAt(geo.pos)} railAlert={railAlert} slot={slot} top={<>{rideCard}{nowCard}</>}
             busAlert={{ on: isWatched, busy: quickBusy, ask: quickBusAlert, off: busOff }}
             modes={<>
               {active && <button type="button" className="hn-mode" onClick={() => chooseScene('commute')}><Briefcase size={20} aria-hidden />{routineLabel(active.label, t)}</button>}

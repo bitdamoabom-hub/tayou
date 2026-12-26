@@ -41,6 +41,9 @@ export function distM(a: LatLng, b: LatLng): number {
   return Math.hypot(x, b.lat - a.lat) * 111_320;
 }
 
+/** A new fix is a real move, not GPS jitter: farther than 10 m and than the fix's own error (accuracy, metres). */
+export const hasMoved = (from: LatLng, to: LatLng, accuracy: number): boolean => distM(from, to) > Math.max(10, accuracy);
+
 /** Moving less than this (GPS jitter) keeps the stops already loaded. Below the snap grid (~88m), so two snapped points
  *  are either the same place or a fresh load: a ring query from a different centre would leave gaps. */
 const SAME_PLACE_M = 50;

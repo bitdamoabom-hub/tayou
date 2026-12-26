@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { distM, parseLngLat, formatDist, pickRadius, planLoad, RADIUS_OPTIONS, DEFAULT_RADIUS_M, sideOf, snapNear, byDistance } from '../lib/geo.ts';
+import { distM, parseLngLat, formatDist, pickRadius, planLoad, RADIUS_OPTIONS, DEFAULT_RADIUS_M, sideOf, snapNear, byDistance, hasMoved } from '../lib/geo.ts';
 
 const 수원역 = { lat: 37.2667, lng: 127.0011 };
 
@@ -70,4 +70,12 @@ test('byDistance: re-sorts by the real position and sets dist', () => {
   const out = byDistance(me, [a, b]);
   assert.deepEqual(out.map(s => s.name), ['b', 'a']);
   assert.equal(Math.round(out[0].dist), 11);
+});
+
+test('hasMoved: a real move is farther than 10 m and than the fix\'s own error', () => {
+  const north = (m: number) => ({ lat: 수원역.lat + m / 111_320, lng: 수원역.lng });
+  assert.equal(hasMoved(수원역, north(8), 5), false); // jitter
+  assert.equal(hasMoved(수원역, north(12), 5), true); // walking
+  assert.equal(hasMoved(수원역, north(60), 80), false); // indoors: the fix is no surer than that
+  assert.equal(hasMoved(수원역, north(2000), 800), true); // off the subway a few stations on, still a rough fix
 });

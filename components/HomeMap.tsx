@@ -1,6 +1,6 @@
 'use client';
 // 홈의 지도: my dot, a dotted line to the place picked, and the stops around as bus faces (lib/stop-face.ts) with their names.
-// It moves and zooms like any map; the names are placed anew each time it comes to rest.
+// It moves and zooms like any map; the names are placed anew each time it comes to rest. As I move it comes along, unless the user has moved it.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { LocateFixed, Minus, Plus, Search } from 'lucide-react';
@@ -18,13 +18,14 @@ export type HomeMark = { key: string; sides: { at: LatLng; way: string }[]; labe
 const TAP = 44; // .hn-pin
 const FACE = { on: { r: 23, up: 20 }, off: { r: 16, up: 13 }, pair: { r: 19, up: 16 }, small: { r: 13, up: 11 } }; // half its size, and how far up it stands on its place (globals.css .hn-pin)
 const CONTROLS = { w: 52, h: 96 }; // the zoom buttons, top right; the way back, top left, is as wide (globals.css .hn-zoom, .hn-back)
+const EDGE = 24; // my dot this near the edge of the map: time for the map to come along
 const LOOK_M = 250; // the middle of the map this far from me: the stops there are others
 /** The stops around a point of the map in place of these; answers what to say when it can't. */
 export type OnLook = (at: LatLng, signal: AbortSignal) => Promise<Key | null>;
 const node = (tag: string, cls: string, html = '') => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; return e; };
 
-/** from: me is this place, not where I am. */
-export default function HomeMap({ me, from, marks, sel, onPick, onLook }: { me: LatLng; from?: string; marks: HomeMark[]; sel: string; onPick: (key: string) => void; onLook: OnLook }) {
+/** me: what the marks are around; dot: where I am by now. from: me is this place, not where I am. */
+export default function HomeMap({ me, dot = me, from, marks, sel, onPick, onLook }: { me: LatLng; dot?: LatLng; from?: string; marks: HomeMark[]; sel: string; onPick: (key: string) => void; onLook: OnLook }) {
   const t = useT();
   const lang = useLang();
   const el = useRef<HTMLDivElement>(null);
@@ -33,9 +34,11 @@ export default function HomeMap({ me, from, marks, sel, onPick, onLook }: { me: 
   const [failed, setFailed] = useState(false);
   const pick = useRef(onPick);
   pick.current = onPick;
-  const drawnSel = useRef(sel);
-  const draw = useRef<() => void>(() => {}), fit = useRef<() => void>(() => {});
-  const home = useRef({ me, x: 0, y: 0, zoom: 0 }); // where fit() left the map
+  const here = useRef(dot);
+  here.current = dot;
+  const drawnSel = useRef(sel), drawnMarks = useRef(marks);
+  const draw = useRef<() => void>(() => {}), fit = useRef<() => void>(() => {}), step = useRef<() => void>(() => {});
+  const home = useRef({ me, x: 0, y: 0, zoom: 0 }); // where fit() left the map, and me on it
   const [moved, setMoved] = useState(false); // by the user, away from what the home shows by itself
   const [far, setFar] = useState(false); // moved to where other stops are: 여기 주변 보기
   const [look, setLook] = useState<'busy' | Key | null>(null); // asked for them; a key: why there are none, until the map moves on
@@ -57,13 +60,19 @@ export default function HomeMap({ me, from, marks, sel, onPick, onLook }: { me: 
   useEffect(() => {
     if (!view) return;
     const on = marks.find(m => m.key === sel)!;
-    const away = () => { const p = view.px(me), f = home.current; return view.zoom() !== f.zoom || Math.hypot(p.x - f.x, p.y - f.y) > 2; };
+    const away = () => { const f = home.current, p = view.px(f.me); return view.zoom() !== f.zoom || Math.hypot(p.x - f.x, p.y - f.y) > 2; };
+    const inView = (at: LatLng, edge = 0) => { const p = view.px(at); return p.x > edge && p.y > edge && p.x < el.current!.clientWidth - edge && p.y < el.current!.clientHeight - edge; };
     fit.current = () => {
+      const me = here.current;
       view.fit([me, ...[on, ...(on.must ? marks.filter(m => m.must) : [])].flatMap(m => m.sides.map(s => s.at))]);
       home.current = { me, ...view.px(me), zoom: view.zoom() };
       draw.current();
     };
+    step.current = () => {
+      if (!away() && !inView(here.current, EDGE)) fit.current(); else view.moveMe(here.current);
+    };
     draw.current = () => {
+      const me = here.current;
       const w = el.current!.clientWidth, h = el.current!.clientHeight, now = view.px(me), out = view.zoom() < home.current.zoom, back = away(), other = back && distM(view.center(), me) > LOOK_M;
       setMoved(back);
       setFar(other);
@@ -133,10 +142,12 @@ export default function HomeMap({ me, from, marks, sel, onPick, onLook }: { me: 
       dot.parentElement!.style.pointerEvents = 'none'; // the face under my dot takes the tap
       drawnSel.current = sel;
     };
-    // Picked on a map the user has moved: it stays as they left it, as long as the place is on it.
-    const seen = on.sides.some(s => (p => p.x > 0 && p.y > 0 && p.x < el.current!.clientWidth && p.y < el.current!.clientHeight)(view.px(s.at)));
-    if (home.current.zoom && home.current.me === me && away() && seen) draw.current(); else fit.current();
+    // A map the user has moved stays as they left it, unless they pick a place that is not on it (the same marks, another one picked).
+    const picked = drawnMarks.current === marks;
+    drawnMarks.current = marks;
+    if (home.current.zoom && away() && (!picked || on.sides.some(s => inView(s.at)))) draw.current(); else fit.current();
   }, [view, key]); // eslint-disable-line react-hooks/exhaustive-deps -- key holds what is drawn
+  useEffect(() => step.current(), [dot]);
 
   if (failed) return <Link className="hn-nomap" href="/map">{t('home.near.noMap')}</Link>;
   return (

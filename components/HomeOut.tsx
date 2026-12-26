@@ -34,10 +34,10 @@ const PIN = 'pin:'; // the id of a point picked on the map
 
 type Geo = { state: GeoState; ask: () => void };
 
-/** pos null: no location yet — asking for it (geo.state 'unknown' = still finding out). modes: 집으로, 출근, beside the search. top: the ride and
+/** dot: pos in smaller steps, for my dot on the map (lib/use-geo.ts). pos null: no location yet — asking for it (geo.state 'unknown' = still finding out). modes: 집으로, 출근, beside the search. top: the ride and
  *  notice cards, under the header. */
-export default function HomeOut({ pos, geo, modes, top, busAlert, railAlert, slot, onEmpty }: {
-  pos: LatLng | null; geo: Geo; modes: ReactNode; top: ReactNode; busAlert: BusAlert; railAlert: RailAlert; slot: HTMLElement | null; onEmpty: () => void;
+export default function HomeOut({ pos, dot, geo, modes, top, busAlert, railAlert, slot, onEmpty }: {
+  pos: LatLng | null; dot: LatLng | null; geo: Geo; modes: ReactNode; top: ReactNode; busAlert: BusAlert; railAlert: RailAlert; slot: HTMLElement | null; onEmpty: () => void;
 }) {
   const t = useT();
   const lang = useLang();
@@ -46,7 +46,8 @@ export default function HomeOut({ pos, geo, modes, top, busAlert, railAlert, slo
   const [find, setFind] = useState(false); // the search sheet
   const [dest, setDest] = useState<Place | null>(null); // where I'm going: its ways in place of the stops
   const [view, setView] = useState<'way' | 'around' | 'walk'>('way'); // of dest; walk: a stop close by, only to see where it is: the map, no ways
-  const nothing = useMemo(() => !!near && !!pos && !nearPlaces(pos, near.stops, near.station, new Set()).length, [near, pos]);
+  const none = useMemo(() => !!near && !!pos && !nearPlaces(pos, near.stops, near.station, new Set()).length, [near, pos]);
+  const nothing = none && near!.near === nearKey(pos!); // else the stops here are still on their way
   useEffect(() => { if (nothing && !dest && !find) onEmpty(); }, [nothing, dest, find]); // eslint-disable-line react-hooks/exhaustive-deps -- onEmpty is a setter
   const go = (p: Place) => {
     saveRecent(p);
@@ -90,7 +91,7 @@ export default function HomeOut({ pos, geo, modes, top, busAlert, railAlert, slo
           </div></div>
           <div className="hn-top">{top}</div>
           {!pos && geo.state !== 'unknown' ? <Ask geo={geo} />
-            : pos && near && !nothing ? <HomeNear me={pos} near={near} paused={!!stop || find} onOpen={setStop} onLook={look} busAlert={busAlert} railAlert={railAlert} slot={slot} />
+            : pos && near && !none ? <HomeNear me={pos} dot={dot ?? pos} near={near} paused={!!stop || find} onOpen={setStop} onLook={look} busAlert={busAlert} railAlert={railAlert} slot={slot} />
             : <Wait />}
         </section>
       )}

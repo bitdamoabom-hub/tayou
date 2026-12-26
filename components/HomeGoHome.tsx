@@ -1,6 +1,7 @@
 'use client';
 // 집으로 가기 (docs/tayou-ux-redesign-plan.md 시나리오 C; 시안 "홈 · 집으로"): from here to 내 집, the two soonest ways (the 길찾기
 // engine, lib/use-trip.ts) on the card under the sky, and the 길 안내 one tap away on the map.
+import { useState } from 'react';
 import Link from 'next/link';
 import { useTrip } from '@/lib/use-trip.ts';
 import { distM, formatDist, type LatLng } from '@/lib/geo.ts';
@@ -13,9 +14,10 @@ import Tick from './Tick.tsx';
 
 const HERE_M = 500; // closer than this: I'm home
 
-export default function HomeGoHome({ from, home, onChange }: { from: LatLng; home: HomePlace; onChange: () => void }) {
+export default function HomeGoHome({ from: here, home, onChange }: { from: LatLng; home: HomePlace; onChange: () => void }) {
   const t = useT();
   const lang = useLang();
+  const [from] = useState(here); // the ways found stay while I walk them
   const dist = distM(from, home);
   const trip = useTrip(dist > HERE_M ? from : null, home);
   const ways = trip.options.slice(0, 2);
